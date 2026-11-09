@@ -6,6 +6,9 @@ export const API_ERROR_CODES = [
   'username_taken',
   'faction_change_used',
   'faction_unchanged',
+  'no_city',
+  'upgrade_blocked',
+  'queue_empty',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -20,4 +23,6 @@ export interface ApiIssue {
 export interface ApiErrorBody {
   error: ApiErrorCode;
   issues?: ApiIssue[];
+  /** Extra detail for some codes, e.g. the UpgradeBlockReason of `upgrade_blocked`. */
+  reason?: string;
 }

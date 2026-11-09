@@ -1,11 +1,14 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import type { HealthResponse } from '@nusantarax/shared';
+import type { CityUpdatedEvent, HealthResponse } from '@nusantarax/shared';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
+import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
 import { pingDatabase } from './db';
 import { sendError } from './http';
 import { registerAuthRoutes } from './routes/auth';
+import { registerCityRoutes } from './routes/city';
 import { registerMeRoutes } from './routes/me';
+import { playerRoom } from './socket';
 
 export interface AppDeps {
   prisma: PrismaClient;
@@ -15,14 +18,41 @@ export interface AppDeps {
   secureCookies?: boolean;
   /** Override the database health check (tests). Defaults to SELECT 1. */
   checkDb?: () => Promise<boolean>;
+  /** Server clock; injectable so tests can move time. */
+  now?: () => Date;
   logger?: boolean;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Pushes a city update to every socket of a player (no-op until Socket.IO is attached). */
+    notifyPlayer: (playerId: string, event: CityUpdatedEvent) => void;
+    /** Upgrade completion job; started by index.ts, driven manually in tests. */
+    scheduler: UpgradeScheduler;
+  }
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false });
   const checkDb = deps.checkDb ?? (() => pingDatabase(deps.prisma));
+  const now = deps.now ?? (() => new Date());
 
   await registerSession(app, { jwtSecret: deps.jwtSecret, secureCookies: deps.secureCookies ?? false });
+
+  app.decorate('notifyPlayer', (playerId: string, event: CityUpdatedEvent) => {
+    app.io?.to(playerRoom(playerId)).emit('city:updated', event);
+  });
+  app.decorate(
+    'scheduler',
+    createUpgradeScheduler({
+      prisma: deps.prisma,
+      timeScale: deps.timeScale,
+      now,
+      notify: (playerId, event) => app.notifyPlayer(playerId, event),
+      log: app.log,
+    }),
+  );
+  app.addHook('onClose', async () => app.scheduler.stop());
 
   app.setErrorHandler((error: { statusCode?: number }, request, reply) => {
     const status = error.statusCode ?? 500;
@@ -47,7 +77,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   registerAuthRoutes(app, deps.prisma);
-  registerMeRoutes(app, deps.prisma);
+  registerMeRoutes(app, deps.prisma, now);
+  registerCityRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });
 
   return app;
 }

@@ -15,6 +15,8 @@ const app = await buildApp({
   logger: true,
 });
 const io = attachSocket(app, prisma);
+// Completes upgrades that finished while the server was down, then keeps checking every second.
+app.scheduler.start();
 
 if (config.timeScaleWarning) app.log.warn(config.timeScaleWarning);
 

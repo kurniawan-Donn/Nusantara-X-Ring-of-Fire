@@ -45,16 +45,50 @@ model City {
   createdAt DateTime @default(now())
 
   resources Resources?
+  buildings Building[]
+  /// The single build queue slot (MVP): at most one upgrade per city.
+  upgrade   BuildingUpgrade?
 }
 
 model Resources {
   id            String   @id @default(cuid())
   cityId        String   @unique
   city          City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  food          Int
-  obsidian      Int
-  sulfur        Int
-  geothermal    Int
-  /// Basis for lazy production (Phase 2).
+  /// Exact (fractional) amounts at lastUpdatedAt; players see and spend whole units.
+  food          Float
+  obsidian      Float
+  sulfur        Float
+  geothermal    Float
+  /// Lazy production basis: amounts are valid as of this instant.
   lastUpdatedAt DateTime
+}
+
+model Building {
+  id     String @id @default(cuid())
+  cityId String
+  city   City   @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  /// BuildingKey.
+  key    String
+  /// 0 = not built yet.
+  level  Int
+
+  @@unique([cityId, key])
+}
+
+model BuildingUpgrade {
+  id             String   @id @default(cuid())
+  /// Unique: enforces the single build queue.
+  cityId         String   @unique
+  city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  buildingKey    String
+  toLevel        Int
+  startsAt       DateTime
+  endsAt         DateTime
+  /// What was actually paid, so a cancel refund does not depend on later config changes.
+  paidFood       Int
+  paidObsidian   Int
+  paidSulfur     Int
+  paidGeothermal Int
+
+  @@index([endsAt])
 }

@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  BUILDING_KEYS,
+  BUILDINGS,
   chooseFactionRequestSchema,
   updateLanguageRequestSchema,
   STARTING_RESOURCES,
@@ -7,12 +9,12 @@ import {
 } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
-import { parseBody, sendError } from '../http';
+import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
 
 type FactionOutcome = 'chosen' | 'changed' | 'faction_change_used' | 'faction_unchanged';
 
-export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient): void {
+export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient, now: () => Date): void {
   app.get('/api/me', async (request, reply) => {
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
@@ -27,7 +29,7 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient): vo
   app.post('/api/me/faction', async (request, reply) => {
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
-    const body = parseBody(chooseFactionRequestSchema, request.body, reply);
+    const body = parseInput(chooseFactionRequestSchema, request.body, reply);
     if (!body) return reply;
 
     const outcome = await prisma.$transaction(async (tx): Promise<FactionOutcome> => {
@@ -40,7 +42,10 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient): vo
           data: {
             playerId: current.id,
             zone: STARTING_ZONE,
-            resources: { create: { ...STARTING_RESOURCES, lastUpdatedAt: new Date() } },
+            resources: { create: { ...STARTING_RESOURCES, lastUpdatedAt: now() } },
+            buildings: {
+              create: BUILDING_KEYS.map((key) => ({ key, level: BUILDINGS[key].startingLevel })),
+            },
           },
         });
         return 'chosen';
@@ -65,7 +70,7 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient): vo
   app.patch('/api/me/language', async (request, reply) => {
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
-    const body = parseBody(updateLanguageRequestSchema, request.body, reply);
+    const body = parseInput(updateLanguageRequestSchema, request.body, reply);
     if (!body) return reply;
 
     const full = await prisma.player.update({

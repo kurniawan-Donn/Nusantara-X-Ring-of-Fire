@@ -31,6 +31,8 @@ Nada cerita: penghormatan pada kekuatan alam, kebangkitan, dan perebutan sumber 
 
 Skala waktu: **menit**, bukan jam. Upgrade awal selesai dalam detik, level 10 sekitar 25–30 menit (sebelum TIME_SCALE).
 
+**TIME_SCALE** (env server, default 1) mempercepat **seluruh waktu dunia**: durasi timer (bangunan, latihan, march, event) dibagi TIME_SCALE, dan **produksi sumber daya ikut dipercepat** (waktu game = waktu nyata × TIME_SCALE, jadi laju "per jam" berlaku per jam waktu game). Dipakai untuk pengujian. Angka di dokumen ini selalu dalam waktu game (TIME_SCALE = 1).
+
 ---
 
 ## 3. Faksi
@@ -57,7 +59,9 @@ Warna placeholder: Obsidian = ungu gelap, Penjaga Bara = oranye, Maritim = biru 
 | Energi Geotermal | `geothermal` | Sumur Geotermal | Upgrade level tinggi (≥5), pasukan T2/T3 |
 
 Aturan:
-- Produksi dihitung *lazy*: `jumlah = min(kapasitasGudang, jumlahLama + laju × waktuBerlalu)`.
+- Produksi dihitung *lazy* dari `lastUpdatedAt`: `jumlahBaru = min(kapasitasGudang, jumlahLama + laju × waktuBerlalu)` **hanya jika `jumlahLama` masih di bawah kapasitas**.
+- **Kapasitas gudang hanya membatasi produksi.** Jumlah yang sudah di atas kapasitas (dari nilai awal, refund batal upgrade, atau sumber lain di fase berikutnya seperti jarahan/kumpul) **tidak dipotong**. Produksi saja yang berhenti sampai jumlahnya turun di bawah kapasitas.
+- Jumlah disimpan presisi (pecahan). Pemain melihat dan membelanjakan unit utuh (dibulatkan ke bawah).
 - Kapasitas & jumlah terlindung (tidak bisa dijarah) ditentukan oleh Gudang.
 - Nilai awal akun baru: Pangan 2000, Obsidian 2000, Sulfur 500, Geotermal 0.
 
@@ -83,7 +87,11 @@ Rumus awal:
 | Barak | `barracks` | Latih pasukan; kapasitas latih per batch 50 × n; buka T2 di lv4, T3 di lv7 | 150 / 120 / 0 | 30 dtk |
 | Rumah Sakit Lapangan | `field_hospital` | Kapasitas pasukan terluka 200 × n | 120 / 100 / 0 | 30 dtk |
 
-Tambahan: upgrade level ≥ 5 butuh Geotermal sebesar 10% dari biaya Obsidian.
+Tambahan: upgrade level ≥ 5 butuh Geotermal sebesar 10% dari biaya Obsidian (dibulatkan ke 10 terdekat).
+
+Kota baru dimulai dengan Markas, Ladang Abu, Tambang Obsidian, dan Gudang di level 1. Bangunan lain level 0 (belum dibangun) dan bisa dibangun begitu syarat Markas terpenuhi. Membangun = naik dari level 0 ke 1 (biaya & waktu level 1).
+
+Antrean & batal: satu antrean pembangunan. Upgrade yang dibatalkan mengembalikan 50% biaya yang dibayar (dibulatkan ke bawah, boleh melebihi kapasitas gudang). Durasi dibulatkan ke detik utuh setelah bonus faksi, sebelum TIME_SCALE.
 
 Fitur yang terbuka oleh Markas:
 - Lv 2: Kilang Sulfur · Lv 4: Sumur Geotermal · Lv 5: Aliansi · Lv 6: Migrasi ke Sumbawa

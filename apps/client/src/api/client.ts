@@ -7,8 +7,16 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: ApiErrorCode | 'network',
     readonly issues: ApiIssue[] = [],
+    /** Extra detail, e.g. the UpgradeBlockReason of `upgrade_blocked`. */
+    readonly reason?: string,
   ) {
     super(code);
+  }
+
+  /** i18n key that best describes this error. */
+  get messageKey(): string {
+    if (this.code === 'upgrade_blocked' && this.reason) return `upgradeBlocked.${this.reason}`;
+    return `errors.${this.code}`;
   }
 }
 
@@ -37,7 +45,7 @@ export async function api(method: Method, path: string, schema: z.ZodType | null
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = (data ?? {}) as Partial<ApiErrorBody>;
-    throw new ApiError(response.status, error.error ?? 'internal', error.issues ?? []);
+    throw new ApiError(response.status, error.error ?? 'internal', error.issues ?? [], error.reason);
   }
   return schema ? schema.parse(data) : undefined;
 }

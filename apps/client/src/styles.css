@@ -403,3 +403,239 @@ body {
     right: 12px;
   }
 }
+
+/* ---------- Phase 2: city HUD, queue, building panel ---------- */
+
+.resource-cap,
+.resource-rate {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.resource-full .resource-rate {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.resource-dot-food {
+  background: var(--res-food);
+}
+
+.resource-dot-obsidian {
+  background: var(--res-obsidian);
+}
+
+.resource-dot-sulfur {
+  background: var(--res-sulfur);
+}
+
+.resource-dot-geothermal {
+  background: var(--res-geothermal);
+}
+
+.cost-list .resource-dot {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.queue {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.queue-empty {
+  display: block;
+  cursor: default;
+}
+
+.queue-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.progress {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+
+.building-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 16px;
+  font-size: 14px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.panel-header p {
+  margin: 2px 0 0;
+}
+
+.icon-button {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.building-description {
+  margin: 10px 0;
+  color: var(--muted);
+}
+
+.effects {
+  width: 100%;
+  margin: 8px 0 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.effects th,
+.effects td {
+  padding: 4px 6px;
+  text-align: right;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.effects th[scope='row'] {
+  text-align: left;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.effects thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.effect-next {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.panel-section h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.cost-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cost-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cost-missing {
+  color: var(--error);
+}
+
+.blocked-reason {
+  margin: 0;
+  color: var(--warn);
+}
+
+.countdown {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.button-danger {
+  background: var(--error);
+  border-color: var(--error);
+  color: #1b0f0e;
+  font-weight: 600;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  background: var(--panel-solid);
+  border: 1px solid var(--ok);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 720px) {
+  .building-panel {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: 55vh;
+  }
+
+  .hud-top-right {
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+}

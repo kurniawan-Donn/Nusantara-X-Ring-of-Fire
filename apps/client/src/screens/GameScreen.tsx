@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FACTIONS, type MeResponse } from '@nusantarax/shared';
 import { useAuth } from '../auth/AuthContext';
-import { PhaserGame } from '../game/PhaserGame';
+import { CityProvider } from '../city/CityContext';
+import { CityView } from '../city/CityView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
-import { ResourceBar } from '../ui/ResourceBar';
 import { FactionSelectScreen } from './FactionSelectScreen';
 
 export function GameScreen({ me }: { me: MeResponse }) {
@@ -16,8 +16,8 @@ export function GameScreen({ me }: { me: MeResponse }) {
   const faction = player.faction ? FACTIONS[player.faction] : null;
 
   return (
-    <>
-      <PhaserGame />
+    <CityProvider>
+      <CityView />
 
       <div className="hud hud-left">
         <h1 className="hud-title">{t('app.title')}</h1>
@@ -47,12 +47,6 @@ export function GameScreen({ me }: { me: MeResponse }) {
         </div>
       </div>
 
-      {city && (
-        <div className="hud hud-top-right">
-          <ResourceBar resources={city.resources} />
-        </div>
-      )}
-
       {changingFaction && (
         <FactionSelectScreen
           mode="change"
@@ -61,6 +55,6 @@ export function GameScreen({ me }: { me: MeResponse }) {
           onCancel={() => setChangingFaction(false)}
         />
       )}
-    </>
+    </CityProvider>
   );
 }

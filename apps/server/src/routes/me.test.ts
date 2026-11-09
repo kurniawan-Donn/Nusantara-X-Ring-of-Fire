@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { meResponseSchema, STARTING_RESOURCES } from '@nusantarax/shared';
+import { cityStateSchema, meResponseSchema, STARTING_RESOURCES, wholeAmounts } from '@nusantarax/shared';
 import { createTestContext, registerPlayer, sessionCookieFrom, type TestContext } from '../test/context';
 
 let ctx: TestContext;
@@ -28,10 +28,12 @@ describe('POST /api/me/faction', () => {
     const body = meResponseSchema.parse(response.json());
     expect(body.player).toMatchObject({ faction: 'ember_clan', canChangeFaction: true });
     expect(body.city).toMatchObject({ zone: 'lombok_west', x: null, y: null });
-    const { lastUpdatedAt, ...amounts } = body.city!.resources;
-    expect(amounts).toEqual(STARTING_RESOURCES);
-    expect(Number.isNaN(Date.parse(lastUpdatedAt))).toBe(false);
     expect(await ctx.prisma.city.count()).toBe(1);
+
+    const city = cityStateSchema.parse((await ctx.app.inject({ method: 'GET', url: '/api/city', headers: { cookie } })).json());
+    // Elapsed time is a few ms at most, so whole units are still the GDD starting values.
+    expect(wholeAmounts(city.resources)).toEqual(STARTING_RESOURCES);
+    expect(city.buildings).toMatchObject({ hq: 1, ash_farm: 1, obsidian_mine: 1, warehouse: 1, sulfur_refinery: 0 });
   });
 
   it('allows exactly one free change and keeps the city', async () => {

@@ -7,11 +7,18 @@
     "loading": "Loading…",
     "confirm": "Yes, continue",
     "cancel": "Cancel",
-    "back": "Back"
+    "back": "Back",
+    "close": "Close"
   },
   "auth": {
-    "login": { "title": "Log in", "submit": "Log in" },
-    "register": { "title": "Sign up", "submit": "Create account" },
+    "login": {
+      "title": "Log in",
+      "submit": "Log in"
+    },
+    "register": {
+      "title": "Sign up",
+      "submit": "Create account"
+    },
     "username": "Username",
     "password": "Password",
     "usernameHint": "{{usernameMin}}–{{usernameMax}} characters: letters, digits or _",
@@ -71,7 +78,10 @@
     "resources": "Resources",
     "cityIn": "City in {{zone}}",
     "changeFaction": "Change faction",
-    "logout": "Log out"
+    "logout": "Log out",
+    "perHour": "+{{value}}/h",
+    "full": "full",
+    "warehouseFull": "Warehouse full: production stopped"
   },
   "labels": {
     "bot": "[BOT]"
@@ -103,8 +113,15 @@
       "tooShort": "Password must be at least {{passwordMin}} characters.",
       "tooLong": "Password must be at most {{passwordMax}} characters."
     },
-    "language": { "invalid": "Unknown language." },
-    "faction": { "invalid": "Unknown faction." }
+    "language": {
+      "invalid": "Unknown language."
+    },
+    "faction": {
+      "invalid": "Unknown faction."
+    },
+    "building": {
+      "invalid": "Unknown building."
+    }
   },
   "errors": {
     "validation_failed": "The submitted data is invalid.",
@@ -114,6 +131,90 @@
     "faction_change_used": "You have already used your faction change.",
     "faction_unchanged": "That is already your faction.",
     "internal": "Something went wrong on the server. Please try again.",
-    "network": "Cannot reach the server."
+    "network": "Cannot reach the server.",
+    "no_city": "You do not have a city yet.",
+    "upgrade_blocked": "This upgrade is not possible right now.",
+    "queue_empty": "There is nothing to cancel."
+  },
+  "buildings": {
+    "hq": {
+      "name": "Caldera HQ",
+      "description": "Heart of the city. Its level caps every other building and unlocks new ones."
+    },
+    "ash_farm": {
+      "name": "Ash Farm",
+      "description": "Grows food in mineral-rich Fertile Dust."
+    },
+    "obsidian_mine": {
+      "name": "Obsidian Mine",
+      "description": "Quarries volcanic glass for buildings and troops."
+    },
+    "sulfur_refinery": {
+      "name": "Sulfur Refinery",
+      "description": "Refines sulfur for advanced troops and artillery."
+    },
+    "geothermal_well": {
+      "name": "Geothermal Well",
+      "description": "Taps the heat of the earth. Its energy is needed for high-level upgrades."
+    },
+    "warehouse": {
+      "name": "Warehouse",
+      "description": "Sets storage capacity and how much cannot be plundered."
+    },
+    "barracks": {
+      "name": "Barracks",
+      "description": "Trains troops (from Phase 3)."
+    },
+    "field_hospital": {
+      "name": "Field Hospital",
+      "description": "Treats wounded troops (from Phase 3)."
+    }
+  },
+  "city": {
+    "level": "Level {{level}}",
+    "levelShort": "Lv {{level}}",
+    "notBuilt": "Not built yet",
+    "emptyShort": "+ Build",
+    "buildingShort": "⏳ Building",
+    "lockedShort": "🔒 HQ {{level}}",
+    "now": "Now",
+    "next": "Lv {{level}}",
+    "build": "Build",
+    "upgradeTo": "Upgrade to Lv {{level}}",
+    "buildCost": "Build cost",
+    "upgradeCost": "Cost to Lv {{level}}",
+    "have": "have {{value}}",
+    "duration": "Time: {{time}}",
+    "inProgress": "Upgrading to Lv {{level}}",
+    "cancel": "Cancel",
+    "cancelYes": "Yes, cancel",
+    "cancelConfirm": "Cancel the upgrade? Only {{percent}}% of the cost is returned.",
+    "refundHint": "If cancelled you get back: {{refund}}",
+    "completed": "{{name}} finished: Lv {{level}}",
+    "queue": {
+      "empty": "Build queue is empty",
+      "item": "{{name}} → Lv {{level}}",
+      "finishing": "Finishing…"
+    },
+    "effect": {
+      "production": {
+        "food": "Food production",
+        "obsidian": "Obsidian production",
+        "sulfur": "Sulfur production",
+        "geothermal": "Geothermal production"
+      },
+      "capacity": "Capacity per resource",
+      "protected": "Protected from plunder",
+      "levelCap": "Building level cap",
+      "trainingBatch": "Training batch size",
+      "woundedCapacity": "Wounded capacity"
+    }
+  },
+  "upgradeBlocked": {
+    "max_level": "Already at max level.",
+    "locked": "Requires HQ level {{level}}.",
+    "exceeds_hq": "Upgrade the HQ to level {{level}} first.",
+    "queue_busy": "The build queue is busy.",
+    "insufficient_resources": "Not enough resources yet."
   }
 }

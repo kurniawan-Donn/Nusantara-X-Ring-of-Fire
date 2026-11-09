@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { assetManifest } from '../../assets/manifest';
+import { CITY_SCENE_KEY } from './CityScene';
 
 export const BOOT_SCENE_KEY = 'Boot';
 
@@ -16,6 +17,6 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.scene.start('IsoGrid');
+    this.scene.start(CITY_SCENE_KEY);
   }
 }

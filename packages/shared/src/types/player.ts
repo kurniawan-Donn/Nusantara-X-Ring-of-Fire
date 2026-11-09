@@ -2,16 +2,6 @@ import { z } from 'zod';
 import { ZONE_KEYS } from '../config/zones';
 import { factionSchema, languageSchema } from './auth';
 
-export const resourcesSchema = z.object({
-  food: z.number().int(),
-  obsidian: z.number().int(),
-  sulfur: z.number().int(),
-  geothermal: z.number().int(),
-  /** ISO-8601. Basis for lazy production (Phase 2). */
-  lastUpdatedAt: z.string(),
-});
-export type ResourcesView = z.infer<typeof resourcesSchema>;
-
 export const playerSchema = z.object({
   id: z.string(),
   username: z.string(),
@@ -24,12 +14,12 @@ export const playerSchema = z.object({
 });
 export type PlayerView = z.infer<typeof playerSchema>;
 
+/** City summary in /api/me. Buildings & resources live in CityState (GET /api/city). */
 export const citySchema = z.object({
   id: z.string(),
   zone: z.enum(ZONE_KEYS),
   x: z.number().int().nullable(),
   y: z.number().int().nullable(),
-  resources: resourcesSchema,
 });
 export type CityView = z.infer<typeof citySchema>;
 

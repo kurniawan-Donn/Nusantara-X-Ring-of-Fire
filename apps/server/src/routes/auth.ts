@@ -3,13 +3,13 @@ import { loginRequestSchema, registerRequestSchema, usernameKey, DEFAULT_LANGUAG
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../auth/password';
 import { clearSessionCookie, getSessionPlayer, setSessionCookie } from '../auth/session';
-import { parseBody, sendError } from '../http';
+import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
 import { playerRoom } from '../socket';
 
 export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient): void {
   app.post('/api/auth/register', async (request, reply) => {
-    const body = parseBody(registerRequestSchema, request.body, reply);
+    const body = parseInput(registerRequestSchema, request.body, reply);
     if (!body) return reply;
 
     const key = usernameKey(body.username);
@@ -39,7 +39,7 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient): 
   });
 
   app.post('/api/auth/login', async (request, reply) => {
-    const body = parseBody(loginRequestSchema, request.body, reply);
+    const body = parseInput(loginRequestSchema, request.body, reply);
     if (!body) return reply;
 
     const player = await prisma.player.findUnique({

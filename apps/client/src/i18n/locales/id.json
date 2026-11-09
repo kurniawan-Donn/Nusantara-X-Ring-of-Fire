@@ -7,11 +7,18 @@
     "loading": "Memuat…",
     "confirm": "Ya, lanjutkan",
     "cancel": "Batal",
-    "back": "Kembali"
+    "back": "Kembali",
+    "close": "Tutup"
   },
   "auth": {
-    "login": { "title": "Masuk", "submit": "Masuk" },
-    "register": { "title": "Daftar", "submit": "Buat akun" },
+    "login": {
+      "title": "Masuk",
+      "submit": "Masuk"
+    },
+    "register": {
+      "title": "Daftar",
+      "submit": "Buat akun"
+    },
     "username": "Nama pengguna",
     "password": "Kata sandi",
     "usernameHint": "{{usernameMin}}–{{usernameMax}} karakter: huruf, angka, atau _",
@@ -71,7 +78,10 @@
     "resources": "Sumber daya",
     "cityIn": "Kota di {{zone}}",
     "changeFaction": "Ganti faksi",
-    "logout": "Keluar"
+    "logout": "Keluar",
+    "perHour": "+{{value}}/jam",
+    "full": "penuh",
+    "warehouseFull": "Gudang penuh: produksi berhenti"
   },
   "labels": {
     "bot": "[BOT]"
@@ -103,8 +113,15 @@
       "tooShort": "Kata sandi minimal {{passwordMin}} karakter.",
       "tooLong": "Kata sandi maksimal {{passwordMax}} karakter."
     },
-    "language": { "invalid": "Bahasa tidak dikenal." },
-    "faction": { "invalid": "Faksi tidak dikenal." }
+    "language": {
+      "invalid": "Bahasa tidak dikenal."
+    },
+    "faction": {
+      "invalid": "Faksi tidak dikenal."
+    },
+    "building": {
+      "invalid": "Bangunan tidak dikenal."
+    }
   },
   "errors": {
     "validation_failed": "Data yang dikirim tidak valid.",
@@ -114,6 +131,90 @@
     "faction_change_used": "Jatah ganti faksi sudah terpakai.",
     "faction_unchanged": "Itu sudah faksimu.",
     "internal": "Terjadi kesalahan di server. Coba lagi.",
-    "network": "Tidak dapat menghubungi server."
+    "network": "Tidak dapat menghubungi server.",
+    "no_city": "Kamu belum punya kota.",
+    "upgrade_blocked": "Upgrade tidak bisa dilakukan sekarang.",
+    "queue_empty": "Tidak ada pembangunan yang bisa dibatalkan."
+  },
+  "buildings": {
+    "hq": {
+      "name": "Markas Kaldera",
+      "description": "Pusat kota. Levelnya membatasi level semua bangunan lain dan membuka bangunan baru."
+    },
+    "ash_farm": {
+      "name": "Ladang Abu",
+      "description": "Menanam pangan di Debu Subur yang kaya mineral."
+    },
+    "obsidian_mine": {
+      "name": "Tambang Obsidian",
+      "description": "Menggali kaca vulkanik untuk bangunan dan pasukan."
+    },
+    "sulfur_refinery": {
+      "name": "Kilang Sulfur",
+      "description": "Memurnikan sulfur untuk pasukan tingkat lanjut dan artileri."
+    },
+    "geothermal_well": {
+      "name": "Sumur Geotermal",
+      "description": "Menyadap panas bumi. Energinya dibutuhkan untuk upgrade level tinggi."
+    },
+    "warehouse": {
+      "name": "Gudang",
+      "description": "Menentukan kapasitas penyimpanan dan jumlah sumber daya yang tidak bisa dijarah."
+    },
+    "barracks": {
+      "name": "Barak",
+      "description": "Tempat melatih pasukan (mulai Fase 3)."
+    },
+    "field_hospital": {
+      "name": "Rumah Sakit Lapangan",
+      "description": "Merawat pasukan yang terluka (mulai Fase 3)."
+    }
+  },
+  "city": {
+    "level": "Level {{level}}",
+    "levelShort": "Lv {{level}}",
+    "notBuilt": "Belum dibangun",
+    "emptyShort": "+ Bangun",
+    "buildingShort": "⏳ Dibangun",
+    "lockedShort": "🔒 Markas {{level}}",
+    "now": "Sekarang",
+    "next": "Lv {{level}}",
+    "build": "Bangun",
+    "upgradeTo": "Upgrade ke Lv {{level}}",
+    "buildCost": "Biaya membangun",
+    "upgradeCost": "Biaya ke Lv {{level}}",
+    "have": "punya {{value}}",
+    "duration": "Waktu: {{time}}",
+    "inProgress": "Sedang ditingkatkan ke Lv {{level}}",
+    "cancel": "Batalkan",
+    "cancelYes": "Ya, batalkan",
+    "cancelConfirm": "Batalkan upgrade? Hanya {{percent}}% biaya yang kembali.",
+    "refundHint": "Jika dibatalkan, kembali: {{refund}}",
+    "completed": "{{name}} selesai: Lv {{level}}",
+    "queue": {
+      "empty": "Antrean pembangunan kosong",
+      "item": "{{name}} → Lv {{level}}",
+      "finishing": "Menyelesaikan…"
+    },
+    "effect": {
+      "production": {
+        "food": "Produksi Pangan",
+        "obsidian": "Produksi Obsidian",
+        "sulfur": "Produksi Sulfur",
+        "geothermal": "Produksi Geotermal"
+      },
+      "capacity": "Kapasitas per sumber daya",
+      "protected": "Terlindung dari jarahan",
+      "levelCap": "Batas level bangunan",
+      "trainingBatch": "Kapasitas latih per batch",
+      "woundedCapacity": "Kapasitas pasukan terluka"
+    }
+  },
+  "upgradeBlocked": {
+    "max_level": "Sudah level maksimal.",
+    "locked": "Butuh Markas level {{level}}.",
+    "exceeds_hq": "Upgrade Markas ke level {{level}} dulu.",
+    "queue_busy": "Antrean pembangunan sedang dipakai.",
+    "insufficient_resources": "Sumber daya belum cukup."
   }
 }

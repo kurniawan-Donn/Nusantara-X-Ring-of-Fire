@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { assetManifest } from '../assets/manifest';
 import { BootScene } from './scenes/BootScene';
-import { IsoGridScene } from './scenes/IsoGridScene';
+import { CityScene } from './scenes/CityScene';
 
 /** Mounts a full-window Phaser game behind the React HUD. */
 export function PhaserGame() {
@@ -21,7 +21,7 @@ export function PhaserGame() {
         width: parent.clientWidth,
         height: parent.clientHeight,
       },
-      scene: [BootScene, IsoGridScene],
+      scene: [BootScene, CityScene],
     });
 
     return () => {

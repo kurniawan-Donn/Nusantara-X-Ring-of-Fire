@@ -67,10 +67,17 @@ Auth & sesi (Fase 1):
 - Test server memakai SQLite sementara per test (`apps/server/src/test/context.ts`) yang menjalankan SQL migrasi langsung.
 - Pekerjaan yang ditunda dan daftar "Sebelum online" ada di `docs/TODO.md`.
 
+Kota & ekonomi (Fase 2):
+- Angka ekonomi di `packages/shared/src/config/economy.ts`, bangunan (biaya, waktu, produksi, syarat Markas, slot grid, level awal) di `config/buildings.ts`. Rumus murni di `formulas/buildings.ts`, `formulas/resources.ts`, dan `formulas/upgrade.ts` (`checkUpgrade` dipakai server untuk memutuskan dan client untuk menjelaskan).
+- Sumber daya disimpan sebagai Float (presisi), ditampilkan/dibelanjakan sebagai unit utuh. TIME_SCALE mempercepat produksi juga (waktu game = waktu nyata × TIME_SCALE).
+- **Aturan wajib:** setiap baca/ubah kota lewat `catchUpCity()` (`apps/server/src/city/engine.ts`) di dalam transaksi. Fungsi ini menyelesaikan upgrade yang jatuh tempo pada `endsAt`-nya (produksi dihitung dengan level lama sampai `endsAt`, lalu level baru), sehingga hasilnya benar walau scheduler terlambat atau server sempat mati.
+- Scheduler (`city/scheduler.ts`) berjalan saat server start lalu tiap 1 detik, dan mengirim event socket `city:updated`. Di test, panggil `app.scheduler.runOnce()` dengan jam palsu (`now` di `buildApp`).
+- Client: React memegang state (`city/CityContext.tsx`) dan memprediksi sumber daya dengan `accrueResources` yang sama. Scene Phaser hanya menggambar view model dari `game/cityBridge.ts` dan melaporkan klik. Semua teks yang digambar Phaser sudah diterjemahkan oleh React.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
-- [ ] Fase 2 — Kota, sumber daya, bangunan
+- [x] Fase 2 — Kota, sumber daya, bangunan
 - [ ] Fase 3 — Pasukan & rumah sakit
 - [ ] Fase 4 — Peta dunia isometrik & Kabut Abu
 - [ ] Fase 5 — March & pengumpulan sumber daya
