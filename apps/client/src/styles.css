@@ -803,3 +803,96 @@ body {
   border-color: var(--warn);
   color: var(--warn);
 }
+
+/* ---------- Phase 4: dev map preview ---------- */
+
+.dev-map-page {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: 16px;
+  background: var(--bg);
+  font-size: 14px;
+}
+
+.dev-map-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 8px;
+}
+
+.dev-map-header h1 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.dev-map-header label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev-map-hover {
+  min-height: 22px;
+  margin-bottom: 8px;
+}
+
+.dev-map-canvas-wrap {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.dev-map-canvas-wrap canvas {
+  display: block;
+  cursor: crosshair;
+  image-rendering: pixelated;
+}
+
+.dev-map-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.dev-map-panels h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.legend {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 2px;
+}
+
+.swatch-round {
+  border-radius: 50%;
+}
+
+.swatch-fort {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  border: none;
+}

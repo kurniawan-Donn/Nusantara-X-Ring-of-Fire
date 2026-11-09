@@ -325,5 +325,62 @@
     "addWounded": "+ Terluka",
     "died": "{{count}} gugur karena tempat tidur penuh.",
     "addResources": "DEV: +{{amount}} semua sumber daya"
+  },
+  "terrain": {
+    "ash_plain": "Tanah Abu",
+    "dead_forest": "Hutan Mati",
+    "volcanic": "Medan Vulkanik",
+    "lava_rock": "Lava Beku Tajam",
+    "lake": "Danau",
+    "sea": "Laut",
+    "port": "Dermaga"
+  },
+  "landmarks": {
+    "rinjani": "Gunung Rinjani",
+    "segara_anak": "Danau Segara Anak",
+    "tambora": "Kaldera Tambora",
+    "bukit_bara": "Bukit Bara",
+    "kawah_obsidian": "Kawah Obsidian",
+    "padang_belerang": "Padang Belerang"
+  },
+  "ports": {
+    "kayangan_pototano": {
+      "lombok": "Dermaga Kayangan",
+      "sumbawa": "Dermaga Poto Tano"
+    },
+    "tanjungabu_telukbara": {
+      "lombok": "Dermaga Tanjung Abu",
+      "sumbawa": "Dermaga Teluk Bara"
+    },
+    "karanghitam_batuobsidian": {
+      "lombok": "Dermaga Karang Hitam",
+      "sumbawa": "Dermaga Batu Obsidian"
+    }
+  },
+  "world": {
+    "fortress": "Benteng {{zone}}"
+  },
+  "devMap": {
+    "title": "Pratinjau peta dunia (dev)",
+    "meta": "seed \"{{seed}}\" · generator v{{version}} · {{width}} × {{height}} petak",
+    "cell": "Ukuran petak",
+    "showZones": "Zona & label",
+    "showNodes": "Titik sumber daya",
+    "showGrid": "Garis petak",
+    "hoverHint": "Arahkan kursor ke peta untuk melihat info petak.",
+    "terrainLegend": "Jenis petak (jumlah)",
+    "resourceLegend": "Titik sumber daya (rencana seeder)",
+    "fortressLegend": "Benteng Wilayah",
+    "nodeSizeNote": "Ukuran titik = level. Posisi dihitung deterministik dari seed (sama dengan yang akan diisi server).",
+    "zoneStats": "Statistik zona",
+    "zone": "Zona",
+    "land": "Darat",
+    "walkable": "Bisa dilewati",
+    "nodes": "Titik",
+    "levels": "Level",
+    "ports": "Pasangan dermaga",
+    "fortresses": "Benteng Wilayah",
+    "orientationNote": "Tampilan ini top-down (utara ke atas). Di game, peta digambar isometrik: utara mengarah ke kanan atas layar. Kota membuka kabut radius {{radius}}.",
+    "hiddenLabels": "{{count}} label disembunyikan karena tidak muat (arahkan kursor): {{names}}."
   }
 }

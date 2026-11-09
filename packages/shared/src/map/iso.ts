@@ -14,6 +14,16 @@ export function tileToScreen(col: number, row: number, tileWidth: number, tileHe
   };
 }
 
+/**
+ * Inverse of tileToScreen: the tile (col = x, row = y) whose diamond contains a screen point.
+ * May return coordinates outside the map; callers check bounds.
+ */
+export function screenToTile(sx: number, sy: number, tileWidth: number, tileHeight: number): { col: number; row: number } {
+  const a = sx / (tileWidth / 2);
+  const b = sy / (tileHeight / 2);
+  return { col: Math.floor((a + b) / 2), row: Math.floor((b - a) / 2) };
+}
+
 /** The four corners of a tile's diamond, clockwise from the top corner. */
 export function tileDiamond(
   col: number,

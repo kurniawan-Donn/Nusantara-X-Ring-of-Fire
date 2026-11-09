@@ -325,5 +325,62 @@
     "addWounded": "+ Wounded",
     "died": "{{count}} died because the beds were full.",
     "addResources": "DEV: +{{amount}} of every resource"
+  },
+  "terrain": {
+    "ash_plain": "Ash Plain",
+    "dead_forest": "Dead Forest",
+    "volcanic": "Volcanic Ground",
+    "lava_rock": "Sharp Lava Rock",
+    "lake": "Lake",
+    "sea": "Sea",
+    "port": "Port"
+  },
+  "landmarks": {
+    "rinjani": "Mount Rinjani",
+    "segara_anak": "Segara Anak Lake",
+    "tambora": "Tambora Caldera",
+    "bukit_bara": "Ember Hill",
+    "kawah_obsidian": "Obsidian Crater",
+    "padang_belerang": "Sulfur Flats"
+  },
+  "ports": {
+    "kayangan_pototano": {
+      "lombok": "Kayangan Port",
+      "sumbawa": "Poto Tano Port"
+    },
+    "tanjungabu_telukbara": {
+      "lombok": "Tanjung Abu Port",
+      "sumbawa": "Teluk Bara Port"
+    },
+    "karanghitam_batuobsidian": {
+      "lombok": "Karang Hitam Port",
+      "sumbawa": "Batu Obsidian Port"
+    }
+  },
+  "world": {
+    "fortress": "{{zone}} Fortress"
+  },
+  "devMap": {
+    "title": "World map preview (dev)",
+    "meta": "seed \"{{seed}}\" · generator v{{version}} · {{width}} × {{height}} tiles",
+    "cell": "Tile size",
+    "showZones": "Zones & labels",
+    "showNodes": "Resource points",
+    "showGrid": "Tile grid",
+    "hoverHint": "Hover the map to inspect a tile.",
+    "terrainLegend": "Tile types (count)",
+    "resourceLegend": "Resource points (seeder plan)",
+    "fortressLegend": "Territory Fortress",
+    "nodeSizeNote": "Dot size = level. Positions are deterministic from the seed (exactly what the server will seed).",
+    "zoneStats": "Zone statistics",
+    "zone": "Zone",
+    "land": "Land",
+    "walkable": "Walkable",
+    "nodes": "Points",
+    "levels": "Levels",
+    "ports": "Port pairs",
+    "fortresses": "Territory Fortresses",
+    "orientationNote": "This view is top-down (north up). In game the map is isometric: north points to the upper right of the screen. A city clears fog in radius {{radius}}.",
+    "hiddenLabels": "{{count}} labels hidden because they do not fit (hover to see): {{names}}."
   }
 }

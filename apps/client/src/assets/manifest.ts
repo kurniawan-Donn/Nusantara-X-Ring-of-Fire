@@ -1,4 +1,4 @@
-import type { BuildingKey } from '@nusantarax/shared';
+import type { BuildingKey, ResourceKey, TerrainKey } from '@nusantarax/shared';
 
 /**
  * The ONLY place where visual assets are registered.
@@ -49,5 +49,32 @@ export const assetManifest = {
     lockedSlot: { fill: 0x1c1915, fillAlpha: 0.6, stroke: 0x5a5040, strokeAlpha: 0.8 },
     highlight: { selected: 0xffffff, upgrading: 0xe0702a },
     label: { color: '#f3ead8', lockedColor: '#a99c86', stroke: '#15130f', fontSize: 11 },
+
+    /** World map placeholders (Phase 4). */
+    world: {
+      terrain: {
+        ash_plain: 0x8a8070,
+        dead_forest: 0x4f5a3a,
+        volcanic: 0x6b4234,
+        lava_rock: 0x2a1c18,
+        lake: 0x3d6f8a,
+        sea: 0x1d3a4f,
+        port: 0xd9b26a,
+      } satisfies Record<TerrainKey, number>,
+      resources: {
+        food: 0x9bc25c,
+        obsidian: 0x8c7fb8,
+        sulfur: 0xe0c33a,
+        geothermal: 0xe0602a,
+      } satisfies Record<ResourceKey, number>,
+      fortress: 0xc0392b,
+      zoneLine: 0xf3ead8,
+      label: { color: '#f3ead8', stroke: '#0d0b09', fontSize: 12 },
+    },
   },
 } as const;
+
+/** 0xRRGGBB → "#rrggbb" (for canvas / CSS). */
+export function cssColor(color: number): string {
+  return `#${color.toString(16).padStart(6, '0')}`;
+}

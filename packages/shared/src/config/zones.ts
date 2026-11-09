@@ -9,6 +9,8 @@ export const ZONE_KEYS = [
 ] as const;
 export type ZoneKey = (typeof ZONE_KEYS)[number];
 
-// DESIGN-TODO: GDD only says every faction starts in Lombok. New cities go to Lombok Barat
-// with no map position until world placement exists (Phase 4).
+/**
+ * Zone used for the city row before it has a map position. Real placement (Phase 4) picks a random
+ * valid tile in WORLD.cityPlacement.startingZones (both Lombok zones) and stores that tile's zone.
+ */
 export const STARTING_ZONE: ZoneKey = 'lombok_west';

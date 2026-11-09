@@ -1,0 +1,146 @@
+import type { ResourceKey } from '../config/resources';
+import { WORLD } from '../config/world';
+import type { ZoneKey } from '../config/zones';
+import { createRng, randomInt, shuffle, weightedPick, type Rng } from './random';
+import { chebyshev, inBounds, terrainAt, zoneAt, type TilePoint, type World } from './world';
+
+// ---------- Resource points ----------
+
+export interface PlannedNode extends TilePoint {
+  zone: ZoneKey;
+  resource: ResourceKey;
+  level: number;
+  /** Starting (and maximum) amount. */
+  amount: number;
+}
+
+/** Amount of a resource point at a level. */
+export function nodeAmount(level: number): number {
+  const { baseAmount, amountGrowth } = WORLD.resourceNodes;
+  return Math.round(baseAmount * amountGrowth ** (level - 1));
+}
+
+/** Marks every tile within Chebyshev `radius` of each point. */
+function dilate(world: World, grid: Uint8Array, points: readonly TilePoint[], radius: number): void {
+  for (const p of points) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        const x = p.x + dx;
+        const y = p.y + dy;
+        if (inBounds(world, x, y)) grid[y * world.width + x] = 1;
+      }
+    }
+  }
+}
+
+function portTiles(world: World): TilePoint[] {
+  return world.ports.flatMap((pair) => [pair.lombok, pair.sumbawa]);
+}
+
+/** Can a resource point stand on this tile (ignoring spacing to other points)? */
+export function isNodeTerrain(world: World, x: number, y: number): boolean {
+  if (!inBounds(world, x, y)) return false;
+  const terrain = terrainAt(world, x, y);
+  return terrain === 'ash_plain' || terrain === 'dead_forest' || terrain === 'volcanic';
+}
+
+/**
+ * Deterministic layout of every resource point for this world (same seed ⇒ same plan).
+ * The server seeds the database from it; the dev map previews it.
+ */
+export function planResourceNodes(world: World): PlannedNode[] {
+  const config = WORLD.resourceNodes;
+  const rng = createRng(`${world.seed}:nodes:v${world.generatorVersion}`);
+  const blocked = new Uint8Array(world.width * world.height);
+  dilate(world, blocked, portTiles(world), config.minDistanceToPort);
+  dilate(world, blocked, world.fortresses, config.minDistanceToFortress);
+
+  const planned: PlannedNode[] = [];
+  for (const zoneConfig of config.zones) {
+    const candidates: TilePoint[] = [];
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        if (zoneAt(world, x, y) === zoneConfig.zone && isNodeTerrain(world, x, y)) candidates.push({ x, y });
+      }
+    }
+    shuffle(rng, candidates);
+    let placed = 0;
+    for (const tile of candidates) {
+      if (placed >= zoneConfig.count) break;
+      if (blocked[tile.y * world.width + tile.x]) continue;
+      const level = randomInt(rng, zoneConfig.minLevel, zoneConfig.maxLevel);
+      planned.push({
+        ...tile,
+        zone: zoneConfig.zone,
+        resource: weightedPick(rng, zoneConfig.weights),
+        level,
+        amount: nodeAmount(level),
+      });
+      dilate(world, blocked, [tile], config.minSpacing - 1);
+      placed++;
+    }
+  }
+  return planned;
+}
+
+// ---------- Cities ----------
+
+export interface Occupancy {
+  cities: readonly TilePoint[];
+  nodes: readonly TilePoint[];
+}
+
+/** Whether a city may stand on `p` (zones default to the starting zones). */
+export function isValidCitySpot(
+  world: World,
+  p: TilePoint,
+  occupied: Occupancy,
+  zones: readonly ZoneKey[] = WORLD.cityPlacement.startingZones,
+): boolean {
+  const rules = WORLD.cityPlacement;
+  if (!inBounds(world, p.x, p.y)) return false;
+  if (!(rules.terrains as readonly string[]).includes(terrainAt(world, p.x, p.y))) return false;
+  if (!zones.includes(zoneAt(world, p.x, p.y))) return false;
+  if (portTiles(world).some((port) => chebyshev(port, p) < rules.minDistanceToPort)) return false;
+  if (world.fortresses.some((fort) => chebyshev(fort, p) < rules.minDistanceToFortress)) return false;
+  if (world.landmarks.some((l) => Math.hypot(l.x - p.x, l.y - p.y) < l.radius + rules.minDistanceToLandmark)) return false;
+  if (occupied.cities.some((city) => chebyshev(city, p) < rules.minDistanceToCity)) return false;
+  if (occupied.nodes.some((node) => chebyshev(node, p) < rules.minDistanceToNode)) return false;
+  return true;
+}
+
+function validSpots(world: World, occupied: Occupancy, zones: readonly ZoneKey[]): TilePoint[] {
+  const spots: TilePoint[] = [];
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      if (zones.includes(zoneAt(world, x, y)) && isValidCitySpot(world, { x, y }, occupied, zones)) spots.push({ x, y });
+    }
+  }
+  return spots;
+}
+
+/** Random valid spot in the given zones (default: starting zones), or null when the zones are full. */
+export function findCitySpot(
+  world: World,
+  occupied: Occupancy,
+  rng: Rng,
+  zones: readonly ZoneKey[] = WORLD.cityPlacement.startingZones,
+): TilePoint | null {
+  const spots = validSpots(world, occupied, zones);
+  if (spots.length === 0) return null;
+  return spots[Math.floor(rng() * spots.length)] ?? null;
+}
+
+/** Valid spot in `zone` nearest to `from` (ties: north first, then west), or null. */
+export function findNearestCitySpot(world: World, from: TilePoint, zone: ZoneKey, occupied: Occupancy): TilePoint | null {
+  let best: TilePoint | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const spot of validSpots(world, occupied, [zone])) {
+    const distance = Math.hypot(spot.x - from.x, spot.y - from.y);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = spot;
+    }
+  }
+  return best;
+}
