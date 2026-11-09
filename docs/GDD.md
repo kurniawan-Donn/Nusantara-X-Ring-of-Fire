@@ -1,0 +1,267 @@
+# Nusantara X: Ring of Fire — Dokumen Desain MVP (GDD)
+
+Versi: 0.1 (MVP) · Platform: browser desktop · Bahasa: Indonesia (default) & Inggris
+Genre: Classic 4X Strategy / March-Battle SLG · Gaya visual: isometrik (placeholder dulu)
+
+> Semua angka di dokumen ini adalah **angka awal** untuk uji coba. Angka disimpan di `packages/shared/src/config/` dan akan disesuaikan (balancing) setelah dimainkan.
+
+---
+
+## 1. Lore ringkas
+
+Cincin Api Pasifik mengalami supererupsi berantai: Toba, Tambora, Samalas, dan Krakatau meletus dalam satu dekade. Dunia tenggelam dalam **Malam Abadi**, musim dingin vulkanik selama ratusan tahun.
+
+300 tahun kemudian abu di langit menipis. Daratan telah berubah menjadi **Nusantara Baru**: magma beku, terumbu yang terangkat, pantai yang bergeser. Para penyintas keluar dari bunker, gua vulkanik, dan benteng dataran tinggi untuk merebut kembali tanah yang subur. Tanah biasa telah mati karena asam; justru wilayah dekat panas bumi yang paling subur dan menjadi sumber energi.
+
+Musuh terbesar selain sesama manusia: **Ash Walkers**, manusia yang termutasi gas belerang.
+
+Nada cerita: penghormatan pada kekuatan alam, kebangkitan, dan perebutan sumber daya. Hindari unsur suku, agama, atau konflik nyata antardaerah. Geografi asli Lombok–Sumbawa hanya menjadi inspirasi bentuk.
+
+---
+
+## 2. Loop inti
+
+1. **Bangun** kota: upgrade bangunan → produksi sumber daya naik.
+2. **Latih** pasukan di Barak.
+3. **Jelajah** peta: buka Kabut Abu dengan march dan pengintai.
+4. **Kumpulkan** sumber daya dari titik di peta, **serang** kamp Ash Walker.
+5. Markas level 5 → **gabung/buat aliansi**. Markas level 6 → **migrasi ke Sumbawa** (zona perang).
+6. Aliansi merebut **Benteng Wilayah** untuk menguasai zona dan mendapat bonus.
+7. Event **Kemarahan Cincin Api** mengguncang wilayah Tambora secara berkala.
+
+Skala waktu: **menit**, bukan jam. Upgrade awal selesai dalam detik, level 10 sekitar 25–30 menit (sebelum TIME_SCALE).
+
+---
+
+## 3. Faksi
+
+Dipilih saat membuat akun. Bisa diganti sekali secara gratis (MVP). Semua faksi mulai di zona awal Lombok. Aliansi boleh campur faksi.
+
+| Faksi | Kunci | Latar | Bonus MVP |
+|---|---|---|---|
+| Orde Obsidian | `obsidian_order` | Teknokrat bunker di bawah kaldera Toba | Waktu upgrade bangunan −10%; serangan Kendaraan +5% |
+| Klan Penjaga Bara | `ember_clan` | Suku permukaan pemuja gunung | Produksi Pangan +10%; Infanteri tidak terkena penalti medan vulkanik |
+| Serikat Maritim Krakatau | `krakatau_league` | Pelaut, pedagang, sekaligus bajak laut | Kecepatan di laut/penyeberangan +20%; kapasitas angkut +10% |
+
+Warna placeholder: Obsidian = ungu gelap, Penjaga Bara = oranye, Maritim = biru toska.
+
+---
+
+## 4. Sumber daya
+
+| Sumber daya | Kunci | Asal | Kegunaan utama |
+|---|---|---|---|
+| Pangan | `food` | Ladang Abu (dari Debu Subur) | Melatih & menjaga pasukan, upgrade |
+| Obsidian | `obsidian` | Tambang Obsidian | Bangunan, pasukan |
+| Sulfur | `sulfur` | Kilang Sulfur | Pasukan tingkat lanjut, artileri |
+| Energi Geotermal | `geothermal` | Sumur Geotermal | Upgrade level tinggi (≥5), pasukan T2/T3 |
+
+Aturan:
+- Produksi dihitung *lazy*: `jumlah = min(kapasitasGudang, jumlahLama + laju × waktuBerlalu)`.
+- Kapasitas & jumlah terlindung (tidak bisa dijarah) ditentukan oleh Gudang.
+- Nilai awal akun baru: Pangan 2000, Obsidian 2000, Sulfur 500, Geotermal 0.
+
+---
+
+## 5. Bangunan
+
+Semua bangunan level 1–10. Tidak ada bangunan yang boleh melebihi level Markas. **Satu antrean pembangunan** di MVP.
+
+Rumus awal:
+- Biaya level `n` = `biayaDasar × 1.6^(n−1)` (dibulatkan ke 10 terdekat)
+- Waktu level `n` = `waktuDasar × 1.45^(n−1)` detik (sebelum bonus faksi & TIME_SCALE)
+- Produksi level `n` = `produksiDasar × 1.3^(n−1)` per jam
+
+| Bangunan | Kunci | Fungsi | Biaya dasar (Pangan/Obsidian/Sulfur) | Waktu dasar |
+|---|---|---|---|---|
+| Markas Kaldera | `hq` | Batas level semua bangunan; buka fitur | 300 / 300 / 0 | 60 dtk |
+| Ladang Abu | `ash_farm` | Produksi Pangan: 600/jam | 50 / 80 / 0 | 20 dtk |
+| Tambang Obsidian | `obsidian_mine` | Produksi Obsidian: 500/jam | 80 / 50 / 0 | 20 dtk |
+| Kilang Sulfur | `sulfur_refinery` | Produksi Sulfur: 250/jam (buka di Markas 2) | 100 / 100 / 0 | 30 dtk |
+| Sumur Geotermal | `geothermal_well` | Produksi Geotermal: 100/jam (buka di Markas 4) | 200 / 200 / 100 | 45 dtk |
+| Gudang | `warehouse` | Kapasitas 10.000 × 1.5^(n−1) per sumber daya; terlindung 20% | 100 / 100 / 0 | 25 dtk |
+| Barak | `barracks` | Latih pasukan; kapasitas latih per batch 50 × n; buka T2 di lv4, T3 di lv7 | 150 / 120 / 0 | 30 dtk |
+| Rumah Sakit Lapangan | `field_hospital` | Kapasitas pasukan terluka 200 × n | 120 / 100 / 0 | 30 dtk |
+
+Tambahan: upgrade level ≥ 5 butuh Geotermal sebesar 10% dari biaya Obsidian.
+
+Fitur yang terbuka oleh Markas:
+- Lv 2: Kilang Sulfur · Lv 4: Sumur Geotermal · Lv 5: Aliansi · Lv 6: Migrasi ke Sumbawa
+
+Tata letak kota: grid isometrik 12×12 dengan slot bangunan tetap (posisi ditentukan di config). Pemain tidak memindah bangunan di MVP.
+
+---
+
+## 6. Pasukan
+
+Tiga jenis tempur + satu pengintai. Tier T1/T2/T3.
+
+Segitiga keunggulan (+25% kerusakan ke jenis yang dikalahkan):
+**Kendaraan > Infanteri > Artileri > Kendaraan**
+
+Statistik T1:
+
+| Unit | Kunci | Jenis | ATK | DEF | HP | Kecepatan | Angkut | Biaya (Pangan/Obsidian/Sulfur) | Waktu latih/unit |
+|---|---|---|---|---|---|---|---|---|---|
+| Penjaga Kaldera | `infantry` | Infanteri | 10 | 10 | 30 | 1.0 | 10 | 30 / 20 / 0 | 6 dtk |
+| Rover Abu | `vehicle` | Kendaraan | 14 | 8 | 35 | 1.2 | 6 | 20 / 30 / 10 | 8 dtk |
+| Pelontar Sulfur | `artillery` | Artileri | 18 | 5 | 22 | 0.9 | 4 | 20 / 15 / 25 | 8 dtk |
+| Pengintai Abu | `scout` | Pengintai | 0 | 1 | 5 | 2.0 | 0 | 10 / 10 / 0 | 3 dtk |
+
+- T2: statistik ×1.6, biaya ×1.8 + Geotermal 5/unit.
+- T3: statistik ×2.5, biaya ×3 + Geotermal 15/unit.
+- Pengintai tidak ikut bertempur; jika dicegat, ia hilang.
+- Konsumsi Pangan pasukan: ditunda (bukan bagian MVP), tandai `DESIGN-TODO`.
+
+---
+
+## 7. Pertempuran
+
+Otomatis, deterministik (memudahkan test), maksimal 6 ronde.
+
+Setiap ronde, untuk setiap kelompok penyerang `g` dan kelompok bertahan `h` (simultan untuk kedua sisi):
+
+```
+porsi_h   = jumlah_h / totalUnitPihakBertahan
+kerusakan = jumlah_g × ATK_g × pengaliKeunggulan(g, h) × porsi_h × (100 / (100 + DEF_h))
+korban_h  = min(jumlah_h, floor(totalKerusakanKe_h / HP_h))
+```
+
+- Pertempuran selesai jika satu sisi habis atau setelah 6 ronde.
+- Pemenang setelah 6 ronde: sisi dengan sisa *kekuatan* lebih besar.
+  `kekuatan = Σ jumlah × (ATK + DEF + HP/3)`
+- Korban menjadi **terluka** (masuk Rumah Sakit, sampai kapasitas; sisanya gugur):
+  - Bertahan di kota sendiri: 60% terluka
+  - Penyerang melawan pemain: 40% terluka
+  - Melawan Ash Walker (PvE): 70% terluka
+- Penyerang yang menang atas kota pemain menjarah sumber daya di atas jumlah terlindung, maksimal sebesar kapasitas angkut.
+- Setiap pertempuran menghasilkan **laporan** untuk kedua pihak.
+- Penyembuhan di Rumah Sakit butuh 50% biaya latih dan 30% waktu latih.
+
+---
+
+## 8. Peta dunia
+
+Grid isometrik **160 × 64 petak**. Peta statis dibuat dari generator berbasis *seed* + masker bentuk pulau di kode (nanti bisa diganti file Tiled). Hanya objek dinamis (kota, march, titik sumber daya, kamp) disimpan di database.
+
+### Wilayah
+| Zona | Kunci | Lokasi (x) | Status |
+|---|---|---|---|
+| Lombok Barat | `lombok_west` | 4–30 | Zona awal (aman) |
+| Lombok Timur | `lombok_east` | 30–55 | Zona awal (aman); Gunung Rinjani & Danau Segara Anak |
+| Selat Alas | `alas_strait` | 56–69 | Laut |
+| Sumbawa Barat | `sumbawa_west` | 70–100 | Zona perang |
+| Kaldera Tambora | `tambora` | 100–125 (bagian utara) | Zona perang, paling bernilai |
+| Sumbawa Timur | `sumbawa_east` | 100–155 (selain Tambora) | Zona perang |
+
+### Jenis petak
+| Petak | Kunci | Bisa dilewati | Pengali kecepatan |
+|---|---|---|---|
+| Tanah Abu | `ash_plain` | Ya | 1.0 |
+| Hutan Mati | `dead_forest` | Ya | 0.8 |
+| Medan Vulkanik | `volcanic` | Ya | 0.7 (Infanteri Penjaga Bara: 1.0) |
+| Lava Beku Tajam | `lava_rock` | Tidak | – |
+| Danau | `lake` | Tidak | – |
+| Laut | `sea` | Hanya lewat dermaga | 0.5 (Maritim ×1.2) |
+| Dermaga | `port` | Ya | 1.0 |
+
+### Laut dan dermaga
+- Ada 3 pasang dermaga di Selat Alas (contoh nama: Dermaga Kayangan ↔ Dermaga Poto Tano, plus 2 pasang fiktif).
+- March hanya bisa masuk petak laut dari dermaga dan harus keluar di dermaga pasangan. Pathfinding A* dengan biaya petak.
+
+### Objek di peta
+- **Kota pemain** (1 petak, menempati 2×2 secara visual).
+- **Titik sumber daya** level 1–8: Lombok lv1–3, Sumbawa lv3–6, Tambora lv5–8. Geotermal hanya muncul di Sumbawa.
+- **Kamp Ash Walker** level 1–8 (NPC, berlabel), muncul kembali setelah dikalahkan (10 menit).
+- **Benteng Wilayah**: satu per zona perang (3 total), awalnya dijaga garnisun NPC.
+
+### Kecepatan march
+`kecepatan = 4 petak/menit × kecepatan unit paling lambat × pengali petak × bonus`
+
+### Kabut Abu (fog of war)
+- Petak yang belum terungkap tampil gelap; isinya tidak terlihat.
+- Terungkap: radius 10 di sekitar kota, radius 3 sepanjang jalur march, radius 6 di tujuan pengintai.
+- Petak yang sudah terungkap tetap terungkap (MVP). Anggota aliansi berbagi area terungkap.
+
+---
+
+## 9. March
+
+Jenis march: **Kumpul** (ke titik sumber daya), **Serang** (kota, kamp, benteng), **Intai**, **Garnisun** (menjaga benteng aliansi), **Kembali**.
+
+- Maksimal 2 march bersamaan di MVP.
+- Posisi march dihitung dari jalur + waktu; server mengirim jalur & `endsAt` ke client, client menganimasikan.
+- Kumpul: laju 300/jam × 1.15^(levelTitik−1), berhenti saat kapasitas angkut penuh atau titik habis.
+- Laporan intai: jumlah pasukan dan sumber daya target (perkiraan ±10%).
+
+---
+
+## 10. Zona aman, perisai, dan migrasi
+
+- **Lombok:** tidak ada serangan antarpemain. Hanya PvE (Ash Walker) dan pengumpulan.
+- **Migrasi:** di Markas level 6, pemain bisa memindahkan kota ke Sumbawa (sekali gratis, ke petak kosong di Sumbawa Barat).
+- **Perisai pendatang:** 20 menit setelah migrasi; hilang jika pemain menyerang pemain lain.
+- **Sumbawa:** PvP aktif.
+
+---
+
+## 11. Aliansi dan wilayah
+
+- Buat aliansi: Markas lv5, biaya 2000 Obsidian. Nama (3–20 karakter) + tag (3–4 karakter).
+- Maksimal 20 anggota. Peran: Ketua, Anggota. Gabung lewat permintaan yang disetujui ketua (atau "terbuka").
+- Chat aliansi sederhana (teks, real-time).
+- **Merebut Benteng Wilayah:** kalahkan garnisun (NPC atau aliansi lain). Jika penyerang menang dan tersisa pasukan, benteng menjadi milik aliansinya dan sisa pasukan menjadi garnisun.
+- Bonus zona untuk semua anggota aliansi pemilik:
+  - Sumbawa Barat: pengumpulan di zona +15%
+  - Sumbawa Timur: produksi kota +5%
+  - Kaldera Tambora: pengumpulan +15% dan kecepatan march +10%
+- Wilayah yang dikuasai diwarnai warna aliansi di peta.
+
+---
+
+## 12. Event: Kemarahan Cincin Api
+
+- Terjadi setiap 60 menit (skala waktu biasa) di area radius 12 sekitar puncak Tambora.
+- **Peringatan** 5 menit sebelumnya (notifikasi + petak berkedip di peta).
+- **Letusan** 10 menit: pengumpulan di area berhenti, march di area kehilangan 2% pasukan per menit (menjadi terluka), produksi kota di area −50%.
+- **Setelah letusan:** muncul 6 titik **Material Letusan** (banyak Geotermal & Obsidian) selama 20 menit, memicu perebutan.
+- Perubahan peta permanen (lava menjadi daratan baru): bukan MVP.
+
+---
+
+## 13. Bot dan NPC
+
+**NPC dalam dunia (selalu berlabel):**
+- Kamp Ash Walker (bagian dari lore, target PvE).
+- Garnisun NPC di Benteng Wilayah.
+
+**Bot penguji (`tools/bots`, khusus development):**
+- Akun biasa dengan `isBot = true`, nama berawalan `[BOT]`, memakai API yang sama seperti pemain.
+- Strategi: `builder` (fokus upgrade), `gatherer` (fokus kumpul), `raider` (menyerang kamp & pemain).
+- Bisa membentuk aliansi bot (misal "[BOT] Bara Hitam") agar perang aliansi bisa diuji seorang diri.
+
+**Panel developer (hanya saat `NODE_ENV=development`):**
+tambah sumber daya, selesaikan semua timer, munculkan kamp, picu letusan, pindahkan kota, buat N bot.
+
+---
+
+## 14. Layar & UI (React di atas Phaser)
+
+1. Masuk / Daftar
+2. Pilih faksi (3 kartu)
+3. Kota (isometrik) + bilah sumber daya + antrean
+4. Panel bangunan (info, biaya, tombol upgrade)
+5. Panel Barak & Rumah Sakit
+6. Peta dunia (isometrik, geser & zoom, info petak)
+7. Panel kirim march (pilih pasukan & jenis march)
+8. Laporan (pertempuran, intai, kumpul)
+9. Aliansi (daftar, anggota, chat, wilayah)
+10. Pengaturan (bahasa ID/EN)
+
+Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`. Default `id`, pilihan disimpan per pemain.
+
+---
+
+## 15. Di luar MVP (jangan dikerjakan dulu)
+
+Hero, riset/teknologi, gacha, toko & monetisasi, event harian, kapal perang, rally aliansi, perubahan peta permanen, Flores dan pulau lain, versi mobile, server ganda, konsumsi Pangan oleh pasukan.

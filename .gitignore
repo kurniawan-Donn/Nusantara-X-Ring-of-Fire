@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# SQLite databases
+*.db
+*.db-journal
+
+# Prisma generated client
+apps/server/src/generated/
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/

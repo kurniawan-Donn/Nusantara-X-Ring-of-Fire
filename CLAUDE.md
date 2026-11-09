@@ -1,0 +1,73 @@
+# Nusantara X: Ring of Fire — Panduan Proyek untuk Claude Code
+
+File ini dibaca otomatis di setiap sesi. Ikuti aturan di sini kecuali pengguna secara eksplisit meminta lain.
+
+## Tentang proyek
+Game strategi 4X / March-Battle SLG berbasis browser desktop, bertema pasca-bencana vulkanik di "Nusantara Baru".
+Peta MVP: Lombok (zona awal) dan Sumbawa (zona perang), dipisah Selat Alas.
+Desain lengkap ada di `docs/GDD.md`. **Baca GDD sebelum mengerjakan fitur game apa pun.** Jika ada konflik antara permintaan dan GDD, tanyakan ke pengguna.
+
+Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang ditambah bot.
+
+## Stack teknologi
+- Bahasa: **TypeScript** di semua bagian (mode `strict`).
+- Monorepo dengan **npm workspaces**:
+  - `packages/shared` — tipe data, konfigurasi game (angka bangunan/pasukan), rumus (produksi, pertempuran, waktu), utilitas peta & pathfinding. Tidak boleh bergantung pada server atau client.
+  - `apps/server` — Node.js, **Fastify** (REST API), **Socket.IO** (event real-time), **Prisma + SQLite** (database), game loop/job scheduler.
+  - `apps/client` — **Vite**, **Phaser** (versi stabil terbaru) untuk tampilan isometrik kota & peta dunia, **React** untuk UI/HUD di atas canvas Phaser, **i18next** untuk dua bahasa.
+  - `tools/bots` — skrip bot penguji yang memakai API seperti pemain biasa.
+- Testing: **Vitest** (wajib untuk semua rumus di `packages/shared`).
+- Catatan arsitektur: dunia game bersifat persisten (bukan match/room), jadi dipakai REST + push event via WebSocket, bukan framework room seperti Colyseus.
+
+## Prinsip wajib
+1. **Server otoritatif.** Client hanya mengirim *niat* ("upgrade bangunan X", "kirim march ke petak Y"). Server memvalidasi, menghitung, dan menyimpan. Client tidak pernah mengirim jumlah sumber daya, hasil pertempuran, atau waktu selesai.
+2. **Data-driven.** Semua angka game (biaya, waktu, statistik pasukan, bonus faksi) berada di `packages/shared/src/config/`. Jangan menulis angka game langsung di logika.
+3. **Waktu berbasis timestamp.** Sumber daya dihitung secara *lazy* dari `lastUpdatedAt`; aksi bertimer disimpan sebagai `startsAt`/`endsAt`. Job scheduler di server memproses event yang jatuh tempo (bangunan selesai, march tiba, dsb).
+4. **TIME_SCALE.** Semua durasi melewati satu fungsi `scaleDuration()` yang membaca env `TIME_SCALE` (default 1; dev bisa 10 atau 60). Jangan memakai durasi mentah di tempat lain.
+5. **Tidak ada teks UI hardcoded.** Semua teks yang tampil ke pemain memakai kunci i18n (`id` default, `en`). Nama bangunan/pasukan/faksi juga lewat kunci i18n.
+6. **Aset lewat manifest.** Semua gambar/sprite dimuat lewat `apps/client/src/assets/manifest.ts`. Fase awal memakai placeholder (petak belah ketupat berwarna, balok berlabel). Mengganti grafis nanti = mengganti file di manifest, tanpa mengubah logika.
+7. **Bot berlabel.** Entitas NPC (Ash Walker) dan akun bot penguji selalu ditandai (`isBot` / `isNpc`) dan ditampilkan dengan label yang jelas di UI.
+
+## Konvensi kode
+- Nama variabel, fungsi, file, dan komentar kode dalam **bahasa Inggris**. Dokumentasi di `docs/` boleh bahasa Indonesia.
+- Validasi input API dengan skema (zod) yang tipenya dibagikan lewat `packages/shared`.
+- Fungsi rumus harus murni (pure function) dan diuji unit.
+- Perubahan skema database selalu lewat migrasi Prisma.
+- Jangan menambah dependensi besar baru tanpa menyebutkannya dan alasannya ke pengguna.
+
+## Cara kerja per fase
+- Pekerjaan dibagi dalam fase (lihat `docs/PROMPTS_FASE.md`). Kerjakan **hanya** ruang lingkup fase yang diminta.
+- Sebelum menulis kode untuk fase baru: buat rencana singkat (file yang akan dibuat/diubah, langkah, risiko) dan tunggu persetujuan pengguna.
+- Di akhir fase: jalankan test, jalankan typecheck, jelaskan cara menguji manual di browser, dan perbarui bagian "Status" di bawah.
+- Jika menemukan hal yang tidak dijelaskan GDD, buat keputusan paling sederhana, tandai dengan komentar `// DESIGN-TODO:` dan sebutkan ke pengguna.
+
+## Perintah
+- `npm install` — pasang dependensi; otomatis membuat `apps/server/.env` dari `.env.example` (jika belum ada) dan menjalankan `prisma generate`
+- `npm run dev` — jalankan server (http://127.0.0.1:3000, `node --watch` + tsx) dan client Vite (http://localhost:5173) bersamaan; sebelum start otomatis `prisma generate` + `prisma migrate deploy`
+- `npm test` — jalankan semua test (Vitest per workspace)
+- `npm run typecheck` — cek tipe semua workspace (`tsc --noEmit`)
+- `npm run lint` — ESLint seluruh repo
+- `npm run db:migrate -w @nusantarax/server -- --name <nama>` — buat migrasi Prisma baru setelah mengubah `schema.prisma`
+- `npm run db:studio -w @nusantarax/server` — buka Prisma Studio
+- `npm run bots` — jalankan bot penguji (mulai fase 8)
+
+Catatan versi & lingkungan:
+- Prisma **7** (driver adapter `@prisma/adapter-better-sqlite3`, URL di `apps/server/prisma.config.ts`, client di-generate ke `apps/server/src/generated/prisma`, tidak di-commit). Tag `latest` Prisma di npm sempat menunjuk 8.0.0-rc — jangan naik ke 8 sebelum stabil.
+- **Phaser 4** (4.2.x). Ikuti `node_modules/phaser/changelog/v4/4.0/MIGRATION-GUIDE.md`: `Geom.Point` diganti `Math.Vector2`, FX/Mask menjadi Filters, renderer Canvas deprecated (pakai `Phaser.AUTO`/WebGL), `roundPixels` default `false`.
+- TypeScript dikunci di **6.0.x** karena typescript-eslint belum mendukung TypeScript 7.
+- `TIME_SCALE` hanya dibaca di server (`apps/server/src/config.ts`); client mendapatkannya dari `GET /health`. `scaleDuration(ms, timeScale)` di shared bersifat murni.
+- Server membaca `PORT` dari env proses lebih dulu daripada `.env`. Jika ada alat yang menyuntikkan `PORT` (mis. runner preview), server bisa bentrok dengan Vite — jalankan `npm run dev` dari terminal biasa.
+- Kode paket bersama diimpor sebagai `@nusantarax/shared` langsung dari sumber TS (tanpa build).
+
+## Status
+- [x] Fase 0 — Fondasi proyek
+- [ ] Fase 1 — Akun, pemain, faksi
+- [ ] Fase 2 — Kota, sumber daya, bangunan
+- [ ] Fase 3 — Pasukan & rumah sakit
+- [ ] Fase 4 — Peta dunia isometrik & Kabut Abu
+- [ ] Fase 5 — March & pengumpulan sumber daya
+- [ ] Fase 6 — Pertempuran, Ash Walker, perisai
+- [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
+- [ ] Fase 8 — Bot penguji & panel developer
+- [ ] Fase 9 — Event "Kemarahan Cincin Api"
+- [ ] Fase 10 — Rapikan, i18n, alat balancing

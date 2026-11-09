@@ -1,0 +1,8 @@
+{
+  "name": "@nusantarax/bots",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Test bots that play through the public API (Phase 8).",
+  "scripts": {}
+}

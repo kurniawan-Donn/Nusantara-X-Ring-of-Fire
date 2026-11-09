@@ -1,0 +1,18 @@
+// Prisma 7: connection URL lives in prisma.config.ts, the client uses a driver adapter.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// DESIGN-TODO: placeholder so Prisma has at least one model in Phase 0.
+// Can hold server-level key/value settings later; remove if it stays unused after Phase 1.
+model ServerMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

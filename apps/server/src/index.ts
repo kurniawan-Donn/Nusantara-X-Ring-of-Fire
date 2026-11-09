@@ -1,0 +1,33 @@
+import 'dotenv/config';
+import { buildApp } from './app';
+import { loadConfig } from './config';
+import { createPrisma, pingDatabase } from './db';
+import { attachSocket } from './socket';
+
+const config = loadConfig(process.env);
+const prisma = createPrisma(config.databaseUrl);
+
+const app = buildApp({
+  timeScale: config.timeScale,
+  checkDb: () => pingDatabase(prisma),
+  logger: true,
+});
+const io = attachSocket(app.server);
+
+if (config.timeScaleWarning) app.log.warn(config.timeScaleWarning);
+
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  app.log.info(`${signal} received, shutting down`);
+  await io.close();
+  await app.close();
+  await prisma.$disconnect();
+  process.exit(0);
+}
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+await app.listen({ port: config.port, host: '127.0.0.1' });
+app.log.info(`TIME_SCALE=${config.timeScale} NODE_ENV=${config.nodeEnv}`);

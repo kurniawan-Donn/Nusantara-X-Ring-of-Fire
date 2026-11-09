@@ -1,0 +1,21 @@
+{
+  "app": {
+    "title": "Nusantara X: Ring of Fire"
+  },
+  "connection": {
+    "label": "Server",
+    "connecting": "Connecting…",
+    "connected": "Connected",
+    "disconnected": "Disconnected"
+  },
+  "server": {
+    "timeScale": "Time scale ×{{value}}"
+  },
+  "language": {
+    "label": "Language",
+    "id": "ID",
+    "en": "EN",
+    "idName": "Bahasa Indonesia",
+    "enName": "English"
+  }
+}
