@@ -9,7 +9,14 @@ import { predictResources, useServerNow } from './hooks';
 import type { PanelTarget } from './panelTarget';
 
 /** City view over the City scene: shared HUD plus the building panel. */
-export function CityView({ initialPanel = null }: { initialPanel?: PanelTarget | null }) {
+export function CityView({
+  initialPanel = null,
+  onFocusMarch,
+}: {
+  initialPanel?: PanelTarget | null;
+  /** Switch to the map and look at a march. */
+  onFocusMarch: (tile: { x: number; y: number }) => void;
+}) {
   const { t } = useTranslation();
   const { city, clockOffsetMs } = useCity();
   const [panel, setPanel] = useState<PanelTarget | null>(initialPanel);
@@ -51,7 +58,7 @@ export function CityView({ initialPanel = null }: { initialPanel?: PanelTarget |
 
   return (
     <>
-      <CityHud onOpen={setPanel} />
+      <CityHud onOpen={setPanel} onFocusMarch={onFocusMarch} />
       {city && amounts && panel && (
         <BuildingPanel
           key={panel.key}

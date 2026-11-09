@@ -1,5 +1,22 @@
 import type { ResourceKey, TilePoint, World } from '@nusantarax/shared';
 
+/** A march as the scene draws it: position comes from path + times + the corrected server clock. */
+export interface MarchViewModel {
+  id: string;
+  isMine: boolean;
+  color: number;
+  /** Current leg (points may be fractional). */
+  path: { x: number; y: number }[];
+  /** ms offsets from startsAt for each point. */
+  times: number[];
+  /** Epoch ms (server clock) when the leg started. */
+  startsAt: number;
+  /** Gathering marches stand still at the target. */
+  stationary: boolean;
+  target: TilePoint;
+  label: string;
+}
+
 /** What the world scene draws. Labels are already translated by React. */
 export interface WorldViewModel {
   world: World;
@@ -8,6 +25,9 @@ export interface WorldViewModel {
   cities: Array<TilePoint & { id: string; color: number; isMine: boolean; label: string }>;
   nodes: Array<TilePoint & { id: string; resource: ResourceKey; level: number; label: string }>;
   fortresses: Array<TilePoint & { id: string; label: string }>;
+  marches: MarchViewModel[];
+  /** serverClock − Date.now(); march positions use Date.now() + this (no jumps when data refreshes). */
+  clockOffsetMs: number;
   selected: TilePoint | null;
   /** The player's own city (camera starts there). */
   myCity: TilePoint | null;
@@ -38,6 +58,8 @@ class Channel<T> {
   }
 }
 
+let pendingFocus: { x: number; y: number } | null = null;
+
 /**
  * Bridge between React (data, i18n, HUD) and the Phaser world scene (drawing, input).
  * Same idea as cityBridge: React pushes view models and commands, the scene reports input.
@@ -45,11 +67,26 @@ class Channel<T> {
 export const worldBridge = {
   /** React → scene: what to draw (latest value replayed to a scene that starts later). */
   view: new Channel<WorldViewModel>(true),
-  /** React → scene: move the camera to a tile, or to a world-pixel point (minimap). */
-  centerOnTile: new Channel<TilePoint>(false),
+  /** React → scene: move the camera to a (fractional) tile, or to a world-pixel point (minimap). */
+  centerOnTile: new Channel<{ x: number; y: number }>(false),
   centerOnPoint: new Channel<{ x: number; y: number }>(false),
   /** Scene → React. */
   select: new Channel<TilePoint | null>(false),
   hover: new Channel<TilePoint | null>(false),
   camera: new Channel<CameraRect>(true),
+
+  /**
+   * Ask the map to look at a tile, even if the map scene is not running yet (e.g. clicking a
+   * march in the city view): delivered now if the scene listens, else consumed when it starts.
+   */
+  requestFocus(tile: { x: number; y: number }): void {
+    pendingFocus = tile;
+    worldBridge.centerOnTile.emit(tile);
+  },
+  /** Called by the scene once its camera is placed. */
+  takePendingFocus(): { x: number; y: number } | null {
+    const focus = pendingFocus;
+    pendingFocus = null;
+    return focus;
+  },
 };

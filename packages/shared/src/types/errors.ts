@@ -11,6 +11,10 @@ export const API_ERROR_CODES = [
   'training_blocked',
   'healing_blocked',
   'queue_empty',
+  'march_blocked',
+  'march_not_found',
+  'already_returning',
+  'report_not_found',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

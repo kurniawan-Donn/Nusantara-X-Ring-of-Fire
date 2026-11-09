@@ -1,0 +1,97 @@
+import type { FactionBonuses } from '../config/factions';
+import { MARCH } from '../config/march';
+import { UNITS } from '../config/units';
+import { mergeStacks, unitStats, type UnitStack } from './units';
+import { scaleDuration } from './time';
+
+export const MARCH_KINDS = ['gather', 'scout'] as const;
+export type MarchKind = (typeof MARCH_KINDS)[number];
+
+export const MARCH_STATUSES = ['outbound', 'gathering', 'returning'] as const;
+export type MarchStatus = (typeof MARCH_STATUSES)[number];
+
+const MS_PER_HOUR = 3_600_000;
+
+/** Total carry capacity of a march (tier carry × count, × faction carry bonus), whole units. */
+export function carryCapacity(troops: readonly UnitStack[], bonuses: Pick<FactionBonuses, 'carryCapacityMultiplier'> | null): number {
+  const raw = troops.reduce((sum, t) => sum + t.count * unitStats(t.unitType, t.tier).carry, 0);
+  return Math.floor(raw * (bonuses?.carryCapacityMultiplier ?? 1));
+}
+
+/** Gathering speed of one march at a resource point level, per game hour. */
+export function gatherRatePerHour(level: number): number {
+  return MARCH.gather.baseRatePerHour * MARCH.gather.rateGrowth ** (level - 1);
+}
+
+/** Real-time duration to gather `amount` at a point level (game time → TIME_SCALE). */
+export function gatherDurationMs(amount: number, level: number, timeScale: number): number {
+  if (amount <= 0) return 0;
+  return scaleDuration(Math.round((amount / gatherRatePerHour(level)) * MS_PER_HOUR), timeScale);
+}
+
+/** Whole units gathered after `elapsedRealMs`, never more than `cap` (the amount being gathered). */
+export function gatheredAfter(elapsedRealMs: number, level: number, timeScale: number, cap: number): number {
+  const gameHours = (Math.max(0, elapsedRealMs) * timeScale) / MS_PER_HOUR;
+  return Math.min(cap, Math.floor(gatherRatePerHour(level) * gameHours));
+}
+
+/** Scout estimate: value × factor in [1 − spread, 1 + spread], rounded. */
+export function scoutEstimate(value: number, rng: () => number): number {
+  const spread = MARCH.scoutEstimateSpread;
+  return Math.round(value * (1 - spread + rng() * 2 * spread));
+}
+
+export const MARCH_BLOCK_REASONS = [
+  'invalid_target',
+  'no_troops',
+  'exceeds_available',
+  'scouts_only',
+  'no_capacity',
+  'max_marches',
+  'not_visible',
+  'occupied',
+  'no_path',
+] as const;
+export type MarchBlockReason = (typeof MARCH_BLOCK_REASONS)[number];
+
+export interface MarchCheckInput {
+  kind: MarchKind;
+  /** Healthy troops in the city. */
+  available: readonly UnitStack[];
+  troops: readonly UnitStack[];
+  /** Marches the player already has out (any kind). */
+  activeMarches: number;
+  /** Target inside the map and on a walkable tile (or a tile holding a city/point/fortress for scouts). */
+  targetValid: boolean;
+  /** Target tile revealed for the player (required for gathering). */
+  targetVisible: boolean;
+  /** Gathering: the resource point at the target, or null when there is none. */
+  node: { occupied: boolean } | null;
+  hasPath: boolean;
+  bonuses: FactionBonuses | null;
+}
+
+export type MarchCheck = { ok: true; troops: UnitStack[]; carry: number } | { ok: false; reason: MarchBlockReason };
+
+/** Whether a march may be sent (server decides; client explains). Duplicate stacks are merged. */
+export function checkMarch(input: MarchCheckInput): MarchCheck {
+  if (!input.targetValid) return { ok: false, reason: 'invalid_target' };
+  if (input.troops.some((t) => !Number.isInteger(t.count) || t.count < 0)) return { ok: false, reason: 'no_troops' };
+  const troops = mergeStacks(input.troops.filter((t) => t.count > 0));
+  if (troops.length === 0) return { ok: false, reason: 'no_troops' };
+  for (const stack of troops) {
+    const have = input.available.filter((a) => a.unitType === stack.unitType && a.tier === stack.tier).reduce((s, a) => s + a.count, 0);
+    if (stack.count > have) return { ok: false, reason: 'exceeds_available' };
+  }
+  if (input.kind === 'scout' && troops.some((t) => UNITS[t.unitType].combat)) return { ok: false, reason: 'scouts_only' };
+  const carry = carryCapacity(troops, input.bonuses);
+  if (input.kind === 'gather') {
+    if (!input.targetVisible) return { ok: false, reason: 'not_visible' };
+    if (!input.node) return { ok: false, reason: 'invalid_target' };
+    if (carry <= 0) return { ok: false, reason: 'no_capacity' };
+  }
+  if (input.activeMarches >= MARCH.maxConcurrent) return { ok: false, reason: 'max_marches' };
+  if (input.kind === 'gather' && input.node?.occupied) return { ok: false, reason: 'occupied' };
+  if (!input.hasPath) return { ok: false, reason: 'no_path' };
+  return { ok: true, troops, carry };
+}

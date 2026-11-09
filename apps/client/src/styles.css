@@ -984,3 +984,123 @@ body {
     max-height: 45vh;
   }
 }
+
+/* ---------- Phase 5: marches & reports ---------- */
+
+.march-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.march-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+
+.march-focus {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tile-actions {
+  margin-top: 12px;
+}
+
+.march-panel {
+  top: auto;
+  bottom: 150px;
+  max-height: calc(100vh - 380px);
+}
+
+.tab-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 9px;
+}
+
+.reports-screen {
+  padding-top: 24px;
+}
+
+.reports-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  gap: 16px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.reports-list ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+}
+
+.report-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.report-unread {
+  border-left-color: var(--accent);
+}
+
+.report-unread strong::after {
+  content: ' •';
+  color: var(--accent);
+}
+
+.report-open {
+  border-color: var(--accent);
+}
+
+.info-pair {
+  display: contents;
+}
+
+@media (max-width: 720px) {
+  .reports-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .march-panel {
+    bottom: 12px;
+    max-height: 55vh;
+  }
+}

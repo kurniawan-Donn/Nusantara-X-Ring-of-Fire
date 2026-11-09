@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  buildTimeline,
+  carryCapacity,
+  checkMarch,
+  FACTIONS,
+  findPath,
+  gatherDurationMs,
+  isPassableAt,
+  isRevealed,
+  marchSpeedProfile,
+  UNITS,
+  type MarchKind,
+  type TilePoint,
+  type UnitStack,
+  type World,
+  type WorldResponse,
+} from '@nusantarax/shared';
+import { useCity } from '../city/CityContext';
+import { formatClock } from '../city/hooks';
+import { useAction } from '../city/panelParts';
+import { FormError } from '../ui/FormError';
+
+interface Props {
+  kind: MarchKind;
+  target: TilePoint;
+  world: World;
+  fog: Uint8Array;
+  data: WorldResponse;
+  onClose: () => void;
+  onSent: () => void;
+}
+
+const key = (s: { unitType: string; tier: number }) => `${s.unitType}:${s.tier}`;
+
+/**
+ * Choose troops for a gather/scout march. Estimates (path, travel time, cargo, gathering time) use
+ * the same shared functions as the server; the server still decides.
+ */
+export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent }: Props) {
+  const { t, i18n } = useTranslation();
+  const { city, sendMarch } = useCity();
+  const { busy, error, run } = useAction();
+  const [selected, setSelected] = useState<Record<string, number>>({});
+  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
+
+  const home = data.myCity;
+  const node = data.resourceNodes.find((n) => n.x === target.x && n.y === target.y) ?? null;
+  const available: UnitStack[] = (city?.troops ?? [])
+    .filter((row) => row.count > 0 && (kind === 'gather' ? UNITS[row.unitType].combat : !UNITS[row.unitType].combat))
+    .map((row) => ({ unitType: row.unitType, tier: row.tier, count: row.count }));
+  const troops: UnitStack[] = available.map((row) => ({ ...row, count: Math.min(row.count, selected[key(row)] ?? 0) })).filter((row) => row.count > 0);
+  const bonuses = city ? FACTIONS[city.faction].bonuses : null;
+
+  // A* on the 160 × 64 map takes a few ms; this panel only re-renders on input or new server data.
+  const estimate = (() => {
+    if (!home || troops.length === 0) return null;
+    const speed = marchSpeedProfile(troops, bonuses);
+    const path = findPath(world, home, target, speed);
+    if (!path) return { path: null, travelMs: 0 };
+    return { path, travelMs: buildTimeline(world, path, speed, city?.timeScale ?? 1).at(-1) ?? 0 };
+  })();
+
+  const ownCityTile = home && target.x - home.x >= 0 && target.x - home.x <= 1 && target.y - home.y >= 0 && target.y - home.y <= 1;
+  const occupied = !!node && data.marches.some((m) => m.kind === 'gather' && m.status !== 'returning' && m.target.x === target.x && m.target.y === target.y);
+  const check = checkMarch({
+    kind,
+    available,
+    troops,
+    activeMarches: city?.marches.length ?? 0,
+    targetValid: isPassableAt(world, target.x, target.y) && !ownCityTile,
+    targetVisible: isRevealed(fog, world, target.x, target.y),
+    node: node ? { occupied } : null,
+    hasPath: estimate === null ? true : estimate.path !== null,
+    bonuses,
+  });
+  const carry = carryCapacity(troops, bonuses);
+  const cargo = node ? Math.min(carry, node.amount) : 0;
+  const gatherMs = node ? gatherDurationMs(cargo, node.level, city?.timeScale ?? 1) : 0;
+  const travelMs = estimate?.travelMs ?? 0;
+
+  const set = (row: UnitStack, value: number) =>
+    setSelected((prev) => ({ ...prev, [key(row)]: Math.max(0, Math.min(row.count, Math.floor(value) || 0)) }));
+
+  const title =
+    kind === 'gather' && node
+      ? t('march.send.gatherTitle', { resource: t(`resources.${node.resource}`), level: node.level })
+      : t('march.send.scoutTitle', { x: target.x, y: target.y });
+
+  return (
+    <aside className="panel building-panel march-panel" aria-label={title}>
+      <header className="panel-header">
+        <div>
+          <h2>{title}</h2>
+          <p className="hud-muted">{t('world.coords', { x: target.x, y: target.y })}</p>
+        </div>
+        <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>
+          ×
+        </button>
+      </header>
+
+      <section className="panel-section">
+        <h3>{t('march.send.troops')}</h3>
+        {available.length === 0 ? (
+          <p className="hud-muted">{t(kind === 'scout' ? 'march.send.noScouts' : 'march.send.noTroops')}</p>
+        ) : (
+          <ul className="heal-list">
+            {available.map((row) => (
+              <li key={key(row)}>
+                <span className="heal-name">
+                  {t(`units.${row.unitType}.name`)} T{row.tier}
+                  <span className="hud-muted"> · {t('march.send.inCity', { count: row.count })}</span>
+                </span>
+                <input
+                  type="number"
+                  className="number-input"
+                  min={0}
+                  max={row.count}
+                  value={Math.min(row.count, selected[key(row)] ?? 0)}
+                  onChange={(e) => set(row, Number(e.target.value))}
+                  aria-label={t('military.amountLabel')}
+                />
+                <button type="button" className="button button-small" onClick={() => set(row, row.count)}>
+                  {t('military.all')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {troops.length > 0 && (
+        <dl className="info-list">
+          {kind === 'gather' && (
+            <>
+              <dt>{t('march.send.carry')}</dt>
+              <dd>{fmt.format(carry)}</dd>
+              {node && (
+                <>
+                  <dt>{t('march.send.cargo')}</dt>
+                  <dd>{t('march.send.cargoValue', { amount: fmt.format(cargo), resource: t(`resources.${node.resource}`), left: fmt.format(node.amount) })}</dd>
+                  <dt>{t('march.send.gatherTime')}</dt>
+                  <dd>{formatClock(gatherMs)}</dd>
+                </>
+              )}
+            </>
+          )}
+          <dt>{t('march.send.travel')}</dt>
+          <dd>{estimate?.path ? formatClock(travelMs) : '—'}</dd>
+          <dt>{t('march.send.total')}</dt>
+          <dd>{estimate?.path ? formatClock(travelMs * 2 + gatherMs) : '—'}</dd>
+        </dl>
+      )}
+
+      {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
+        <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: 2 })}</p>
+      )}
+      <button
+        type="button"
+        className="button button-primary"
+        disabled={!check.ok || busy}
+        onClick={() =>
+          void run(async () => {
+            await sendMarch({ kind, target, troops });
+            onSent();
+          })
+        }
+      >
+        {busy ? t('common.loading') : t(`march.send.submit.${kind}`)}
+      </button>
+      <FormError messageKey={error} />
+    </aside>
+  );
+}

@@ -85,7 +85,9 @@
     "power": "Power",
     "troops": "{{value}} troops",
     "scouts": "{{value}} scouts",
-    "wounded": "{{value}} wounded"
+    "wounded": "{{value}} wounded",
+    "inCity": "{{value}} in city",
+    "outside": "{{value}} out"
   },
   "labels": {
     "bot": "[BOT]",
@@ -138,6 +140,11 @@
     },
     "heal": {
       "empty": "Choose troops to treat."
+    },
+    "march": {
+      "kind": "Unknown march type.",
+      "target": "Invalid target tile.",
+      "troops": "Choose troops."
     }
   },
   "errors": {
@@ -153,7 +160,11 @@
     "upgrade_blocked": "This upgrade is not possible right now.",
     "queue_empty": "There is no queue item to cancel.",
     "training_blocked": "Training cannot start right now.",
-    "healing_blocked": "Treatment cannot start right now."
+    "healing_blocked": "Treatment cannot start right now.",
+    "march_blocked": "The march cannot be sent.",
+    "march_not_found": "March not found.",
+    "already_returning": "The march is already on its way home.",
+    "report_not_found": "Report not found."
   },
   "buildings": {
     "hq": {
@@ -362,7 +373,8 @@
     "fortress": "{{zone}} Fortress",
     "view": {
       "city": "City",
-      "world": "Map"
+      "world": "Map",
+      "reports": "Reports"
     },
     "viewSwitch": "View",
     "goToMyCity": "Go to my city",
@@ -411,5 +423,78 @@
     "fortresses": "Territory Fortresses",
     "orientationNote": "This view is top-down (north up). In game the map is isometric: north points to the upper right of the screen. A city clears fog in radius {{radius}}.",
     "hiddenLabels": "{{count}} labels hidden because they do not fit (hover to see): {{names}}."
+  },
+  "march": {
+    "kind": {
+      "gather": "Gather",
+      "scout": "Scout"
+    },
+    "status": {
+      "outbound": "outbound",
+      "gathering": "gathering",
+      "returning": "returning"
+    },
+    "recall": "Recall",
+    "action": {
+      "gather": "Gather",
+      "scout": "Scout"
+    },
+    "event": {
+      "gathering": "{{kind}} arrived at ({{x}}, {{y}}) and started gathering",
+      "scouted": "Scouts reached ({{x}}, {{y}}). Scout report ready.",
+      "returned": "{{kind}} march to ({{x}}, {{y}}) is back home"
+    },
+    "send": {
+      "gatherTitle": "Gather {{resource}} Lv {{level}}",
+      "scoutTitle": "Scout tile ({{x}}, {{y}})",
+      "troops": "Choose troops",
+      "inCity": "{{count}} in city",
+      "noTroops": "No combat troops in the city.",
+      "noScouts": "No scouts in the city. Train Ash Scouts at the Barracks.",
+      "carry": "Carry capacity",
+      "cargo": "Estimated cargo",
+      "cargoValue": "{{amount}} {{resource}} ({{left}} left at the point)",
+      "gatherTime": "Gathering time",
+      "travel": "Travel time (one way)",
+      "total": "Round trip",
+      "submit": {
+        "gather": "Send to gather",
+        "scout": "Send scouts"
+      }
+    }
+  },
+  "marchBlocked": {
+    "invalid_target": "Invalid target tile.",
+    "no_troops": "Choose troops to send.",
+    "exceeds_available": "More than the troops in the city.",
+    "scouts_only": "Scout marches may only contain Ash Scouts.",
+    "no_capacity": "These troops cannot carry anything.",
+    "max_marches": "At most {{max}} marches at once.",
+    "not_visible": "This point is covered by fog.",
+    "occupied": "Another march is gathering this point.",
+    "no_path": "There is no path to this tile."
+  },
+  "reports": {
+    "title": "Reports",
+    "refresh": "Refresh",
+    "empty": "No reports yet.",
+    "pick": "Pick a report on the left.",
+    "showOnMap": "Show on map",
+    "troops": "Troops",
+    "kind": {
+      "gather": "Gathering report",
+      "scout": "Scout report"
+    },
+    "gather": {
+      "point": "Point",
+      "delivered": "Brought home",
+      "recalled": "The march was recalled before finishing.",
+      "pointGone": "The point was gone when the march arrived."
+    },
+    "scout": {
+      "estimates": "All numbers are estimates (±10%).",
+      "noTroops": "No troops seen.",
+      "garrisonUnknown": "Garrison strength unknown."
+    }
   }
 }

@@ -244,10 +244,45 @@ Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** 
 
 Jenis march: **Kumpul** (ke titik sumber daya), **Serang** (kota, kamp, benteng), **Intai**, **Garnisun** (menjaga benteng aliansi), **Kembali**.
 
-- Maksimal 2 march bersamaan di MVP.
-- Posisi march dihitung dari jalur + waktu; server mengirim jalur & `endsAt` ke client, client menganimasikan.
-- Kumpul: laju 300/jam × 1.15^(levelTitik−1), berhenti saat kapasitas angkut penuh atau titik habis.
-- Laporan intai: jumlah pasukan dan sumber daya target (perkiraan ±10%).
+Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Garnisun menyusul di Fase 6–7.
+
+### Aturan umum
+- **Maksimal 2 march bersamaan** (march intai ikut dihitung). Angkanya ada di `config/march.ts` supaya nanti bisa naik sesuai level Markas.
+- **Pasukan yang dikirim keluar dari daftar pasukan kota.** HUD menampilkan pasukan "di kota" dan "di luar" secara terpisah. Power tetap menghitung semua pasukan sehat milik pemain.
+- **Jalur (A\*)**:
+  - 8 arah, tanpa memotong sudut petak yang tidak bisa dilewati.
+  - Biaya satu langkah = jarak (1 atau √2) ÷ rata-rata kecepatan kedua petak.
+  - Laut hanya dilewati sebagai **satu penyeberangan dari dermaga ke dermaga pasangannya**, dengan biaya jarak lurus ÷ kecepatan laut.
+- **Kecepatan per petak** = 4 petak/menit × kecepatan unit paling lambat × pengali petak, lalu `scaleDuration`.
+  - Untuk pasukan campuran, yang dihitung adalah jenis unit paling lambat di petak itu. Contoh: Infanteri Penjaga Bara tidak terkena penalti Medan Vulkanik, tapi Rover di march yang sama tetap terkena.
+  - Maritim ×1,2 di laut.
+- **Posisi march** dihitung dari jalur + waktu (timeline). Server mengirim jalur dan waktu, lalu client menganimasikan dengan koreksi selisih jam server.
+- **Kabut** terbuka radius 3 di sepanjang jalur saat march bergerak (diproses server per detik secara batch, dikirim lewat event `world:fog`), dan radius 6 di tujuan intai.
+- March yang tiba, selesai kumpul, atau pulang saat server mati **diproses tepat waktu** saat server menyala, termasuk kabut di sepanjang jalurnya.
+
+### Kumpul
+- **Laju kumpul: 6.000/jam × 1,15^(levelTitik−1) per march** (waktu game). Angka ini menggantikan 300/jam di versi awal dan masih angka balancing (`DESIGN-TODO`).
+- **Muatan** = total kapasitas angkut pasukan (angkut per unit × tier, Maritim +10%).
+- **Jumlah yang dikumpulkan ditetapkan saat march tiba** = min(kapasitas angkut, sisa titik saat tiba). Kalau sisa titik berubah antara berangkat dan tiba, yang dipakai adalah sisa saat tiba.
+- **Satu titik hanya bisa dikumpulkan oleh satu march.** Kalau sudah ditempati (march menuju atau sedang mengumpulkan), kirim march ditolak dengan alasan `occupied`. Perebutan titik dikerjakan di Fase 6.
+- **Hasil kumpul baru masuk gudang saat march tiba kembali di kota** (boleh melebihi kapasitas gudang), bukan saat tiba di titik.
+- **Titik yang habis hilang.** Titik baru muncul di posisi acak yang valid di zona yang sama setelah 10 menit (lewat `scaleDuration`), dengan aturan level dan jenis yang sama seperti seeder.
+
+### Intai
+- March intai **hanya boleh berisi Pengintai Abu**. Tujuannya boleh petak mana pun yang bisa dilewati, termasuk yang masih berkabut.
+- Saat tiba: kabut terbuka radius 6 dan **laporan intai** dibuat, lalu pengintai otomatis pulang.
+- Isi laporan intai adalah isi petak tujuan. Kalau ada kota, laporan berisi perkiraan pasukan dan sumber daya (setiap angka × faktor acak 0,9–1,1). Titik sumber daya ditampilkan dengan perkiraan sisa. Garnisun benteng tertulis "tidak diketahui" sampai Fase 6.
+
+### Kembali (panggil pulang)
+- March bisa dipanggil pulang kapan saja, **kecuali yang sudah berstatus kembali** (ditolak dengan alasan `already_returning`).
+- **Sedang berangkat:** pulang dari posisi saat itu menyusuri jalur yang sudah dilewati, dengan waktu yang sama seperti waktu yang sudah ditempuh.
+- **Sedang kumpul:** pulang membawa hasil yang sudah terkumpul (diambil dari titik).
+
+### Laporan
+- Laporan kumpul dan intai tersedia di halaman **Laporan**, dengan penanda belum dibaca.
+
+### March pemain lain
+- Ditampilkan kalau ada titik jalurnya yang berada di petak terungkap. Client hanya menggambar bagian yang terungkap. (`DESIGN-TODO`: lihat TODO.md "Sebelum online".)
 
 ---
 

@@ -91,13 +91,37 @@ Peta dunia & Kabut Abu (Fase 4):
 - React ↔ Phaser lewat `game/worldBridge.ts` (view, centerOnTile/Point, select, hover, camera). Satu `PhaserGame` di `GameScreen` berpindah antara scene City dan World. Scene melepas listener bridge pada `SHUTDOWN` **dan** `DESTROY`.
 - Pratinjau top-down `/dev/map` (khusus build dev, tanpa login) untuk menilai bentuk peta.
 
+March & pengumpulan (Fase 5):
+- Angka march di `config/march.ts` (kecepatan dasar, maks march, laju kumpul, radius kabut, respawn titik, sebaran intai). Jalur di `packages/shared/src/map/path.ts`:
+  - `findPath`: A* 8 arah, tanpa memotong sudut, laut hanya lewat sisi dermaga ke pasangannya.
+  - `buildTimeline`: `scaleDuration` per langkah.
+  - `positionAt` dan `returnRoute`.
+- Rumus murni di `formulas/march.ts`: `carryCapacity`, `gatherDurationMs`, `gatheredAfter`, `scoutEstimate`, dan `checkMarch` (dipakai server dan client).
+- Engine di `apps/server/src/march/engine.ts`. **Aturan wajib:** di dalam transaksi, panggil `catchUpMarches(tx, playerId, now, ctx)` **sebelum** `catchUpCity`.
+  - Event diproses berurutan menurut `endsAt`.
+  - March yang pulang lebih dulu menjalankan catch-up kota sampai waktu tibanya, lalu menyetor muatan dan pasukan.
+  - Hasilnya `{ completed, revealed }`. `revealed` dikirim lewat `notifyFog` (event `world:fog`).
+- `MarchContext = { world, timeScale, rng }`. `createCityHandler` sudah menyiapkannya (`ctx.march`, `ctx.playerId`).
+- Endpoint:
+  - `POST /api/marches`
+  - `POST /api/marches/:id/recall` (menolak status `returning` dengan `already_returning`)
+  - `GET /api/reports`
+  - `POST /api/reports/:id/read`
+- Tolakan aturan berbentuk `{ error: 'march_blocked', reason }`, ditampilkan client lewat `marchBlocked.*`.
+- Scheduler juga memproses march yang jatuh tempo atau sedang bergerak (kabut jalur) dan `NodeRespawn` yang jatuh tempo.
+- `CityState.marches` dan `unreadReports` ikut di state kota. `GET /api/world` hanya menambahkan march pemain lain yang jalurnya menyentuh petak terungkap.
+- Client:
+  - Posisi march = `positionAt(path, times, Date.now() + clockOffsetMs − startsAt)`, tidak pernah dikirim server.
+  - Fokus kamera dari layar lain lewat `worldBridge.requestFocus`.
+  - Klik scene memakai `camera.getWorldPoint(pointer.x, pointer.y)`, **bukan** `pointer.worldX/Y` (nilainya basi tanpa gerakan mouse sebelumnya).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
 - [x] Fase 2 — Kota, sumber daya, bangunan
 - [x] Fase 3 — Pasukan & rumah sakit
 - [x] Fase 4 — Peta dunia isometrik & Kabut Abu
-- [ ] Fase 5 — March & pengumpulan sumber daya
+- [x] Fase 5 — March & pengumpulan sumber daya
 - [ ] Fase 6 — Pertempuran, Ash Walker, perisai
 - [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
 - [ ] Fase 8 — Bot penguji & panel developer

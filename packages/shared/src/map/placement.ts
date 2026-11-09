@@ -113,6 +113,29 @@ export function refillNodeCandidates(world: World, zone: ZoneKey): PlannedNode[]
   });
 }
 
+/**
+ * A new resource point for a zone at a random valid tile (respawn after depletion): same level and
+ * type rules as the seeder, spaced from other points and away from cities. Null when the zone is full.
+ */
+export function pickNodeSpawn(world: World, zone: ZoneKey, occupied: Occupancy, rng: Rng): PlannedNode | null {
+  const zoneConfig = WORLD.resourceNodes.zones.find((z) => z.zone === zone);
+  if (!zoneConfig) return null;
+  const spots: TilePoint[] = [];
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      const p = { x, y };
+      if (!isValidNodeSpot(world, p, zone)) continue;
+      if (occupied.nodes.some((n) => chebyshev(n, p) < WORLD.resourceNodes.minSpacing)) continue;
+      if (occupied.cities.some((c) => chebyshev(c, p) < WORLD.cityPlacement.minDistanceToNode)) continue;
+      spots.push(p);
+    }
+  }
+  if (spots.length === 0) return null;
+  const tile = spots[Math.floor(rng() * spots.length)] as TilePoint;
+  const level = randomInt(rng, zoneConfig.minLevel, zoneConfig.maxLevel);
+  return { ...tile, zone, resource: weightedPick(rng, zoneConfig.weights), level, amount: nodeAmount(level) };
+}
+
 // ---------- Cities ----------
 
 export interface Occupancy {

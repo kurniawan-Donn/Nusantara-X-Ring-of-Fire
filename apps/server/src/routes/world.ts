@@ -7,19 +7,31 @@ import {
   ZONE_KEYS,
   type FactionKey,
   type ResourceKey,
+  type Rng,
   type World,
+  type WorldMarch,
   type WorldResponse,
   type ZoneKey,
 } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
+import { catchUpMarches } from '../march/engine';
+import { parseMarch } from '../march/store';
 import { loadFog } from '../world/fog';
 
 const isZone = (v: string): v is ZoneKey => (ZONE_KEYS as readonly string[]).includes(v);
 const isResource = (v: string): v is ResourceKey => (RESOURCE_KEYS as readonly string[]).includes(v);
 const isFaction = (v: string | null): v is FactionKey => v !== null && (FACTION_KEYS as readonly string[]).includes(v);
 
-export function registerWorldRoutes(app: FastifyInstance, deps: { prisma: PrismaClient; world: World }): void {
+export interface WorldRouteDeps {
+  prisma: PrismaClient;
+  world: World;
+  timeScale: number;
+  now: () => Date;
+  rng: Rng;
+}
+
+export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps): void {
   const { prisma, world } = deps;
 
   /**
@@ -30,7 +42,13 @@ export function registerWorldRoutes(app: FastifyInstance, deps: { prisma: Prisma
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
 
-    const [fog, cities, nodes, fortresses] = await Promise.all([
+    // The player's own marches first, so the fog sent below is current.
+    const caught = await prisma.$transaction((tx) =>
+      catchUpMarches(tx, player.id, deps.now(), { world, timeScale: deps.timeScale, rng: deps.rng }),
+    );
+    if (caught.revealed.length > 0) app.notifyFog(player.id, caught.revealed);
+
+    const [fog, cities, nodes, fortresses, marchRows] = await Promise.all([
       loadFog(prisma, player.id, world),
       prisma.city.findMany({
         where: { x: { not: null }, y: { not: null } },
@@ -38,9 +56,33 @@ export function registerWorldRoutes(app: FastifyInstance, deps: { prisma: Prisma
       }),
       prisma.resourceNode.findMany(),
       prisma.fortress.findMany(),
+      prisma.march.findMany({ include: { player: { select: { username: true, faction: true, isBot: true } } } }),
     ]);
     const visible = (p: { x: number; y: number }) => isRevealed(fog, world, p.x, p.y);
     const mine = cities.find((c) => c.player.id === player.id);
+
+    // DESIGN-TODO (see TODO.md "Sebelum online"): other players' marches are sent with their full
+    // path when any point touches a revealed tile; the client only draws revealed parts.
+    const marches: WorldMarch[] = [];
+    for (const row of marchRows) {
+      if (!isFaction(row.player.faction)) continue;
+      const m = parseMarch(row);
+      const isMine = m.playerId === player.id;
+      if (!isMine && !m.path.some((p) => visible({ x: Math.round(p.x), y: Math.round(p.y) }))) continue;
+      marches.push({
+        id: m.id,
+        isMine,
+        username: row.player.username,
+        faction: row.player.faction,
+        isBot: row.player.isBot,
+        kind: m.kind,
+        status: m.status,
+        path: m.path,
+        times: m.times,
+        startsAt: m.startsAt.toISOString(),
+        target: { x: m.targetX, y: m.targetY },
+      });
+    }
 
     const body: WorldResponse = {
       seed: world.seed,
@@ -68,6 +110,7 @@ export function registerWorldRoutes(app: FastifyInstance, deps: { prisma: Prisma
       fortresses: fortresses
         .filter((f) => visible(f) && isZone(f.zone))
         .map((f) => ({ id: f.id, x: f.x, y: f.y, zone: f.zone as ZoneKey, ownerAllianceId: f.ownerAllianceId })),
+      marches,
     };
     return reply.send(body);
   });

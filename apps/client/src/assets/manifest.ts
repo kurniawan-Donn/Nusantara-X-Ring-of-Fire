@@ -87,6 +87,16 @@ export const assetManifest = {
       fortressBlock: { height: 26 },
       node: { size: 0.42 },
       selection: { color: 0xffffff, width: 2 },
+      /** Marches on the map (Phase 5). */
+      march: {
+        path: { dash: 8, gap: 6, width: 2 },
+        ownPath: 0xf3ead8,
+        otherPath: 0xe0702a,
+        iconRadius: 7,
+        ownOutline: 0xffffff,
+        /** Icons float this many px above the tile centre. */
+        lift: 10,
+      },
       objectLabel: { color: '#f3ead8', stroke: '#0d0b09', fontSize: 12, nodeFontSize: 10 },
       minimap: {
         /** Minimap pixels per world pixel (the minimap is the isometric map shrunk). */

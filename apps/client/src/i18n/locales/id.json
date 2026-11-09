@@ -85,7 +85,9 @@
     "power": "Power",
     "troops": "{{value}} pasukan",
     "scouts": "{{value}} pengintai",
-    "wounded": "{{value}} terluka"
+    "wounded": "{{value}} terluka",
+    "inCity": "{{value}} di kota",
+    "outside": "{{value}} di luar"
   },
   "labels": {
     "bot": "[BOT]",
@@ -138,6 +140,11 @@
     },
     "heal": {
       "empty": "Pilih pasukan yang akan dirawat."
+    },
+    "march": {
+      "kind": "Jenis march tidak dikenal.",
+      "target": "Petak tujuan tidak valid.",
+      "troops": "Pilih pasukan."
     }
   },
   "errors": {
@@ -153,7 +160,11 @@
     "upgrade_blocked": "Upgrade tidak bisa dilakukan sekarang.",
     "queue_empty": "Tidak ada antrean yang bisa dibatalkan.",
     "training_blocked": "Latihan tidak bisa dimulai sekarang.",
-    "healing_blocked": "Perawatan tidak bisa dimulai sekarang."
+    "healing_blocked": "Perawatan tidak bisa dimulai sekarang.",
+    "march_blocked": "March tidak bisa dikirim.",
+    "march_not_found": "March tidak ditemukan.",
+    "already_returning": "March sudah dalam perjalanan pulang.",
+    "report_not_found": "Laporan tidak ditemukan."
   },
   "buildings": {
     "hq": {
@@ -362,7 +373,8 @@
     "fortress": "Benteng {{zone}}",
     "view": {
       "city": "Kota",
-      "world": "Peta"
+      "world": "Peta",
+      "reports": "Laporan"
     },
     "viewSwitch": "Tampilan",
     "goToMyCity": "Ke kota saya",
@@ -411,5 +423,78 @@
     "fortresses": "Benteng Wilayah",
     "orientationNote": "Tampilan ini top-down (utara ke atas). Di game, peta digambar isometrik: utara mengarah ke kanan atas layar. Kota membuka kabut radius {{radius}}.",
     "hiddenLabels": "{{count}} label disembunyikan karena tidak muat (arahkan kursor): {{names}}."
+  },
+  "march": {
+    "kind": {
+      "gather": "Kumpul",
+      "scout": "Intai"
+    },
+    "status": {
+      "outbound": "berangkat",
+      "gathering": "mengumpulkan",
+      "returning": "kembali"
+    },
+    "recall": "Panggil pulang",
+    "action": {
+      "gather": "Kumpul",
+      "scout": "Intai"
+    },
+    "event": {
+      "gathering": "{{kind}} tiba di ({{x}}, {{y}}) dan mulai mengumpulkan",
+      "scouted": "Pengintai tiba di ({{x}}, {{y}}). Laporan intai siap.",
+      "returned": "March {{kind}} ke ({{x}}, {{y}}) sudah kembali ke kota"
+    },
+    "send": {
+      "gatherTitle": "Kumpul {{resource}} Lv {{level}}",
+      "scoutTitle": "Intai petak ({{x}}, {{y}})",
+      "troops": "Pilih pasukan",
+      "inCity": "{{count}} di kota",
+      "noTroops": "Tidak ada pasukan tempur di kota.",
+      "noScouts": "Tidak ada pengintai di kota. Latih Pengintai Abu di Barak.",
+      "carry": "Kapasitas angkut",
+      "cargo": "Perkiraan muatan",
+      "cargoValue": "{{amount}} {{resource}} (sisa titik {{left}})",
+      "gatherTime": "Waktu kumpul",
+      "travel": "Waktu tempuh (sekali jalan)",
+      "total": "Total pulang-pergi",
+      "submit": {
+        "gather": "Kirim untuk kumpul",
+        "scout": "Kirim pengintai"
+      }
+    }
+  },
+  "marchBlocked": {
+    "invalid_target": "Petak tujuan tidak valid.",
+    "no_troops": "Pilih pasukan yang akan dikirim.",
+    "exceeds_available": "Jumlah melebihi pasukan di kota.",
+    "scouts_only": "March intai hanya boleh berisi Pengintai Abu.",
+    "no_capacity": "Pasukan ini tidak bisa mengangkut apa pun.",
+    "max_marches": "Maksimal {{max}} march bersamaan.",
+    "not_visible": "Titik ini tertutup kabut.",
+    "occupied": "Titik ini sedang dikumpulkan march lain.",
+    "no_path": "Tidak ada jalur ke petak ini."
+  },
+  "reports": {
+    "title": "Laporan",
+    "refresh": "Muat ulang",
+    "empty": "Belum ada laporan.",
+    "pick": "Pilih laporan di sebelah kiri.",
+    "showOnMap": "Lihat di peta",
+    "troops": "Pasukan",
+    "kind": {
+      "gather": "Laporan kumpul",
+      "scout": "Laporan intai"
+    },
+    "gather": {
+      "point": "Titik",
+      "delivered": "Dibawa pulang",
+      "recalled": "March dipanggil pulang sebelum selesai.",
+      "pointGone": "Titik sudah hilang saat march tiba."
+    },
+    "scout": {
+      "estimates": "Semua angka adalah perkiraan (±10%).",
+      "noTroops": "Tidak terlihat pasukan.",
+      "garrisonUnknown": "Kekuatan garnisun belum diketahui."
+    }
   }
 }

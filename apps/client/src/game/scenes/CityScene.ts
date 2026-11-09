@@ -78,10 +78,12 @@ export class CityScene extends Phaser.Scene {
     const unsubscribe = cityBridge.onView((view) => this.drawCity(view));
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      cityBridge.select(this.hitTest(pointer.worldX, pointer.worldY));
+      const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      cityBridge.select(this.hitTest(p.x, p.y));
     });
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
-      this.input.setDefaultCursor(this.hitTest(pointer.worldX, pointer.worldY) ? 'pointer' : 'default');
+      const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      this.input.setDefaultCursor(this.hitTest(p.x, p.y) ? 'pointer' : 'default');
     });
 
     const fit = () => this.fitCamera();

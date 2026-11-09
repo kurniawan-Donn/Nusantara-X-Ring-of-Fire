@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { generateWorld, type CityUpdatedEvent, type HealthResponse, type Rng, type World } from '@nusantarax/shared';
+import { generateWorld, type CityUpdatedEvent, type HealthResponse, type Rng, type TilePoint, type World } from '@nusantarax/shared';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
 import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
@@ -9,6 +9,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
 import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
+import { registerMarchRoutes } from './routes/marches';
 import { registerWorldRoutes } from './routes/world';
 import { playerRoom } from './socket';
 
@@ -35,6 +36,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Pushes a city update to every socket of a player (no-op until Socket.IO is attached). */
     notifyPlayer: (playerId: string, event: CityUpdatedEvent) => void;
+    /** Pushes newly revealed fog tiles to every socket of a player. */
+    notifyFog: (playerId: string, tiles: TilePoint[]) => void;
     /** Upgrade completion job; started by index.ts, driven manually in tests. */
     scheduler: UpgradeScheduler;
   }
@@ -52,13 +55,19 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('notifyPlayer', (playerId: string, event: CityUpdatedEvent) => {
     app.io?.to(playerRoom(playerId)).emit('city:updated', event);
   });
+  app.decorate('notifyFog', (playerId: string, tiles: TilePoint[]) => {
+    app.io?.to(playerRoom(playerId)).emit('world:fog', { tiles: tiles.map((t) => [t.x, t.y] as [number, number]) });
+  });
   app.decorate(
     'scheduler',
     createUpgradeScheduler({
       prisma: deps.prisma,
       timeScale: deps.timeScale,
       now,
+      world,
+      rng,
       notify: (playerId, event) => app.notifyPlayer(playerId, event),
+      notifyFog: (playerId, tiles) => app.notifyFog(playerId, tiles),
       log: app.log,
     }),
   );
@@ -88,10 +97,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   registerAuthRoutes(app, deps.prisma);
   registerMeRoutes(app, { prisma: deps.prisma, now, world, rng });
-  registerWorldRoutes(app, { prisma: deps.prisma, world });
-  registerCityRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });
+  registerWorldRoutes(app, { prisma: deps.prisma, world, timeScale: deps.timeScale, now, rng });
+  const cityDeps = { prisma: deps.prisma, timeScale: deps.timeScale, now, world, rng };
+  registerCityRoutes(app, cityDeps);
+  registerMarchRoutes(app, cityDeps);
   if (deps.devTools) {
-    registerDevRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });
+    registerDevRoutes(app, cityDeps);
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');
   }
 

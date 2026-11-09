@@ -7,6 +7,7 @@ import { CompletionToast } from './CompletionToast';
 import { predictResources, useServerNow } from './hooks';
 import { useAction } from './panelParts';
 import type { PanelTarget } from './panelTarget';
+import { MarchList } from './MarchList';
 import { QueueList } from './QueueList';
 
 /** Development only: amount added to every resource by the dev button. */
@@ -16,7 +17,14 @@ const DEV_RESOURCE_GRANT = 10_000;
  * Top-right HUD shared by the City and Map views: resources, army summary, the three queues,
  * the dev shortcut, and completion toasts. `onOpen` opens a building panel (in the city view).
  */
-export function CityHud({ onOpen }: { onOpen: (target: PanelTarget) => void }) {
+export function CityHud({
+  onOpen,
+  onFocusMarch,
+}: {
+  onOpen: (target: PanelTarget) => void;
+  /** Show a march on the map (switches to the map view when needed). */
+  onFocusMarch: (tile: { x: number; y: number }) => void;
+}) {
   const { city, clockOffsetMs, loadError, lastCompleted } = useCity();
   const serverNow = useServerNow(clockOffsetMs);
   const amounts = city ? predictResources(city, serverNow) : null;
@@ -28,6 +36,7 @@ export function CityHud({ onOpen }: { onOpen: (target: PanelTarget) => void }) {
           <ResourceBar city={city} amounts={amounts} />
           <ArmySummary city={city} onOpen={() => onOpen({ key: 'barracks', tab: 'troops' })} />
           <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
+          <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
           {import.meta.env.DEV && <DevResourcesButton />}
         </div>
       )}
@@ -45,15 +54,19 @@ export function CityHud({ onOpen }: { onOpen: (target: PanelTarget) => void }) {
 function ArmySummary({ city, onOpen }: { city: CityState; onOpen: () => void }) {
   const { t, i18n } = useTranslation();
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
-  const combat = city.troops.filter((row) => UNITS[row.unitType].combat).reduce((sum, row) => sum + row.count, 0);
-  const scouts = city.troops.filter((row) => !UNITS[row.unitType].combat).reduce((sum, row) => sum + row.count, 0);
+  // Troops on marches are not in city.troops; power counts every healthy unit the player owns.
+  const away = city.marches.flatMap((m) => m.troops);
+  const inCity = city.troops.reduce((sum, row) => sum + row.count, 0);
+  const out = away.reduce((sum, s) => sum + s.count, 0);
+  const scouts = [...city.troops, ...away].filter((row) => !UNITS[row.unitType].combat).reduce((sum, row) => sum + row.count, 0);
   const wounded = city.troops.reduce((sum, row) => sum + row.wounded, 0);
   return (
     <button type="button" className="army-summary" onClick={onOpen}>
       <span>
-        {t('hud.power')}: <strong data-testid="army-power">{fmt.format(armyPower(city.troops))}</strong>
+        {t('hud.power')}: <strong data-testid="army-power">{fmt.format(armyPower([...city.troops, ...away]))}</strong>
       </span>
-      <span className="hud-muted">{t('hud.troops', { value: fmt.format(combat) })}</span>
+      <span className="hud-muted">{t('hud.inCity', { value: fmt.format(inCity) })}</span>
+      {out > 0 && <span className="hud-muted">{t('hud.outside', { value: fmt.format(out) })}</span>}
       {scouts > 0 && <span className="hud-muted">{t('hud.scouts', { value: fmt.format(scouts) })}</span>}
       {wounded > 0 && <span className="hud-muted">{t('hud.wounded', { value: fmt.format(wounded) })}</span>}
     </button>

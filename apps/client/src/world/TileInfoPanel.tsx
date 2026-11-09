@@ -5,6 +5,8 @@ import {
   TERRAIN,
   terrainAt,
   zoneAt,
+  isPassableAt,
+  type MarchKind,
   type TilePoint,
   type World,
   type WorldResponse,
@@ -16,13 +18,15 @@ interface Props {
   data: WorldResponse;
   tile: TilePoint;
   onClose: () => void;
+  /** Open the send-march panel for this tile. */
+  onSend: (kind: MarchKind) => void;
 }
 
 /** Cities are 1 tile but drawn 2×2: any of those 4 tiles shows the city. */
 const coversCity = (city: TilePoint, tile: TilePoint) => tile.x - city.x >= 0 && tile.x - city.x <= 1 && tile.y - city.y >= 0 && tile.y - city.y <= 1;
 
 /** Info about a clicked tile. Fogged tiles show only their coordinates and zone. */
-export function TileInfoPanel({ world, fog, data, tile, onClose }: Props) {
+export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props) {
   const { t, i18n } = useTranslation();
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
   const zone = zoneAt(world, tile.x, tile.y);
@@ -107,6 +111,27 @@ export function TileInfoPanel({ world, fog, data, tile, onClose }: Props) {
           {!city && !node && !fortress && <p className="hud-muted">{t('world.empty')}</p>}
         </>
       )}
+      {(() => {
+        const mine = city?.isMine ?? false;
+        const canGather = revealed && !!node;
+        // Scouting works into the fog too: walkability is static map data the client already has.
+        const canScout = isPassableAt(world, tile.x, tile.y) && !mine;
+        if (!canGather && !canScout) return null;
+        return (
+          <div className="button-row tile-actions">
+            {canGather && (
+              <button type="button" className="button button-primary" onClick={() => onSend('gather')}>
+                {t('march.action.gather')}
+              </button>
+            )}
+            {canScout && (
+              <button type="button" className="button" onClick={() => onSend('scout')}>
+                {t('march.action.scout')}
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </aside>
   );
 }

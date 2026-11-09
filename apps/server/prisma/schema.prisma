@@ -33,6 +33,8 @@ model Player {
   city City?
   /// Ash Fog bitset (revealed tiles).
   fog  PlayerFog?
+  marches March[]
+  reports Report[]
 }
 
 model City {
@@ -55,6 +57,7 @@ model City {
   trainingQueue TrainingQueue?
   /// One healing slot.
   healingQueue  HealingQueue?
+  marches       March[]
 
   /// No two cities on the same tile (NULLs, i.e. unplaced cities, are allowed).
   @@unique([x, y])
@@ -205,4 +208,71 @@ model WorldMeta {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// A march out of a city (Phase 5). One row per expedition: outbound → (gathering) → returning.
+model March {
+  id              String    @id @default(cuid())
+  playerId        String
+  player          Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  cityId          String
+  city            City      @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  /// MarchKind: gather | scout.
+  kind            String
+  /// MarchStatus: outbound | gathering | returning.
+  status          String
+  /// JSON UnitStack[] — these units are not in the city's Troops while away.
+  troops          String
+  /// JSON [{x,y}] of the current leg (first point may be fractional after a recall).
+  path            String
+  /// JSON number[]: ms offsets from startsAt for each path point.
+  times           String
+  startsAt        DateTime
+  /// Next event: arrival, end of gathering, or arrival home.
+  endsAt          DateTime
+  targetX         Int
+  targetY         Int
+  /// Gathering target.
+  nodeId          String?
+  gatherResource  String?
+  gatherLevel     Int?
+  /// Amount being gathered, fixed on arrival = min(carry, amount left at arrival).
+  gatherAmount    Int?
+  gatherStartedAt DateTime?
+  cargoFood       Int       @default(0)
+  cargoObsidian   Int       @default(0)
+  cargoSulfur     Int       @default(0)
+  cargoGeothermal Int       @default(0)
+  /// Highest path index of the current leg whose fog has been revealed.
+  revealedIndex   Int       @default(0)
+  recalled        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+
+  @@index([endsAt])
+  @@index([playerId])
+  @@index([nodeId])
+}
+
+/// A depleted resource point that reappears in its zone at dueAt.
+model NodeRespawn {
+  id    String   @id @default(cuid())
+  zone  String
+  dueAt DateTime
+
+  @@index([dueAt])
+}
+
+/// Gather / scout report for a player.
+model Report {
+  id        String   @id @default(cuid())
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// gather | scout
+  kind      String
+  /// JSON ReportData
+  data      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([playerId, createdAt])
 }

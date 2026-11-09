@@ -18,6 +18,7 @@ import {
   type UnitType,
 } from '@nusantarax/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
+import { parseMarch, toMarchView } from '../march/store';
 
 /** The client inside an interactive transaction. */
 export type Db = Prisma.TransactionClient;
@@ -235,6 +236,8 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
       ? { items: healingItems, startsAt: healing.startsAt.toISOString(), endsAt: healing.endsAt.toISOString() }
       : null,
     hospital: { capacity: hospitalCapacity(levels.field_hospital), used: woundedWaiting + beingHealed },
+    marches: (await db.march.findMany({ where: { cityId }, orderBy: { createdAt: 'asc' } })).map((row) => toMarchView(parseMarch(row))),
+    unreadReports: await db.report.count({ where: { playerId: city.player.id, read: false } }),
     timeScale,
     serverTime: now.toISOString(),
   };

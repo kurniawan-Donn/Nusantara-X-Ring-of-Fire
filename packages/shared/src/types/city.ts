@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { BUILDING_KEYS, type BuildingKey } from '../config/buildings';
-import { UNIT_TYPES, type Tier, type UnitType } from '../config/units';
+import type { Tier, UnitType } from '../config/units';
+import { tierSchema, unitStackSchema, unitTypeSchema } from './units';
 import { UPGRADE_BLOCK_REASONS } from '../formulas/upgrade';
 import type { UnitStack } from '../formulas/units';
+import type { MarchKind } from '../formulas/march';
+import { marchViewSchema } from './march';
 import { factionSchema } from './auth';
 
 const amountsSchema = z.object({
@@ -13,16 +16,8 @@ const amountsSchema = z.object({
 });
 
 export const buildingKeySchema = z.enum(BUILDING_KEYS, { error: 'validation.building.invalid' });
-export const unitTypeSchema = z.enum(UNIT_TYPES, { error: 'validation.unit.invalid' });
-export const tierSchema = z.union([z.literal(1), z.literal(2), z.literal(3)], { error: 'validation.tier.invalid' });
-
-const countSchema = z
-  .number({ error: 'validation.count.invalid' })
-  .int('validation.count.invalid')
-  .min(1, 'validation.count.invalid')
-  .max(100_000, 'validation.count.invalid');
-
-export const unitStackSchema = z.object({ unitType: unitTypeSchema, tier: tierSchema, count: countSchema });
+// Unit schemas live in ./units (shared with ./march without a circular import).
+export { tierSchema, unitStackSchema, unitTypeSchema };
 
 export const buildQueueSchema = z.object({
   buildingKey: buildingKeySchema,
@@ -86,6 +81,9 @@ export const cityStateSchema = z.object({
   healingQueue: healingQueueSchema.nullable(),
   /** Beds: `used` counts waiting wounded plus units being healed. */
   hospital: z.object({ capacity: z.number().int(), used: z.number().int() }),
+  /** The player's marches (troops in them are not in `troops`). */
+  marches: z.array(marchViewSchema),
+  unreadReports: z.number().int(),
   /** World speed; game time = real time × timeScale. */
   timeScale: z.number().positive(),
   /** ISO-8601 server clock when the snapshot was made (client uses it to correct its clock). */
@@ -133,7 +131,8 @@ export const devWoundedResponseSchema = z.object({
 export type CompletedItem =
   | { kind: 'building'; buildingKey: BuildingKey; level: number }
   | { kind: 'training'; unitType: UnitType; tier: Tier; count: number }
-  | { kind: 'healing'; items: UnitStack[] };
+  | { kind: 'healing'; items: UnitStack[] }
+  | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned'; marchKind: MarchKind; target: { x: number; y: number } };
 
 /** Payload of the `city:updated` socket event. */
 export interface CityUpdatedEvent {

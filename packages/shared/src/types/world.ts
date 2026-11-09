@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { RESOURCE_KEYS } from '../config/resources';
 import { ZONE_KEYS } from '../config/zones';
 import { factionSchema } from './auth';
+import { worldMarchSchema } from './march';
 
 const pointSchema = z.object({ x: z.number().int(), y: z.number().int() });
 
@@ -49,5 +50,7 @@ export const worldResponseSchema = z.object({
   cities: z.array(worldCitySchema),
   resourceNodes: z.array(worldResourceNodeSchema),
   fortresses: z.array(worldFortressSchema),
+  /** Marches whose path touches a tile revealed for this player (own marches always). */
+  marches: z.array(worldMarchSchema),
 });
 export type WorldResponse = z.infer<typeof worldResponseSchema>;

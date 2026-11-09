@@ -1,75 +1,147 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   decodeFog,
   FACTIONS,
   generateWorld,
   isRevealed,
+  revealTiles,
   WORLD,
   worldResponseSchema,
   zoneAt,
+  type MarchKind,
   type TilePoint,
+  type WorldFogEvent,
   type WorldResponse,
 } from '@nusantarax/shared';
 import { api, ApiError } from '../api/client';
-import { worldBridge, type CameraRect, type WorldViewModel } from '../game/worldBridge';
+import { useCity } from '../city/CityContext';
 import { CityHud } from '../city/CityHud';
 import type { PanelTarget } from '../city/panelTarget';
+import { worldBridge, type CameraRect, type MarchViewModel, type WorldViewModel } from '../game/worldBridge';
+import { socket } from '../net/socket';
 import { FormError } from '../ui/FormError';
 import { MiniMap } from './MiniMap';
+import { SendMarchPanel } from './SendMarchPanel';
 import { TileInfoPanel } from './TileInfoPanel';
 
 const hexToNumber = (css: string) => Number.parseInt(css.replace('#', ''), 16);
+/** Batch object refreshes after fog/march changes. */
+const REFRESH_DEBOUNCE_MS = 1500;
+/** Other players' marches appear on the next refresh at the latest. DESIGN-TODO: push instead of poll. */
+const REFRESH_INTERVAL_MS = 10_000;
 
 /** World map screen: fetches fog + visible objects, feeds the Phaser scene, shows HUD panels. */
 export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget) => void }) {
   const { t } = useTranslation();
+  const { city, clockOffsetMs } = useCity();
   const [data, setData] = useState<WorldResponse | null>(null);
+  const [fog, setFog] = useState<Uint8Array | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<TilePoint | null>(null);
+  const [sending, setSending] = useState<{ kind: MarchKind; target: TilePoint } | null>(null);
   const [hover, setHover] = useState<TilePoint | null>(null);
   const [camera, setCamera] = useState<CameraRect | null>(null);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    api('GET', '/api/world', worldResponseSchema).then(
-      (response) => {
-        if (!active) return;
-        // Terrain is regenerated locally: both sides must run the same generator.
-        if (response.seed !== WORLD.seed || response.generatorVersion !== WORLD.generatorVersion) {
-          setError('world.versionMismatch');
-          return;
-        }
-        setData(response);
-      },
-      (err: unknown) => {
-        if (active) setError(err instanceof ApiError ? err.messageKey : 'errors.internal');
-      },
-    );
-    const offs = [worldBridge.select.on(setSelected), worldBridge.hover.on(setHover), worldBridge.camera.on(setCamera)];
-    return () => {
-      active = false;
-      for (const off of offs) off();
-    };
+  const load = useCallback(async () => {
+    try {
+      const response = await api('GET', '/api/world', worldResponseSchema);
+      // Terrain is regenerated locally: both sides must run the same generator.
+      if (response.seed !== WORLD.seed || response.generatorVersion !== WORLD.generatorVersion) {
+        setError('world.versionMismatch');
+        return;
+      }
+      setData(response);
+      setFog(decodeFog(response.fog, generateWorld(response.seed)));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.messageKey : 'errors.internal');
+    }
   }, []);
 
+  const scheduleRefresh = useCallback(() => {
+    if (refreshTimer.current) return;
+    refreshTimer.current = setTimeout(() => {
+      refreshTimer.current = null;
+      void load();
+    }, REFRESH_DEBOUNCE_MS);
+  }, [load]);
+
+  useEffect(() => {
+    const first = setTimeout(() => void load(), 0);
+    const offs = [worldBridge.select.on(setSelected), worldBridge.hover.on(setHover), worldBridge.camera.on(setCamera)];
+    // Fog opens immediately (only the touched chunks redraw); new objects come with the next refresh.
+    const onFog = (event: WorldFogEvent) => {
+      setFog((current) => {
+        if (!current) return current;
+        const next = Uint8Array.from(current);
+        revealTiles(next, WORLD, event.tiles.map(([x, y]) => ({ x, y })));
+        return next;
+      });
+      scheduleRefresh();
+    };
+    socket.on('world:fog', onFog);
+    const poll = setInterval(() => void load(), REFRESH_INTERVAL_MS);
+    return () => {
+      for (const off of offs) off();
+      socket.off('world:fog', onFog);
+      clearInterval(poll);
+      clearTimeout(first);
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+      refreshTimer.current = null;
+    };
+  }, [load, scheduleRefresh]);
+
+  // Own marches changing (sent, arrived, recalled, home) → refresh visible objects too.
+  const marchSignature = (city?.marches ?? []).map((m) => `${m.id}:${m.status}`).join('|');
+  useEffect(() => {
+    if (marchSignature !== '') scheduleRefresh();
+  }, [marchSignature, scheduleRefresh]);
+
   const world = useMemo(() => (data ? generateWorld(data.seed) : null), [data]);
-  const fog = useMemo(() => (data && world ? decodeFog(data.fog, world) : null), [data, world]);
 
   const view = useMemo<WorldViewModel | null>(() => {
-    if (!data || !world || !fog) return null;
+    if (!data || !world || !fog || !city) return null;
+    const own: MarchViewModel[] = city.marches.map((m) => ({
+      id: m.id,
+      isMine: true,
+      color: hexToNumber(FACTIONS[city.faction].color),
+      path: m.path,
+      times: m.times,
+      startsAt: Date.parse(m.startsAt),
+      stationary: m.status === 'gathering',
+      target: m.target,
+      label: t(`march.kind.${m.kind}`),
+    }));
+    // Own marches come from the (fresher) city state; others from /api/world.
+    const others: MarchViewModel[] = data.marches
+      .filter((m) => !m.isMine)
+      .map((m) => ({
+        id: m.id,
+        isMine: false,
+        color: hexToNumber(FACTIONS[m.faction].color),
+        path: m.path,
+        times: m.times,
+        startsAt: Date.parse(m.startsAt),
+        stationary: m.status === 'gathering',
+        target: m.target,
+        label: m.isBot ? `${m.username} ${t('labels.bot')}` : m.username,
+      }));
     return {
       world,
       fog,
       selected,
       myCity: data.myCity,
-      cities: data.cities.map((city) => ({
-        id: city.id,
-        x: city.x,
-        y: city.y,
-        isMine: city.isMine,
-        color: hexToNumber(FACTIONS[city.faction].color),
-        label: city.isBot ? `${city.username} ${t('labels.bot')}` : city.username,
+      clockOffsetMs,
+      marches: [...own, ...others],
+      cities: data.cities.map((c) => ({
+        id: c.id,
+        x: c.x,
+        y: c.y,
+        isMine: c.isMine,
+        color: hexToNumber(FACTIONS[c.faction].color),
+        label: c.isBot ? `${c.username} ${t('labels.bot')}` : c.username,
       })),
       nodes: data.resourceNodes.map((node) => ({
         id: node.id,
@@ -86,7 +158,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         label: `${t('world.fortress', { zone: t(`zones.${fort.zone}`) })}\n${t('world.npcGarrison')}`,
       })),
     };
-  }, [data, world, fog, selected, t]);
+  }, [data, world, fog, city, selected, clockOffsetMs, t]);
 
   useEffect(() => {
     if (view) worldBridge.view.emit(view);
@@ -107,7 +179,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
 
   return (
     <>
-      <CityHud onOpen={onOpenInCity} />
+      <CityHud onOpen={onOpenInCity} onFocusMarch={(tile) => worldBridge.centerOnTile.emit(tile)} />
 
       <div className="hud world-bottom-left">
         {data?.myCity && (
@@ -128,7 +200,33 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
       {data && world && fog && (
         <>
           <MiniMap world={world} fog={fog} data={data} camera={camera} />
-          {selected && <TileInfoPanel world={world} fog={fog} data={data} tile={selected} onClose={() => setSelected(null)} />}
+          {sending ? (
+            <SendMarchPanel
+              key={`${sending.kind}:${sending.target.x},${sending.target.y}`}
+              kind={sending.kind}
+              target={sending.target}
+              world={world}
+              fog={fog}
+              data={data}
+              onClose={() => setSending(null)}
+              onSent={() => {
+                setSending(null);
+                setSelected(null);
+                scheduleRefresh();
+              }}
+            />
+          ) : (
+            selected && (
+              <TileInfoPanel
+                world={world}
+                fog={fog}
+                data={data}
+                tile={selected}
+                onClose={() => setSelected(null)}
+                onSend={(kind) => setSending({ kind, target: selected })}
+              />
+            )
+          )}
         </>
       )}
     </>

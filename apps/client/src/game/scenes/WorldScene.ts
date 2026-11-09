@@ -5,6 +5,7 @@ import {
   screenToTile,
   terrainAt,
   tileDiamond,
+  positionAt,
   tileToScreen,
   type ScreenPoint,
   type TilePoint,
@@ -101,12 +102,18 @@ export class WorldScene extends Phaser.Scene {
     this.labels = [];
     this.nodeLabels = [];
     this.objects = this.add.graphics().setDepth(2);
+    this.marchPaths = this.add.graphics().setDepth(2.5);
+    this.marchIcons = new Map();
+    this.marches = [];
     this.selection = this.add.graphics().setDepth(4);
     this.cameras.main.setZoom(sessionCamera?.zoom ?? style.zoom.initial);
 
     const unsubscribe = [
       worldBridge.view.on((view) => this.applyView(view)),
-      worldBridge.centerOnTile.on((tile) => this.centerOnTile(tile)),
+      worldBridge.centerOnTile.on((tile) => {
+        worldBridge.takePendingFocus(); // delivered live: do not apply it again on a later visit
+        this.centerOnTile(tile);
+      }),
       worldBridge.centerOnPoint.on((p) => this.cameras.main.centerOn(p.x, p.y)),
     ];
     this.setupInput();
@@ -143,6 +150,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   override update(): void {
+    this.moveMarchIcons();
     const camera = this.cameras.main;
     const view = this.visibleRect();
     const signature = `${Math.round(view.x)}:${Math.round(view.y)}:${Math.round(view.width)}:${Math.round(view.height)}`;
@@ -172,9 +180,104 @@ export class WorldScene extends Phaser.Scene {
     if (this.world !== view.world) this.setupWorld(view.world);
     this.applyFog(view.fog);
     this.drawObjects(view);
+    this.drawMarches(view);
     this.drawSelection(view.selected);
     if (!this.cameraPlaced) this.placeCamera(view);
     this.lastCamera = ''; // re-cull (new chunks may be needed)
+  }
+
+  // ---------- Marches ----------
+
+  private marches: WorldViewModel['marches'] = [];
+  private clockOffsetMs = 0;
+  private marchPaths!: Phaser.GameObjects.Graphics;
+  private marchIcons = new Map<string, { icon: Phaser.GameObjects.Graphics; label: Phaser.GameObjects.Text }>();
+
+  /** Tile (fractional) → world pixel at the tile's centre. */
+  private tileCentre(p: { x: number; y: number }): { x: number; y: number } {
+    const s = tileToScreen(p.x, p.y, TW, TH);
+    return { x: s.x, y: s.y + TH / 2 };
+  }
+
+  private isTileRevealed(p: { x: number; y: number }): boolean {
+    const x = Math.round(p.x);
+    const y = Math.round(p.y);
+    return !!this.world && !!this.fog && inBounds(this.world, x, y) && isRevealed(this.fog, this.world, x, y);
+  }
+
+  /** Dashed lines of every march leg, only between revealed points. */
+  private drawMarches(view: WorldViewModel): void {
+    this.marches = view.marches;
+    this.clockOffsetMs = view.clockOffsetMs;
+    const g = this.marchPaths;
+    g.clear();
+    const { dash, gap, width } = style.march.path;
+    for (const march of view.marches) {
+      g.lineStyle(width, march.isMine ? style.march.ownPath : style.march.otherPath, 0.9);
+      for (let i = 1; i < march.path.length; i++) {
+        const a = march.path[i - 1] as { x: number; y: number };
+        const b = march.path[i] as { x: number; y: number };
+        if (!this.isTileRevealed(a) || !this.isTileRevealed(b)) continue;
+        const pa = this.tileCentre(a);
+        const pb = this.tileCentre(b);
+        const length = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+        for (let d = 0; d < length; d += dash + gap) {
+          const t0 = d / length;
+          const t1 = Math.min(1, (d + dash) / length);
+          g.lineBetween(pa.x + (pb.x - pa.x) * t0, pa.y + (pb.y - pa.y) * t0, pa.x + (pb.x - pa.x) * t1, pa.y + (pb.y - pa.y) * t1);
+        }
+      }
+    }
+
+    // Icons: keep one per march id (no flicker when data refreshes), drop the rest.
+    const ids = new Set(view.marches.map((m) => m.id));
+    for (const [id, item] of this.marchIcons) {
+      if (ids.has(id)) continue;
+      item.icon.destroy();
+      item.label.destroy();
+      this.marchIcons.delete(id);
+    }
+    for (const march of view.marches) {
+      let item = this.marchIcons.get(march.id);
+      if (!item) {
+        item = {
+          icon: this.add.graphics().setDepth(5),
+          label: this.add
+            .text(0, 0, '', {
+              fontFamily: 'system-ui, "Segoe UI", sans-serif',
+              fontSize: `${style.objectLabel.nodeFontSize}px`,
+              color: style.objectLabel.color,
+              stroke: style.objectLabel.stroke,
+              strokeThickness: 3,
+            })
+            .setOrigin(0.5, 1)
+            .setDepth(5),
+        };
+        this.marchIcons.set(march.id, item);
+      }
+      const r = style.march.iconRadius;
+      item.icon.clear();
+      item.icon.fillStyle(march.color, 1);
+      item.icon.lineStyle(2, march.isMine ? style.march.ownOutline : 0x000000, 1);
+      item.icon.fillCircle(0, 0, r);
+      item.icon.strokeCircle(0, 0, r);
+      item.label.setText(march.label);
+    }
+    this.moveMarchIcons();
+  }
+
+  /** Every frame: position from path + times + corrected server clock; hidden in fog. */
+  private moveMarchIcons(): void {
+    const serverNow = Date.now() + this.clockOffsetMs;
+    for (const march of this.marches) {
+      const item = this.marchIcons.get(march.id);
+      if (!item) continue;
+      const pos = march.stationary ? march.target : positionAt(march.path, march.times, serverNow - march.startsAt);
+      const visible = this.isTileRevealed(pos);
+      const p = this.tileCentre(pos);
+      item.icon.setPosition(p.x, p.y - style.march.lift).setVisible(visible);
+      item.label.setPosition(p.x, p.y - style.march.lift - style.march.iconRadius - 2).setVisible(visible);
+    }
   }
 
   /** First view of this visit: last camera of the session, else the player's city at the default zoom. */
@@ -190,6 +293,8 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.cameraPlaced = true;
+    const focus = worldBridge.takePendingFocus();
+    if (focus) this.centerOnTile(focus);
   }
 
   private setupWorld(world: World): void {
@@ -416,7 +521,9 @@ export class WorldScene extends Phaser.Scene {
 
   private tileAt(pointer: Phaser.Input.Pointer): TilePoint | null {
     if (!this.world) return null;
-    const { col, row } = screenToTile(pointer.worldX, pointer.worldY, TW, TH);
+    // pointer.worldX/Y are only refreshed on movement; a click without a prior move would be stale.
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const { col, row } = screenToTile(point.x, point.y, TW, TH);
     return inBounds(this.world, col, row) ? { x: col, y: row } : null;
   }
 

@@ -7,6 +7,7 @@ import {
   type CityUpdatedEvent,
   type CompletedItem,
   type DevResourcesRequest,
+  type SendMarchRequest,
   type TrainRequest,
   type UnitStack,
 } from '@nusantarax/shared';
@@ -28,10 +29,15 @@ export interface CityApi {
   // Every action sends an intent; it throws ApiError (use .messageKey) when the server refuses.
   upgrade: (key: BuildingKey) => Promise<void>;
   cancelUpgrade: () => Promise<void>;
+  /** Re-reads the city from the server. */
+  refresh: () => Promise<void>;
   train: (request: TrainRequest) => Promise<void>;
   cancelTraining: () => Promise<void>;
   heal: (items: UnitStack[]) => Promise<void>;
   cancelHealing: () => Promise<void>;
+  /** Sends a march (gather/scout); the server picks path and timings. */
+  sendMarch: (request: SendMarchRequest) => Promise<void>;
+  recallMarch: (id: string) => Promise<void>;
   /** Development only. */
   devAddResources: (amounts: DevResourcesRequest) => Promise<void>;
   /** Development only. Resolves to the units that died for lack of beds. */
@@ -94,7 +100,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
 
   // Safety net: if a completion event is missed, ask the server shortly after the next endsAt.
   const nextEndsAt = useMemo(() => {
-    const ends = [city?.queue?.endsAt, city?.trainingQueue?.endsAt, city?.healingQueue?.endsAt]
+    const ends = [city?.queue?.endsAt, city?.trainingQueue?.endsAt, city?.healingQueue?.endsAt, ...(city?.marches ?? []).map((m) => m.endsAt)]
       .filter((value): value is string => Boolean(value))
       .map((value) => Date.parse(value));
     return ends.length > 0 ? Math.min(...ends) : null;
@@ -113,12 +119,15 @@ export function CityProvider({ children }: { children: ReactNode }) {
       clockOffsetMs,
       loadError,
       lastCompleted,
+      refresh: refetch,
       upgrade: (key) => post(`/api/city/buildings/${key}/upgrade`),
       cancelUpgrade: () => post('/api/city/queue/cancel'),
       train: (request) => post('/api/city/training', request),
       cancelTraining: () => post('/api/city/training/cancel'),
       heal: (items) => post('/api/city/healing', { items }),
       cancelHealing: () => post('/api/city/healing/cancel'),
+      sendMarch: (request) => post('/api/marches', request),
+      recallMarch: (id) => post(`/api/marches/${encodeURIComponent(id)}/recall`),
       devAddResources: (amounts) => post('/api/dev/resources', amounts),
       devAddWounded: async (stack) => {
         const response = await api('POST', '/api/dev/wounded', devWoundedResponseSchema, stack);
@@ -126,7 +135,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
         return response.died;
       },
     };
-  }, [city, clockOffsetMs, loadError, lastCompleted, accept]);
+  }, [city, clockOffsetMs, loadError, lastCompleted, accept, refetch]);
 
   return <CityContext.Provider value={value}>{children}</CityContext.Provider>;
 }

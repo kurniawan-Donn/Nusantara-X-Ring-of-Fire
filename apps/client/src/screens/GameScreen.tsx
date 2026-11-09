@@ -2,48 +2,74 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FACTIONS, type MeResponse } from '@nusantarax/shared';
 import { useAuth } from '../auth/AuthContext';
-import { CityProvider } from '../city/CityContext';
+import { CityProvider, useCity } from '../city/CityContext';
 import { CityView } from '../city/CityView';
 import type { PanelTarget } from '../city/panelTarget';
 import { PhaserGame, type GameView } from '../game/PhaserGame';
+import { worldBridge } from '../game/worldBridge';
+import { ReportsScreen } from '../reports/ReportsScreen';
 import { WorldView } from '../world/WorldView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { FactionSelectScreen } from './FactionSelectScreen';
 
+type Screen = GameView | 'reports';
+
 export function GameScreen({ me }: { me: MeResponse }) {
+  return (
+    <CityProvider>
+      <GameScreenInner me={me} />
+    </CityProvider>
+  );
+}
+
+function GameScreenInner({ me }: { me: MeResponse }) {
   const { t } = useTranslation();
   const auth = useAuth();
+  const { city: cityState } = useCity();
   const [changingFaction, setChangingFaction] = useState(false);
-  const [view, setView] = useState<GameView>('city');
+  const [screen, setScreen] = useState<Screen>('city');
+  // Reports cover the canvas; the scene underneath stays whatever was shown last.
+  const [scene, setScene] = useState<GameView>('city');
   // A building panel to open when switching to the city from the map HUD (queues, army).
   const [cityPanel, setCityPanel] = useState<PanelTarget | null>(null);
   const { player, city } = me;
   const faction = player.faction ? FACTIONS[player.faction] : null;
+  const unread = cityState?.unreadReports ?? 0;
+
+  const show = (next: Screen) => {
+    setCityPanel(null);
+    setScreen(next);
+    if (next !== 'reports') setScene(next);
+  };
+  /** Look at a tile on the map, from any screen. */
+  const showOnMap = (tile: { x: number; y: number }) => {
+    worldBridge.requestFocus(tile);
+    show('world');
+  };
 
   return (
-    <CityProvider>
-      <PhaserGame view={view} />
-      {view === 'city' ? (
-        <CityView initialPanel={cityPanel} />
-      ) : (
+    <>
+      <PhaserGame view={scene} />
+      {screen === 'city' && <CityView initialPanel={cityPanel} onFocusMarch={showOnMap} />}
+      {screen === 'world' && (
         <WorldView
           onOpenInCity={(target) => {
             setCityPanel(target);
-            setView('city');
+            setScreen('city');
+            setScene('city');
           }}
         />
       )}
+      {screen === 'reports' && <ReportsScreen onShowOnMap={showOnMap} />}
 
       <div className="hud hud-left">
         <h1 className="hud-title">{t('app.title')}</h1>
         <div className="view-switch" role="tablist" aria-label={t('world.viewSwitch')}>
-          {(['city', 'world'] as const).map((id) => (
-            <button key={id} type="button" role="tab" className="tab" aria-selected={view === id} onClick={() => {
-                setCityPanel(null);
-                setView(id);
-              }}>
+          {(['city', 'world', 'reports'] as const).map((id) => (
+            <button key={id} type="button" role="tab" className="tab" aria-selected={screen === id} onClick={() => show(id)}>
               {t(`world.view.${id}`)}
+              {id === 'reports' && unread > 0 && <span className="tab-badge">{unread}</span>}
             </button>
           ))}
         </div>
@@ -81,6 +107,6 @@ export function GameScreen({ me }: { me: MeResponse }) {
           onCancel={() => setChangingFaction(false)}
         />
       )}
-    </CityProvider>
+    </>
   );
 }

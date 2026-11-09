@@ -18,6 +18,7 @@ export class ApiError extends Error {
     if (this.code === 'upgrade_blocked' && this.reason) return `upgradeBlocked.${this.reason}`;
     if (this.code === 'training_blocked' && this.reason) return `trainingBlocked.${this.reason}`;
     if (this.code === 'healing_blocked' && this.reason) return `healingBlocked.${this.reason}`;
+    if (this.code === 'march_blocked' && this.reason) return `marchBlocked.${this.reason}`;
     return `errors.${this.code}`;
   }
 }
