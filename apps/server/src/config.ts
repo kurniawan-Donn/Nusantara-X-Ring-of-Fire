@@ -12,7 +12,7 @@ export interface ServerConfig {
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+  SERVER_PORT: z.coerce.number().int().min(0).max(65535).default(3000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   TIME_SCALE: z.string().optional(),
 });
@@ -34,7 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
   const timeScale = parseTimeScale(parsed.TIME_SCALE);
   const config: ServerConfig = {
     databaseUrl: parsed.DATABASE_URL,
-    port: parsed.PORT,
+    port: parsed.SERVER_PORT,
     nodeEnv: parsed.NODE_ENV,
     timeScale: timeScale ?? DEFAULT_TIME_SCALE,
   };

@@ -56,7 +56,7 @@ Catatan versi & lingkungan:
 - **Phaser 4** (4.2.x). Ikuti `node_modules/phaser/changelog/v4/4.0/MIGRATION-GUIDE.md`: `Geom.Point` diganti `Math.Vector2`, FX/Mask menjadi Filters, renderer Canvas deprecated (pakai `Phaser.AUTO`/WebGL), `roundPixels` default `false`.
 - TypeScript dikunci di **6.0.x** karena typescript-eslint belum mendukung TypeScript 7.
 - `TIME_SCALE` hanya dibaca di server (`apps/server/src/config.ts`); client mendapatkannya dari `GET /health`. `scaleDuration(ms, timeScale)` di shared bersifat murni.
-- Server membaca `PORT` dari env proses lebih dulu daripada `.env`. Jika ada alat yang menyuntikkan `PORT` (mis. runner preview), server bisa bentrok dengan Vite — jalankan `npm run dev` dari terminal biasa.
+- Port server diatur lewat `SERVER_PORT` (default 3000) di `apps/server/.env`, **bukan** `PORT`, karena runner preview menyuntikkan `PORT=5173` untuk client. Proxy Vite membaca `SERVER_PORT` dari file `.env` yang sama. Env proses tetap menang atas `.env`.
 - Kode paket bersama diimpor sebagai `@nusantarax/shared` langsung dari sumber TS (tanpa build).
 
 ## Status

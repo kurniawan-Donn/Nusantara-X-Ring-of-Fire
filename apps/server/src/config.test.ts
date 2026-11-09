@@ -33,6 +33,12 @@ describe('loadConfig', () => {
     });
   });
 
+  it('reads SERVER_PORT and ignores a generic PORT', () => {
+    const config = loadConfig({ DATABASE_URL: 'file:./test.db', SERVER_PORT: '4100', PORT: '5173' });
+    expect(config.port).toBe(4100);
+    expect(loadConfig({ DATABASE_URL: 'file:./test.db', PORT: '5173' }).port).toBe(3000);
+  });
+
   it('falls back to the default time scale with a warning when invalid', () => {
     const config = loadConfig({ DATABASE_URL: 'file:./test.db', TIME_SCALE: 'abc' });
     expect(config.timeScale).toBe(1);
