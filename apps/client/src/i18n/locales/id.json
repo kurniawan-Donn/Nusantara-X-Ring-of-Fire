@@ -81,7 +81,11 @@
     "logout": "Keluar",
     "perHour": "+{{value}}/jam",
     "full": "penuh",
-    "warehouseFull": "Gudang penuh: produksi berhenti"
+    "warehouseFull": "Gudang penuh: produksi berhenti",
+    "power": "Power",
+    "troops": "{{value}} pasukan",
+    "scouts": "{{value}} pengintai",
+    "wounded": "{{value}} terluka"
   },
   "labels": {
     "bot": "[BOT]"
@@ -121,6 +125,18 @@
     },
     "building": {
       "invalid": "Bangunan tidak dikenal."
+    },
+    "unit": {
+      "invalid": "Unit tidak dikenal."
+    },
+    "tier": {
+      "invalid": "Tier tidak dikenal."
+    },
+    "count": {
+      "invalid": "Jumlah tidak valid."
+    },
+    "heal": {
+      "empty": "Pilih pasukan yang akan dirawat."
     }
   },
   "errors": {
@@ -134,7 +150,9 @@
     "network": "Tidak dapat menghubungi server.",
     "no_city": "Kamu belum punya kota.",
     "upgrade_blocked": "Upgrade tidak bisa dilakukan sekarang.",
-    "queue_empty": "Tidak ada pembangunan yang bisa dibatalkan."
+    "queue_empty": "Tidak ada antrean yang bisa dibatalkan.",
+    "training_blocked": "Latihan tidak bisa dimulai sekarang.",
+    "healing_blocked": "Perawatan tidak bisa dimulai sekarang."
   },
   "buildings": {
     "hq": {
@@ -208,7 +226,8 @@
       "levelCap": "Batas level bangunan",
       "trainingBatch": "Kapasitas latih per batch",
       "woundedCapacity": "Kapasitas pasukan terluka"
-    }
+    },
+    "free": "Gratis"
   },
   "upgradeBlocked": {
     "max_level": "Sudah level maksimal.",
@@ -216,5 +235,95 @@
     "exceeds_hq": "Upgrade Markas ke level {{level}} dulu.",
     "queue_busy": "Antrean pembangunan sedang dipakai.",
     "insufficient_resources": "Sumber daya belum cukup."
+  },
+  "panel": {
+    "tabs": {
+      "building": "Bangunan",
+      "train": "Latih",
+      "troops": "Pasukan",
+      "heal": "Rawat"
+    }
+  },
+  "units": {
+    "infantry": {
+      "name": "Penjaga Kaldera",
+      "type": "Infanteri",
+      "description": "Pasukan serba guna. Unggul melawan Artileri, lemah melawan Kendaraan."
+    },
+    "vehicle": {
+      "name": "Rover Abu",
+      "type": "Kendaraan",
+      "description": "Cepat dan kuat menyerang. Unggul melawan Infanteri, lemah melawan Artileri."
+    },
+    "artillery": {
+      "name": "Pelontar Sulfur",
+      "type": "Artileri",
+      "description": "Serangan tertinggi, pertahanan rendah. Unggul melawan Kendaraan, lemah melawan Infanteri."
+    },
+    "scout": {
+      "name": "Pengintai Abu",
+      "type": "Pengintai",
+      "description": "Tidak ikut bertempur dan tidak menambah power. Dipakai untuk mengintai (mulai Fase 5)."
+    }
+  },
+  "military": {
+    "trainingCompleted": "Pelatihan selesai: {{count}} {{name}} T{{tier}}",
+    "healingCompleted": "{{count}} pasukan sembuh",
+    "queue": {
+      "training": "Latih {{count}} {{name}} T{{tier}}",
+      "trainingEmpty": "Antrean latihan kosong",
+      "healing": "Rawat {{count}} pasukan",
+      "healingEmpty": "Antrean perawatan kosong"
+    },
+    "chooseUnit": "Pilih unit",
+    "tier": "Tier",
+    "stats": {
+      "attack": "Serangan",
+      "defense": "Pertahanan",
+      "hp": "HP",
+      "speed": "Kecepatan",
+      "carry": "Angkut",
+      "power": "Power"
+    },
+    "amount": "Jumlah (maks {{limit}} per batch)",
+    "amountLabel": "Jumlah",
+    "max": "Maks ({{value}})",
+    "train": "Latih {{count}} {{name}}",
+    "noTroops": "Belum ada pasukan. Latih pasukan di tab Latih.",
+    "unit": "Unit",
+    "healthy": "Sehat",
+    "wounded": "Terluka",
+    "powerNote": "Power = Σ jumlah × (Serangan + Pertahanan + HP/3), hanya pasukan tempur yang sehat.",
+    "beds": "Tempat tidur: {{used}} / {{capacity}}",
+    "bedsNote": "Pasukan yang sedang dirawat tetap memakai tempat tidur. Jika penuh, pasukan terluka berikutnya gugur.",
+    "woundedList": "Pasukan terluka",
+    "noWounded": "Tidak ada pasukan terluka.",
+    "waiting": "{{count}} menunggu",
+    "healAmount": "Jumlah {{name}} yang dirawat",
+    "all": "Semua",
+    "selectAll": "Pilih semua",
+    "heal": "Rawat {{count}}"
+  },
+  "trainingBlocked": {
+    "barracks_required": "Bangun Barak terlebih dahulu.",
+    "scout_tier": "Pengintai hanya tersedia di T1.",
+    "tier_locked": "Butuh Barak level {{level}}.",
+    "invalid_count": "Jumlah tidak valid.",
+    "batch_limit": "Maksimal {{limit}} unit per batch.",
+    "queue_busy": "Antrean latihan sedang dipakai.",
+    "insufficient_resources": "Sumber daya belum cukup."
+  },
+  "healingBlocked": {
+    "nothing_selected": "Pilih pasukan yang akan dirawat.",
+    "invalid_count": "Jumlah tidak valid.",
+    "exceeds_wounded": "Jumlah melebihi pasukan terluka yang menunggu.",
+    "queue_busy": "Antrean perawatan sedang dipakai.",
+    "insufficient_resources": "Sumber daya belum cukup."
+  },
+  "dev": {
+    "title": "Alat developer",
+    "addWounded": "+ Terluka",
+    "died": "{{count}} gugur karena tempat tidur penuh.",
+    "addResources": "DEV: +{{amount}} semua sumber daya"
   }
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { CompletedItem } from '@nusantarax/shared';
 import type { CompletedNotice } from './CityContext';
 
 const TOAST_MS = 4000;
 
-/** Short notice when the server reports a finished upgrade. */
+/** Short notice when the server reports finished queue items. */
 export function CompletionToast({ notice }: { notice: CompletedNotice | null }) {
   const { t } = useTranslation();
   const [hiddenId, setHiddenId] = useState<number | null>(null);
@@ -16,9 +17,23 @@ export function CompletionToast({ notice }: { notice: CompletedNotice | null }) 
   }, [notice]);
 
   if (!notice || hiddenId === notice.id) return null;
+
+  const message = (item: CompletedItem): string => {
+    switch (item.kind) {
+      case 'building':
+        return t('city.completed', { name: t(`buildings.${item.buildingKey}.name`), level: item.level });
+      case 'training':
+        return t('military.trainingCompleted', { count: item.count, name: t(`units.${item.unitType}.name`), tier: item.tier });
+      case 'healing':
+        return t('military.healingCompleted', { count: item.items.reduce((sum, s) => sum + s.count, 0) });
+    }
+  };
+
   return (
     <div className="toast" role="status">
-      {t('city.completed', { name: t(`buildings.${notice.buildingKey}.name`), level: notice.level })}
+      {notice.items.map((item, index) => (
+        <div key={index}>{message(item)}</div>
+      ))}
     </div>
   );
 }

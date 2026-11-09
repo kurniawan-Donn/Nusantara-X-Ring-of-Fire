@@ -48,6 +48,11 @@ model City {
   buildings Building[]
   /// The single build queue slot (MVP): at most one upgrade per city.
   upgrade   BuildingUpgrade?
+  troops       Troops[]
+  /// One training slot, independent of the build queue.
+  trainingQueue TrainingQueue?
+  /// One healing slot.
+  healingQueue  HealingQueue?
 }
 
 model Resources {
@@ -91,4 +96,63 @@ model BuildingUpgrade {
   paidGeothermal Int
 
   @@index([endsAt])
+}
+
+model Troops {
+  id       String @id @default(cuid())
+  cityId   String
+  city     City   @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  /// UnitType.
+  unitType String
+  /// 1 | 2 | 3
+  tier     Int
+  /// Healthy units.
+  count    Int    @default(0)
+  /// Wounded waiting in the hospital (units being healed live in HealingQueueItem).
+  wounded  Int    @default(0)
+
+  @@unique([cityId, unitType, tier])
+}
+
+model TrainingQueue {
+  id             String   @id @default(cuid())
+  /// Unique: one training batch per city.
+  cityId         String   @unique
+  city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  unitType       String
+  tier           Int
+  count          Int
+  startsAt       DateTime
+  endsAt         DateTime
+  paidFood       Int
+  paidObsidian   Int
+  paidSulfur     Int
+  paidGeothermal Int
+
+  @@index([endsAt])
+}
+
+model HealingQueue {
+  id             String   @id @default(cuid())
+  /// Unique: one healing batch per city.
+  cityId         String   @unique
+  city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  startsAt       DateTime
+  endsAt         DateTime
+  paidFood       Int
+  paidObsidian   Int
+  paidSulfur     Int
+  paidGeothermal Int
+  items          HealingQueueItem[]
+
+  @@index([endsAt])
+}
+
+model HealingQueueItem {
+  id             String       @id @default(cuid())
+  healingQueueId String
+  healingQueue   HealingQueue @relation(fields: [healingQueueId], references: [id], onDelete: Cascade)
+  unitType       String
+  tier           Int
+  count          Int
 }

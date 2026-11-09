@@ -1,11 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { cityStateSchema, type BuildingKey, type CityState, type CityUpdatedEvent } from '@nusantarax/shared';
+import {
+  cityStateSchema,
+  devWoundedResponseSchema,
+  type BuildingKey,
+  type CityState,
+  type CityUpdatedEvent,
+  type CompletedItem,
+  type DevResourcesRequest,
+  type TrainRequest,
+  type UnitStack,
+} from '@nusantarax/shared';
 import { api, ApiError } from '../api/client';
 import { socket } from '../net/socket';
 
 export interface CompletedNotice {
-  buildingKey: BuildingKey;
-  level: number;
+  items: CompletedItem[];
   /** Unique per notice so repeated completions re-trigger the toast. */
   id: number;
 }
@@ -16,14 +25,22 @@ export interface CityApi {
   clockOffsetMs: number;
   loadError: string | null;
   lastCompleted: CompletedNotice | null;
-  /** Sends the intent; throws ApiError (use .messageKey) when the server refuses. */
+  // Every action sends an intent; it throws ApiError (use .messageKey) when the server refuses.
   upgrade: (key: BuildingKey) => Promise<void>;
   cancelUpgrade: () => Promise<void>;
+  train: (request: TrainRequest) => Promise<void>;
+  cancelTraining: () => Promise<void>;
+  heal: (items: UnitStack[]) => Promise<void>;
+  cancelHealing: () => Promise<void>;
+  /** Development only. */
+  devAddResources: (amounts: DevResourcesRequest) => Promise<void>;
+  /** Development only. Resolves to the units that died for lack of beds. */
+  devAddWounded: (stack: UnitStack) => Promise<UnitStack[]>;
 }
 
 const CityContext = createContext<CityApi | null>(null);
 
-/** Fallback refetch delay after a queued upgrade should have finished (if no socket event came). */
+/** Fallback refetch delay after a queue item should have finished (if no socket event came). */
 const COMPLETION_FALLBACK_MS = 1500;
 
 export function CityProvider({ children }: { children: ReactNode }) {
@@ -63,7 +80,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
       const parsed = cityStateSchema.safeParse(event.city);
       if (!parsed.success) return;
       accept(parsed.data);
-      if (event.completed) setLastCompleted({ ...event.completed, id: Date.now() });
+      if (event.completed.length > 0) setLastCompleted({ items: event.completed, id: Date.now() });
     };
     const onReconnect = () => void refetch();
     socket.on('city:updated', onUpdated);
@@ -75,30 +92,41 @@ export function CityProvider({ children }: { children: ReactNode }) {
     };
   }, [accept, refetch]);
 
-  // Safety net: if the completion event is missed, ask the server shortly after endsAt.
-  const queueEndsAt = city?.queue?.endsAt;
+  // Safety net: if a completion event is missed, ask the server shortly after the next endsAt.
+  const nextEndsAt = useMemo(() => {
+    const ends = [city?.queue?.endsAt, city?.trainingQueue?.endsAt, city?.healingQueue?.endsAt]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => Date.parse(value));
+    return ends.length > 0 ? Math.min(...ends) : null;
+  }, [city]);
   useEffect(() => {
-    if (!queueEndsAt) return;
-    const delay = Date.parse(queueEndsAt) - (Date.now() + clockOffsetMs) + COMPLETION_FALLBACK_MS;
+    if (nextEndsAt === null) return;
+    const delay = nextEndsAt - (Date.now() + clockOffsetMs) + COMPLETION_FALLBACK_MS;
     const timer = setTimeout(() => void refetch(), Math.max(0, delay));
     return () => clearTimeout(timer);
-  }, [queueEndsAt, clockOffsetMs, refetch]);
+  }, [nextEndsAt, clockOffsetMs, refetch]);
 
-  const value = useMemo<CityApi>(
-    () => ({
+  const value = useMemo<CityApi>(() => {
+    const post = async (url: string, body?: unknown) => accept(await api('POST', url, cityStateSchema, body));
+    return {
       city,
       clockOffsetMs,
       loadError,
       lastCompleted,
-      upgrade: async (key) => {
-        accept(await api('POST', `/api/city/buildings/${key}/upgrade`, cityStateSchema));
+      upgrade: (key) => post(`/api/city/buildings/${key}/upgrade`),
+      cancelUpgrade: () => post('/api/city/queue/cancel'),
+      train: (request) => post('/api/city/training', request),
+      cancelTraining: () => post('/api/city/training/cancel'),
+      heal: (items) => post('/api/city/healing', { items }),
+      cancelHealing: () => post('/api/city/healing/cancel'),
+      devAddResources: (amounts) => post('/api/dev/resources', amounts),
+      devAddWounded: async (stack) => {
+        const response = await api('POST', '/api/dev/wounded', devWoundedResponseSchema, stack);
+        accept(response.city);
+        return response.died;
       },
-      cancelUpgrade: async () => {
-        accept(await api('POST', '/api/city/queue/cancel', cityStateSchema));
-      },
-    }),
-    [city, clockOffsetMs, loadError, lastCompleted, accept],
-  );
+    };
+  }, [city, clockOffsetMs, loadError, lastCompleted, accept]);
 
   return <CityContext.Provider value={value}>{children}</CityContext.Provider>;
 }

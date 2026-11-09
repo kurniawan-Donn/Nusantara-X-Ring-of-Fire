@@ -74,11 +74,18 @@ Kota & ekonomi (Fase 2):
 - Scheduler (`city/scheduler.ts`) berjalan saat server start lalu tiap 1 detik, dan mengirim event socket `city:updated`. Di test, panggil `app.scheduler.runOnce()` dengan jam palsu (`now` di `buildApp`).
 - Client: React memegang state (`city/CityContext.tsx`) dan memprediksi sumber daya dengan `accrueResources` yang sama. Scene Phaser hanya menggambar view model dari `game/cityBridge.ts` dan melaporkan klik. Semua teks yang digambar Phaser sudah diterjemahkan oleh React.
 
+Pasukan & rumah sakit (Fase 3):
+- Unit, aturan tier, dan tabel keunggulan di `config/units.ts`; angka Barak/Rumah Sakit di `config/military.ts`. Rumus murni di `formulas/units.ts` (statistik, biaya, waktu, rawat, power, `allocateWounded`) dan `formulas/training.ts` (`checkTraining`, `checkHealing`).
+- Tiga antrean independen per kota: bangunan (`BuildingUpgrade`), latihan (`TrainingQueue`), perawatan (`HealingQueue` + item). `catchUpCity` memproses semua item jatuh tempo **berurutan menurut `endsAt`** dan mengembalikan `completed[]`. Event `city:updated` membawa daftar itu.
+- Endpoint kota baru memakai `createCityHandler()` (`apps/server/src/routes/cityMutation.ts`): sesi → kota → transaksi { catch-up → mutasi → state }. Tolakan aturan berbentuk `{ error: 'upgrade_blocked' | 'training_blocked' | 'healing_blocked', reason }`, dan client menampilkannya lewat `upgradeBlocked.* / trainingBlocked.* / healingBlocked.*`.
+- `addWounded(tx, cityId, units)` (`city/military.ts`) untuk Fase 6: menghitung tempat tidur (terluka + sedang dirawat), membagi proporsional, dan mengembalikan yang gugur.
+- Endpoint dev `/api/dev/resources` dan `/api/dev/wounded` hanya didaftarkan saat `NODE_ENV=development` (`buildApp({ devTools })`). Tombol dev di UI hanya muncul di build dev Vite (`import.meta.env.DEV`).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
 - [x] Fase 2 — Kota, sumber daya, bangunan
-- [ ] Fase 3 — Pasukan & rumah sakit
+- [x] Fase 3 — Pasukan & rumah sakit
 - [ ] Fase 4 — Peta dunia isometrik & Kabut Abu
 - [ ] Fase 5 — March & pengumpulan sumber daya
 - [ ] Fase 6 — Pertempuran, Ash Walker, perisai

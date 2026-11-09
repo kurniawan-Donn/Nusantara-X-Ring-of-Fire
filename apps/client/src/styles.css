@@ -639,3 +639,167 @@ body {
     overflow-y: auto;
   }
 }
+
+/* ---------- Phase 3: troops, training, hospital ---------- */
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.army-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.army-summary strong {
+  color: var(--accent);
+}
+
+.building-panel .tabs {
+  margin: 10px 0 4px;
+}
+
+.unit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.unit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.unit-card[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tier-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tier-row .lang-button[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.tier-row .lang-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, auto 1fr);
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.stat-grid dt {
+  color: var(--muted);
+}
+
+.stat-grid dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.amount-row input[type='range'] {
+  flex: 1 1 140px;
+  accent-color: var(--accent);
+}
+
+.number-input,
+.amount-row select {
+  width: 80px;
+  padding: 4px 6px;
+  font: inherit;
+  color: var(--text);
+  background: #120f0c;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.amount-row select {
+  width: auto;
+}
+
+.troops-table th[scope='col'] {
+  text-align: right;
+}
+
+.troops-table th[scope='col']:first-child {
+  text-align: left;
+}
+
+.heal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heal-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heal-name {
+  flex: 1;
+}
+
+.panel-section .progress {
+  display: block;
+}
+
+.dev-box,
+.dev-row {
+  border-top: 1px dashed var(--warn);
+}
+
+.dev-row {
+  padding-top: 6px;
+}
+
+.dev-button {
+  border-color: var(--warn);
+  color: var(--warn);
+}

@@ -4,77 +4,60 @@ import {
   addResources,
   buildingKeySchema,
   cancelRefund,
+  checkHealing,
+  checkTraining,
   checkUpgrade,
   FACTIONS,
+  healingDurationMs,
+  healRequestSchema,
   subtractResources,
+  trainingDurationMs,
+  trainRequestSchema,
   upgradeDurationMs,
-  type CityState,
-  type UpgradeBlockReason,
+  type ResourceAmounts,
 } from '@nusantarax/shared';
-import type { PrismaClient } from '../generated/prisma/client';
-import { requirePlayer } from '../auth/session';
-import { catchUpCity, readCityState, syncCity, type CatchUpResult } from '../city/engine';
-import { parseInput, sendError } from '../http';
+import type { Db } from '../city/engine';
+import { parseInput } from '../http';
+import { createCityHandler, refused, type CityRouteDeps } from './cityMutation';
 
-export interface CityRouteDeps {
-  prisma: PrismaClient;
-  timeScale: number;
-  now: () => Date;
-}
+export type { CityRouteDeps } from './cityMutation';
 
 const upgradeParamsSchema = z.object({ key: buildingKeySchema });
 
-type Outcome =
-  | { kind: 'ok'; state: CityState; caught: CatchUpResult }
-  | { kind: 'no_city' }
-  | { kind: 'queue_empty' }
-  | { kind: 'blocked'; reason: UpgradeBlockReason };
+type Paid = { paidFood: number; paidObsidian: number; paidSulfur: number; paidGeothermal: number };
+
+function paidColumns(cost: ResourceAmounts): Paid {
+  return { paidFood: cost.food, paidObsidian: cost.obsidian, paidSulfur: cost.sulfur, paidGeothermal: cost.geothermal };
+}
+
+function paidAmounts(row: Paid): ResourceAmounts {
+  return { food: row.paidFood, obsidian: row.paidObsidian, sulfur: row.paidSulfur, geothermal: row.paidGeothermal };
+}
+
+/** Gives back the cancel refund share of what a queue item cost. */
+async function refund(tx: Db, cityId: string, paid: ResourceAmounts): Promise<void> {
+  const resources = await tx.resources.findUniqueOrThrow({ where: { cityId } });
+  await tx.resources.update({ where: { cityId }, data: addResources(resources, cancelRefund(paid)) });
+}
 
 export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): void {
-  const { prisma, timeScale, now } = deps;
+  const { timeScale } = deps;
+  const handle = createCityHandler(app, deps);
 
-  /** Pushes the new state to the player's other tabs when a request completed an upgrade. */
-  function publishCompletion(state: CityState, caught: CatchUpResult) {
-    if (caught.completed) app.notifyPlayer(caught.playerId, { city: state, completed: caught.completed });
-  }
+  app.get('/api/city', (request, reply) => handle(request, reply));
 
-  async function cityIdOf(playerId: string): Promise<string | null> {
-    const city = await prisma.city.findUnique({ where: { playerId }, select: { id: true } });
-    return city?.id ?? null;
-  }
-
-  app.get('/api/city', async (request, reply) => {
-    const player = await requirePlayer(prisma, request, reply);
-    if (!player) return reply;
-    const cityId = await cityIdOf(player.id);
-    if (!cityId) return sendError(reply, 409, 'no_city');
-
-    const { caught, state } = await syncCity(prisma, cityId, now(), timeScale);
-    publishCompletion(state, caught);
-    return reply.send(state);
-  });
+  // ---------- Buildings ----------
 
   /** Intent only: the client names the building; cost, level and timer are decided here. */
   app.post('/api/city/buildings/:key/upgrade', async (request, reply) => {
-    const player = await requirePlayer(prisma, request, reply);
-    if (!player) return reply;
     const params = parseInput(upgradeParamsSchema, request.params, reply);
     if (!params) return reply;
-    const cityId = await cityIdOf(player.id);
-    if (!cityId) return sendError(reply, 409, 'no_city');
+    return handle(request, reply, async ({ tx, cityId, at, state }) => {
+      const check = checkUpgrade({ levels: state.buildings, queueBusy: state.queue !== null, amounts: state.resources }, params.key);
+      if (!check.ok) return refused(409, { error: 'upgrade_blocked', reason: check.reason });
 
-    const at = now();
-    const outcome = await prisma.$transaction(async (tx): Promise<Outcome> => {
-      const caught = await catchUpCity(tx, cityId, at, timeScale);
-      const current = await readCityState(tx, cityId, at, timeScale);
-      const check = checkUpgrade(
-        { levels: current.buildings, queueBusy: current.queue !== null, amounts: current.resources },
-        params.key,
-      );
-      if (!check.ok) return { kind: 'blocked', reason: check.reason };
-
-      const durationMs = upgradeDurationMs(params.key, check.targetLevel, FACTIONS[current.faction].bonuses, timeScale);
-      await tx.resources.update({ where: { cityId }, data: subtractResources(current.resources, check.cost) });
+      const durationMs = upgradeDurationMs(params.key, check.targetLevel, FACTIONS[state.faction].bonuses, timeScale);
+      await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
       await tx.buildingUpgrade.create({
         data: {
           cityId,
@@ -82,53 +65,111 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
           toLevel: check.targetLevel,
           startsAt: at,
           endsAt: new Date(at.getTime() + durationMs),
-          paidFood: check.cost.food,
-          paidObsidian: check.cost.obsidian,
-          paidSulfur: check.cost.sulfur,
-          paidGeothermal: check.cost.geothermal,
+          ...paidColumns(check.cost),
         },
       });
-      return { kind: 'ok', state: await readCityState(tx, cityId, at, timeScale), caught };
+      return { ok: true };
     });
-
-    if (outcome.kind === 'blocked') {
-      return reply.code(409).send({ error: 'upgrade_blocked', reason: outcome.reason });
-    }
-    if (outcome.kind !== 'ok') return sendError(reply, 409, outcome.kind);
-    publishCompletion(outcome.state, outcome.caught);
-    return reply.send(outcome.state);
   });
 
   /** Cancels the queued upgrade and refunds part of what was paid. */
-  app.post('/api/city/queue/cancel', async (request, reply) => {
-    const player = await requirePlayer(prisma, request, reply);
-    if (!player) return reply;
-    const cityId = await cityIdOf(player.id);
-    if (!cityId) return sendError(reply, 409, 'no_city');
-
-    const at = now();
-    const outcome = await prisma.$transaction(async (tx): Promise<Outcome> => {
-      // Catch-up first: an upgrade that already finished is completed, not cancelled.
-      const caught = await catchUpCity(tx, cityId, at, timeScale);
+  app.post('/api/city/queue/cancel', (request, reply) =>
+    // Catch-up runs first: an upgrade that already finished is completed, not cancelled.
+    handle(request, reply, async ({ tx, cityId }) => {
       const upgrade = await tx.buildingUpgrade.findUnique({ where: { cityId } });
-      if (!upgrade) return { kind: 'queue_empty' };
+      const removed = upgrade ? await tx.buildingUpgrade.deleteMany({ where: { id: upgrade.id } }) : { count: 0 };
+      if (!upgrade || removed.count !== 1) return refused(409, { error: 'queue_empty' });
+      await refund(tx, cityId, paidAmounts(upgrade));
+      return { ok: true };
+    }),
+  );
 
-      const removed = await tx.buildingUpgrade.deleteMany({ where: { id: upgrade.id } });
-      if (removed.count !== 1) return { kind: 'queue_empty' };
+  // ---------- Training ----------
 
-      const resources = await tx.resources.findUniqueOrThrow({ where: { cityId } });
-      const refund = cancelRefund({
-        food: upgrade.paidFood,
-        obsidian: upgrade.paidObsidian,
-        sulfur: upgrade.paidSulfur,
-        geothermal: upgrade.paidGeothermal,
+  /** Starts a training batch at the Barracks (own queue, runs alongside building upgrades). */
+  app.post('/api/city/training', async (request, reply) => {
+    const body = parseInput(trainRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, cityId, at, state }) => {
+      const check = checkTraining(
+        { barracksLevel: state.buildings.barracks, queueBusy: state.trainingQueue !== null, amounts: state.resources },
+        body,
+      );
+      if (!check.ok) return refused(409, { error: 'training_blocked', reason: check.reason });
+
+      const durationMs = trainingDurationMs(body.unitType, body.tier, body.count, timeScale);
+      await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
+      await tx.trainingQueue.create({
+        data: {
+          cityId,
+          unitType: body.unitType,
+          tier: body.tier,
+          count: body.count,
+          startsAt: at,
+          endsAt: new Date(at.getTime() + durationMs),
+          ...paidColumns(check.cost),
+        },
       });
-      await tx.resources.update({ where: { cityId }, data: addResources(resources, refund) });
-      return { kind: 'ok', state: await readCityState(tx, cityId, at, timeScale), caught };
+      return { ok: true };
     });
-
-    if (outcome.kind !== 'ok') return sendError(reply, 409, outcome.kind === 'blocked' ? 'upgrade_blocked' : outcome.kind);
-    publishCompletion(outcome.state, outcome.caught);
-    return reply.send(outcome.state);
   });
+
+  app.post('/api/city/training/cancel', (request, reply) =>
+    handle(request, reply, async ({ tx, cityId }) => {
+      const training = await tx.trainingQueue.findUnique({ where: { cityId } });
+      const removed = training ? await tx.trainingQueue.deleteMany({ where: { id: training.id } }) : { count: 0 };
+      if (!training || removed.count !== 1) return refused(409, { error: 'queue_empty' });
+      await refund(tx, cityId, paidAmounts(training));
+      return { ok: true };
+    }),
+  );
+
+  // ---------- Healing ----------
+
+  /** Starts healing part or all of the wounded. They keep their beds until healed. */
+  app.post('/api/city/healing', async (request, reply) => {
+    const body = parseInput(healRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, cityId, at, state }) => {
+      const wounded = state.troops.map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.wounded }));
+      const check = checkHealing({ wounded, queueBusy: state.healingQueue !== null, amounts: state.resources }, body.items);
+      if (!check.ok) return refused(409, { error: 'healing_blocked', reason: check.reason });
+
+      const durationMs = healingDurationMs(check.stacks, timeScale);
+      await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
+      for (const stack of check.stacks) {
+        await tx.troops.update({
+          where: { cityId_unitType_tier: { cityId, unitType: stack.unitType, tier: stack.tier } },
+          data: { wounded: { decrement: stack.count } },
+        });
+      }
+      await tx.healingQueue.create({
+        data: {
+          cityId,
+          startsAt: at,
+          endsAt: new Date(at.getTime() + durationMs),
+          ...paidColumns(check.cost),
+          items: { create: check.stacks },
+        },
+      });
+      return { ok: true };
+    });
+  });
+
+  /** Cancels healing: units go back to waiting wounded, part of the cost is refunded. */
+  app.post('/api/city/healing/cancel', (request, reply) =>
+    handle(request, reply, async ({ tx, cityId }) => {
+      const healing = await tx.healingQueue.findUnique({ where: { cityId }, include: { items: true } });
+      const removed = healing ? await tx.healingQueue.deleteMany({ where: { id: healing.id } }) : { count: 0 };
+      if (!healing || removed.count !== 1) return refused(409, { error: 'queue_empty' });
+      for (const item of healing.items) {
+        await tx.troops.update({
+          where: { cityId_unitType_tier: { cityId, unitType: item.unitType, tier: item.tier } },
+          data: { wounded: { increment: item.count } },
+        });
+      }
+      await refund(tx, cityId, paidAmounts(healing));
+      return { ok: true };
+    }),
+  );
 }

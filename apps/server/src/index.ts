@@ -12,6 +12,7 @@ const app = await buildApp({
   timeScale: config.timeScale,
   jwtSecret: config.jwtSecret,
   secureCookies: config.nodeEnv === 'production',
+  devTools: config.nodeEnv === 'development',
   logger: true,
 });
 const io = attachSocket(app, prisma);

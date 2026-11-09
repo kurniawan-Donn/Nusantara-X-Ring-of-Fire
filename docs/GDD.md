@@ -116,10 +116,29 @@ Statistik T1:
 | Pelontar Sulfur | `artillery` | Artileri | 18 | 5 | 22 | 0.9 | 4 | 20 / 15 / 25 | 8 dtk |
 | Pengintai Abu | `scout` | Pengintai | 0 | 1 | 5 | 2.0 | 0 | 10 / 10 / 0 | 3 dtk |
 
-- T2: statistik ×1.6, biaya ×1.8 + Geotermal 5/unit.
-- T3: statistik ×2.5, biaya ×3 + Geotermal 15/unit.
-- Pengintai tidak ikut bertempur; jika dicegat, ia hilang.
+- T2: statistik ×1.6, biaya ×1.8 + Geotermal 5/unit, waktu latih ×1.5.
+- T3: statistik ×2.5, biaya ×3 + Geotermal 15/unit, waktu latih ×2.2.
+- "Statistik" = ATK, DEF, HP, dan kapasitas angkut. **Kecepatan tidak dikali tier** (march T3 tidak lebih cepat).
+- Biaya per unit T2/T3 dibulatkan ke bilangan bulat sebelum dikali jumlah. Pengali waktu latih per tier masih angka balancing (`DESIGN-TODO`).
+- Pengintai tidak ikut bertempur; jika dicegat, ia hilang. **Pengintai hanya ada di T1.**
 - Konsumsi Pangan pasukan: ditunda (bukan bagian MVP), tandai `DESIGN-TODO`.
+
+### Barak (latihan)
+- Barak harus sudah dibangun. T1 terbuka di Barak lv1, T2 di lv4, T3 di lv7.
+- Batas per batch = 50 × level Barak (dicek saat latihan dimulai).
+- Waktu batch = waktu latih per unit (sesuai tier) × jumlah, dibulatkan ke detik, lalu TIME_SCALE.
+- **Satu antrean latihan**, terpisah dari antrean bangunan; keduanya berjalan bersamaan. Upgrade Barak tidak menghentikan latihan yang sedang berjalan.
+- Batal latihan mengembalikan 50% biaya (dibulatkan ke bawah), sama seperti bangunan.
+
+### Rumah Sakit Lapangan (perawatan)
+- Kapasitas terluka = 200 × level (0 jika belum dibangun).
+- Pasukan yang sedang dirawat **tetap memakai tempat tidur** sampai sembuh.
+- Jika pasukan terluka masuk melebihi tempat tidur kosong, tempat tidur dibagi **proporsional** antar jenis unit (sisa terbesar, deterministik); sisanya gugur.
+- Rawat sebagian atau semua: biaya 50% biaya latih (dibulatkan ke atas per jenis unit), waktu 30% waktu latih tier yang bersangkutan (dibulatkan ke detik, minimal 1 detik).
+- **Satu antrean perawatan**, terpisah dari antrean lain. Batal perawatan mengembalikan pasukan ke daftar terluka dan 50% biaya perawatan.
+
+### Power
+`power = Σ jumlah × (ATK + DEF + HP/3)` (rumus *kekuatan* di bagian 7). Power di HUD hanya menghitung **pasukan tempur yang sehat**: pengintai, pasukan terluka, dan pasukan yang masih dilatih tidak dihitung.
 
 ---
 
@@ -251,6 +270,7 @@ Jenis march: **Kumpul** (ke titik sumber daya), **Serang** (kota, kamp, benteng)
 
 **Panel developer (hanya saat `NODE_ENV=development`):**
 tambah sumber daya, selesaikan semua timer, munculkan kamp, picu letusan, pindahkan kota, buat N bot.
+Sudah ada sejak Fase 3: `POST /api/dev/resources` (tambah sumber daya, boleh melebihi kapasitas) dan `POST /api/dev/wounded` (tambah pasukan terluka lewat aturan kapasitas Rumah Sakit). Di mode selain development endpoint ini tidak terdaftar (404).
 
 ---
 

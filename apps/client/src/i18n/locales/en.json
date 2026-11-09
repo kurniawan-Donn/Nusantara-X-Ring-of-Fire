@@ -81,7 +81,11 @@
     "logout": "Log out",
     "perHour": "+{{value}}/h",
     "full": "full",
-    "warehouseFull": "Warehouse full: production stopped"
+    "warehouseFull": "Warehouse full: production stopped",
+    "power": "Power",
+    "troops": "{{value}} troops",
+    "scouts": "{{value}} scouts",
+    "wounded": "{{value}} wounded"
   },
   "labels": {
     "bot": "[BOT]"
@@ -121,6 +125,18 @@
     },
     "building": {
       "invalid": "Unknown building."
+    },
+    "unit": {
+      "invalid": "Unknown unit."
+    },
+    "tier": {
+      "invalid": "Unknown tier."
+    },
+    "count": {
+      "invalid": "Invalid amount."
+    },
+    "heal": {
+      "empty": "Choose troops to treat."
     }
   },
   "errors": {
@@ -134,7 +150,9 @@
     "network": "Cannot reach the server.",
     "no_city": "You do not have a city yet.",
     "upgrade_blocked": "This upgrade is not possible right now.",
-    "queue_empty": "There is nothing to cancel."
+    "queue_empty": "There is no queue item to cancel.",
+    "training_blocked": "Training cannot start right now.",
+    "healing_blocked": "Treatment cannot start right now."
   },
   "buildings": {
     "hq": {
@@ -208,7 +226,8 @@
       "levelCap": "Building level cap",
       "trainingBatch": "Training batch size",
       "woundedCapacity": "Wounded capacity"
-    }
+    },
+    "free": "Free"
   },
   "upgradeBlocked": {
     "max_level": "Already at max level.",
@@ -216,5 +235,95 @@
     "exceeds_hq": "Upgrade the HQ to level {{level}} first.",
     "queue_busy": "The build queue is busy.",
     "insufficient_resources": "Not enough resources yet."
+  },
+  "panel": {
+    "tabs": {
+      "building": "Building",
+      "train": "Train",
+      "troops": "Troops",
+      "heal": "Treat"
+    }
+  },
+  "units": {
+    "infantry": {
+      "name": "Caldera Guard",
+      "type": "Infantry",
+      "description": "All-round troops. Strong against Artillery, weak against Vehicles."
+    },
+    "vehicle": {
+      "name": "Ash Rover",
+      "type": "Vehicle",
+      "description": "Fast hard hitters. Strong against Infantry, weak against Artillery."
+    },
+    "artillery": {
+      "name": "Sulfur Launcher",
+      "type": "Artillery",
+      "description": "Highest attack, low defense. Strong against Vehicles, weak against Infantry."
+    },
+    "scout": {
+      "name": "Ash Scout",
+      "type": "Scout",
+      "description": "Does not fight and adds no power. Used for scouting (from Phase 5)."
+    }
+  },
+  "military": {
+    "trainingCompleted": "Training finished: {{count}} {{name}} T{{tier}}",
+    "healingCompleted": "{{count}} troops healed",
+    "queue": {
+      "training": "Train {{count}} {{name}} T{{tier}}",
+      "trainingEmpty": "Training queue is empty",
+      "healing": "Treat {{count}} troops",
+      "healingEmpty": "Treatment queue is empty"
+    },
+    "chooseUnit": "Choose a unit",
+    "tier": "Tier",
+    "stats": {
+      "attack": "Attack",
+      "defense": "Defense",
+      "hp": "HP",
+      "speed": "Speed",
+      "carry": "Carry",
+      "power": "Power"
+    },
+    "amount": "Amount (max {{limit}} per batch)",
+    "amountLabel": "Amount",
+    "max": "Max ({{value}})",
+    "train": "Train {{count}} {{name}}",
+    "noTroops": "No troops yet. Train some in the Train tab.",
+    "unit": "Unit",
+    "healthy": "Healthy",
+    "wounded": "Wounded",
+    "powerNote": "Power = Σ count × (Attack + Defense + HP/3), healthy combat troops only.",
+    "beds": "Beds: {{used}} / {{capacity}}",
+    "bedsNote": "Troops under treatment keep their beds. When full, further wounded troops die.",
+    "woundedList": "Wounded troops",
+    "noWounded": "No wounded troops.",
+    "waiting": "{{count}} waiting",
+    "healAmount": "Number of {{name}} to treat",
+    "all": "All",
+    "selectAll": "Select all",
+    "heal": "Treat {{count}}"
+  },
+  "trainingBlocked": {
+    "barracks_required": "Build the Barracks first.",
+    "scout_tier": "Scouts are only available at T1.",
+    "tier_locked": "Requires Barracks level {{level}}.",
+    "invalid_count": "Invalid amount.",
+    "batch_limit": "At most {{limit}} units per batch.",
+    "queue_busy": "The training queue is busy.",
+    "insufficient_resources": "Not enough resources yet."
+  },
+  "healingBlocked": {
+    "nothing_selected": "Choose troops to treat.",
+    "invalid_count": "Invalid amount.",
+    "exceeds_wounded": "More than the wounded troops waiting.",
+    "queue_busy": "The treatment queue is busy.",
+    "insufficient_resources": "Not enough resources yet."
+  },
+  "dev": {
+    "title": "Developer tools",
+    "addWounded": "+ Wounded",
+    "died": "{{count}} died because the beds were full.",
+    "addResources": "DEV: +{{amount}} of every resource"
   }
 }

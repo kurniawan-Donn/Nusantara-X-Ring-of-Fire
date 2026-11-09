@@ -4,30 +4,45 @@ import {
   cityEconomy,
   FACTION_KEYS,
   FACTIONS,
+  hospitalCapacity,
+  UNIT_TYPES,
   type BuildingKey,
   type BuildingLevels,
   type CityState,
+  type CompletedItem,
   type FactionBonuses,
   type FactionKey,
   type ResourceAmounts,
+  type Tier,
+  type UnitStack,
+  type UnitType,
 } from '@nusantarax/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 
-/** A Prisma client or the client inside an interactive transaction. */
+/** The client inside an interactive transaction. */
 export type Db = Prisma.TransactionClient;
-
-export interface CompletedUpgrade {
-  buildingKey: BuildingKey;
-  level: number;
-}
 
 export interface CatchUpResult {
   playerId: string;
-  completed?: CompletedUpgrade;
+  /** Everything that finished during this catch-up, in completion order. */
+  completed: CompletedItem[];
 }
 
 export function isBuildingKey(value: string): value is BuildingKey {
   return (BUILDING_KEYS as readonly string[]).includes(value);
+}
+
+export function isUnitType(value: string): value is UnitType {
+  return (UNIT_TYPES as readonly string[]).includes(value);
+}
+
+export function isTier(value: number): value is Tier {
+  return value === 1 || value === 2 || value === 3;
+}
+
+/** Converts a stored unitType/tier pair into a UnitStack, or null for unknown values. */
+export function toStack(row: { unitType: string; tier: number; count: number }): UnitStack | null {
+  return isUnitType(row.unitType) && isTier(row.tier) ? { unitType: row.unitType, tier: row.tier, count: row.count } : null;
 }
 
 function isFactionKey(value: string | null): value is FactionKey {
@@ -41,11 +56,19 @@ function bonusesOf(faction: string | null): FactionBonuses | null {
 function loadCity(db: Db, cityId: string) {
   return db.city.findUniqueOrThrow({
     where: { id: cityId },
-    include: { resources: true, buildings: true, upgrade: true, player: { select: { id: true, faction: true } } },
+    include: {
+      resources: true,
+      buildings: true,
+      upgrade: true,
+      troops: true,
+      trainingQueue: true,
+      healingQueue: { include: { items: true } },
+      player: { select: { id: true, faction: true } },
+    },
   });
 }
 
-function levelsOf(buildings: { key: string; level: number }[]): BuildingLevels {
+export function levelsOf(buildings: { key: string; level: number }[]): BuildingLevels {
   const levels = {} as BuildingLevels;
   for (const key of BUILDING_KEYS) levels[key] = 0;
   for (const building of buildings) if (isBuildingKey(building.key)) levels[building.key] = building.level;
@@ -56,12 +79,30 @@ function amountsOf(row: ResourceAmounts): ResourceAmounts {
   return { food: row.food, obsidian: row.obsidian, sulfur: row.sulfur, geothermal: row.geothermal };
 }
 
+/** Adds healthy and/or wounded units to a city's troop row (created on first use). */
+export async function addTroops(db: Db, cityId: string, stack: UnitStack, field: 'count' | 'wounded'): Promise<void> {
+  if (stack.count === 0) return;
+  await db.troops.upsert({
+    where: { cityId_unitType_tier: { cityId, unitType: stack.unitType, tier: stack.tier } },
+    create: { cityId, unitType: stack.unitType, tier: stack.tier, [field]: stack.count },
+    update: { [field]: { increment: stack.count } },
+  });
+}
+
+/** One due queue item; `apply` must be idempotent-safe (conditional delete first). */
+interface DueEvent {
+  at: number;
+  /** Tie-break order when several finish at the same instant. */
+  order: number;
+  apply: () => Promise<CompletedItem | null>;
+}
+
 /**
  * Brings a city up to `now`. Run inside a transaction before every read or change of a city.
  *
- * If the queued upgrade is due, resources are first settled up to its `endsAt` with the OLD
- * levels, then the level is raised, then production continues to `now` with the NEW levels.
- * That keeps results exact no matter how late the job runs (including after server downtime).
+ * Every due queue item (building upgrade, training, healing) is applied in `endsAt` order.
+ * Before each one, resources are settled up to its `endsAt` with the levels in force at that
+ * moment, so results are exact no matter how late this runs (including after server downtime).
  */
 export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: number): Promise<CatchUpResult> {
   const city = await loadCity(db, cityId);
@@ -69,39 +110,81 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
 
   const bonuses = bonusesOf(city.player.faction);
   const levels = levelsOf(city.buildings);
-  let amounts = amountsOf(city.resources);
-  let at = city.resources.lastUpdatedAt.getTime();
-  let completed: CompletedUpgrade | undefined;
+  const nowMs = now.getTime();
+  const events: DueEvent[] = [];
 
   const upgrade = city.upgrade;
-  if (upgrade && upgrade.endsAt.getTime() <= now.getTime() && isBuildingKey(upgrade.buildingKey)) {
-    const until = Math.max(at, upgrade.endsAt.getTime());
-    const economy = cityEconomy(levels, bonuses);
-    amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, until - at, timeScale);
-    at = until;
-
-    // Conditional delete: if a concurrent cancel/completion already removed it, do nothing.
-    const removed = await db.buildingUpgrade.deleteMany({ where: { id: upgrade.id } });
-    if (removed.count === 1) {
-      await db.building.upsert({
-        where: { cityId_key: { cityId, key: upgrade.buildingKey } },
-        create: { cityId, key: upgrade.buildingKey, level: upgrade.toLevel },
-        update: { level: upgrade.toLevel },
-      });
-      levels[upgrade.buildingKey] = upgrade.toLevel;
-      completed = { buildingKey: upgrade.buildingKey, level: upgrade.toLevel };
-    }
+  if (upgrade && upgrade.endsAt.getTime() <= nowMs && isBuildingKey(upgrade.buildingKey)) {
+    const buildingKey = upgrade.buildingKey;
+    events.push({
+      at: upgrade.endsAt.getTime(),
+      order: 0,
+      apply: async () => {
+        const removed = await db.buildingUpgrade.deleteMany({ where: { id: upgrade.id } });
+        if (removed.count !== 1) return null;
+        await db.building.upsert({
+          where: { cityId_key: { cityId, key: buildingKey } },
+          create: { cityId, key: buildingKey, level: upgrade.toLevel },
+          update: { level: upgrade.toLevel },
+        });
+        levels[buildingKey] = upgrade.toLevel;
+        return { kind: 'building', buildingKey, level: upgrade.toLevel };
+      },
+    });
   }
 
-  const nowMs = now.getTime();
-  if (nowMs > at) {
-    const economy = cityEconomy(levels, bonuses);
-    amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, nowMs - at, timeScale);
-    at = nowMs;
+  const training = city.trainingQueue;
+  const trainingStack = training ? toStack(training) : null;
+  if (training && trainingStack && training.endsAt.getTime() <= nowMs) {
+    events.push({
+      at: training.endsAt.getTime(),
+      order: 1,
+      apply: async () => {
+        const removed = await db.trainingQueue.deleteMany({ where: { id: training.id } });
+        if (removed.count !== 1) return null;
+        await addTroops(db, cityId, trainingStack, 'count');
+        return { kind: 'training', ...trainingStack };
+      },
+    });
   }
+
+  const healing = city.healingQueue;
+  if (healing && healing.endsAt.getTime() <= nowMs) {
+    const stacks = healing.items.map(toStack).filter((s): s is UnitStack => s !== null);
+    events.push({
+      at: healing.endsAt.getTime(),
+      order: 2,
+      apply: async () => {
+        // Items cascade with the queue row; healed units rejoin the healthy count.
+        const removed = await db.healingQueue.deleteMany({ where: { id: healing.id } });
+        if (removed.count !== 1) return null;
+        for (const stack of stacks) await addTroops(db, cityId, stack, 'count');
+        return { kind: 'healing', items: stacks };
+      },
+    });
+  }
+
+  events.sort((a, b) => a.at - b.at || a.order - b.order);
+
+  let amounts = amountsOf(city.resources);
+  let at = city.resources.lastUpdatedAt.getTime();
+  const settleTo = (target: number) => {
+    if (target <= at) return;
+    const economy = cityEconomy(levels, bonuses);
+    amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, target - at, timeScale);
+    at = target;
+  };
+
+  const completed: CompletedItem[] = [];
+  for (const event of events) {
+    settleTo(event.at);
+    const item = await event.apply();
+    if (item) completed.push(item);
+  }
+  settleTo(nowMs);
 
   await db.resources.update({ where: { cityId }, data: { ...amounts, lastUpdatedAt: new Date(at) } });
-  return { playerId: city.player.id, ...(completed ? { completed } : {}) };
+  return { playerId: city.player.id, completed };
 }
 
 /** Snapshot of a city as stored (call after catchUpCity so resources are current). */
@@ -113,6 +196,18 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
   const levels = levelsOf(city.buildings);
   const economy = cityEconomy(levels, FACTIONS[city.player.faction].bonuses);
   const upgrade = city.upgrade && isBuildingKey(city.upgrade.buildingKey) ? city.upgrade : null;
+
+  const troops = city.troops
+    .filter((row) => (row.count > 0 || row.wounded > 0) && isUnitType(row.unitType) && isTier(row.tier))
+    .map((row) => ({ unitType: row.unitType as UnitType, tier: row.tier as Tier, count: row.count, wounded: row.wounded }))
+    .sort((a, b) => UNIT_TYPES.indexOf(a.unitType) - UNIT_TYPES.indexOf(b.unitType) || a.tier - b.tier);
+
+  const training = city.trainingQueue;
+  const trainingStack = training ? toStack(training) : null;
+  const healing = city.healingQueue;
+  const healingItems = healing ? healing.items.map(toStack).filter((s): s is UnitStack => s !== null) : [];
+  const woundedWaiting = troops.reduce((sum, t) => sum + t.wounded, 0);
+  const beingHealed = healingItems.reduce((sum, s) => sum + s.count, 0);
 
   return {
     cityId: city.id,
@@ -131,6 +226,15 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
           endsAt: upgrade.endsAt.toISOString(),
         }
       : null,
+    troops,
+    trainingQueue:
+      training && trainingStack
+        ? { ...trainingStack, startsAt: training.startsAt.toISOString(), endsAt: training.endsAt.toISOString() }
+        : null,
+    healingQueue: healing
+      ? { items: healingItems, startsAt: healing.startsAt.toISOString(), endsAt: healing.endsAt.toISOString() }
+      : null,
+    hospital: { capacity: hospitalCapacity(levels.field_hospital), used: woundedWaiting + beingHealed },
     timeScale,
     serverTime: now.toISOString(),
   };

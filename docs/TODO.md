@@ -30,7 +30,21 @@ Disetujui di Fase 2 (sudah dicatat di GDD, komentar `DESIGN-TODO` tetap di kode 
 - [x] Kapasitas gudang hanya membatasi produksi, tidak memotong — `formulas/resources.ts`.
 - [x] Durasi dibulatkan ke detik utuh sebelum TIME_SCALE — `formulas/buildings.ts`.
 - [x] TIME_SCALE mempercepat produksi juga.
-- [ ] Efek Barak (batch 50×n) dan Rumah Sakit (200×n) baru tampil sebagai info; dipakai di Fase 3.
+- [x] Efek Barak (batch 50×n) dan Rumah Sakit (200×n) — dipakai sejak Fase 3 (`config/military.ts`).
+
+Disetujui di Fase 3 (dicatat di GDD §6):
+- [x] Tier mengalikan ATK/DEF/HP/angkut, bukan kecepatan; Pengintai hanya T1; power hanya pasukan tempur sehat.
+- [ ] **Balancing:** pengali waktu latih per tier (T2 ×1.5, T3 ×2.2) — `config/units.ts` (`DESIGN-TODO`).
+- [x] Biaya rawat dibulatkan ke atas per jenis unit; waktu rawat dibulatkan ke detik (min 1 dtk) — `config/military.ts`.
+- [x] Tempat tidur dipakai pasukan yang sedang dirawat; kelebihan terluka dibagi proporsional, sisanya gugur — `formulas/units.ts`.
+
+## Fase 6 — Pertempuran (catatan untuk nanti)
+
+- [ ] `addWounded(tx, cityId, units)` di `apps/server/src/city/military.ts` siap dipakai. Pemanggil harus sudah mengurangi pasukan yang bertempur dan memanggil `catchUpCity` lebih dulu di transaksi yang sama.
+
+## Fase 10 — Rapikan
+
+- [ ] **HUD di jendela kecil.** Pada viewport kecil (mis. ±530×400 px, seperti pane preview) panel HUD kiri (pemain/koneksi/bahasa) dan panel sumber daya + antrean menutupi sebagian besar grid kota. Panel bangunan juga menutup hampir seluruh layar. Usulan: HUD kiri bisa dilipat/ringkas, panel sumber daya satu baris ringkas, kamera kota memperhitungkan area yang tertutup HUD, dan panel bangunan berupa laci yang bisa ditutup sebagian. Ditemukan saat uji Fase 2 (2026-11-09).
 
 ## Catatan teknis
 

@@ -7,6 +7,7 @@ import { pingDatabase } from './db';
 import { sendError } from './http';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
+import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
 import { playerRoom } from './socket';
 
@@ -20,6 +21,8 @@ export interface AppDeps {
   checkDb?: () => Promise<boolean>;
   /** Server clock; injectable so tests can move time. */
   now?: () => Date;
+  /** Registers /api/dev/* shortcuts. Only ever true when NODE_ENV=development. */
+  devTools?: boolean;
   logger?: boolean;
 }
 
@@ -79,6 +82,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAuthRoutes(app, deps.prisma);
   registerMeRoutes(app, deps.prisma, now);
   registerCityRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });
+  if (deps.devTools) {
+    registerDevRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });
+    app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');
+  }
 
   return app;
 }

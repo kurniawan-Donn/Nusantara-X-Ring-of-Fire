@@ -1,14 +1,13 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BUILDINGS,
-  cancelRefund,
   checkUpgrade,
   ECONOMY,
   FACTIONS,
+  hospitalCapacity,
   productionPerHour,
   protectedAmount,
-  RESOURCE_KEYS,
+  trainingBatchLimit,
   upgradeCost,
   upgradeDurationMs,
   warehouseCapacity,
@@ -16,92 +15,30 @@ import {
   type CityState,
   type ResourceAmounts,
 } from '@nusantarax/shared';
-import { ApiError } from '../api/client';
 import { FormError } from '../ui/FormError';
 import { useCity } from './CityContext';
+import { HospitalTab } from './HospitalTab';
 import { formatClock } from './hooks';
+import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
+import { tabsFor, type PanelTab } from './panelTarget';
+import { TrainingTab } from './TrainingTab';
+import { TroopsTab } from './TroopsTab';
 
 interface Props {
   buildingKey: BuildingKey;
+  tab: PanelTab;
   city: CityState;
   amounts: ResourceAmounts;
   serverNow: number;
+  onTab: (tab: PanelTab) => void;
   onClose: () => void;
 }
 
-interface EffectLine {
-  labelKey: string;
-  current: string;
-  next?: string;
-}
-
-export function BuildingPanel({ buildingKey, city, amounts, serverNow, onClose }: Props) {
-  const { t, i18n } = useTranslation();
-  const { upgrade, cancelUpgrade } = useCity();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const [confirmCancel, setConfirmCancel] = useState(false);
-
-  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
-  const config = BUILDINGS[buildingKey];
-  const bonuses = FACTIONS[city.faction].bonuses;
+export function BuildingPanel({ buildingKey, tab, city, amounts, serverNow, onTab, onClose }: Props) {
+  const { t } = useTranslation();
   const level = city.buildings[buildingKey];
-  const nextLevel = level + 1;
-  const hasNext = nextLevel <= ECONOMY.maxBuildingLevel;
-  const queued = city.queue?.buildingKey === buildingKey ? city.queue : null;
-  const check = checkUpgrade({ levels: city.buildings, queueBusy: city.queue !== null, amounts }, buildingKey);
-
-  // What this building does now vs. after the next level.
-  const effects: EffectLine[] = [];
-  const nextOrUndefined = (value: string) => (hasNext ? value : undefined);
-  if (config.production) {
-    const now = productionPerHour(buildingKey, level, bonuses);
-    const next = hasNext ? productionPerHour(buildingKey, nextLevel, bonuses) : null;
-    effects.push({
-      labelKey: `city.effect.production.${config.production.resource}`,
-      current: t('hud.perHour', { value: fmt.format(now?.perHour ?? 0) }),
-      next: next ? t('hud.perHour', { value: fmt.format(next.perHour) }) : undefined,
-    });
-  }
-  if (buildingKey === 'warehouse') {
-    effects.push({
-      labelKey: 'city.effect.capacity',
-      current: fmt.format(warehouseCapacity(level)),
-      next: nextOrUndefined(fmt.format(warehouseCapacity(nextLevel))),
-    });
-    effects.push({
-      labelKey: 'city.effect.protected',
-      current: fmt.format(protectedAmount(level)),
-      next: nextOrUndefined(fmt.format(protectedAmount(nextLevel))),
-    });
-  }
-  if (buildingKey === 'hq') {
-    effects.push({ labelKey: 'city.effect.levelCap', current: String(level), next: nextOrUndefined(String(nextLevel)) });
-  }
-  const perLevel = config.effects?.trainingBatchPerLevel ?? config.effects?.woundedCapacityPerLevel;
-  if (perLevel) {
-    const labelKey = config.effects?.trainingBatchPerLevel ? 'city.effect.trainingBatch' : 'city.effect.woundedCapacity';
-    effects.push({ labelKey, current: fmt.format(perLevel * level), next: nextOrUndefined(fmt.format(perLevel * nextLevel)) });
-  }
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await action();
-      setConfirmCancel(false);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.messageKey : 'errors.internal');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const cost = hasNext ? upgradeCost(buildingKey, nextLevel) : null;
-  const durationMs = hasNext ? upgradeDurationMs(buildingKey, nextLevel, bonuses, city.timeScale) : 0;
-  const blockedText = !check.ok
-    ? t(`upgradeBlocked.${check.reason}`, { level: check.requiredHqLevel ?? 0 })
-    : null;
+  const tabs = tabsFor(buildingKey, level);
+  const active = tabs.includes(tab) ? tab : 'building';
 
   return (
     <aside className="panel building-panel" aria-label={t(`buildings.${buildingKey}.name`)}>
@@ -115,6 +52,70 @@ export function BuildingPanel({ buildingKey, city, amounts, serverNow, onClose }
         </button>
       </header>
 
+      {tabs.length > 1 && (
+        <div className="tabs" role="tablist">
+          {tabs.map((id) => (
+            <button key={id} type="button" role="tab" className="tab" aria-selected={active === id} onClick={() => onTab(id)}>
+              {t(`panel.tabs.${id}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {active === 'building' && <UpgradeTab buildingKey={buildingKey} city={city} amounts={amounts} serverNow={serverNow} />}
+      {active === 'train' && <TrainingTab city={city} amounts={amounts} serverNow={serverNow} />}
+      {active === 'troops' && <TroopsTab city={city} />}
+      {active === 'heal' && <HospitalTab city={city} amounts={amounts} serverNow={serverNow} />}
+    </aside>
+  );
+}
+
+interface EffectLine {
+  labelKey: string;
+  current: string;
+  next?: string;
+}
+
+function UpgradeTab({ buildingKey, city, amounts, serverNow }: Omit<Props, 'tab' | 'onTab' | 'onClose'>) {
+  const { t, i18n } = useTranslation();
+  const { upgrade, cancelUpgrade } = useCity();
+  const { busy, error, run } = useAction();
+
+  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
+  const config = BUILDINGS[buildingKey];
+  const bonuses = FACTIONS[city.faction].bonuses;
+  const level = city.buildings[buildingKey];
+  const nextLevel = level + 1;
+  const hasNext = nextLevel <= ECONOMY.maxBuildingLevel;
+  const queued = city.queue?.buildingKey === buildingKey ? city.queue : null;
+  const check = checkUpgrade({ levels: city.buildings, queueBusy: city.queue !== null, amounts }, buildingKey);
+
+  // What this building does now vs. after the next level.
+  const effects: EffectLine[] = [];
+  const line = (labelKey: string, value: (lvl: number) => number) =>
+    effects.push({ labelKey, current: fmt.format(value(level)), next: hasNext ? fmt.format(value(nextLevel)) : undefined });
+  if (config.production) {
+    const output = (lvl: number) => productionPerHour(buildingKey, lvl, bonuses)?.perHour ?? 0;
+    effects.push({
+      labelKey: `city.effect.production.${config.production.resource}`,
+      current: t('hud.perHour', { value: fmt.format(output(level)) }),
+      next: hasNext ? t('hud.perHour', { value: fmt.format(output(nextLevel)) }) : undefined,
+    });
+  }
+  if (buildingKey === 'warehouse') {
+    line('city.effect.capacity', warehouseCapacity);
+    line('city.effect.protected', protectedAmount);
+  }
+  if (buildingKey === 'hq') line('city.effect.levelCap', (lvl) => lvl);
+  if (buildingKey === 'barracks') line('city.effect.trainingBatch', trainingBatchLimit);
+  if (buildingKey === 'field_hospital') line('city.effect.woundedCapacity', hospitalCapacity);
+
+  const cost = hasNext ? upgradeCost(buildingKey, nextLevel) : null;
+  const durationMs = hasNext ? upgradeDurationMs(buildingKey, nextLevel, bonuses, city.timeScale) : 0;
+  const blockedText = !check.ok ? t(`upgradeBlocked.${check.reason}`, { level: check.requiredHqLevel ?? 0 }) : null;
+
+  return (
+    <>
       <p className="building-description">{t(`buildings.${buildingKey}.description`)}</p>
 
       {effects.length > 0 && (
@@ -127,11 +128,11 @@ export function BuildingPanel({ buildingKey, city, amounts, serverNow, onClose }
             </tr>
           </thead>
           <tbody>
-            {effects.map((line) => (
-              <tr key={line.labelKey}>
-                <th scope="row">{t(line.labelKey)}</th>
-                <td>{line.current}</td>
-                {hasNext && <td className="effect-next">{line.next}</td>}
+            {effects.map((effect) => (
+              <tr key={effect.labelKey}>
+                <th scope="row">{t(effect.labelKey)}</th>
+                <td>{effect.current}</td>
+                {hasNext && <td className="effect-next">{effect.next}</td>}
               </tr>
             ))}
           </tbody>
@@ -139,43 +140,20 @@ export function BuildingPanel({ buildingKey, city, amounts, serverNow, onClose }
       )}
 
       {queued ? (
-        <section className="panel-section">
-          <h3>{t('city.inProgress', { level: queued.toLevel })}</h3>
-          <p className="countdown">{formatClock(Date.parse(queued.endsAt) - serverNow)}</p>
-          {confirmCancel ? (
-            <div className="confirm">
-              <p>{t('city.cancelConfirm', { percent: Math.round(ECONOMY.cancelRefundShare * 100) })}</p>
-              <div className="button-row">
-                <button type="button" className="button button-danger" disabled={busy} onClick={() => void run(cancelUpgrade)}>
-                  {t('city.cancelYes')}
-                </button>
-                <button type="button" className="button" disabled={busy} onClick={() => setConfirmCancel(false)}>
-                  {t('common.back')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" className="button" onClick={() => setConfirmCancel(true)}>
-              {t('city.cancel')}
-            </button>
-          )}
-          <RefundHint city={city} />
-        </section>
+        <>
+          <QueueStatus
+            title={t('city.inProgress', { level: queued.toLevel })}
+            endsAt={queued.endsAt}
+            serverNow={serverNow}
+            busy={busy}
+            onCancel={() => void run(cancelUpgrade)}
+          />
+          <RefundHint cost={upgradeCost(queued.buildingKey, queued.toLevel)} />
+        </>
       ) : hasNext && cost ? (
         <section className="panel-section">
           <h3>{level === 0 ? t('city.buildCost') : t('city.upgradeCost', { level: nextLevel })}</h3>
-          <ul className="cost-list">
-            {RESOURCE_KEYS.filter((key) => cost[key] > 0).map((key) => {
-              const enough = Math.floor(amounts[key]) >= cost[key];
-              return (
-                <li key={key} className={enough ? '' : 'cost-missing'}>
-                  <span className={`resource-dot resource-dot-${key}`} aria-hidden="true" />
-                  {t(`resources.${key}`)}: <strong>{fmt.format(cost[key])}</strong>
-                  {!enough && <span className="hud-muted"> ({t('city.have', { value: fmt.format(Math.floor(amounts[key])) })})</span>}
-                </li>
-              );
-            })}
-          </ul>
+          <CostList cost={cost} amounts={amounts} />
           <p className="hud-muted">{t('city.duration', { time: formatClock(durationMs) })}</p>
           {blockedText && <p className="blocked-reason">{blockedText}</p>}
           <button
@@ -192,15 +170,6 @@ export function BuildingPanel({ buildingKey, city, amounts, serverNow, onClose }
       )}
 
       <FormError messageKey={error} />
-    </aside>
+    </>
   );
-}
-
-function RefundHint({ city }: { city: CityState }) {
-  const { t, i18n } = useTranslation();
-  if (!city.queue) return null;
-  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
-  const refund = cancelRefund(upgradeCost(city.queue.buildingKey, city.queue.toLevel));
-  const parts = RESOURCE_KEYS.filter((key) => refund[key] > 0).map((key) => `${fmt.format(refund[key])} ${t(`resources.${key}`)}`);
-  return <p className="hud-muted small">{t('city.refundHint', { refund: parts.join(', ') })}</p>;
 }

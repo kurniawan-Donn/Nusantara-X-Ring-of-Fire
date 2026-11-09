@@ -207,7 +207,10 @@ describe('upgrades', () => {
     advance(8_700);
     await ctx.app.scheduler.runOnce();
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ completed: { buildingKey: 'hq', level: 2 }, city: { buildings: { hq: 2 } } });
+    expect(events[0]).toMatchObject({
+      completed: [{ kind: 'building', buildingKey: 'hq', level: 2 }],
+      city: { buildings: { hq: 2 } },
+    });
   });
 });
 

@@ -2,6 +2,7 @@ import type { ResourceAmounts, ResourceKey } from './resources';
 
 /**
  * City buildings (GDD §5). Names/descriptions are i18n keys `buildings.<key>.*`.
+ * Barracks/hospital numbers live in config/military.ts.
  * Slots are fixed positions on the CITY_GRID_SIZE × CITY_GRID_SIZE city grid (top corner tile, size in tiles).
  */
 export const BUILDING_KEYS = [
@@ -37,8 +38,6 @@ export interface BuildingConfig {
   /** Level a brand-new city starts with (0 = not built yet). */
   startingLevel: number;
   slot: BuildingSlot;
-  /** Phase 3 effects, shown as information only for now. */
-  effects?: { trainingBatchPerLevel?: number; woundedCapacityPerLevel?: number };
 }
 
 const cost = (food: number, obsidian: number, sulfur: number): ResourceAmounts => ({ food, obsidian, sulfur, geothermal: 0 });
@@ -103,7 +102,6 @@ export const BUILDINGS: Readonly<Record<BuildingKey, BuildingConfig>> = {
     requiredHqLevel: 1,
     startingLevel: 0,
     slot: { col: 2, row: 6, size: 1 },
-    effects: { trainingBatchPerLevel: 50 },
   },
   field_hospital: {
     key: 'field_hospital',
@@ -112,7 +110,6 @@ export const BUILDINGS: Readonly<Record<BuildingKey, BuildingConfig>> = {
     requiredHqLevel: 1,
     startingLevel: 0,
     slot: { col: 9, row: 5, size: 1 },
-    effects: { woundedCapacityPerLevel: 200 },
   },
 };
 

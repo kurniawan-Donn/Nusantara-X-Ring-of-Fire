@@ -14,7 +14,7 @@ export interface SchedulerOptions {
 }
 
 export interface UpgradeScheduler {
-  /** Processes every due upgrade once; resolves to the number completed. */
+  /** Processes every due queue item (building, training, healing) once; resolves to the number completed. */
   runOnce: () => Promise<number>;
   /** Runs immediately (catches up anything that finished while the server was down), then every interval. */
   start: (intervalMs?: number) => void;
@@ -35,17 +35,20 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
     running = true;
     try {
       const now = options.now();
-      const due = await options.prisma.buildingUpgrade.findMany({
-        where: { endsAt: { lte: now } },
-        select: { cityId: true },
-        orderBy: { endsAt: 'asc' },
-      });
+      const due = { where: { endsAt: { lte: now } }, select: { cityId: true } } as const;
+      const rows = await Promise.all([
+        options.prisma.buildingUpgrade.findMany(due),
+        options.prisma.trainingQueue.findMany(due),
+        options.prisma.healingQueue.findMany(due),
+      ]);
+      const cityIds = [...new Set(rows.flat().map((row) => row.cityId))];
+
       let completed = 0;
-      for (const { cityId } of due) {
+      for (const cityId of cityIds) {
         try {
           const { caught, state } = await syncCity(options.prisma, cityId, now, options.timeScale);
-          if (caught.completed) {
-            completed++;
+          if (caught.completed.length > 0) {
+            completed += caught.completed.length;
             options.notify(caught.playerId, { city: state, completed: caught.completed });
           }
         } catch (error) {

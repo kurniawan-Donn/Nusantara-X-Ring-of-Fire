@@ -16,6 +16,8 @@ export class ApiError extends Error {
   /** i18n key that best describes this error. */
   get messageKey(): string {
     if (this.code === 'upgrade_blocked' && this.reason) return `upgradeBlocked.${this.reason}`;
+    if (this.code === 'training_blocked' && this.reason) return `trainingBlocked.${this.reason}`;
+    if (this.code === 'healing_blocked' && this.reason) return `healingBlocked.${this.reason}`;
     return `errors.${this.code}`;
   }
 }

@@ -8,6 +8,8 @@ export const API_ERROR_CODES = [
   'faction_unchanged',
   'no_city',
   'upgrade_blocked',
+  'training_blocked',
+  'healing_blocked',
   'queue_empty',
   'internal',
 ] as const;
@@ -23,6 +25,6 @@ export interface ApiIssue {
 export interface ApiErrorBody {
   error: ApiErrorCode;
   issues?: ApiIssue[];
-  /** Extra detail for some codes, e.g. the UpgradeBlockReason of `upgrade_blocked`. */
+  /** Extra detail for some codes, e.g. the block reason of `upgrade_blocked` / `training_blocked` / `healing_blocked`. */
   reason?: string;
 }

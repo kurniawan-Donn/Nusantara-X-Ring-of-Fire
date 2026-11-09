@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { BUILDING_KEYS } from '../config/buildings';
+import { BUILDING_KEYS, type BuildingKey } from '../config/buildings';
+import { UNIT_TYPES, type Tier, type UnitType } from '../config/units';
 import { UPGRADE_BLOCK_REASONS } from '../formulas/upgrade';
+import type { UnitStack } from '../formulas/units';
 import { factionSchema } from './auth';
 
 const amountsSchema = z.object({
@@ -11,6 +13,16 @@ const amountsSchema = z.object({
 });
 
 export const buildingKeySchema = z.enum(BUILDING_KEYS, { error: 'validation.building.invalid' });
+export const unitTypeSchema = z.enum(UNIT_TYPES, { error: 'validation.unit.invalid' });
+export const tierSchema = z.union([z.literal(1), z.literal(2), z.literal(3)], { error: 'validation.tier.invalid' });
+
+const countSchema = z
+  .number({ error: 'validation.count.invalid' })
+  .int('validation.count.invalid')
+  .min(1, 'validation.count.invalid')
+  .max(100_000, 'validation.count.invalid');
+
+export const unitStackSchema = z.object({ unitType: unitTypeSchema, tier: tierSchema, count: countSchema });
 
 export const buildQueueSchema = z.object({
   buildingKey: buildingKeySchema,
@@ -21,6 +33,32 @@ export const buildQueueSchema = z.object({
   endsAt: z.string(),
 });
 export type BuildQueueView = z.infer<typeof buildQueueSchema>;
+
+export const troopsSchema = z.object({
+  unitType: unitTypeSchema,
+  tier: tierSchema,
+  /** Healthy units. */
+  count: z.number().int().min(0),
+  /** Wounded units waiting in the hospital (not counting those being healed). */
+  wounded: z.number().int().min(0),
+});
+export type TroopsView = z.infer<typeof troopsSchema>;
+
+export const trainingQueueSchema = z.object({
+  unitType: unitTypeSchema,
+  tier: tierSchema,
+  count: z.number().int(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+});
+export type TrainingQueueView = z.infer<typeof trainingQueueSchema>;
+
+export const healingQueueSchema = z.object({
+  items: z.array(z.object({ unitType: unitTypeSchema, tier: tierSchema, count: z.number().int() })),
+  startsAt: z.string(),
+  endsAt: z.string(),
+});
+export type HealingQueueView = z.infer<typeof healingQueueSchema>;
 
 /**
  * Full city snapshot. Returned by GET /api/city, every city mutation, and the
@@ -38,7 +76,16 @@ export const cityStateSchema = z.object({
   /** Cap per resource (production stops there). */
   capacity: z.number(),
   protectedAmount: z.number(),
+  /** Building upgrade queue (one slot). */
   queue: buildQueueSchema.nullable(),
+  /** Every unit stack the city has (healthy and/or wounded). */
+  troops: z.array(troopsSchema),
+  /** Training queue (one slot, independent of the building queue). */
+  trainingQueue: trainingQueueSchema.nullable(),
+  /** Healing queue (one slot). */
+  healingQueue: healingQueueSchema.nullable(),
+  /** Beds: `used` counts waiting wounded plus units being healed. */
+  hospital: z.object({ capacity: z.number().int(), used: z.number().int() }),
   /** World speed; game time = real time × timeScale. */
   timeScale: z.number().positive(),
   /** ISO-8601 server clock when the snapshot was made (client uses it to correct its clock). */
@@ -51,9 +98,46 @@ export const upgradeBlockedSchema = z.object({
   reason: z.enum(UPGRADE_BLOCK_REASONS),
 });
 
+// ---- Requests ----
+
+export const trainRequestSchema = unitStackSchema;
+export type TrainRequest = z.infer<typeof trainRequestSchema>;
+
+export const healRequestSchema = z.object({
+  items: z.array(unitStackSchema).min(1, 'validation.heal.empty').max(20, 'validation.heal.empty'),
+});
+export type HealRequest = z.infer<typeof healRequestSchema>;
+
+/** Development only: add wounded (goes through the same hospital capacity rules as battles). */
+export const devWoundedRequestSchema = unitStackSchema;
+
+const devAmount = z.number({ error: 'validation.count.invalid' }).int('validation.count.invalid').min(0).max(10_000_000).default(0);
+/** Development only: add resources (may exceed warehouse capacity). */
+export const devResourcesRequestSchema = z.object({
+  food: devAmount,
+  obsidian: devAmount,
+  sulfur: devAmount,
+  geothermal: devAmount,
+});
+export type DevResourcesRequest = z.input<typeof devResourcesRequestSchema>;
+
+export const devWoundedResponseSchema = z.object({
+  city: cityStateSchema,
+  /** Units that found no free bed. */
+  died: z.array(z.object({ unitType: unitTypeSchema, tier: tierSchema, count: z.number().int() })),
+});
+
+// ---- Events ----
+
+/** Something a queue finished. */
+export type CompletedItem =
+  | { kind: 'building'; buildingKey: BuildingKey; level: number }
+  | { kind: 'training'; unitType: UnitType; tier: Tier; count: number }
+  | { kind: 'healing'; items: UnitStack[] };
+
 /** Payload of the `city:updated` socket event. */
 export interface CityUpdatedEvent {
   city: CityState;
-  /** Set when the update was caused by a finished upgrade. */
-  completed?: { buildingKey: (typeof BUILDING_KEYS)[number]; level: number };
+  /** What finished (in completion order); empty for plain updates. */
+  completed: CompletedItem[];
 }
