@@ -1,4 +1,6 @@
 // Prisma 7: connection URL lives in prisma.config.ts, the client uses a driver adapter.
+// Keys such as faction, language and zone are plain strings validated against
+// @nusantarax/shared config (data-driven), not database enums.
 
 generator client {
   provider = "prisma-client"
@@ -9,10 +11,50 @@ datasource db {
   provider = "sqlite"
 }
 
-// DESIGN-TODO: placeholder so Prisma has at least one model in Phase 0.
-// Can hold server-level key/value settings later; remove if it stays unused after Phase 1.
-model ServerMeta {
-  key       String   @id
-  value     String
-  updatedAt DateTime @updatedAt
+model Player {
+  id                String   @id @default(cuid())
+  /// Display name as typed at registration.
+  username          String
+  /// Lower-cased username; enforces case-insensitive uniqueness.
+  usernameKey       String   @unique
+  passwordHash      String
+  /// FactionKey; null until chosen right after registering.
+  faction           String?
+  /// Language key ("id" | "en").
+  language          String   @default("id")
+  isBot             Boolean  @default(false)
+  /// The one free faction change has been spent.
+  factionChangeUsed Boolean  @default(false)
+  /// Embedded in the session JWT; bumping it (logout) revokes every issued token.
+  tokenVersion      Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  city City?
+}
+
+model City {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// World map position; null until world placement exists (Phase 4).
+  x         Int?
+  y         Int?
+  /// ZoneKey.
+  zone      String
+  createdAt DateTime @default(now())
+
+  resources Resources?
+}
+
+model Resources {
+  id            String   @id @default(cuid())
+  cityId        String   @unique
+  city          City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  food          Int
+  obsidian      Int
+  sulfur        Int
+  geothermal    Int
+  /// Basis for lazy production (Phase 2).
+  lastUpdatedAt DateTime
 }

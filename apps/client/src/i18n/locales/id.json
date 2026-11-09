@@ -1,6 +1,80 @@
 {
   "app": {
-    "title": "Nusantara X: Ring of Fire"
+    "title": "Nusantara X: Ring of Fire",
+    "tagline": "Bangkit dari abu Cincin Api."
+  },
+  "common": {
+    "loading": "Memuat…",
+    "confirm": "Ya, lanjutkan",
+    "cancel": "Batal",
+    "back": "Kembali"
+  },
+  "auth": {
+    "login": { "title": "Masuk", "submit": "Masuk" },
+    "register": { "title": "Daftar", "submit": "Buat akun" },
+    "username": "Nama pengguna",
+    "password": "Kata sandi",
+    "usernameHint": "{{usernameMin}}–{{usernameMax}} karakter: huruf, angka, atau _",
+    "passwordHint": "Minimal {{passwordMin}} karakter"
+  },
+  "faction": {
+    "choose": {
+      "title": "Pilih faksimu",
+      "subtitle": "Faksi memberi bonus khusus. Kamu bisa menggantinya sekali secara gratis.",
+      "confirm": "Bergabung dengan {{name}}?"
+    },
+    "change": {
+      "title": "Ganti faksi",
+      "subtitle": "Ganti faksi gratis hanya bisa dilakukan satu kali. Kota dan sumber dayamu tetap.",
+      "confirm": "Pindah ke {{name}}? Ini tidak bisa diulang."
+    },
+    "select": "Pilih",
+    "current": "Faksimu saat ini"
+  },
+  "factions": {
+    "obsidian_order": {
+      "name": "Orde Obsidian",
+      "lore": "Teknokrat bunker yang bertahan di bawah kaldera Toba."
+    },
+    "ember_clan": {
+      "name": "Klan Penjaga Bara",
+      "lore": "Suku permukaan yang hidup berdampingan dan memuja gunung."
+    },
+    "krakatau_league": {
+      "name": "Serikat Maritim Krakatau",
+      "lore": "Pelaut, pedagang, sekaligus bajak laut di perairan baru."
+    }
+  },
+  "factionBonus": {
+    "buildingUpgradeTimeMultiplier": "Waktu upgrade bangunan {{value}}",
+    "vehicleAttackMultiplier": "Serangan Kendaraan {{value}}",
+    "foodProductionMultiplier": "Produksi Pangan {{value}}",
+    "infantryIgnoresVolcanicPenalty": "Infanteri tidak terkena penalti medan vulkanik",
+    "seaSpeedMultiplier": "Kecepatan di laut & penyeberangan {{value}}",
+    "carryCapacityMultiplier": "Kapasitas angkut {{value}}"
+  },
+  "resources": {
+    "food": "Pangan",
+    "obsidian": "Obsidian",
+    "sulfur": "Sulfur",
+    "geothermal": "Geotermal"
+  },
+  "zones": {
+    "lombok_west": "Lombok Barat",
+    "lombok_east": "Lombok Timur",
+    "alas_strait": "Selat Alas",
+    "sumbawa_west": "Sumbawa Barat",
+    "tambora": "Kaldera Tambora",
+    "sumbawa_east": "Sumbawa Timur"
+  },
+  "hud": {
+    "resources": "Sumber daya",
+    "cityIn": "Kota di {{zone}}",
+    "changeFaction": "Ganti faksi",
+    "logout": "Keluar"
+  },
+  "labels": {
+    "bot": "[BOT]"
   },
   "connection": {
     "label": "Server",
@@ -17,5 +91,29 @@
     "en": "EN",
     "idName": "Bahasa Indonesia",
     "enName": "English"
+  },
+  "validation": {
+    "required": "Wajib diisi.",
+    "username": {
+      "tooShort": "Nama pengguna minimal {{usernameMin}} karakter.",
+      "tooLong": "Nama pengguna maksimal {{usernameMax}} karakter.",
+      "invalidChars": "Hanya huruf, angka, dan garis bawah (_)."
+    },
+    "password": {
+      "tooShort": "Kata sandi minimal {{passwordMin}} karakter.",
+      "tooLong": "Kata sandi maksimal {{passwordMax}} karakter."
+    },
+    "language": { "invalid": "Bahasa tidak dikenal." },
+    "faction": { "invalid": "Faksi tidak dikenal." }
+  },
+  "errors": {
+    "validation_failed": "Data yang dikirim tidak valid.",
+    "unauthorized": "Sesi berakhir. Silakan masuk lagi.",
+    "invalid_credentials": "Nama pengguna atau kata sandi salah.",
+    "username_taken": "Nama pengguna sudah dipakai.",
+    "faction_change_used": "Jatah ganti faksi sudah terpakai.",
+    "faction_unchanged": "Itu sudah faksimu.",
+    "internal": "Terjadi kesalahan di server. Coba lagi.",
+    "network": "Tidak dapat menghubungi server."
   }
 }

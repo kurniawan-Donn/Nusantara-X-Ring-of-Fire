@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig, parseTimeScale } from './config';
 
+const SECRET = 'x'.repeat(32);
+const BASE = { DATABASE_URL: 'file:./test.db', JWT_SECRET: SECRET };
+
 describe('parseTimeScale', () => {
   it('defaults to 1 when missing or empty', () => {
     expect(parseTimeScale(undefined)).toBe(1);
@@ -24,28 +27,29 @@ describe('parseTimeScale', () => {
 
 describe('loadConfig', () => {
   it('applies defaults', () => {
-    const config = loadConfig({ DATABASE_URL: 'file:./test.db' });
-    expect(config).toEqual({
+    expect(loadConfig(BASE)).toEqual({
       databaseUrl: 'file:./test.db',
       port: 3000,
       nodeEnv: 'development',
       timeScale: 1,
+      jwtSecret: SECRET,
     });
   });
 
   it('reads SERVER_PORT and ignores a generic PORT', () => {
-    const config = loadConfig({ DATABASE_URL: 'file:./test.db', SERVER_PORT: '4100', PORT: '5173' });
-    expect(config.port).toBe(4100);
-    expect(loadConfig({ DATABASE_URL: 'file:./test.db', PORT: '5173' }).port).toBe(3000);
+    expect(loadConfig({ ...BASE, SERVER_PORT: '4100', PORT: '5173' }).port).toBe(4100);
+    expect(loadConfig({ ...BASE, PORT: '5173' }).port).toBe(3000);
   });
 
   it('falls back to the default time scale with a warning when invalid', () => {
-    const config = loadConfig({ DATABASE_URL: 'file:./test.db', TIME_SCALE: 'abc' });
+    const config = loadConfig({ ...BASE, TIME_SCALE: 'abc' });
     expect(config.timeScale).toBe(1);
     expect(config.timeScaleWarning).toContain('abc');
   });
 
-  it('requires DATABASE_URL', () => {
-    expect(() => loadConfig({})).toThrow();
+  it('requires DATABASE_URL and a long enough JWT_SECRET', () => {
+    expect(() => loadConfig({ JWT_SECRET: SECRET })).toThrow();
+    expect(() => loadConfig({ DATABASE_URL: 'file:./test.db' })).toThrow();
+    expect(() => loadConfig({ ...BASE, JWT_SECRET: 'short' })).toThrow();
   });
 });

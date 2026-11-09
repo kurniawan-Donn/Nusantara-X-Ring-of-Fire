@@ -58,10 +58,18 @@ Catatan versi & lingkungan:
 - `TIME_SCALE` hanya dibaca di server (`apps/server/src/config.ts`); client mendapatkannya dari `GET /health`. `scaleDuration(ms, timeScale)` di shared bersifat murni.
 - Port server diatur lewat `SERVER_PORT` (default 3000) di `apps/server/.env`, **bukan** `PORT`, karena runner preview menyuntikkan `PORT=5173` untuk client. Proxy Vite membaca `SERVER_PORT` dari file `.env` yang sama. Env proses tetap menang atas `.env`.
 - Kode paket bersama diimpor sebagai `@nusantarax/shared` langsung dari sumber TS (tanpa build).
+- Prisma 7: `prisma migrate dev` **tidak** menjalankan `prisma generate` otomatis. Jalankan `npx prisma generate` (di `apps/server`) setelah migrasi, atau cukup `npm run dev`.
+
+Auth & sesi (Fase 1):
+- Password di-hash dengan argon2id (`@node-rs/argon2`). Sesi berupa JWT `{ sub, tv }` di cookie httpOnly `nx_session` (SameSite=Lax, 7 hari). `JWT_SECRET` (≥ 32 karakter) dibuat otomatis oleh `scripts/ensure-env.mjs` di `.env` lokal.
+- `tv` harus sama dengan `Player.tokenVersion`, dicek di setiap request (`requirePlayer`) dan handshake Socket.IO. Logout menaikkan `tokenVersion`, sehingga semua token lama dicabut dan socket pemain diputus.
+- Semua pesan validasi zod di `@nusantarax/shared` berupa **kunci i18n**. Error API berbentuk `{ error: <code>, issues? }`, dan client menampilkannya lewat `errors.<code>`.
+- Test server memakai SQLite sementara per test (`apps/server/src/test/context.ts`) yang menjalankan SQL migrasi langsung.
+- Pekerjaan yang ditunda dan daftar "Sebelum online" ada di `docs/TODO.md`.
 
 ## Status
 - [x] Fase 0 — Fondasi proyek
-- [ ] Fase 1 — Akun, pemain, faksi
+- [x] Fase 1 — Akun, pemain, faksi
 - [ ] Fase 2 — Kota, sumber daya, bangunan
 - [ ] Fase 3 — Pasukan & rumah sakit
 - [ ] Fase 4 — Peta dunia isometrik & Kabut Abu

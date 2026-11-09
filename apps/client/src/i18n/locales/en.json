@@ -1,6 +1,80 @@
 {
   "app": {
-    "title": "Nusantara X: Ring of Fire"
+    "title": "Nusantara X: Ring of Fire",
+    "tagline": "Rise from the ashes of the Ring of Fire."
+  },
+  "common": {
+    "loading": "Loading…",
+    "confirm": "Yes, continue",
+    "cancel": "Cancel",
+    "back": "Back"
+  },
+  "auth": {
+    "login": { "title": "Log in", "submit": "Log in" },
+    "register": { "title": "Sign up", "submit": "Create account" },
+    "username": "Username",
+    "password": "Password",
+    "usernameHint": "{{usernameMin}}–{{usernameMax}} characters: letters, digits or _",
+    "passwordHint": "At least {{passwordMin}} characters"
+  },
+  "faction": {
+    "choose": {
+      "title": "Choose your faction",
+      "subtitle": "Factions grant special bonuses. You can switch once for free.",
+      "confirm": "Join {{name}}?"
+    },
+    "change": {
+      "title": "Change faction",
+      "subtitle": "The free faction change can only be used once. Your city and resources stay.",
+      "confirm": "Switch to {{name}}? This cannot be repeated."
+    },
+    "select": "Choose",
+    "current": "Your current faction"
+  },
+  "factions": {
+    "obsidian_order": {
+      "name": "Obsidian Order",
+      "lore": "Bunker technocrats who endured beneath the Toba caldera."
+    },
+    "ember_clan": {
+      "name": "Ember Clan",
+      "lore": "Surface tribes who live alongside the mountains and revere them."
+    },
+    "krakatau_league": {
+      "name": "Krakatau Maritime League",
+      "lore": "Sailors, traders and pirates of the new seas."
+    }
+  },
+  "factionBonus": {
+    "buildingUpgradeTimeMultiplier": "Building upgrade time {{value}}",
+    "vehicleAttackMultiplier": "Vehicle attack {{value}}",
+    "foodProductionMultiplier": "Food production {{value}}",
+    "infantryIgnoresVolcanicPenalty": "Infantry ignore the volcanic terrain penalty",
+    "seaSpeedMultiplier": "Sea & crossing speed {{value}}",
+    "carryCapacityMultiplier": "Carry capacity {{value}}"
+  },
+  "resources": {
+    "food": "Food",
+    "obsidian": "Obsidian",
+    "sulfur": "Sulfur",
+    "geothermal": "Geothermal"
+  },
+  "zones": {
+    "lombok_west": "West Lombok",
+    "lombok_east": "East Lombok",
+    "alas_strait": "Alas Strait",
+    "sumbawa_west": "West Sumbawa",
+    "tambora": "Tambora Caldera",
+    "sumbawa_east": "East Sumbawa"
+  },
+  "hud": {
+    "resources": "Resources",
+    "cityIn": "City in {{zone}}",
+    "changeFaction": "Change faction",
+    "logout": "Log out"
+  },
+  "labels": {
+    "bot": "[BOT]"
   },
   "connection": {
     "label": "Server",
@@ -17,5 +91,29 @@
     "en": "EN",
     "idName": "Bahasa Indonesia",
     "enName": "English"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "username": {
+      "tooShort": "Username must be at least {{usernameMin}} characters.",
+      "tooLong": "Username must be at most {{usernameMax}} characters.",
+      "invalidChars": "Only letters, digits and underscore (_)."
+    },
+    "password": {
+      "tooShort": "Password must be at least {{passwordMin}} characters.",
+      "tooLong": "Password must be at most {{passwordMax}} characters."
+    },
+    "language": { "invalid": "Unknown language." },
+    "faction": { "invalid": "Unknown faction." }
+  },
+  "errors": {
+    "validation_failed": "The submitted data is invalid.",
+    "unauthorized": "Your session has ended. Please log in again.",
+    "invalid_credentials": "Wrong username or password.",
+    "username_taken": "That username is already taken.",
+    "faction_change_used": "You have already used your faction change.",
+    "faction_unchanged": "That is already your faction.",
+    "internal": "Something went wrong on the server. Please try again.",
+    "network": "Cannot reach the server."
   }
 }

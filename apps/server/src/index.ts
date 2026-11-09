@@ -1,18 +1,20 @@
 import 'dotenv/config';
 import { buildApp } from './app';
 import { loadConfig } from './config';
-import { createPrisma, pingDatabase } from './db';
+import { createPrisma } from './db';
 import { attachSocket } from './socket';
 
 const config = loadConfig(process.env);
 const prisma = createPrisma(config.databaseUrl);
 
-const app = buildApp({
+const app = await buildApp({
+  prisma,
   timeScale: config.timeScale,
-  checkDb: () => pingDatabase(prisma),
+  jwtSecret: config.jwtSecret,
+  secureCookies: config.nodeEnv === 'production',
   logger: true,
 });
-const io = attachSocket(app.server);
+const io = attachSocket(app, prisma);
 
 if (config.timeScaleWarning) app.log.warn(config.timeScaleWarning);
 

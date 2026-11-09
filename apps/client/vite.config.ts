@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/health': serverTarget,
+        '/api': serverTarget,
         '/socket.io': { target: serverTarget, ws: true },
       },
     },

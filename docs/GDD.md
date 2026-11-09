@@ -236,9 +236,10 @@ Jenis march: **Kumpul** (ke titik sumber daya), **Serang** (kota, kamp, benteng)
 - Garnisun NPC di Benteng Wilayah.
 
 **Bot penguji (`tools/bots`, khusus development):**
-- Akun biasa dengan `isBot = true`, nama berawalan `[BOT]`, memakai API yang sama seperti pemain.
+- Akun biasa dengan `isBot = true`, memakai API yang sama seperti pemain.
+- Username bot mengikuti aturan username biasa (3–20 karakter: huruf, angka, `_`), misalnya `bot_builder_1`. Label **[BOT]** tidak menjadi bagian dari username, tetapi ditampilkan oleh UI berdasarkan `isBot`. Dengan begitu pemain tidak bisa menyamar sebagai bot (atau sebaliknya) hanya lewat nama.
 - Strategi: `builder` (fokus upgrade), `gatherer` (fokus kumpul), `raider` (menyerang kamp & pemain).
-- Bisa membentuk aliansi bot (misal "[BOT] Bara Hitam") agar perang aliansi bisa diuji seorang diri.
+- Bisa membentuk aliansi bot (misal "Bara Hitam", tampil dengan label [BOT]) agar perang aliansi bisa diuji seorang diri.
 
 **Panel developer (hanya saat `NODE_ENV=development`):**
 tambah sumber daya, selesaikan semua timer, munculkan kamp, picu letusan, pindahkan kota, buat N bot.

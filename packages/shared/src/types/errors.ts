@@ -1,0 +1,23 @@
+/** Error codes returned by the API. The client renders them via i18n key `errors.<code>`. */
+export const API_ERROR_CODES = [
+  'validation_failed',
+  'unauthorized',
+  'invalid_credentials',
+  'username_taken',
+  'faction_change_used',
+  'faction_unchanged',
+  'internal',
+] as const;
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+
+export interface ApiIssue {
+  /** Dotted field path, e.g. "username". */
+  path: string;
+  /** i18n key, e.g. "validation.username.tooShort". */
+  message: string;
+}
+
+export interface ApiErrorBody {
+  error: ApiErrorCode;
+  issues?: ApiIssue[];
+}
