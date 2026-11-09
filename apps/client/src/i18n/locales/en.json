@@ -88,7 +88,8 @@
     "wounded": "{{value}} wounded"
   },
   "labels": {
-    "bot": "[BOT]"
+    "bot": "[BOT]",
+    "npc": "[NPC]"
   },
   "connection": {
     "label": "Server",
@@ -358,7 +359,32 @@
     }
   },
   "world": {
-    "fortress": "{{zone}} Fortress"
+    "fortress": "{{zone}} Fortress",
+    "view": {
+      "city": "City",
+      "world": "Map"
+    },
+    "viewSwitch": "View",
+    "goToMyCity": "Go to my city",
+    "coords": "X {{x}} · Y {{y}}",
+    "cursorHint": "Drag to explore, scroll to zoom, click a tile for info.",
+    "tileInfo": "Tile info",
+    "fogged": "Covered by Ash Fog. Its contents are not visible yet.",
+    "terrain": "Terrain",
+    "movement": "Movement",
+    "speed": "Speed ×{{value}}",
+    "portOnly": "Only via ports",
+    "impassable": "Impassable",
+    "landmark": "Landmark",
+    "yourCity": "Your city",
+    "resourcePoint": "{{resource}} point Lv {{level}}",
+    "remaining": "{{amount}} / {{max}} left",
+    "npcGarrison": "[NPC] Garrison",
+    "npcGarrisonLong": "Held by an NPC garrison.",
+    "empty": "Nothing on this tile.",
+    "minimap": "Minimap",
+    "minimapHint": "Click to move the camera",
+    "versionMismatch": "The server map version differs from the client. Reload the page."
   },
   "devMap": {
     "title": "World map preview (dev)",

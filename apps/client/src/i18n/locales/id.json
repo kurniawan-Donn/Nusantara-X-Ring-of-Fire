@@ -88,7 +88,8 @@
     "wounded": "{{value}} terluka"
   },
   "labels": {
-    "bot": "[BOT]"
+    "bot": "[BOT]",
+    "npc": "[NPC]"
   },
   "connection": {
     "label": "Server",
@@ -358,7 +359,32 @@
     }
   },
   "world": {
-    "fortress": "Benteng {{zone}}"
+    "fortress": "Benteng {{zone}}",
+    "view": {
+      "city": "Kota",
+      "world": "Peta"
+    },
+    "viewSwitch": "Tampilan",
+    "goToMyCity": "Ke kota saya",
+    "coords": "X {{x}} · Y {{y}}",
+    "cursorHint": "Geser untuk menjelajah, scroll untuk zoom, klik petak untuk info.",
+    "tileInfo": "Info petak",
+    "fogged": "Tertutup Kabut Abu. Isinya belum terlihat.",
+    "terrain": "Medan",
+    "movement": "Pergerakan",
+    "speed": "Kecepatan ×{{value}}",
+    "portOnly": "Hanya lewat dermaga",
+    "impassable": "Tidak bisa dilewati",
+    "landmark": "Landmark",
+    "yourCity": "Kotamu",
+    "resourcePoint": "Titik {{resource}} Lv {{level}}",
+    "remaining": "Sisa {{amount}} / {{max}}",
+    "npcGarrison": "[NPC] Garnisun",
+    "npcGarrisonLong": "Dijaga garnisun NPC.",
+    "empty": "Tidak ada objek di petak ini.",
+    "minimap": "Peta kecil",
+    "minimapHint": "Klik untuk memindah kamera",
+    "versionMismatch": "Versi peta di server berbeda dengan client. Muat ulang halaman."
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",

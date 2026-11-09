@@ -27,7 +27,10 @@ describe('POST /api/me/faction', () => {
     expect(response.statusCode).toBe(201);
     const body = meResponseSchema.parse(response.json());
     expect(body.player).toMatchObject({ faction: 'ember_clan', canChangeFaction: true });
-    expect(body.city).toMatchObject({ zone: 'lombok_west', x: null, y: null });
+    // Placed on a random valid tile in one of the Lombok starting zones.
+    expect(['lombok_west', 'lombok_east']).toContain(body.city?.zone);
+    expect(body.city?.x).toEqual(expect.any(Number));
+    expect(body.city?.y).toEqual(expect.any(Number));
     expect(await ctx.prisma.city.count()).toBe(1);
 
     const city = cityStateSchema.parse((await ctx.app.inject({ method: 'GET', url: '/api/city', headers: { cookie } })).json());

@@ -24,3 +24,4 @@ export * from './types/city';
 export * from './types/errors';
 export * from './types/player';
 export * from './types/socket';
+export * from './types/world';

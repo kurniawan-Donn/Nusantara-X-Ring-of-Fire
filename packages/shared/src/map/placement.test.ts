@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD } from '../config/world';
-import { findCitySpot, findNearestCitySpot, isValidCitySpot, nodeAmount, planResourceNodes } from './placement';
+import { findCitySpot, findNearestCitySpot, isValidCitySpot, isValidNodeSpot, nodeAmount, planResourceNodes, refillNodeCandidates } from './placement';
 import { createRng } from './random';
 import { chebyshev, generateWorld, isPassableAt, terrainAt, zoneAt } from './world';
 
@@ -41,6 +41,24 @@ describe('planResourceNodes', () => {
       for (const fort of world.fortresses) expect(chebyshev(node, fort)).toBeGreaterThan(WORLD.resourceNodes.minDistanceToFortress);
       for (const other of plan.slice(i + 1)) expect(chebyshev(node, other)).toBeGreaterThanOrEqual(WORLD.resourceNodes.minSpacing);
     });
+  });
+
+  it('isValidNodeSpot accepts every planned point and rejects bad spots', () => {
+    for (const node of plan) expect(isValidNodeSpot(world, node, node.zone)).toBe(true);
+    const first = plan[0]!;
+    const otherZone = first.zone === 'lombok_west' ? 'lombok_east' : 'lombok_west';
+    expect(isValidNodeSpot(world, first, otherZone)).toBe(false);
+    expect(isValidNodeSpot(world, { x: 60, y: 30 }, 'alas_strait')).toBe(false); // sea
+    const port = world.ports[0]!.lombok;
+    expect(isValidNodeSpot(world, { x: port.x - 1, y: port.y }, zoneAt(world, port.x - 1, port.y))).toBe(false);
+  });
+
+  it('offers deterministic valid refill candidates per zone', () => {
+    const extra = refillNodeCandidates(world, 'lombok_west');
+    expect(extra.length).toBeGreaterThan(30);
+    expect(refillNodeCandidates(world, 'lombok_west')).toEqual(extra);
+    for (const node of extra) expect(isValidNodeSpot(world, node, 'lombok_west')).toBe(true);
+    expect(refillNodeCandidates(world, 'alas_strait')).toEqual([]);
   });
 
   it('amount grows ×1.4 per level', () => {

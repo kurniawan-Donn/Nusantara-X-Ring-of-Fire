@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import type { CityUpdatedEvent, HealthResponse } from '@nusantarax/shared';
+import { generateWorld, type CityUpdatedEvent, type HealthResponse, type Rng, type World } from '@nusantarax/shared';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
 import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
@@ -9,6 +9,7 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
 import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
+import { registerWorldRoutes } from './routes/world';
 import { playerRoom } from './socket';
 
 export interface AppDeps {
@@ -21,6 +22,10 @@ export interface AppDeps {
   checkDb?: () => Promise<boolean>;
   /** Server clock; injectable so tests can move time. */
   now?: () => Date;
+  /** Static world map (default: generated from the configured seed). */
+  world?: World;
+  /** Randomness for city placement (default Math.random); injectable for tests. */
+  rng?: Rng;
   /** Registers /api/dev/* shortcuts. Only ever true when NODE_ENV=development. */
   devTools?: boolean;
   logger?: boolean;
@@ -39,6 +44,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false });
   const checkDb = deps.checkDb ?? (() => pingDatabase(deps.prisma));
   const now = deps.now ?? (() => new Date());
+  const world = deps.world ?? generateWorld();
+  const rng = deps.rng ?? Math.random;
 
   await registerSession(app, { jwtSecret: deps.jwtSecret, secureCookies: deps.secureCookies ?? false });
 
@@ -80,7 +87,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   registerAuthRoutes(app, deps.prisma);
-  registerMeRoutes(app, deps.prisma, now);
+  registerMeRoutes(app, { prisma: deps.prisma, now, world, rng });
+  registerWorldRoutes(app, { prisma: deps.prisma, world });
   registerCityRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });
   if (deps.devTools) {
     registerDevRoutes(app, { prisma: deps.prisma, timeScale: deps.timeScale, now });

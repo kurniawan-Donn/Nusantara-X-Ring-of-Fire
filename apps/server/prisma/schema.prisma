@@ -31,6 +31,8 @@ model Player {
   updatedAt         DateTime @updatedAt
 
   city City?
+  /// Ash Fog bitset (revealed tiles).
+  fog  PlayerFog?
 }
 
 model City {
@@ -53,6 +55,9 @@ model City {
   trainingQueue TrainingQueue?
   /// One healing slot.
   healingQueue  HealingQueue?
+
+  /// No two cities on the same tile (NULLs, i.e. unplaced cities, are allowed).
+  @@unique([x, y])
 }
 
 model Resources {
@@ -155,4 +160,49 @@ model HealingQueueItem {
   unitType       String
   tier           Int
   count          Int
+}
+
+/// Resource point on the world map (Phase 4). Positions come from the deterministic seeder plan.
+model ResourceNode {
+  id        String   @id @default(cuid())
+  x         Int
+  y         Int
+  /// ZoneKey the point was seeded for.
+  zone      String
+  /// ResourceKey.
+  resource  String
+  level     Int
+  /// Remaining amount (gathering in Phase 5).
+  amount    Int
+  maxAmount Int
+  createdAt DateTime @default(now())
+
+  @@unique([x, y])
+}
+
+/// Territory Fortress, one per war zone; position always follows the world config.
+model Fortress {
+  id              String  @id @default(cuid())
+  /// ZoneKey (unique: one per zone).
+  zone            String  @unique
+  x               Int
+  y               Int
+  /// Owning alliance (Phase 7); null = NPC garrison.
+  ownerAllianceId String?
+}
+
+/// Ash Fog per player: bit (y * width + x) set = revealed.
+model PlayerFog {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  bits      Bytes
+  updatedAt DateTime @updatedAt
+}
+
+/// Key/value facts about the world, e.g. the generatorVersion the dynamic objects were validated against.
+model WorldMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

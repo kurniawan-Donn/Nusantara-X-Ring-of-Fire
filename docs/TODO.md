@@ -21,7 +21,7 @@ Wajib diselesaikan sebelum server bisa diakses orang lain (VPS / internet).
 
 ## Keputusan desain yang perlu dikonfirmasi (DESIGN-TODO)
 
-- [ ] **Zona awal kota** — `packages/shared/src/config/zones.ts`. GDD hanya menyebut semua faksi mulai di Lombok, jadi kota baru diletakkan di `lombok_west` dengan posisi peta `x/y = null`. Penempatan di peta sebenarnya dikerjakan di Fase 4 (Lombok Barat saja, atau Barat/Timur acak?).
+- [x] **Zona awal kota** — diputuskan di Fase 4: acak di Lombok Barat **dan** Timur (`WORLD.cityPlacement.startingZones`).
 - [ ] **Konsumsi Pangan oleh pasukan** — ditunda sesuai GDD §6 (bukan MVP).
 
 Disetujui di Fase 2 (sudah dicatat di GDD, komentar `DESIGN-TODO` tetap di kode sebagai penanda balancing):
@@ -38,6 +38,17 @@ Disetujui di Fase 3 (dicatat di GDD §6):
 - [x] Biaya rawat dibulatkan ke atas per jenis unit; waktu rawat dibulatkan ke detik (min 1 dtk) — `config/military.ts`.
 - [x] Tempat tidur dipakai pasukan yang sedang dirawat; kelebihan terluka dibagi proporsional, sisanya gugur — `formulas/units.ts`.
 
+Disetujui di Fase 4 (dicatat di GDD §8):
+- [x] Orientasi isometrik diamond (utara = kanan atas layar), kabut radius Euclidean, aturan jarak kota, zona Tambora = flood fill semenanjung, tiga landmark fiktif.
+- [ ] **Balancing:** jumlah/isi/bobot titik sumber daya per zona — `config/world.ts` (`resourceNodes`, `DESIGN-TODO`).
+
+## Fase 5 — March (catatan untuk nanti)
+
+- [ ] `revealArea(db, playerId, tiles, size)` / `revealCircle(...)` di `apps/server/src/world/fog.ts` siap dipakai. Fungsi ini mengembalikan **hanya** petak yang baru terbuka, jadi cukup kirim selisihnya ke client.
+- [ ] Scene peta sudah mendukung pembaruan kabut per chunk: kirim fog baru lewat `worldBridge.view`, dan hanya lapisan kabut chunk yang berubah yang digambar ulang. Perlu event socket (mis. `world:fog`) supaya client tidak perlu GET ulang.
+- [ ] Pathfinding A* (4/8 arah, biaya petak dari `config/terrain.ts`, laut hanya lewat pasangan dermaga).
+- [ ] Regenerasi titik sumber daya yang habis (seeder saat ini hanya mengisi kekurangan saat server start).
+
 ## Fase 6 — Pertempuran (catatan untuk nanti)
 
 - [ ] `addWounded(tx, cityId, units)` di `apps/server/src/city/military.ts` siap dipakai. Pemanggil harus sudah mengurangi pasukan yang bertempur dan memanggil `catchUpCity` lebih dulu di transaksi yang sama.
@@ -45,6 +56,9 @@ Disetujui di Fase 3 (dicatat di GDD §6):
 ## Fase 10 — Rapikan
 
 - [ ] **HUD di jendela kecil.** Pada viewport kecil (mis. ±530×400 px, seperti pane preview) panel HUD kiri (pemain/koneksi/bahasa) dan panel sumber daya + antrean menutupi sebagian besar grid kota. Panel bangunan juga menutup hampir seluruh layar. Usulan: HUD kiri bisa dilipat/ringkas, panel sumber daya satu baris ringkas, kamera kota memperhitungkan area yang tertutup HUD, dan panel bangunan berupa laci yang bisa ditutup sebagian. Ditemukan saat uji Fase 2 (2026-11-09).
+
+- [ ] **Peta dunia di jendela kecil:** minimap disembunyikan di bawah 720 px, dan panel info petak menutupi sebagian peta. Rapikan bersama HUD kota.
+- [ ] **Memori tekstur peta:** tiap chunk punya tekstur medan (±1024×512) dan tekstur kabut setengah resolusi. Kalau semua 40 chunk terlihat (zoom paling jauh), totalnya sekitar 100 MB memori GPU. Pertimbangkan resolusi tekstur medan yang lebih rendah saat zoom jauh, atau melepas chunk yang lama tidak terlihat.
 
 ## Catatan teknis
 

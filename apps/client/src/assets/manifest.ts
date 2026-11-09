@@ -70,6 +70,30 @@ export const assetManifest = {
       fortress: 0xc0392b,
       zoneLine: 0xf3ead8,
       label: { color: '#f3ead8', stroke: '#0d0b09', fontSize: 12 },
+
+      /** Isometric world tile (same 2:1 diamond as the city). */
+      tile: { width: 64, height: 32 },
+      /** Subtle per-tile brightness variation of terrain (0 = flat). */
+      terrainShade: 0.06,
+      /** Tiles per chunk side; each chunk is one terrain texture + one fog texture. */
+      chunkSize: 16,
+      /** Fog texture resolution relative to terrain (fog edges are soft anyway). */
+      fogTextureScale: 0.5,
+      fog: { color: 0x0b0a09, alpha: 0.9 },
+      zoom: { min: 0.25, max: 1.5, initial: 0.8, wheelFactor: 1.12, nodeLabelsFrom: 0.55 },
+      /** Pointer travel (px) before a press becomes a drag instead of a click. */
+      dragThreshold: 5,
+      city: { height: 22, ownOutline: 0xffffff, outline: 0x15130f },
+      fortressBlock: { height: 26 },
+      node: { size: 0.42 },
+      selection: { color: 0xffffff, width: 2 },
+      objectLabel: { color: '#f3ead8', stroke: '#0d0b09', fontSize: 12, nodeFontSize: 10 },
+      minimap: {
+        /** Minimap pixels per world pixel (the minimap is the isometric map shrunk). */
+        scale: 1 / 32,
+        ownCity: 0xffffff,
+        camera: '#f3ead8',
+      },
     },
   },
 } as const;

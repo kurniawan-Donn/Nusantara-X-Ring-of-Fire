@@ -169,17 +169,36 @@ korban_h  = min(jumlah_h, floor(totalKerusakanKe_h / HP_h))
 
 ## 8. Peta dunia
 
-Grid isometrik **160 × 64 petak**. Peta statis dibuat dari generator berbasis *seed* + masker bentuk pulau di kode (nanti bisa diganti file Tiled). Hanya objek dinamis (kota, march, titik sumber daya, kamp) disimpan di database.
+Grid isometrik **160 × 64 petak**. Peta statis dibuat dari generator berbasis *seed* + masker bentuk pulau di kode (`packages/shared/src/map`, config di `config/world.ts`; nanti bisa diganti file Tiled). Hanya objek dinamis (kota, march, titik sumber daya, kamp, benteng) disimpan di database.
+
+- **Server dan client menjalankan generator yang sama** dari seed yang sama, jadi data medan tidak dikirim lewat jaringan. Medan statis boleh diketahui client; objek dinamis disaring server berdasarkan kabut.
+- **`generatorVersion`** wajib dinaikkan setiap kali bentuk/medan/zona/dermaga bisa berubah. Server menyimpan versi terakhir di database. Saat start dan versinya berbeda: kota di petak yang tidak lagi valid dipindah ke petak valid terdekat di zona yang sama (fallback: acak di zona awal), titik sumber daya yang tidak valid dihapus lalu diisi ulang oleh seeder, benteng mengikuti posisi config. Ringkasannya dicatat di log server.
+- **Orientasi isometrik "diamond"** (sama dengan grid kota): x bertambah ke kanan-bawah layar, y ke kiri-bawah. Akibatnya **utara mengarah ke kanan atas layar**; Lombok tampil di kiri atas, Sumbawa di kanan bawah. Pratinjau dev `/dev/map` (khusus development) menampilkan peta top-down dengan utara ke atas.
+- Peta selalu dikelilingi **laut minimal 3 petak** di semua tepi.
 
 ### Wilayah
-| Zona | Kunci | Lokasi (x) | Status |
+| Zona | Kunci | Lokasi | Status |
 |---|---|---|---|
-| Lombok Barat | `lombok_west` | 4–30 | Zona awal (aman) |
-| Lombok Timur | `lombok_east` | 30–55 | Zona awal (aman); Gunung Rinjani & Danau Segara Anak |
-| Selat Alas | `alas_strait` | 56–69 | Laut |
-| Sumbawa Barat | `sumbawa_west` | 70–100 | Zona perang |
-| Kaldera Tambora | `tambora` | 100–125 (bagian utara) | Zona perang, paling bernilai |
-| Sumbawa Timur | `sumbawa_east` | 100–155 (selain Tambora) | Zona perang |
+| Lombok Barat | `lombok_west` | x 4–29 | Zona awal (aman); Bukit Bara |
+| Lombok Timur | `lombok_east` | x 30–55 | Zona awal (aman); Gunung Rinjani & Danau Segara Anak |
+| Selat Alas | `alas_strait` | x 56–69 | Laut |
+| Sumbawa Barat | `sumbawa_west` | x 70–99 (selain semenanjung Tambora) | Zona perang; Kawah Obsidian |
+| Kaldera Tambora | `tambora` | **seluruh semenanjung utara** | Zona perang, paling bernilai |
+| Sumbawa Timur | `sumbawa_east` | x ≥ 100 (selain semenanjung Tambora) | Zona perang; Padang Belerang |
+
+**Zona Tambora bukan kotak.** Zona ini adalah seluruh semenanjung utara Sumbawa, dihitung dengan *flood fill* daratan dari pusat Kaldera Tambora yang dibatasi garis potong di **genting timur** (y ≤ 24, x ≤ 131). Genting itu menjadi satu-satunya perbatasan darat Tambora, yaitu dengan Sumbawa Timur. Teluk Saleh memisahkan semenanjung dari daratan utama.
+
+### Landmark
+| Landmark | Kunci | Zona | Bentuk |
+|---|---|---|---|
+| Gunung Rinjani | `rinjani` | Lombok Timur | Medan vulkanik, puncak lava beku |
+| Danau Segara Anak | `segara_anak` | Lombok Timur | Danau di sisi barat puncak Rinjani |
+| Kaldera Tambora | `tambora` | Tambora | Cincin lava beku dengan dua celah; lantai kaldera bisa dimasuki |
+| Bukit Bara *(fiktif)* | `bukit_bara` | Lombok Barat | Medan vulkanik kecil di barat daya |
+| Kawah Obsidian *(fiktif)* | `kawah_obsidian` | Sumbawa Barat | Medan vulkanik di tengah |
+| Padang Belerang *(fiktif)* | `padang_belerang` | Sumbawa Timur | Medan vulkanik di timur |
+
+Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** (4 arah). Kantong kecil yang terkurung lava/danau sengaja diubah menjadi lava beku, dan pulau kecil liar dihapus.
 
 ### Jenis petak
 | Petak | Kunci | Bisa dilewati | Pengali kecepatan |
@@ -193,21 +212,30 @@ Grid isometrik **160 × 64 petak**. Peta statis dibuat dari generator berbasis *
 | Dermaga | `port` | Ya | 1.0 |
 
 ### Laut dan dermaga
-- Ada 3 pasang dermaga di Selat Alas (contoh nama: Dermaga Kayangan ↔ Dermaga Poto Tano, plus 2 pasang fiktif).
+- Ada 3 pasang dermaga di Selat Alas: **Kayangan ↔ Poto Tano**, serta dua pasang fiktif **Tanjung Abu ↔ Teluk Bara** dan **Karang Hitam ↔ Batu Obsidian**. Dermaga berada di petak pantai yang menghadap selat.
+- Lombok dan Sumbawa tidak tersambung lewat darat.
 - March hanya bisa masuk petak laut dari dermaga dan harus keluar di dermaga pasangan. Pathfinding A* dengan biaya petak.
 
 ### Objek di peta
 - **Kota pemain** (1 petak, menempati 2×2 secara visual).
-- **Titik sumber daya** level 1–8: Lombok lv1–3, Sumbawa lv3–6, Tambora lv5–8. Geotermal hanya muncul di Sumbawa.
+  - Kota baru ditempatkan di petak acak **Tanah Abu atau Hutan Mati** di **Lombok Barat atau Timur**.
+  - Jaraknya (Chebyshev) minimal 3 petak dari kota lain, dermaga, benteng, dan tepi area landmark, dan minimal 2 petak dari titik sumber daya.
+  - Koordinat kota unik di database.
+- **Titik sumber daya** level 1–8: Lombok lv1–3, Sumbawa lv3–6, Tambora lv5–8. Geotermal hanya muncul di Sumbawa (termasuk Tambora).
+  - Jumlah per zona: Lombok Barat 30, Lombok Timur 30, Sumbawa Barat 35, Sumbawa Timur 45, Tambora 20.
+  - Isi = 5.000 × 1,4^(level−1).
+  - Posisi dihitung deterministik dari seed. Seeder di server bersifat idempotent dan mengisi kekurangan saat start.
+  - Angka-angka ini masih angka balancing (`DESIGN-TODO`).
 - **Kamp Ash Walker** level 1–8 (NPC, berlabel), muncul kembali setelah dikalahkan (10 menit).
-- **Benteng Wilayah**: satu per zona perang (3 total), awalnya dijaga garnisun NPC.
+- **Benteng Wilayah**: satu per zona perang (3 total) di posisi tetap dari config, awalnya dijaga garnisun NPC (berlabel [NPC]).
 
 ### Kecepatan march
 `kecepatan = 4 petak/menit × kecepatan unit paling lambat × pengali petak × bonus`
 
 ### Kabut Abu (fog of war)
-- Petak yang belum terungkap tampil gelap; isinya tidak terlihat.
-- Terungkap: radius 10 di sekitar kota, radius 3 sepanjang jalur march, radius 6 di tujuan pengintai.
+- Petak yang belum terungkap tampil gelap; isinya tidak terlihat. Klik petak berkabut hanya menampilkan koordinat dan zona.
+- Terungkap: radius 10 di sekitar kota, radius 3 sepanjang jalur march, radius 6 di tujuan pengintai. Radius diukur **Euclidean** (lingkaran).
+- Disimpan per pemain sebagai **bitset** (1 bit per petak, 1.280 byte). **Server yang menyaring:** objek dinamis hanya dikirim kalau petaknya sudah terungkap untuk pemain itu.
 - Petak yang sudah terungkap tetap terungkap (MVP). Anggota aliansi berbagi area terungkap.
 
 ---

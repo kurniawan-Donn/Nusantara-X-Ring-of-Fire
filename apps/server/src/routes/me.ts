@@ -6,15 +6,30 @@ import {
   updateLanguageRequestSchema,
   STARTING_RESOURCES,
   STARTING_ZONE,
+  type Rng,
+  type World,
 } from '@nusantarax/shared';
-import type { PrismaClient } from '../generated/prisma/client';
+import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
+import { placeCity } from '../world/cities';
+
+/** Placement can collide with a concurrent one on the unique (x, y) index; then it is simply retried. */
+const PLACEMENT_ATTEMPTS = 3;
 
 type FactionOutcome = 'chosen' | 'changed' | 'faction_change_used' | 'faction_unchanged';
 
-export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient, now: () => Date): void {
+export interface MeRouteDeps {
+  prisma: PrismaClient;
+  now: () => Date;
+  world: World;
+  rng: Rng;
+}
+
+export function registerMeRoutes(app: FastifyInstance, deps: MeRouteDeps): void {
+  const { prisma, now, world, rng } = deps;
+
   app.get('/api/me', async (request, reply) => {
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
@@ -23,7 +38,8 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient, now
   });
 
   /**
-   * First call: sets the faction and founds the city with starting resources.
+   * First call: sets the faction, founds the city with starting resources and places it on the
+   * world map (random valid tile in Lombok, fog cleared around it).
    * Later call: the single free faction change (city is kept).
    */
   app.post('/api/me/faction', async (request, reply) => {
@@ -32,13 +48,13 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient, now
     const body = parseInput(chooseFactionRequestSchema, request.body, reply);
     if (!body) return reply;
 
-    const outcome = await prisma.$transaction(async (tx): Promise<FactionOutcome> => {
+    const choose = () => prisma.$transaction(async (tx): Promise<FactionOutcome> => {
       // Re-read inside the transaction so concurrent requests cannot both "choose" or both "change".
       const current = await tx.player.findUniqueOrThrow({ where: { id: player.id } });
 
       if (current.faction === null) {
         await tx.player.update({ where: { id: current.id }, data: { faction: body.faction } });
-        await tx.city.create({
+        const city = await tx.city.create({
           data: {
             playerId: current.id,
             zone: STARTING_ZONE,
@@ -48,6 +64,10 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient, now
             },
           },
         });
+        if (!(await placeCity(tx, city.id, world, rng))) {
+          // Starting zones full: the city stays unplaced; the next world sync places it.
+          app.log.warn({ cityId: city.id }, 'no free tile in the starting zones; city left unplaced');
+        }
         return 'chosen';
       }
       if (current.factionChangeUsed) return 'faction_change_used';
@@ -59,6 +79,16 @@ export function registerMeRoutes(app: FastifyInstance, prisma: PrismaClient, now
       });
       return 'changed';
     });
+
+    let outcome: FactionOutcome | undefined;
+    for (let attempt = 1; outcome === undefined; attempt++) {
+      try {
+        outcome = await choose();
+      } catch (error) {
+        const collision = error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+        if (!collision || attempt >= PLACEMENT_ATTEMPTS) throw error;
+      }
+    }
 
     if (outcome === 'faction_change_used' || outcome === 'faction_unchanged') {
       return sendError(reply, 409, outcome);

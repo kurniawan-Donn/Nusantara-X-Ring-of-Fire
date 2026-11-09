@@ -896,3 +896,88 @@ body {
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
   border: none;
 }
+
+/* ---------- Phase 4: world map HUD ---------- */
+
+.view-switch {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-switch .tab {
+  padding: 4px 10px;
+}
+
+.world-toolbar {
+  top: 12px;
+  right: 12px;
+  flex-direction: row;
+}
+
+.world-cursor {
+  left: 12px;
+  bottom: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.minimap {
+  right: 12px;
+  bottom: 12px;
+  padding: 6px;
+}
+
+.minimap-canvas {
+  position: relative;
+}
+
+.minimap-canvas canvas {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+.minimap-canvas canvas:last-child {
+  cursor: pointer;
+}
+
+.tile-panel {
+  top: 60px;
+  bottom: auto;
+}
+
+.info-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 10px 0;
+}
+
+.info-list dt {
+  color: var(--muted);
+}
+
+.info-list dd {
+  margin: 0;
+}
+
+.fog-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.badge-npc {
+  background: #7a3b2e;
+}
+
+@media (max-width: 720px) {
+  .minimap {
+    display: none;
+  }
+
+  .tile-panel {
+    top: auto;
+  }
+}

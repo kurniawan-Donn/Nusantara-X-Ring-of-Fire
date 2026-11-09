@@ -45,6 +45,18 @@ export function isNodeTerrain(world: World, x: number, y: number): boolean {
 }
 
 /**
+ * Whether an existing resource point is still valid on this world for its zone (terrain, zone,
+ * distance to ports/fortresses). Spacing to other points is not checked here.
+ */
+export function isValidNodeSpot(world: World, p: TilePoint, zone: ZoneKey): boolean {
+  const config = WORLD.resourceNodes;
+  if (!isNodeTerrain(world, p.x, p.y) || zoneAt(world, p.x, p.y) !== zone) return false;
+  if (portTiles(world).some((port) => chebyshev(port, p) <= config.minDistanceToPort)) return false;
+  if (world.fortresses.some((fort) => chebyshev(fort, p) <= config.minDistanceToFortress)) return false;
+  return true;
+}
+
+/**
  * Deterministic layout of every resource point for this world (same seed ⇒ same plan).
  * The server seeds the database from it; the dev map previews it.
  */
@@ -81,6 +93,24 @@ export function planResourceNodes(world: World): PlannedNode[] {
     }
   }
   return planned;
+}
+
+/**
+ * Extra candidates for refilling a zone when planned spots are taken (e.g. by a city): every valid
+ * tile of the zone in a deterministic shuffled order, with level and type rolled like the plan.
+ */
+export function refillNodeCandidates(world: World, zone: ZoneKey): PlannedNode[] {
+  const zoneConfig = WORLD.resourceNodes.zones.find((z) => z.zone === zone);
+  if (!zoneConfig) return [];
+  const rng = createRng(`${world.seed}:refill:${zone}:v${world.generatorVersion}`);
+  const tiles: TilePoint[] = [];
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) if (isValidNodeSpot(world, { x, y }, zone)) tiles.push({ x, y });
+  }
+  return shuffle(rng, tiles).map((tile) => {
+    const level = randomInt(rng, zoneConfig.minLevel, zoneConfig.maxLevel);
+    return { ...tile, zone, resource: weightedPick(rng, zoneConfig.weights), level, amount: nodeAmount(level) };
+  });
 }
 
 // ---------- Cities ----------

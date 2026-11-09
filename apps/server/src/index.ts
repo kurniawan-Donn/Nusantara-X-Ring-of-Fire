@@ -3,6 +3,8 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { createPrisma } from './db';
 import { attachSocket } from './socket';
+import { syncWorld } from './world/sync';
+import { generateWorld } from '@nusantarax/shared';
 
 const config = loadConfig(process.env);
 const prisma = createPrisma(config.databaseUrl);
@@ -15,6 +17,8 @@ const app = await buildApp({
   devTools: config.nodeEnv === 'development',
   logger: true,
 });
+// Keep dynamic world objects consistent with the static map (re-validates on a generator change).
+await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log });
 const io = attachSocket(app, prisma);
 // Completes upgrades that finished while the server was down, then keeps checking every second.
 app.scheduler.start();

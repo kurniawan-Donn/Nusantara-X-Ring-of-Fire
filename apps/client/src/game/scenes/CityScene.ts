@@ -87,10 +87,16 @@ export class CityScene extends Phaser.Scene {
     const fit = () => this.fitCamera();
     fit();
     this.scale.on(Phaser.Scale.Events.RESIZE, fit);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    // SHUTDOWN when switching scenes, DESTROY when the whole game is torn down (React unmount/HMR).
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       unsubscribe();
       this.scale.off(Phaser.Scale.Events.RESIZE, fit);
-    });
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
   }
 
   private drawGround(): void {

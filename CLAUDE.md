@@ -81,12 +81,22 @@ Pasukan & rumah sakit (Fase 3):
 - `addWounded(tx, cityId, units)` (`city/military.ts`) untuk Fase 6: menghitung tempat tidur (terluka + sedang dirawat), membagi proporsional, dan mengembalikan yang gugur.
 - Endpoint dev `/api/dev/resources` dan `/api/dev/wounded` hanya didaftarkan saat `NODE_ENV=development` (`buildApp({ devTools })`). Tombol dev di UI hanya muncul di build dev Vite (`import.meta.env.DEV`).
 
+Peta dunia & Kabut Abu (Fase 4):
+- Config peta di `packages/shared/src/config/world.ts` (bentuk, zona, landmark, dermaga, benteng, aturan penempatan, titik sumber daya). Medan di `config/terrain.ts`. Generator murni dan deterministik di `packages/shared/src/map/` (`generateWorld(seed)` di-cache; PRNG dan noise ditulis sendiri, tanpa `Math.random`).
+- **Aturan wajib:** setiap perubahan yang bisa mengubah hasil generator **harus menaikkan `WORLD.generatorVersion`**. Saat start, server (`apps/server/src/world/sync.ts`) memvalidasi ulang kota, titik sumber daya, dan benteng kalau versinya berbeda, lalu seeder mengisi kekurangan (idempotent) dan kota tanpa posisi ditempatkan.
+- Client membuat medan sendiri dari seed. `GET /api/world` hanya mengirim kabut (bitset base64) dan objek di petak yang sudah terungkap untuk pemain itu. Client menolak merender kalau seed/versi berbeda.
+- Kabut per pemain di tabel `PlayerFog`. Pakai `revealArea` / `revealCircle` (`world/fog.ts`), yang mengembalikan petak yang baru terbuka.
+- Kota ditempatkan saat memilih faksi (`world/cities.ts` → `placeCity`) dalam transaksi yang sama. Tabrakan koordinat ditangani lewat indeks unik (x, y) + retry.
+- Scene `WorldScene` merender per chunk 16×16. **Lapisan medan dan lapisan kabut terpisah:** tekstur medan dibuat sekali per chunk saat pertama terlihat, dan hanya tekstur kabut dari chunk yang bit kabutnya berubah yang digambar ulang. Culling mengaktifkan chunk yang terlihat kamera saja.
+- React ↔ Phaser lewat `game/worldBridge.ts` (view, centerOnTile/Point, select, hover, camera). Satu `PhaserGame` di `GameScreen` berpindah antara scene City dan World. Scene melepas listener bridge pada `SHUTDOWN` **dan** `DESTROY`.
+- Pratinjau top-down `/dev/map` (khusus build dev, tanpa login) untuk menilai bentuk peta.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
 - [x] Fase 2 — Kota, sumber daya, bangunan
 - [x] Fase 3 — Pasukan & rumah sakit
-- [ ] Fase 4 — Peta dunia isometrik & Kabut Abu
+- [x] Fase 4 — Peta dunia isometrik & Kabut Abu
 - [ ] Fase 5 — March & pengumpulan sumber daya
 - [ ] Fase 6 — Pertempuran, Ash Walker, perisai
 - [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa

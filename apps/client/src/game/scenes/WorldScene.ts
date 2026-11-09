@@ -1,0 +1,446 @@
+import Phaser from 'phaser';
+import {
+  inBounds,
+  isRevealed,
+  screenToTile,
+  terrainAt,
+  tileDiamond,
+  tileToScreen,
+  type ScreenPoint,
+  type TilePoint,
+  type World,
+} from '@nusantarax/shared';
+import { assetManifest } from '../../assets/manifest';
+import { worldBridge, type WorldViewModel } from '../worldBridge';
+
+export const WORLD_SCENE_KEY = 'World';
+
+const style = assetManifest.placeholders.world;
+const TW = style.tile.width;
+const TH = style.tile.height;
+
+interface Chunk {
+  cx: number;
+  cy: number;
+  /** World-pixel bounding box of the chunk's diamond. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  terrain?: Phaser.GameObjects.Image;
+  fog?: Phaser.GameObjects.Image;
+  /** Fog texture must be redrawn before it is shown again. */
+  fogDirty: boolean;
+}
+
+function shade(color: number, factor: number): number {
+  const r = Math.min(255, Math.round(((color >> 16) & 0xff) * factor));
+  const g = Math.min(255, Math.round(((color >> 8) & 0xff) * factor));
+  const b = Math.min(255, Math.round((color & 0xff) * factor));
+  return (r << 16) | (g << 8) | b;
+}
+
+const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
+
+/** Cheap deterministic per-tile hash in [0, 1) for terrain shading. */
+function tileNoise(x: number, y: number): number {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function diamondPath(ctx: CanvasRenderingContext2D, points: readonly ScreenPoint[], ox: number, oy: number, scale: number) {
+  ctx.beginPath();
+  points.forEach((p, i) => (i === 0 ? ctx.moveTo((p.x - ox) * scale, (p.y - oy) * scale) : ctx.lineTo((p.x - ox) * scale, (p.y - oy) * scale)));
+  ctx.closePath();
+}
+
+function tracePolygon(g: Phaser.GameObjects.Graphics, points: readonly ScreenPoint[]): void {
+  const [first, ...rest] = points;
+  if (!first) return;
+  g.beginPath();
+  g.moveTo(first.x, first.y);
+  for (const p of rest) g.lineTo(p.x, p.y);
+  g.closePath();
+}
+
+/**
+ * Isometric world map. Terrain and fog are separate layers, both baked per chunk into canvas
+ * textures: terrain is drawn once per chunk (lazily, when first visible) and never again; only the
+ * fog texture of a chunk whose fog bits changed is redrawn. Each frame merely toggles visibility
+ * of chunks against the camera, so panning does not redraw tiles.
+ */
+export class WorldScene extends Phaser.Scene {
+  private world: World | null = null;
+  private fog: Uint8Array | null = null;
+  private chunks: Chunk[] = [];
+  private objects!: Phaser.GameObjects.Graphics;
+  private selection!: Phaser.GameObjects.Graphics;
+  private labels: Phaser.GameObjects.Text[] = [];
+  private nodeLabels: Phaser.GameObjects.Text[] = [];
+  private lastCamera = '';
+  private pointerDown: { x: number; y: number; scrollX: number; scrollY: number } | null = null;
+  private dragging = false;
+  private hoverKey = '';
+  private centeredOnce = false;
+
+  constructor() {
+    super(WORLD_SCENE_KEY);
+  }
+
+  create(): void {
+    // Scene instances are reused when switching City ⇄ Map: reset per-visit state.
+    this.centeredOnce = false;
+    this.lastCamera = '';
+    this.hoverKey = '';
+    this.pointerDown = null;
+    this.labels = [];
+    this.nodeLabels = [];
+    this.objects = this.add.graphics().setDepth(2);
+    this.selection = this.add.graphics().setDepth(4);
+    this.cameras.main.setZoom(style.zoom.initial);
+
+    const unsubscribe = [
+      worldBridge.view.on((view) => this.applyView(view)),
+      worldBridge.centerOnTile.on((tile) => this.centerOnTile(tile)),
+      worldBridge.centerOnPoint.on((p) => this.cameras.main.centerOn(p.x, p.y)),
+    ];
+    this.setupInput();
+
+    // SHUTDOWN when switching to the city, DESTROY when the whole game is torn down (React unmount/HMR).
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      for (const off of unsubscribe) off();
+      for (const chunk of this.chunks) {
+        for (const key of [this.terrainKey(chunk), this.fogKey(chunk)]) if (this.textures?.exists(key)) this.textures.remove(key);
+      }
+      this.chunks = [];
+      this.world = null;
+      this.fog = null;
+      worldBridge.hover.emit(null);
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
+  }
+
+  override update(): void {
+    const camera = this.cameras.main;
+    const view = camera.worldView;
+    const signature = `${Math.round(view.x)}:${Math.round(view.y)}:${Math.round(view.width)}:${Math.round(view.height)}`;
+    if (signature === this.lastCamera || !this.world) return;
+    this.lastCamera = signature;
+
+    // Culling: only chunks overlapping the (slightly enlarged) view are active.
+    const margin = TW;
+    for (const chunk of this.chunks) {
+      const visible =
+        chunk.left < view.right + margin &&
+        chunk.left + chunk.width > view.x - margin &&
+        chunk.top < view.bottom + margin &&
+        chunk.top + chunk.height > view.y - margin;
+      if (visible) this.ensureChunk(chunk);
+      chunk.terrain?.setVisible(visible);
+      chunk.fog?.setVisible(visible);
+    }
+    for (const label of this.nodeLabels) label.setVisible(camera.zoom >= style.zoom.nodeLabelsFrom);
+    worldBridge.camera.emit({ x: view.x, y: view.y, width: view.width, height: view.height });
+  }
+
+  // ---------- Data ----------
+
+  private applyView(view: WorldViewModel): void {
+    if (this.world !== view.world) this.setupWorld(view.world);
+    this.applyFog(view.fog);
+    this.drawObjects(view);
+    this.drawSelection(view.selected);
+    this.lastCamera = ''; // re-cull (new chunks may be needed)
+  }
+
+  private setupWorld(world: World): void {
+    this.world = world;
+    this.fog = null;
+    const size = style.chunkSize;
+    this.chunks = [];
+    for (let cy = 0; cy < Math.ceil(world.height / size); cy++) {
+      for (let cx = 0; cx < Math.ceil(world.width / size); cx++) {
+        const c0 = cx * size;
+        const r0 = cy * size;
+        const c1 = Math.min(world.width, c0 + size) - 1;
+        const r1 = Math.min(world.height, r0 + size) - 1;
+        const top = tileDiamond(c0, r0, TW, TH)[0];
+        const right = tileDiamond(c1, r0, TW, TH)[1];
+        const bottom = tileDiamond(c1, r1, TW, TH)[2];
+        const left = tileDiamond(c0, r1, TW, TH)[3];
+        this.chunks.push({ cx, cy, left: left.x, top: top.y, width: right.x - left.x, height: bottom.y - top.y, fogDirty: true });
+      }
+    }
+    // Camera may roam a little beyond the map.
+    const minX = Math.min(...this.chunks.map((c) => c.left));
+    const maxX = Math.max(...this.chunks.map((c) => c.left + c.width));
+    const maxY = Math.max(...this.chunks.map((c) => c.top + c.height));
+    const pad = TW * 8;
+    this.cameras.main.setBounds(minX - pad, -pad, maxX - minX + pad * 2, maxY + pad * 2);
+  }
+
+  /** Marks the chunks whose fog bits differ from what is drawn, and redraws the visible ones. */
+  private applyFog(fog: Uint8Array): void {
+    const world = this.world;
+    if (!world) return;
+    const previous = this.fog;
+    const size = style.chunkSize;
+    const chunksX = Math.ceil(world.width / size);
+    if (!previous) {
+      for (const chunk of this.chunks) chunk.fogDirty = true;
+    } else {
+      for (let byte = 0; byte < fog.length; byte++) {
+        const changed = (fog[byte] ?? 0) ^ (previous[byte] ?? 0);
+        if (changed === 0) continue;
+        for (let bit = 0; bit < 8; bit++) {
+          if (!(changed & (1 << bit))) continue;
+          const index = byte * 8 + bit;
+          const x = index % world.width;
+          const y = Math.floor(index / world.width);
+          const chunk = this.chunks[Math.floor(y / size) * chunksX + Math.floor(x / size)];
+          if (chunk) chunk.fogDirty = true;
+        }
+      }
+    }
+    this.fog = Uint8Array.from(fog);
+    for (const chunk of this.chunks) if (chunk.fog && chunk.fogDirty) this.drawFog(chunk);
+  }
+
+  // ---------- Chunks ----------
+
+  private terrainKey(chunk: Chunk) {
+    return `world-terrain-${chunk.cx}-${chunk.cy}`;
+  }
+
+  private fogKey(chunk: Chunk) {
+    return `world-fog-${chunk.cx}-${chunk.cy}`;
+  }
+
+  private chunkTiles(chunk: Chunk, visit: (x: number, y: number) => void) {
+    const world = this.world as World;
+    const size = style.chunkSize;
+    for (let y = chunk.cy * size; y < Math.min(world.height, (chunk.cy + 1) * size); y++) {
+      for (let x = chunk.cx * size; x < Math.min(world.width, (chunk.cx + 1) * size); x++) visit(x, y);
+    }
+  }
+
+  /** Creates a chunk's terrain (drawn once) and fog images the first time it becomes visible. */
+  private ensureChunk(chunk: Chunk): void {
+    if (!chunk.terrain) {
+      const texture = this.textures.createCanvas(this.terrainKey(chunk), Math.ceil(chunk.width), Math.ceil(chunk.height));
+      if (!texture) return;
+      const ctx = texture.context;
+      const world = this.world as World;
+      this.chunkTiles(chunk, (x, y) => {
+        const base = style.terrain[terrainAt(world, x, y)];
+        const color = shade(base, 1 - style.terrainShade + tileNoise(x, y) * style.terrainShade * 2);
+        diamondPath(ctx, tileDiamond(x, y, TW, TH), chunk.left, chunk.top, 1);
+        ctx.fillStyle = css(color);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+      texture.refresh();
+      chunk.terrain = this.add.image(chunk.left, chunk.top, this.terrainKey(chunk)).setOrigin(0, 0).setDepth(0);
+    }
+    if (!chunk.fog) {
+      const scale = style.fogTextureScale;
+      const texture = this.textures.createCanvas(this.fogKey(chunk), Math.ceil(chunk.width * scale), Math.ceil(chunk.height * scale));
+      if (!texture) return;
+      chunk.fog = this.add
+        .image(chunk.left, chunk.top, this.fogKey(chunk))
+        .setOrigin(0, 0)
+        .setScale(1 / scale)
+        .setDepth(1);
+      chunk.fogDirty = true;
+    }
+    if (chunk.fogDirty) this.drawFog(chunk);
+  }
+
+  /** Redraws only this chunk's fog layer (terrain untouched). */
+  private drawFog(chunk: Chunk): void {
+    const texture = this.textures.get(this.fogKey(chunk)) as Phaser.Textures.CanvasTexture;
+    const world = this.world;
+    const fog = this.fog;
+    if (!texture || !world || !fog || !('context' in texture)) return;
+    const scale = style.fogTextureScale;
+    const ctx = texture.context;
+    ctx.clearRect(0, 0, texture.width, texture.height);
+    ctx.fillStyle = css(style.fog.color);
+    ctx.globalAlpha = style.fog.alpha;
+    this.chunkTiles(chunk, (x, y) => {
+      if (isRevealed(fog, world, x, y)) return;
+      // Slightly enlarged diamonds avoid hairline seams between fogged tiles.
+      const [t, r, b, l] = tileDiamond(x, y, TW, TH);
+      diamondPath(ctx, [{ x: t.x, y: t.y - 1 }, { x: r.x + 2, y: r.y }, { x: b.x, y: b.y + 1 }, { x: l.x - 2, y: l.y }], chunk.left, chunk.top, scale);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    texture.refresh();
+    chunk.fogDirty = false;
+  }
+
+  // ---------- Objects ----------
+
+  private drawObjects(view: WorldViewModel): void {
+    const g = this.objects;
+    g.clear();
+    for (const text of [...this.labels, ...this.nodeLabels]) text.destroy();
+    this.labels = [];
+    this.nodeLabels = [];
+    const labelStyle = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
+      fontFamily: 'system-ui, "Segoe UI", sans-serif',
+      fontSize: `${size}px`,
+      color: style.objectLabel.color,
+      stroke: style.objectLabel.stroke,
+      strokeThickness: 3,
+      align: 'center',
+    });
+
+    // Resource points: a small diamond in the resource colour.
+    for (const node of view.nodes) {
+      const center = tileToScreen(node.x, node.y, TW, TH);
+      const s = style.node.size;
+      const cy = center.y + TH / 2;
+      g.fillStyle(style.resources[node.resource], 1);
+      g.lineStyle(1, 0x000000, 0.8);
+      tracePolygon(g, [
+        { x: center.x, y: cy - (TH / 2) * s },
+        { x: center.x + (TW / 2) * s, y: cy },
+        { x: center.x, y: cy + (TH / 2) * s },
+        { x: center.x - (TW / 2) * s, y: cy },
+      ]);
+      g.fillPath();
+      g.strokePath();
+      this.nodeLabels.push(this.add.text(center.x, cy - TH * 0.42, node.label, labelStyle(style.objectLabel.nodeFontSize)).setOrigin(0.5, 1).setDepth(3));
+    }
+
+    // Blocks (cities 2×2 visually, fortresses 1×1).
+    const block = (x: number, y: number, size: number, color: number, height: number, outline: number) => {
+      const top = tileDiamond(x, y, TW, TH)[0];
+      const right = tileDiamond(x + size - 1, y, TW, TH)[1];
+      const bottom = tileDiamond(x + size - 1, y + size - 1, TW, TH)[2];
+      const left = tileDiamond(x, y + size - 1, TW, TH)[3];
+      const inset = 0.15;
+      const cx = (left.x + right.x) / 2;
+      const cy = (top.y + bottom.y) / 2;
+      const [t, r, b, l] = [top, right, bottom, left].map((p) => ({ x: p.x + (cx - p.x) * inset, y: p.y + (cy - p.y) * inset })) as [
+        ScreenPoint,
+        ScreenPoint,
+        ScreenPoint,
+        ScreenPoint,
+      ];
+      const up = (p: ScreenPoint) => ({ x: p.x, y: p.y - height });
+      g.fillStyle(shade(color, 0.7), 1);
+      tracePolygon(g, [up(l), up(b), b, l]);
+      g.fillPath();
+      g.fillStyle(shade(color, 0.5), 1);
+      tracePolygon(g, [up(b), up(r), r, b]);
+      g.fillPath();
+      g.fillStyle(color, 1);
+      tracePolygon(g, [up(t), up(r), up(b), up(l)]);
+      g.fillPath();
+      g.lineStyle(1.5, outline, 1);
+      tracePolygon(g, [up(t), up(r), r, b, l, up(l)]);
+      g.strokePath();
+      return { x: t.x, y: t.y - height };
+    };
+
+    for (const fort of view.fortresses) {
+      const topPoint = block(fort.x, fort.y, 1, style.fortress, style.fortressBlock.height, 0x15130f);
+      this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, fort.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
+    }
+    // Draw farther cities first (painter's order).
+    for (const city of [...view.cities].sort((a, b) => a.x + a.y - (b.x + b.y))) {
+      const outline = city.isMine ? style.city.ownOutline : style.city.outline;
+      const topPoint = block(city.x, city.y, 2, city.color, style.city.height, outline);
+      this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, city.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
+    }
+
+    if (!this.centeredOnce) {
+      const mine = view.cities.find((c) => c.isMine);
+      if (mine) {
+        this.centerOnTile(mine);
+        this.centeredOnce = true;
+      }
+    }
+  }
+
+  private drawSelection(tile: TilePoint | null): void {
+    this.selection.clear();
+    if (!tile) return;
+    this.selection.lineStyle(style.selection.width, style.selection.color, 1);
+    tracePolygon(this.selection, tileDiamond(tile.x, tile.y, TW, TH));
+    this.selection.strokePath();
+  }
+
+  private centerOnTile(tile: TilePoint): void {
+    const p = tileToScreen(tile.x, tile.y, TW, TH);
+    this.cameras.main.centerOn(p.x, p.y + TH / 2);
+  }
+
+  // ---------- Input ----------
+
+  private tileAt(pointer: Phaser.Input.Pointer): TilePoint | null {
+    if (!this.world) return null;
+    const { col, row } = screenToTile(pointer.worldX, pointer.worldY, TW, TH);
+    return inBounds(this.world, col, row) ? { x: col, y: row } : null;
+  }
+
+  private setupInput(): void {
+    const camera = this.cameras.main;
+
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+      this.pointerDown = { x: pointer.x, y: pointer.y, scrollX: camera.scrollX, scrollY: camera.scrollY };
+      this.dragging = false;
+    });
+
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
+      if (this.pointerDown && pointer.isDown) {
+        const dx = pointer.x - this.pointerDown.x;
+        const dy = pointer.y - this.pointerDown.y;
+        if (!this.dragging && Math.hypot(dx, dy) > style.dragThreshold) this.dragging = true;
+        if (this.dragging) {
+          camera.setScroll(this.pointerDown.scrollX - dx / camera.zoom, this.pointerDown.scrollY - dy / camera.zoom);
+          this.input.setDefaultCursor('grabbing');
+        }
+      }
+      const tile = this.tileAt(pointer);
+      const key = tile ? `${tile.x},${tile.y}` : '';
+      if (key !== this.hoverKey) {
+        this.hoverKey = key;
+        worldBridge.hover.emit(tile);
+      }
+    });
+
+    this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
+      if (this.pointerDown && !this.dragging) worldBridge.select.emit(this.tileAt(pointer));
+      this.pointerDown = null;
+      this.dragging = false;
+      this.input.setDefaultCursor('default');
+    });
+
+    this.input.on(Phaser.Input.Events.GAME_OUT, () => {
+      this.hoverKey = '';
+      worldBridge.hover.emit(null);
+    });
+
+    // Zoom toward the cursor: the world point under the pointer stays put.
+    this.input.on(Phaser.Input.Events.POINTER_WHEEL, (pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      const before = camera.getWorldPoint(pointer.x, pointer.y);
+      // One mouse-wheel notch ≈ 100 deltaY; trackpads send many small deltas, coalesced events large ones.
+      const steps = Phaser.Math.Clamp(dy / 100, -5, 5);
+      const factor = style.zoom.wheelFactor ** -steps;
+      camera.setZoom(Phaser.Math.Clamp(camera.zoom * factor, style.zoom.min, style.zoom.max));
+      camera.preRender();
+      const after = camera.getWorldPoint(pointer.x, pointer.y);
+      camera.setScroll(camera.scrollX + (before.x - after.x), camera.scrollY + (before.y - after.y));
+    });
+  }
+}

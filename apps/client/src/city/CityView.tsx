@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { armyPower, BUILDING_KEYS, BUILDINGS, UNITS, type CityState } from '@nusantarax/shared';
 import { cityBridge, type CityViewModel } from '../game/cityBridge';
-import { PhaserGame } from '../game/PhaserGame';
 import { FormError } from '../ui/FormError';
 import { ResourceBar } from '../ui/ResourceBar';
 import { BuildingPanel } from './BuildingPanel';
@@ -16,7 +15,7 @@ import { QueueList } from './QueueList';
 /** Development only: amount added to every resource by the dev button. */
 const DEV_RESOURCE_GRANT = 10_000;
 
-/** City screen: Phaser canvas + resources, queues, army summary, building panel and toast. */
+/** City HUD over the City scene: resources, queues, army summary, building panel and toast. */
 export function CityView() {
   const { t } = useTranslation();
   const { city, clockOffsetMs, loadError, lastCompleted } = useCity();
@@ -59,8 +58,6 @@ export function CityView() {
 
   return (
     <>
-      <PhaserGame />
-
       {city && amounts && (
         <div className="hud hud-top-right">
           <ResourceBar city={city} amounts={amounts} />
