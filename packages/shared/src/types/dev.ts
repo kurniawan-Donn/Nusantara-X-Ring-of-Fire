@@ -1,0 +1,52 @@
+import { z } from 'zod';
+import { ZONE_KEYS } from '../config/zones';
+import { factionSchema, usernameSchema } from './auth';
+import { unitStackSchema } from './units';
+
+/** Development-only endpoints (registered only when NODE_ENV=development). */
+
+const coord = z.number({ error: 'validation.dev.coords' }).int('validation.dev.coords');
+const zoneSchema = z.enum(ZONE_KEYS, { error: 'validation.dev.zone' });
+const amount = z.number({ error: 'validation.count.invalid' }).int('validation.count.invalid').min(0).max(10_000_000).default(0);
+
+/** Move my city to a tile, or to a random valid tile of a zone. */
+export const devMoveCityRequestSchema = z.union([z.object({ x: coord, y: coord }), z.object({ zone: zoneSchema })], {
+  error: 'validation.dev.moveTarget',
+});
+export type DevMoveCityRequest = z.infer<typeof devMoveCityRequestSchema>;
+
+/** Create a test opponent (isBot = true) with a city in a zone, given troops and resources, no shield. */
+export const devCreateOpponentRequestSchema = z.object({
+  zone: zoneSchema,
+  username: usernameSchema.optional(),
+  faction: factionSchema.optional(),
+  troops: z.array(unitStackSchema).max(12, 'validation.march.troops').default([]),
+  resources: z.object({ food: amount, obsidian: amount, sulfur: amount, geothermal: amount }).default({ food: 0, obsidian: 0, sulfur: 0, geothermal: 0 }),
+  /** Also reveal the fog around the new city for me. */
+  reveal: z.boolean().default(true),
+});
+export type DevCreateOpponentRequest = z.input<typeof devCreateOpponentRequestSchema>;
+
+/** Set (minutes of game time from now) or clear (null) a city's shield. Default city: mine. */
+export const devShieldRequestSchema = z.object({
+  username: z.string().min(1).max(40).optional(),
+  minutes: z.number({ error: 'validation.dev.minutes' }).positive('validation.dev.minutes').max(100_000).nullable(),
+});
+export type DevShieldRequest = z.infer<typeof devShieldRequestSchema>;
+
+/** Log in as a bot account (isBot = true only). */
+export const devImpersonateRequestSchema = z.object({ username: z.string().min(1).max(40) });
+export type DevImpersonateRequest = z.infer<typeof devImpersonateRequestSchema>;
+
+export const devOpponentSchema = z.object({
+  username: z.string(),
+  faction: factionSchema.nullable(),
+  x: z.number().int().nullable(),
+  y: z.number().int().nullable(),
+  zone: zoneSchema,
+  shieldUntil: z.string().nullable(),
+});
+export type DevOpponent = z.infer<typeof devOpponentSchema>;
+
+export const devOpponentsResponseSchema = z.object({ opponents: z.array(devOpponentSchema) });
+export type DevOpponentsResponse = z.infer<typeof devOpponentsResponseSchema>;

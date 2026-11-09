@@ -22,9 +22,11 @@ export interface WorldViewModel {
   world: World;
   /** Fog bitset; the scene only redraws fog of chunks whose bits changed. */
   fog: Uint8Array;
-  cities: Array<TilePoint & { id: string; color: number; isMine: boolean; label: string }>;
+  cities: Array<TilePoint & { id: string; color: number; isMine: boolean; shielded: boolean; label: string }>;
   nodes: Array<TilePoint & { id: string; resource: ResourceKey; level: number; label: string }>;
   fortresses: Array<TilePoint & { id: string; label: string }>;
+  /** Ash Walker camps [NPC]; label already includes the [NPC] tag and level. */
+  camps: Array<TilePoint & { id: string; level: number; label: string }>;
   marches: MarchViewModel[];
   /** serverClock − Date.now(); march positions use Date.now() + this (no jumps when data refreshes). */
   clockOffsetMs: number;

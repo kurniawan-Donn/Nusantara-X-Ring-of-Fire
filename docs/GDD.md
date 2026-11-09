@@ -165,6 +165,63 @@ korban_h  = min(jumlah_h, floor(totalKerusakanKe_h / HP_h))
 - Setiap pertempuran menghasilkan **laporan** untuk kedua pihak.
 - Penyembuhan di Rumah Sakit butuh 50% biaya latih dan 30% waktu latih.
 
+### Aturan rinci (Fase 6)
+Rumus ada di `packages/shared/src/formulas/combat.ts` (`resolveBattle`, `splitCasualties`, `lootableResources`, `computeLoot`), dan angkanya di `config/combat.ts` dan `config/camps.ts`.
+
+**Kelompok dan pasukan yang ikut bertempur**
+- **Kelompok pasukan** = kombinasi jenis unit + tier. `porsi_h` dihitung dari jumlah unit tempur pihak itu.
+- Serangan dihitung **simultan** dari jumlah awal ronde, dan bonus serangan Kendaraan faksi (Orde Obsidian +5%) ikut dihitung.
+- **Pengintai tidak ikut bertempur.** Kalau ada di pihak bertahan, pengintai tidak dihitung. Kalau satu pihak hanya berisi pengintai (atau kosong), pihak itu dianggap tanpa pasukan.
+  - Pihak bertahan tanpa pasukan tempur: penyerang langsung menang tanpa ronde.
+  - Penyerang tanpa pasukan tempur: pihak bertahan menang.
+  - March serang tidak boleh membawa pengintai (`scouts_not_allowed`).
+
+**Pemenang dan korban**
+- Seri kekuatan setelah 6 ronde dimenangkan pihak bertahan (`DESIGN-TODO`). Kalau dua pihak sama-sama kosong, pihak bertahan juga menang.
+- Penyerang yang menang lewat kekuatan tetap dianggap menang (menjarah atau mengalahkan kamp) walaupun sebagian pasukan bertahan masih tersisa.
+- **Terluka** = `round(korban × persen)` per kelompok, dan sisanya gugur (`DESIGN-TODO`: pembulatan).
+
+**Urutan pertempuran**
+- Pertempuran terjadi **saat march serang tiba**. March yang tiba bersamaan diproses berurutan menurut `endsAt` lalu `id`.
+- Catch-up march berlaku untuk seluruh dunia, sehingga event pihak bertahan yang lebih awal (march pulang, latihan selesai) sudah diterapkan lebih dulu, termasuk setelah server mati.
+- **Pihak bertahan kota** = pasukan sehat yang ada di kota saat itu. Pasukan yang sedang latihan, terluka, atau berada di luar tidak ikut.
+
+**Terluka setelah pertempuran**
+- **Terluka pihak bertahan kota** langsung masuk Rumah Sakit (`addWounded`), dan kelebihan kapasitas gugur. Yang gugur karena Rumah Sakit penuh tercatat di laporan.
+- **Terluka penyerang** ikut march pulang dan baru masuk Rumah Sakit saat tiba di kota. Kelebihan kapasitas gugur (belum dilaporkan terpisah, `DESIGN-TODO`).
+
+**Jarahan**
+- Jarahan diambil dari sumber daya kota **di atas jumlah terlindung Gudang**, dibagi **proporsional per jenis** (sisa terbesar, deterministik).
+- Maksimalnya sebesar **kapasitas angkut pasukan penyerang yang tersisa** (yang sehat).
+- Jarahan masuk gudang saat march pulang (boleh melebihi kapasitas).
+
+**Batal serang**
+- Kalau saat tiba target sudah hilang atau pindah, berperisai, atau berada di zona aman, tidak ada pertempuran.
+- March pulang dan pemain mendapat laporan "Serangan batal".
+
+### Serangan ke titik sumber daya yang ditempati
+- **Hanya di zona perang.** Di Lombok, titik yang ditempati tidak bisa diserang (`pvp_safe_zone`).
+- Penyerang bertempur melawan march yang **sedang mengumpulkan** di titik itu. Kalau pengumpul masih dalam perjalanan saat penyerang tiba, serangan batal (`DESIGN-TODO`).
+- Pengumpul memakai persentase terluka pihak bertahan (60%). Terlukanya ikut pulang bersamanya (`DESIGN-TODO`).
+- **Penyerang menang:**
+  - Pengumpul pulang dengan pasukan tersisa (termasuk pengintainya) dan kehilangan muatannya.
+  - Penyerang mengambil hasil kumpul sampai detik itu sebanyak sisa kapasitas angkutnya. **Sisanya tetap di titik.**
+  - Penyerang lalu pulang dan tidak otomatis mengumpulkan.
+- **Pengumpul menang:** pengumpul tetap mengumpulkan dengan pasukan yang tersisa. Jumlah yang dikumpulkan bisa turun mengikuti kapasitas angkut yang tersisa.
+
+### Kamp Ash Walker [NPC]
+- **Penempatan:** acak di petak valid zonanya, dengan aturan petak seperti titik sumber daya (jarak dari titik/kamp lain ≥ 3, dari kota ≥ 3).
+  - Lombok Barat dan Lombok Timur: masing-masing 8 kamp, lv 1–3.
+  - Sumbawa Barat: 10 kamp, lv 3–6.
+  - Sumbawa Timur: 12 kamp, lv 3–6.
+  - Tambora: 8 kamp, lv 5–8.
+- **Garnisun dan hadiah** per level ada di `config/camps.ts`.
+- **Garnisun yang rusak tetap rusak**, lalu pulih penuh setelah 15 menit tanpa diserang.
+- **Kamp yang dikalahkan** hilang dan muncul lagi di petak valid acak di zona yang sama setelah 10 menit. Seeder tidak menggandakan kamp yang sedang menunggu muncul.
+- **Hadiah** dibawa pulang oleh march, di luar batas angkut.
+- Korban NPC tidak punya Rumah Sakit dan langsung hilang.
+- Semua angka kamp masih angka balancing (`DESIGN-TODO`).
+
 ---
 
 ## 8. Peta dunia
@@ -226,7 +283,7 @@ Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** 
   - Isi = 5.000 × 1,4^(level−1).
   - Posisi dihitung deterministik dari seed. Seeder di server bersifat idempotent dan mengisi kekurangan saat start.
   - Angka-angka ini masih angka balancing (`DESIGN-TODO`).
-- **Kamp Ash Walker** level 1–8 (NPC, berlabel), muncul kembali setelah dikalahkan (10 menit).
+- **Kamp Ash Walker** level 1–8 (NPC, berlabel [NPC]), muncul kembali setelah dikalahkan (10 menit). Detail penempatan, garnisun, dan hadiah ada di §7 "Kamp Ash Walker [NPC]".
 - **Benteng Wilayah**: satu per zona perang (3 total) di posisi tetap dari config, awalnya dijaga garnisun NPC (berlabel [NPC]).
 
 ### Kecepatan march
@@ -244,7 +301,7 @@ Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** 
 
 Jenis march: **Kumpul** (ke titik sumber daya), **Serang** (kota, kamp, benteng), **Intai**, **Garnisun** (menjaga benteng aliansi), **Kembali**.
 
-Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Garnisun menyusul di Fase 6–7.
+Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke kamp, kota, dan titik yang ditempati (Fase 6). Serangan ke benteng dan Garnisun menyusul di Fase 7.
 
 ### Aturan umum
 - **Maksimal 2 march bersamaan** (march intai ikut dihitung). Angkanya ada di `config/march.ts` supaya nanti bisa naik sesuai level Markas.
@@ -264,14 +321,29 @@ Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Gar
 - **Laju kumpul: 6.000/jam × 1,15^(levelTitik−1) per march** (waktu game). Angka ini menggantikan 300/jam di versi awal dan masih angka balancing (`DESIGN-TODO`).
 - **Muatan** = total kapasitas angkut pasukan (angkut per unit × tier, Maritim +10%).
 - **Jumlah yang dikumpulkan ditetapkan saat march tiba** = min(kapasitas angkut, sisa titik saat tiba). Kalau sisa titik berubah antara berangkat dan tiba, yang dipakai adalah sisa saat tiba.
-- **Satu titik hanya bisa dikumpulkan oleh satu march.** Kalau sudah ditempati (march menuju atau sedang mengumpulkan), kirim march ditolak dengan alasan `occupied`. Perebutan titik dikerjakan di Fase 6.
+- **Satu titik hanya bisa dikumpulkan oleh satu march.** Kalau sudah ditempati (march menuju atau sedang mengumpulkan), kirim march ditolak dengan alasan `occupied`. Sejak Fase 6, titik yang ditempati di zona perang bisa diserang (lihat §7).
 - **Hasil kumpul baru masuk gudang saat march tiba kembali di kota** (boleh melebihi kapasitas gudang), bukan saat tiba di titik.
 - **Titik yang habis hilang.** Titik baru muncul di posisi acak yang valid di zona yang sama setelah 10 menit (lewat `scaleDuration`), dengan aturan level dan jenis yang sama seperti seeder.
 
 ### Intai
 - March intai **hanya boleh berisi Pengintai Abu**. Tujuannya boleh petak mana pun yang bisa dilewati, termasuk yang masih berkabut.
 - Saat tiba: kabut terbuka radius 6 dan **laporan intai** dibuat, lalu pengintai otomatis pulang.
-- Isi laporan intai adalah isi petak tujuan. Kalau ada kota, laporan berisi perkiraan pasukan dan sumber daya (setiap angka × faktor acak 0,9–1,1). Titik sumber daya ditampilkan dengan perkiraan sisa. Garnisun benteng tertulis "tidak diketahui" sampai Fase 6.
+- Isi laporan intai adalah isi petak tujuan. Kalau ada kota, laporan berisi perkiraan pasukan dan sumber daya (setiap angka × faktor acak 0,9–1,1). Titik sumber daya ditampilkan dengan perkiraan sisa. Sejak Fase 6, garnisun **kamp Ash Walker** dan **benteng** juga ditampilkan dengan perkiraan ±10%. Angka garnisun benteng masih placeholder dari config sampai Fase 7.
+
+### Serang (Fase 6)
+- **Target:** kamp Ash Walker (di mana saja), kota pemain lain, atau march pemain lain yang sedang mengumpulkan di titik sumber daya. Target harus sudah terungkap.
+- **Alasan tolak** (`checkMarch`):
+  - `pvp_safe_zone`: penyerang atau target berada di Lombok. Ini berlaku untuk serangan ke pemain; kamp tetap bisa diserang.
+  - `target_shielded`: kota target berperisai.
+  - `own_target`: target milik sendiri.
+  - `scouts_not_allowed`: march serang membawa pengintai.
+  - `nothing_to_attack`: petak tujuan kosong.
+  - Alasan umum lain juga berlaku: `not_visible`, `max_marches`, `no_path`.
+- **Serangan masuk:**
+  - Pemilik kota target langsung melihat banner "Serangan masuk!" dengan nama penyerang dan hitung mundur waktu tiba.
+  - Datanya ada di `CityState.incomingAttacks` dan dikirim lewat event socket `attack:incoming`.
+  - Banner hilang saat serangan tiba atau dipanggil pulang.
+- Serangan bisa dipanggil pulang selama masih berangkat. Setelah bertempur, march pulang membawa jarahan, hadiah, dan terlukanya.
 
 ### Kembali (panggil pulang)
 - March bisa dipanggil pulang kapan saja, **kecuali yang sudah berstatus kembali** (ditolak dengan alasan `already_returning`).
@@ -279,7 +351,12 @@ Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Gar
 - **Sedang kumpul:** pulang membawa hasil yang sudah terkumpul (diambil dari titik).
 
 ### Laporan
-- Laporan kumpul dan intai tersedia di halaman **Laporan**, dengan penanda belum dibaca.
+- Laporan kumpul, intai, **pertempuran**, dan **serangan batal** tersedia di halaman **Laporan**, dengan penanda belum dibaca.
+- **Laporan pertempuran** dibuat untuk kedua pihak (untuk kamp, hanya penyerang). Isinya:
+  - peran (menyerang/bertahan), target, dan identitas kedua pihak dengan label [BOT]/[NPC];
+  - pasukan awal, korban per ronde, terluka, gugur, gugur karena Rumah Sakit penuh, dan sisa;
+  - jarahan atau hadiah, dan pemenang.
+- Semua teks laporan lewat i18n.
 
 ### March pemain lain
 - Ditampilkan kalau ada titik jalurnya yang berada di petak terungkap. Client hanya menggambar bagian yang terungkap. (`DESIGN-TODO`: lihat TODO.md "Sebelum online".)
@@ -291,6 +368,12 @@ Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Gar
 - **Lombok:** tidak ada serangan antarpemain. Hanya PvE (Ash Walker) dan pengumpulan.
 - **Migrasi:** di Markas level 6, pemain bisa memindahkan kota ke Sumbawa (sekali gratis, ke petak kosong di Sumbawa Barat).
 - **Perisai pendatang:** 20 menit setelah migrasi; hilang jika pemain menyerang pemain lain.
+- **Perisai (Fase 6):**
+  - Disimpan di kolom `City.shieldUntil`. Kota berperisai tidak bisa diserang atau dijarah.
+  - Kalau perisai aktif saat serangan tiba, serangan batal dan pasukan pulang.
+  - **Perisai pemilik hilang saat march serang ke pemain lain (kota atau march pengumpul) DIKIRIM, bukan saat tiba.** Menyerang kamp Ash Walker tidak menghapus perisai.
+  - Fungsi `grantNewcomerShield` (20 menit waktu game) sudah siap, dan dipanggil saat migrasi di Fase 7.
+  - HUD menampilkan sisa waktu perisai kota sendiri, dan peta menggambar garis perisai di sekitar kota berperisai.
 - **Sumbawa:** PvP aktif.
 
 ---
@@ -322,7 +405,7 @@ Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Gar
 ## 13. Bot dan NPC
 
 **NPC dalam dunia (selalu berlabel):**
-- Kamp Ash Walker (bagian dari lore, target PvE).
+- Kamp Ash Walker (bagian dari lore, target PvE). Di peta tampil sebagai "[NPC] Ash Walker Lv n", hanya di petak terungkap (lihat §7).
 - Garnisun NPC di Benteng Wilayah.
 
 **Bot penguji (`tools/bots`, khusus development):**
@@ -334,6 +417,14 @@ Di MVP (Fase 5) sudah ada **Kumpul**, **Intai**, dan **Kembali**. Serang dan Gar
 **Panel developer (hanya saat `NODE_ENV=development`):**
 tambah sumber daya, selesaikan semua timer, munculkan kamp, picu letusan, pindahkan kota, buat N bot.
 Sudah ada sejak Fase 3: `POST /api/dev/resources` (tambah sumber daya, boleh melebihi kapasitas) dan `POST /api/dev/wounded` (tambah pasukan terluka lewat aturan kapasitas Rumah Sakit). Di mode selain development endpoint ini tidak terdaftar (404).
+
+Dimajukan dari Fase 8 ke Fase 6 (khusus development, semua 404 di mode lain), dengan tombol di **Panel Dev** (tombol DEV di kanan bawah):
+- `POST /api/dev/city/move`: pindahkan kota saya ke petak tertentu `{x, y}` (aturan penempatan tetap berlaku, zona mana pun) atau ke petak acak di zona tertentu `{zone}`. Ditolak kalau masih ada march di luar (`marches_active`).
+- `POST /api/dev/opponents` / `GET /api/dev/opponents`: buat dan daftar lawan uji.
+  - Lawan uji adalah akun `isBot=true` dengan password acak yang tidak bisa dipakai, berisi kota di zona tertentu, pasukan dan sumber daya tertentu, dan tanpa perisai.
+  - Opsi `reveal` membuka kabut di sekitar kota lawan untuk pembuatnya.
+- `POST /api/dev/shield`: atur (menit waktu game) atau hapus (`null`) perisai kota saya atau kota `username`.
+- `POST /api/dev/impersonate`: masuk sebagai akun **bot** tanpa password, untuk melihat sisi lawan (misalnya laporan pihak bertahan). Akun dengan `isBot=false` selalu ditolak (403 `not_a_bot`), juga di mode development.
 
 ---
 

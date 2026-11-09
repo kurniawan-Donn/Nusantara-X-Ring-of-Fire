@@ -1104,3 +1104,113 @@ body {
     max-height: 55vh;
   }
 }
+
+/* ---------- Phase 6: battles, camps, shields, dev panel ---------- */
+
+.badge-shield {
+  background: #7fd3ff;
+  color: #0d1a22;
+  margin-left: 4px;
+}
+
+.shield-status {
+  font-size: 0.85rem;
+  color: #7fd3ff;
+}
+
+.incoming-banner {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  border-color: var(--error);
+  background: rgba(60, 16, 14, 0.92);
+  align-items: center;
+}
+
+.incoming-item {
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline dotted;
+}
+
+.battle-result {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.battle-won {
+  border-color: var(--ok);
+}
+
+.battle-lost {
+  border-color: var(--error);
+}
+
+.battle-rounds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.battle-rounds th,
+.battle-rounds td {
+  text-align: left;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.dev-panel-toggle {
+  bottom: 12px;
+  right: 12px;
+  padding: 4px;
+  z-index: 12;
+}
+
+.dev-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  width: min(460px, calc(100vw - 24px));
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 16;
+}
+
+.dev-field {
+  display: inline-flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.dev-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.dev-list li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.select-input {
+  background: var(--panel-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 6px;
+}

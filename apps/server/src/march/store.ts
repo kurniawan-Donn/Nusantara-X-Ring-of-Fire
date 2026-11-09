@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
+  attackTargetKindSchema,
   isTierAllowed,
   marchKindSchema,
   marchStatusSchema,
   RESOURCE_KEYS,
   UNIT_TYPES,
+  type AttackTargetKind,
   type MarchKind,
   type MarchStatus,
   type MarchView,
@@ -22,12 +24,20 @@ const pathSchema = z.array(z.object({ x: z.number(), y: z.number() }));
 const timesSchema = z.array(z.number());
 
 /** A March row with its JSON columns parsed. */
-export interface MarchRecord extends Omit<March, 'troops' | 'path' | 'times' | 'kind' | 'status'> {
+export interface MarchRecord extends Omit<March, 'troops' | 'path' | 'times' | 'kind' | 'status' | 'wounded' | 'targetKind'> {
   kind: MarchKind;
   status: MarchStatus;
   troops: UnitStack[];
+  /** Wounded carried home after a battle. */
+  wounded: UnitStack[];
+  targetKind: AttackTargetKind | null;
   path: { x: number; y: number }[];
   times: number[];
+}
+
+/** Parses a JSON UnitStack[] column, dropping unknown/invalid stacks. */
+export function parseStacks(json: string): UnitStack[] {
+  return stacksSchema.parse(JSON.parse(json)).filter((s) => s.count > 0 && isTierAllowed(s.unitType, s.tier as Tier)) as UnitStack[];
 }
 
 export function parseMarch(row: March): MarchRecord {
@@ -35,7 +45,9 @@ export function parseMarch(row: March): MarchRecord {
     ...row,
     kind: marchKindSchema.parse(row.kind),
     status: marchStatusSchema.parse(row.status),
-    troops: stacksSchema.parse(JSON.parse(row.troops)).filter((s) => isTierAllowed(s.unitType, s.tier as Tier)) as UnitStack[],
+    troops: parseStacks(row.troops),
+    wounded: parseStacks(row.wounded),
+    targetKind: row.targetKind === null ? null : attackTargetKindSchema.parse(row.targetKind),
     path: pathSchema.parse(JSON.parse(row.path)),
     times: timesSchema.parse(JSON.parse(row.times)),
   };
@@ -43,6 +55,11 @@ export function parseMarch(row: March): MarchRecord {
 
 export function cargoOf(march: Pick<March, 'cargoFood' | 'cargoObsidian' | 'cargoSulfur' | 'cargoGeothermal'>): ResourceAmounts {
   return { food: march.cargoFood, obsidian: march.cargoObsidian, sulfur: march.cargoSulfur, geothermal: march.cargoGeothermal };
+}
+
+/** Cargo columns for a full set of amounts. */
+export function cargoFrom(amounts: ResourceAmounts) {
+  return { cargoFood: amounts.food, cargoObsidian: amounts.obsidian, cargoSulfur: amounts.sulfur, cargoGeothermal: amounts.geothermal };
 }
 
 /** Cargo columns holding `amount` of one resource. */
@@ -75,5 +92,7 @@ export function toMarchView(m: MarchRecord): MarchView {
         ? { resource: m.gatherResource, level: m.gatherLevel, amount: m.gatherAmount, startedAt: m.gatherStartedAt?.toISOString() ?? null }
         : null,
     cargo: cargoOf(m),
+    attack: m.kind === 'attack' && m.targetKind ? { targetKind: m.targetKind, campLevel: m.targetKind === 'camp' ? m.gatherLevel : null } : null,
+    wounded: m.wounded,
   };
 }

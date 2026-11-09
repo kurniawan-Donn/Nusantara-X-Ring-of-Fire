@@ -57,16 +57,29 @@ Disetujui di Fase 5 (dicatat di GDD §9):
 - [x] Pathfinding A* (8 arah, laut hanya lewat pasangan dermaga) di `packages/shared/src/map/path.ts`.
 - [x] Regenerasi titik sumber daya yang habis (`NodeRespawn` + `processRespawns`).
 - [ ] Objek peta milik pemain lain (march, titik baru) di layar Peta diperbarui lewat poll 10 detik + refresh setelah event, belum push. Pertimbangkan event `world:objects` saat ada banyak pemain.
-- [ ] Penyelesaian march dicek per kota setiap detik oleh scheduler (query march yang jatuh tempo atau sedang bergerak). Cukup untuk lokal; tinjau lagi kalau jumlah march besar (mis. batch reveal per N detik).
-- [ ] Pertempuran untuk merebut titik yang ditempati (Fase 6) — saat ini kirim march ditolak `occupied`.
+- [x] Penyelesaian march dicek per kota setiap detik — diganti di Fase 6 oleh catch-up global (lihat di bawah).
+- [x] Pertempuran untuk merebut titik yang ditempati — selesai di Fase 6 (zona perang saja).
 
-## Fase 6 — Pertempuran (catatan untuk nanti)
+Disetujui di Fase 6 (dicatat di GDD §7, §9, §10, §13):
+- [x] Pengintai tidak bertempur; march serang tanpa pengintai; seri setelah 6 ronde = pihak bertahan menang; terluka dibulatkan per kelompok.
+- [x] Pertempuran saat tiba, urut `endsAt` lalu `id`; pihak bertahan = pasukan sehat di kota saat itu.
+- [x] Terluka penyerang masuk Rumah Sakit saat pulang; terluka pihak bertahan langsung.
+- [x] Jarahan proporsional di atas jumlah terlindung, sampai sisa kapasitas angkut.
+- [x] Titik yang ditempati hanya bisa diserang di zona perang; sisa muatan pengumpul tetap di titik.
+- [x] Perisai penyerang hilang saat march serang ke pemain **dikirim**.
+- [ ] **Balancing:** garnisun, hadiah, dan jumlah kamp Ash Walker per zona — `config/camps.ts` (`DESIGN-TODO`).
+- [ ] **Balancing:** garnisun benteng di laporan intai masih placeholder (`FORTRESS_GARRISON`) sampai serangan benteng di Fase 7.
+- [ ] **Konfirmasi:** pengumpul yang diserang memakai persentase terluka pihak bertahan (60%); pengumpul yang masih berangkat tidak bisa diserang (serangan batal).
+- [ ] **Konfirmasi:** terluka penyerang yang gugur karena Rumah Sakit penuh saat pulang belum dilaporkan terpisah.
+- [ ] **Konfirmasi:** notifikasi "serangan masuk" hanya untuk kota, belum untuk march pengumpul yang menjadi target.
 
-- [ ] March `attack` memakai engine yang sama (`apps/server/src/march/engine.ts`): tambahkan jenis march dan cabang di `arriveAtTarget`. `returnRoute` dan recall sudah generik.
+## Fase 6 — catatan teknis
 
-## Fase 6 — Pertempuran (catatan untuk nanti)
-
-- [ ] `addWounded(tx, cityId, units)` di `apps/server/src/city/military.ts` siap dipakai. Pemanggil harus sudah mengurangi pasukan yang bertempur dan memanggil `catchUpCity` lebih dulu di transaksi yang sama.
+- [ ] **Risiko performa catch-up global.** Sejak Fase 6, `catchUpMarches` memproses event march jatuh tempo milik **seluruh dunia** (urut `endsAt`, `id`), karena pertempuran menyentuh kota dan march pemain lain. Di setiap request hal ini hanya berjalan kalau ada event jatuh tempo (cek cepat berindeks `March.endsAt <= now`), tetapi request yang kebetulan menemukan banyak event akan memprosesnya semua di dalam satu transaksi SQLite (yang serial). Aman untuk lokal (satu orang + bot). Sebelum online/beban bot besar: ukur waktu transaksi, pertimbangkan batas jumlah event per request (sisanya diserahkan ke scheduler), atau antrean worker tunggal.
+- [ ] Kabut jalur march yang sedang bergerak: request hanya memproses march milik peminta; scheduler memproses semua march bergerak setiap detik. Tinjau kalau jumlah march besar.
+- [ ] Notifikasi ke pemain lain (pihak bertahan, pengumpul yang diserang) dikirim setelah commit lewat `buildNotices` / `sendNotices` (`march/notify.ts`), dengan state kota dibaca di transaksi yang sama.
+- [ ] Penempatan kamp tidak deterministik dari seed (berbeda dengan titik sumber daya). Kalau nanti perlu reproduksi peta lengkap, pindahkan ke rencana berbasis seed (dan naikkan `generatorVersion`).
+- [x] `addWounded` dipakai untuk pihak bertahan (saat pertempuran) dan penyerang (saat pulang).
 
 ## Fase 10 — Rapikan
 
@@ -74,6 +87,7 @@ Disetujui di Fase 5 (dicatat di GDD §9):
 
 - [ ] **Peta dunia di jendela kecil:** minimap disembunyikan di bawah 720 px, dan panel info petak menutupi sebagian peta. Rapikan bersama HUD kota.
 - [ ] **Panel kirim march + daftar march** pada lebar ±1000 px menumpuk dengan HUD sumber daya dan panel info petak. Rapikan bersama HUD (ditemukan saat uji Fase 5).
+- [ ] **Banner "Serangan masuk"** di tengah atas menumpuk sebagian bar sumber daya pada lebar ±1000 px, dan Panel Dev menutup panel kanan. Rapikan bersama HUD (ditemukan saat uji Fase 6).
 - [ ] **Memori tekstur peta:** tiap chunk punya tekstur medan (±1024×512) dan tekstur kabut setengah resolusi. Kalau semua 40 chunk terlihat (zoom paling jauh), totalnya sekitar 100 MB memori GPU. Pertimbangkan resolusi tekstur medan yang lebih rendah saat zoom jauh, atau melepas chunk yang lama tidak terlihat.
 
 ## Tahap aset (grafis pengganti placeholder)

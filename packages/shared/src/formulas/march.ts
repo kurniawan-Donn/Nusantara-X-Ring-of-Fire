@@ -1,10 +1,12 @@
 import type { FactionBonuses } from '../config/factions';
 import { MARCH } from '../config/march';
 import { UNITS } from '../config/units';
+import type { ZoneKey } from '../config/zones';
+import { isPvpSafeZone } from './combat';
 import { mergeStacks, unitStats, type UnitStack } from './units';
 import { scaleDuration } from './time';
 
-export const MARCH_KINDS = ['gather', 'scout'] as const;
+export const MARCH_KINDS = ['gather', 'scout', 'attack'] as const;
 export type MarchKind = (typeof MARCH_KINDS)[number];
 
 export const MARCH_STATUSES = ['outbound', 'gathering', 'returning'] as const;
@@ -51,6 +53,11 @@ export const MARCH_BLOCK_REASONS = [
   'not_visible',
   'occupied',
   'no_path',
+  'scouts_not_allowed',
+  'nothing_to_attack',
+  'own_target',
+  'pvp_safe_zone',
+  'target_shielded',
 ] as const;
 export type MarchBlockReason = (typeof MARCH_BLOCK_REASONS)[number];
 
@@ -69,7 +76,17 @@ export interface MarchCheckInput {
   node: { occupied: boolean } | null;
   hasPath: boolean;
   bonuses: FactionBonuses | null;
+  /** Attack: what stands on the target tile (null = nothing to attack). */
+  attackTarget?: AttackTargetInfo | null;
+  /** Attack: zone of the attacker's city. */
+  attackerZone?: ZoneKey;
 }
+
+/** What an attack march would hit at its target tile. */
+export type AttackTargetInfo =
+  | { kind: 'camp' }
+  | { kind: 'city'; mine: boolean; shielded: boolean; zone: ZoneKey }
+  | { kind: 'gather'; mine: boolean; zone: ZoneKey };
 
 export type MarchCheck = { ok: true; troops: UnitStack[]; carry: number } | { ok: false; reason: MarchBlockReason };
 
@@ -89,6 +106,19 @@ export function checkMarch(input: MarchCheckInput): MarchCheck {
     if (!input.targetVisible) return { ok: false, reason: 'not_visible' };
     if (!input.node) return { ok: false, reason: 'invalid_target' };
     if (carry <= 0) return { ok: false, reason: 'no_capacity' };
+  }
+  if (input.kind === 'attack') {
+    if (troops.some((t) => !UNITS[t.unitType].combat)) return { ok: false, reason: 'scouts_not_allowed' };
+    if (!input.targetVisible) return { ok: false, reason: 'not_visible' };
+    const target = input.attackTarget;
+    if (!target) return { ok: false, reason: 'nothing_to_attack' };
+    if (target.kind !== 'camp') {
+      if (target.mine) return { ok: false, reason: 'own_target' };
+      if (isPvpSafeZone(target.zone) || (input.attackerZone !== undefined && isPvpSafeZone(input.attackerZone))) {
+        return { ok: false, reason: 'pvp_safe_zone' };
+      }
+      if (target.kind === 'city' && target.shielded) return { ok: false, reason: 'target_shielded' };
+    }
   }
   if (input.activeMarches >= MARCH.maxConcurrent) return { ok: false, reason: 'max_marches' };
   if (input.kind === 'gather' && input.node?.occupied) return { ok: false, reason: 'occupied' };

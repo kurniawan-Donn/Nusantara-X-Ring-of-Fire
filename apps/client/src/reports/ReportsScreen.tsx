@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FACTIONS, RESOURCE_KEYS, reportsResponseSchema, type Report } from '@nusantarax/shared';
+import {
+  FACTIONS,
+  RESOURCE_KEYS,
+  reportsResponseSchema,
+  type BattleParticipant,
+  type Report,
+  type ResourceAmounts,
+  type UnitStack,
+} from '@nusantarax/shared';
 import { api, ApiError } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { FormError } from '../ui/FormError';
@@ -75,7 +83,12 @@ export function ReportsScreen({ onShowOnMap }: { onShowOnMap: (tile: { x: number
                     className={`report-item${report.read ? '' : ' report-unread'}${report.id === openId ? ' report-open' : ''}`}
                     onClick={() => void open(report)}
                   >
-                    <strong>{t(`reports.kind.${report.data.kind}`)}</strong>
+                    <strong>
+                      {t(`reports.kind.${report.data.kind}`)}
+                      {report.data.kind === 'battle' && (
+                        <> · {t(report.data.winner === report.data.role ? 'reports.battle.won' : 'reports.battle.lost')}</>
+                      )}
+                    </strong>
                     <span>{t('world.coords', report.data.target)} · {t(`zones.${report.data.zone}`)}</span>
                     <span className="hud-muted small">{dateFmt.format(new Date(report.createdAt))}</span>
                   </button>
@@ -115,6 +128,20 @@ function ReportBody({ report }: { report: Report }) {
   const { t, i18n } = useTranslation();
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
   const data = report.data;
+  const stacks = (list: readonly UnitStack[], prefix = '') =>
+    list.length === 0 ? t('reports.battle.none') : list.map((s) => `${prefix}${fmt.format(s.count)} ${t(`units.${s.unitType}.name`)} T${s.tier}`).join(', ');
+
+  if (data.kind === 'battle') return <BattleBody data={data} />;
+  if (data.kind === 'attack_cancelled') {
+    return (
+      <dl className="info-list">
+        <dt />
+        <dd>{t(`reports.cancelled.${data.reason}`)}</dd>
+        <dt>{t('reports.troops')}</dt>
+        <dd>{stacks(data.troops)}</dd>
+      </dl>
+    );
+  }
 
   if (data.kind === 'gather') {
     return (
@@ -180,15 +207,130 @@ function ReportBody({ report }: { report: Report }) {
           <p>~{t('world.remaining', { amount: fmt.format(data.resourceNode.amount), max: '?' })}</p>
         </section>
       )}
+      {data.camp && (
+        <section className="panel-section">
+          <h3>
+            <span className="badge badge-npc">{t('labels.npc')}</span> {t('reports.scout.camp', { level: data.camp.level })}
+          </h3>
+          <dl className="info-list">
+            <dt>{t('reports.scout.garrison')}</dt>
+            <dd>{stacks(data.camp.garrison, '~')}</dd>
+          </dl>
+        </section>
+      )}
       {data.fortress && (
         <section className="panel-section">
           <h3>{t('world.fortress', { zone: t(`zones.${data.fortress.zone}`) })}</h3>
           <p>
-            <span className="badge badge-npc">{t('labels.npc')}</span> {t('reports.scout.garrisonUnknown')}
+            <span className="badge badge-npc">{t('labels.npc')}</span>{' '}
+            {data.fortress.garrison.length === 0
+              ? t('reports.scout.garrisonUnknown')
+              : `${t('reports.scout.garrison')}: ${stacks(data.fortress.garrison, '~')}`}
           </p>
         </section>
       )}
-      {!data.city && !data.resourceNode && !data.fortress && <p className="hud-muted">{t('world.empty')}</p>}
+      {!data.city && !data.resourceNode && !data.fortress && !data.camp && <p className="hud-muted">{t('world.empty')}</p>}
+    </>
+  );
+}
+
+type BattleData = Extract<Report['data'], { kind: 'battle' }>;
+type BattleArmy = BattleData['attackerArmy'];
+
+/** Battle report: result, both sides, per-round casualties, wounded/dead, plunder or camp reward. */
+function BattleBody({ data }: { data: BattleData }) {
+  const { t, i18n } = useTranslation();
+  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
+  const won = data.winner === data.role;
+  const stacks = (list: readonly UnitStack[]) =>
+    list.length === 0 ? t('reports.battle.none') : list.map((s) => `${fmt.format(s.count)} ${t(`units.${s.unitType}.name`)} T${s.tier}`).join(', ');
+  const amounts = (a: ResourceAmounts) => {
+    const parts = RESOURCE_KEYS.filter((k) => a[k] > 0).map((k) => `${fmt.format(a[k])} ${t(`resources.${k}`)}`);
+    return parts.length === 0 ? t('reports.battle.none') : parts.join(', ');
+  };
+  const name = (p: BattleParticipant) =>
+    p.isNpc ? (
+      <>
+        <span className="badge badge-npc">{t('labels.npc')}</span> {t('reports.battle.ashWalker')}
+      </>
+    ) : (
+      <>
+        {p.username} {p.isBot && <span className="badge badge-bot">{t('labels.bot')}</span>}{' '}
+        {p.faction && (
+          <span className="badge" style={{ background: FACTIONS[p.faction].color }}>
+            {t(`factions.${p.faction}.name`)}
+          </span>
+        )}
+      </>
+    );
+  const army = (label: string, who: BattleParticipant, a: BattleArmy) => (
+    <section className="panel-section">
+      <h3>
+        {label}: {name(who)}
+      </h3>
+      <dl className="info-list">
+        <dt>{t('reports.battle.start')}</dt>
+        <dd>{stacks(a.start)}</dd>
+        <dt>{t('reports.battle.wounded')}</dt>
+        <dd>{stacks(a.wounded)}</dd>
+        <dt>{t('reports.battle.dead')}</dt>
+        <dd>{stacks(a.dead)}</dd>
+        {a.noBed.length > 0 && (
+          <>
+            <dt>{t('reports.battle.noBed')}</dt>
+            <dd>{stacks(a.noBed)}</dd>
+          </>
+        )}
+        <dt>{t('reports.battle.remaining')}</dt>
+        <dd>{stacks(a.remaining)}</dd>
+      </dl>
+    </section>
+  );
+
+  return (
+    <>
+      <p className={`battle-result ${won ? 'battle-won' : 'battle-lost'}`}>
+        <strong>{t(won ? 'reports.battle.won' : 'reports.battle.lost')}</strong> ·{' '}
+        {t(data.role === 'attacker' ? 'reports.battle.youAttacked' : 'reports.battle.youDefended')} ·{' '}
+        {data.targetKind === 'camp' ? t('reports.battle.target.camp', { level: data.campLevel ?? 1 }) : t(`reports.battle.target.${data.targetKind}`)}
+      </p>
+      {army(t('reports.battle.attacker'), data.attacker, data.attackerArmy)}
+      {army(t('reports.battle.defender'), data.defender, data.defenderArmy)}
+      <section className="panel-section">
+        <h3>{t('reports.battle.rounds')}</h3>
+        {data.rounds.length === 0 ? (
+          <p className="hud-muted">{t('reports.battle.noRounds')}</p>
+        ) : (
+          <table className="battle-rounds">
+            <thead>
+              <tr>
+                <th />
+                <th>{t('reports.battle.attacker')}</th>
+                <th>{t('reports.battle.defender')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.rounds.map((round, index) => (
+                <tr key={index}>
+                  <th>{t('reports.battle.round', { n: index + 1 })}</th>
+                  <td>{stacks(round.attackerLosses)}</td>
+                  <td>{stacks(round.defenderLosses)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      <dl className="info-list">
+        <dt>{t('reports.battle.loot')}</dt>
+        <dd>{amounts(data.loot)}</dd>
+        {data.reward && (
+          <>
+            <dt>{t('reports.battle.reward')}</dt>
+            <dd>{amounts(data.reward)}</dd>
+          </>
+        )}
+      </dl>
     </>
   );
 }

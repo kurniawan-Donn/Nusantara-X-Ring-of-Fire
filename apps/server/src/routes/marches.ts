@@ -16,9 +16,11 @@ export function registerMarchRoutes(app: FastifyInstance, deps: CityRouteDeps): 
   app.post('/api/marches', async (request, reply) => {
     const body = parseInput(sendMarchRequestSchema, request.body, reply);
     if (!body) return reply;
-    return handle(request, reply, async ({ tx, playerId, at, march }) => {
+    return handle(request, reply, async ({ tx, playerId, at, march, touchIncoming }) => {
       const outcome = await sendMarch(tx, playerId, body, at, march);
-      return outcome.ok ? { ok: true } : refused(409, { error: 'march_blocked', reason: outcome.reason });
+      if (!outcome.ok) return refused(409, { error: 'march_blocked', reason: outcome.reason });
+      touchIncoming(outcome.targetPlayerId);
+      return { ok: true };
     });
   });
 
@@ -26,9 +28,11 @@ export function registerMarchRoutes(app: FastifyInstance, deps: CityRouteDeps): 
   app.post('/api/marches/:id/recall', async (request, reply) => {
     const params = parseInput(marchParams, request.params, reply);
     if (!params) return reply;
-    return handle(request, reply, async ({ tx, playerId, at, march }) => {
+    return handle(request, reply, async ({ tx, playerId, at, march, touchIncoming }) => {
       const outcome = await recallMarch(tx, playerId, params.id, at, march);
-      return outcome.ok ? { ok: true } : refused(outcome.error === 'march_not_found' ? 404 : 409, { error: outcome.error });
+      if (!outcome.ok) return refused(outcome.error === 'march_not_found' ? 404 : 409, { error: outcome.error });
+      touchIncoming(outcome.targetPlayerId);
+      return { ok: true };
     });
   });
 

@@ -4,7 +4,7 @@ import { FormError } from '../ui/FormError';
 import { ResourceBar } from '../ui/ResourceBar';
 import { useCity } from './CityContext';
 import { CompletionToast } from './CompletionToast';
-import { predictResources, useServerNow } from './hooks';
+import { formatClock, predictResources, useServerNow } from './hooks';
 import { useAction } from './panelParts';
 import type { PanelTarget } from './panelTarget';
 import { MarchList } from './MarchList';
@@ -35,6 +35,7 @@ export function CityHud({
         <div className="hud hud-top-right">
           <ResourceBar city={city} amounts={amounts} />
           <ArmySummary city={city} onOpen={() => onOpen({ key: 'barracks', tab: 'troops' })} />
+          <ShieldStatus city={city} serverNow={serverNow} />
           <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
           <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
           {import.meta.env.DEV && <DevResourcesButton />}
@@ -45,8 +46,36 @@ export function CityHud({
           <FormError messageKey={loadError} />
         </div>
       )}
+      {city && city.incomingAttacks.length > 0 && <IncomingAttacks city={city} serverNow={serverNow} onFocus={onFocusMarch} />}
       <CompletionToast notice={lastCompleted} />
     </>
+  );
+}
+
+/** Own city's shield with a countdown (hidden when there is none). */
+function ShieldStatus({ city, serverNow }: { city: CityState; serverNow: number }) {
+  const { t } = useTranslation();
+  if (!city.shieldUntil) return null;
+  const left = Date.parse(city.shieldUntil) - serverNow;
+  if (left <= 0) return null;
+  return <div className="shield-status">{t('hud.shield', { time: formatClock(left) })}</div>;
+}
+
+/** Warning banner: enemy attacks heading for this city, with countdowns. Click = show the attacker's city. */
+function IncomingAttacks({ city, serverNow, onFocus }: { city: CityState; serverNow: number; onFocus: (tile: { x: number; y: number }) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="hud incoming-banner" role="alert">
+      <strong>{t('hud.incoming.title')}</strong>
+      {city.incomingAttacks.map((a) => (
+        <button key={a.id} type="button" className="incoming-item" onClick={() => onFocus(a.from)}>
+          {t('hud.incoming.item', {
+            name: a.attacker.isBot ? `${a.attacker.username} ${t('labels.bot')}` : a.attacker.username,
+            time: formatClock(Date.parse(a.arrivesAt) - serverNow),
+          })}
+        </button>
+      ))}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import {
   encodeFog,
   FACTION_KEYS,
   isRevealed,
+  isShielded,
   RESOURCE_KEYS,
   ZONE_KEYS,
   type FactionKey,
@@ -10,14 +11,16 @@ import {
   type Rng,
   type World,
   type WorldMarch,
+  type WorldResourceNode,
   type WorldResponse,
   type ZoneKey,
 } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
-import { catchUpMarches } from '../march/engine';
+import { buildNotices, sendNotices } from '../march/notify';
 import { parseMarch } from '../march/store';
 import { loadFog } from '../world/fog';
+import { catchUpWorld } from './cityMutation';
 
 const isZone = (v: string): v is ZoneKey => (ZONE_KEYS as readonly string[]).includes(v);
 const isResource = (v: string): v is ResourceKey => (RESOURCE_KEYS as readonly string[]).includes(v);
@@ -42,22 +45,31 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
 
-    // The player's own marches first, so the fog sent below is current.
-    const caught = await prisma.$transaction((tx) =>
-      catchUpMarches(tx, player.id, deps.now(), { world, timeScale: deps.timeScale, rng: deps.rng }),
-    );
-    if (caught.revealed.length > 0) app.notifyFog(player.id, caught.revealed);
+    // Due march events (world-wide) and this player's moving marches first, so fog and objects are current.
+    const at = deps.now();
+    const notices = await prisma.$transaction(async (tx) => {
+      const out = await catchUpWorld(tx, at, { world, timeScale: deps.timeScale, rng: deps.rng }, player.id);
+      return buildNotices(tx, out, at, deps.timeScale);
+    });
+    sendNotices(app, notices);
 
-    const [fog, cities, nodes, fortresses, marchRows] = await Promise.all([
+    const [fog, cities, nodes, fortresses, marchRows, camps] = await Promise.all([
       loadFog(prisma, player.id, world),
       prisma.city.findMany({
         where: { x: { not: null }, y: { not: null } },
-        select: { id: true, x: true, y: true, zone: true, player: { select: { id: true, username: true, faction: true, isBot: true } } },
+        select: { id: true, x: true, y: true, zone: true, shieldUntil: true, player: { select: { id: true, username: true, faction: true, isBot: true } } },
       }),
       prisma.resourceNode.findMany(),
       prisma.fortress.findMany(),
       prisma.march.findMany({ include: { player: { select: { username: true, faction: true, isBot: true } } } }),
+      prisma.ashCamp.findMany(),
     ]);
+    // Who occupies each resource point (gather marches heading there or gathering).
+    const occupants = new Map<string, NonNullable<WorldResourceNode['occupiedBy']>>();
+    for (const row of marchRows) {
+      if (row.kind !== 'gather' || !row.nodeId || (row.status !== 'outbound' && row.status !== 'gathering')) continue;
+      occupants.set(row.nodeId, { username: row.player.username, isBot: row.player.isBot, isMine: row.playerId === player.id, gathering: row.status === 'gathering' });
+    }
     const visible = (p: { x: number; y: number }) => isRevealed(fog, world, p.x, p.y);
     const mine = cities.find((c) => c.player.id === player.id);
 
@@ -103,13 +115,15 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
           faction: c.player.faction as FactionKey,
           isBot: c.player.isBot,
           isMine: c.player.id === player.id,
+          shielded: isShielded(c.shieldUntil, at),
         })),
       resourceNodes: nodes
         .filter((n) => visible(n) && isResource(n.resource))
-        .map((n) => ({ id: n.id, x: n.x, y: n.y, resource: n.resource as ResourceKey, level: n.level, amount: n.amount, maxAmount: n.maxAmount })),
+        .map((n) => ({ id: n.id, x: n.x, y: n.y, resource: n.resource as ResourceKey, level: n.level, amount: n.amount, maxAmount: n.maxAmount, occupiedBy: occupants.get(n.id) ?? null })),
       fortresses: fortresses
         .filter((f) => visible(f) && isZone(f.zone))
         .map((f) => ({ id: f.id, x: f.x, y: f.y, zone: f.zone as ZoneKey, ownerAllianceId: f.ownerAllianceId })),
+      camps: camps.filter((c) => visible(c) && isZone(c.zone)).map((c) => ({ id: c.id, x: c.x, y: c.y, zone: c.zone as ZoneKey, level: c.level })),
       marches,
     };
     return reply.send(body);

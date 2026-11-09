@@ -46,6 +46,8 @@ model City {
   y         Int?
   /// ZoneKey.
   zone      String
+  /// Shield end (Phase 6): a shielded city cannot be attacked or plundered.
+  shieldUntil DateTime?
   createdAt DateTime @default(now())
 
   resources Resources?
@@ -217,7 +219,7 @@ model March {
   player          Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   cityId          String
   city            City      @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  /// MarchKind: gather | scout.
+  /// MarchKind: gather | scout | attack.
   kind            String
   /// MarchStatus: outbound | gathering | returning.
   status          String
@@ -235,6 +237,7 @@ model March {
   /// Gathering target.
   nodeId          String?
   gatherResource  String?
+  /// Level of the target resource point (gather) or Ash Walker camp (attack).
   gatherLevel     Int?
   /// Amount being gathered, fixed on arrival = min(carry, amount left at arrival).
   gatherAmount    Int?
@@ -246,28 +249,53 @@ model March {
   /// Highest path index of the current leg whose fog has been revealed.
   revealedIndex   Int       @default(0)
   recalled        Boolean   @default(false)
+  /// Attack: camp | city | gather, and the id of the camp / city / resource point at send time.
+  targetKind      String?
+  targetId        String?
+  /// Attack: owner of the target city (for incoming-attack notices).
+  targetPlayerId  String?
+  /// JSON UnitStack[]: wounded carried home after a battle (enter the hospital on arrival).
+  wounded         String    @default("[]")
   createdAt       DateTime  @default(now())
 
   @@index([endsAt])
   @@index([playerId])
   @@index([nodeId])
+  @@index([targetPlayerId])
 }
 
-/// A depleted resource point that reappears in its zone at dueAt.
+/// A depleted resource point (kind "resource") or a defeated Ash Walker camp (kind "camp") that reappears in its zone at dueAt.
 model NodeRespawn {
   id    String   @id @default(cuid())
+  kind  String   @default("resource")
   zone  String
   dueAt DateTime
 
   @@index([dueAt])
 }
 
-/// Gather / scout report for a player.
+/// Ash Walker camp [NPC] (Phase 6). Placed at random valid tiles of its zone; reappears after defeat.
+model AshCamp {
+  id           String    @id @default(cuid())
+  x            Int
+  y            Int
+  zone         String
+  level        Int
+  /// JSON UnitStack[]: current (possibly damaged) garrison.
+  garrison     String
+  /// Last battle; the garrison is full again once CAMPS.recoverMs has passed since then.
+  lastBattleAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([x, y])
+}
+
+/// Gather / scout / battle report for a player.
 model Report {
   id        String   @id @default(cuid())
   playerId  String
   player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  /// gather | scout
+  /// gather | scout | battle | attack_cancelled
   kind      String
   /// JSON ReportData
   data      String

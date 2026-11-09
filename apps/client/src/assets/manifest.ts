@@ -85,6 +85,10 @@ export const assetManifest = {
       dragThreshold: 5,
       city: { height: 22, ownOutline: 0xffffff, outline: 0x15130f },
       fortressBlock: { height: 26 },
+      /** Ash Walker camp [NPC] (Phase 6): a low dark block. */
+      camp: { color: 0x5a2a2a, height: 12, outline: 0xe0602a },
+      /** Ring drawn around a shielded city. */
+      shield: { color: 0x7fd3ff, width: 2, alpha: 0.9 },
       node: { size: 0.42 },
       selection: { color: 0xffffff, width: 2 },
       /** Marches on the map (Phase 5). */

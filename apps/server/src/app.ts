@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { generateWorld, type CityUpdatedEvent, type HealthResponse, type Rng, type TilePoint, type World } from '@nusantarax/shared';
+import { generateWorld, type CityUpdatedEvent, type HealthResponse, type IncomingAttack, type Rng, type TilePoint, type World } from '@nusantarax/shared';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
 import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
@@ -38,6 +38,8 @@ declare module 'fastify' {
     notifyPlayer: (playerId: string, event: CityUpdatedEvent) => void;
     /** Pushes newly revealed fog tiles to every socket of a player. */
     notifyFog: (playerId: string, tiles: TilePoint[]) => void;
+    /** Pushes the current list of enemy attacks heading for a player's city. */
+    notifyIncoming: (playerId: string, attacks: IncomingAttack[]) => void;
     /** Upgrade completion job; started by index.ts, driven manually in tests. */
     scheduler: UpgradeScheduler;
   }
@@ -58,6 +60,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('notifyFog', (playerId: string, tiles: TilePoint[]) => {
     app.io?.to(playerRoom(playerId)).emit('world:fog', { tiles: tiles.map((t) => [t.x, t.y] as [number, number]) });
   });
+  app.decorate('notifyIncoming', (playerId: string, attacks: IncomingAttack[]) => {
+    app.io?.to(playerRoom(playerId)).emit('attack:incoming', { attacks });
+  });
   app.decorate(
     'scheduler',
     createUpgradeScheduler({
@@ -68,6 +73,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       rng,
       notify: (playerId, event) => app.notifyPlayer(playerId, event),
       notifyFog: (playerId, tiles) => app.notifyFog(playerId, tiles),
+      notifyIncoming: (playerId, attacks) => app.notifyIncoming(playerId, attacks),
       log: app.log,
     }),
   );

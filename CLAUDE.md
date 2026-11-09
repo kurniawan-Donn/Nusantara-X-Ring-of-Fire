@@ -97,11 +97,12 @@ March & pengumpulan (Fase 5):
   - `buildTimeline`: `scaleDuration` per langkah.
   - `positionAt` dan `returnRoute`.
 - Rumus murni di `formulas/march.ts`: `carryCapacity`, `gatherDurationMs`, `gatheredAfter`, `scoutEstimate`, dan `checkMarch` (dipakai server dan client).
-- Engine di `apps/server/src/march/engine.ts`. **Aturan wajib:** di dalam transaksi, panggil `catchUpMarches(tx, playerId, now, ctx)` **sebelum** `catchUpCity`.
-  - Event diproses berurutan menurut `endsAt`.
-  - March yang pulang lebih dulu menjalankan catch-up kota sampai waktu tibanya, lalu menyetor muatan dan pasukan.
-  - Hasilnya `{ completed, revealed }`. `revealed` dikirim lewat `notifyFog` (event `world:fog`).
-- `MarchContext = { world, timeScale, rng }`. `createCityHandler` sudah menyiapkannya (`ctx.march`, `ctx.playerId`).
+- Engine di `apps/server/src/march/engine.ts`. **Aturan wajib (diperbarui di Fase 6):** di dalam transaksi, panggil `catchUpWorld(tx, at, ctx, playerId)` (`routes/cityMutation.ts`) **sebelum** `catchUpCity`.
+  - Fungsi ini menjalankan `catchUpMarches(tx, now, ctx, out)` untuk **seluruh dunia**, tetapi hanya kalau `hasDueMarches` menemukan event jatuh tempo. Setelah itu `revealMoving` dijalankan untuk march peminta.
+  - Event diproses berurutan menurut `endsAt` lalu `id`.
+  - March yang pulang lebih dulu menjalankan catch-up kota sampai waktu tibanya, lalu menyetor muatan, pasukan, dan terluka (`addWounded`).
+  - Hasilnya berupa `MarchOutbox` per pemain (`march/common.ts`). `buildNotices` membuat notifikasi di dalam transaksi, lalu `sendNotices` mengirimnya setelah commit lewat `city:updated`, `world:fog`, dan `attack:incoming`.
+- `MarchContext = { world, timeScale, rng }`. `createCityHandler` sudah menyiapkannya (`ctx.march`, `ctx.playerId`, dan `ctx.touchIncoming(playerId)` untuk menandai pemain yang daftar serangan masuknya berubah).
 - Endpoint:
   - `POST /api/marches`
   - `POST /api/marches/:id/recall` (menolak status `returning` dengan `already_returning`)
@@ -115,6 +116,28 @@ March & pengumpulan (Fase 5):
   - Fokus kamera dari layar lain lewat `worldBridge.requestFocus`.
   - Klik scene memakai `camera.getWorldPoint(pointer.x, pointer.y)`, **bukan** `pointer.worldX/Y` (nilainya basi tanpa gerakan mouse sebelumnya).
 
+Pertempuran, Ash Walker, perisai (Fase 6):
+- **Config:** `config/combat.ts` (`COMBAT`: ronde, persentase terluka, `pvpSafeZones`; `SHIELD`) dan `config/camps.ts` (`CAMPS`: jumlah/level per zona, garnisun, hadiah, pulih, respawn; `FORTRESS_GARRISON` placeholder).
+- **Rumus murni** di `formulas/combat.ts`: `resolveBattle`, `splitCasualties`, `lootableResources`, `computeLoot`, `isShielded`, `isPvpSafeZone`, `campGarrison`/`campReward`. `checkMarch` menerima `attackTarget` (`AttackTargetInfo`) dan `attackerZone`. Penempatan kamp memakai `pickCampSpawn` di `map/placement.ts`.
+- **Server:**
+  - `march/battle.ts` (`resolveAttack`): serangan ke kamp, kota, atau titik yang ditempati.
+  - `world/camps.ts`: seeding, `campGarrisonAt`, `defeatCamp`, `respawnCamp`. `NodeRespawn.kind` = `resource | camp`.
+  - `city/shield.ts`: `setShield`, `clearShield`, `grantNewcomerShield` (untuk Fase 7).
+  - March serang menyimpan `targetKind`/`targetId`/`targetPlayerId`. `gatherLevel` dipakai juga untuk level kamp. Terluka yang dibawa pulang disimpan di `March.wounded`.
+- **Perisai penyerang dihapus di `sendMarch`** saat menyerang pemain, bukan saat tiba.
+- `CityState` punya `shieldUntil` dan `incomingAttacks`. `GET /api/world` punya `camps`, `cities[].shielded`, dan `resourceNodes[].occupiedBy`.
+- **Laporan** `battle` dan `attack_cancelled` dibuat untuk kedua pihak. Event selesai baru: `march` (`battle_won | battle_lost | attack_cancelled`) dan `defended`.
+- **Endpoint dev baru** (hanya `devTools`; diuji 404 di `combat.test.ts`):
+  - `POST /api/dev/city/move`
+  - `GET/POST /api/dev/opponents`
+  - `POST /api/dev/shield`
+  - `POST /api/dev/impersonate` (hanya akun `isBot=true`, ditolak 403 `not_a_bot` untuk akun lain)
+- **Client:**
+  - `world/attackTarget.ts` menentukan target serang dari data peta (dipakai `TileInfoPanel` dan `SendMarchPanel`).
+  - Kamp digambar `WorldScene` (gaya `world.camp` / `world.shield` di manifest).
+  - `CityHud` menampilkan banner "Serangan masuk" dan sisa perisai.
+  - `dev/DevPanel.tsx` (tombol DEV, khusus build dev) untuk pindah kota, lawan uji, perisai, dan "Masuk sebagai" bot. Pindah kota dan ganti akun me-reload halaman.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -122,7 +145,7 @@ March & pengumpulan (Fase 5):
 - [x] Fase 3 — Pasukan & rumah sakit
 - [x] Fase 4 — Peta dunia isometrik & Kabut Abu
 - [x] Fase 5 — March & pengumpulan sumber daya
-- [ ] Fase 6 — Pertempuran, Ash Walker, perisai
+- [x] Fase 6 — Pertempuran, Ash Walker, perisai
 - [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
 - [ ] Fase 8 — Bot penguji & panel developer
 - [ ] Fase 9 — Event "Kemarahan Cincin Api"

@@ -4,9 +4,10 @@ import {
   carryCapacity,
   checkMarch,
   circleTiles,
-  FACTION_KEYS,
   FACTIONS,
   findPath,
+  FORTRESS_GARRISON,
+  isShielded,
   gatherDurationMs,
   gatheredAfter,
   inBounds,
@@ -16,102 +17,48 @@ import {
   marchSpeedProfile,
   pickNodeSpawn,
   positionAt,
-  reportDataSchema,
   returnRoute,
-  scaleDuration,
   scoutEstimate,
   terrainAt,
   zoneAt,
   ZONE_KEYS,
-  type CompletedItem,
-  type FactionBonuses,
+  type AttackTargetInfo,
+  type AttackTargetKind,
   type MarchBlockReason,
   type ReportData,
-  type Rng,
+  type UnitStack,
   type SendMarchRequest,
   type TilePoint,
   type UnitType,
-  type World,
   type ZoneKey,
 } from '@nusantarax/shared';
 import { addTroops, catchUpCity, isUnitType, isTier, type Db } from '../city/engine';
+import { addWounded } from '../city/military';
+import { clearShield } from '../city/shield';
+import { campGarrisonAt, respawnCamp } from '../world/camps';
 import { loadFog, revealArea } from '../world/fog';
+import { resolveAttack } from './battle';
+import { bonusesOf, coversCity, createReport, drainNode, MarchOutbox, roundTile, startReturn, type MarchContext } from './common';
 import { cargoColumns, cargoOf, isResourceKey, parseMarch, type MarchRecord } from './store';
 
-export interface MarchContext {
-  world: World;
-  timeScale: number;
-  rng: Rng;
-}
-
-export interface MarchCatchUp {
-  /** Events finished during this catch-up (for toasts / city:updated). */
-  completed: CompletedItem[];
-  /** Tiles newly revealed for the player (for world:fog). */
-  revealed: TilePoint[];
-}
+export type { MarchContext } from './common';
 
 const isZoneKey = (value: string): value is ZoneKey => (ZONE_KEYS as readonly string[]).includes(value);
-
-function bonusesOf(faction: string | null): FactionBonuses | null {
-  return faction !== null && (FACTION_KEYS as readonly string[]).includes(faction) ? FACTIONS[faction as keyof typeof FACTIONS].bonuses : null;
-}
-
-const round = (p: { x: number; y: number }): TilePoint => ({ x: Math.round(p.x), y: Math.round(p.y) });
-
-/** Is the (2×2-drawn) city standing on or covering this tile? */
-const coversCity = (city: { x: number | null; y: number | null }, t: TilePoint) =>
-  city.x !== null && city.y !== null && t.x - city.x >= 0 && t.x - city.x <= 1 && t.y - city.y >= 0 && t.y - city.y <= 1;
 
 // ---------- Fog along the path ----------
 
 /** Reveals radius 3 around every path point the march has reached by `at` (incrementally). */
-async function revealProgress(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchCatchUp): Promise<void> {
+async function revealProgress(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
   if (m.status === 'gathering') return;
   const position = positionAt(m.path, m.times, at.getTime() - m.startsAt.getTime());
   if (position.index <= m.revealedIndex) return;
   const tiles: TilePoint[] = [];
   for (let j = m.revealedIndex + 1; j <= position.index; j++) {
-    tiles.push(...circleTiles(round(m.path[j] as TilePoint), MARCH.fogRevealRadius.path, ctx.world));
+    tiles.push(...circleTiles(roundTile(m.path[j] as TilePoint), MARCH.fogRevealRadius.path, ctx.world));
   }
-  out.revealed.push(...(await revealArea(db, m.playerId, tiles, ctx.world)));
+  out.reveal(m.playerId, await revealArea(db, m.playerId, tiles, ctx.world));
   await db.march.update({ where: { id: m.id }, data: { revealedIndex: position.index } });
   m.revealedIndex = position.index;
-}
-
-// ---------- Leg changes ----------
-
-async function startReturn(db: Db, m: MarchRecord, at: Date, route: { path: TilePoint[]; times: number[] }, extra: object = {}) {
-  await db.march.update({
-    where: { id: m.id },
-    data: {
-      status: 'returning',
-      path: JSON.stringify(route.path),
-      times: JSON.stringify(route.times),
-      startsAt: at,
-      endsAt: new Date(at.getTime() + (route.times[route.times.length - 1] ?? 0)),
-      revealedIndex: 0,
-      ...extra,
-    },
-  });
-}
-
-/** Removes `amount` from a resource point; a depleted point disappears and respawns later in its zone. */
-async function drainNode(db: Db, nodeId: string, amount: number, at: Date, ctx: MarchContext): Promise<void> {
-  const node = await db.resourceNode.findUnique({ where: { id: nodeId } });
-  if (!node) return;
-  const left = node.amount - amount;
-  if (left > 0) {
-    await db.resourceNode.update({ where: { id: nodeId }, data: { amount: left } });
-    return;
-  }
-  await db.resourceNode.delete({ where: { id: nodeId } });
-  await db.nodeRespawn.create({ data: { zone: node.zone, dueAt: new Date(at.getTime() + scaleDuration(MARCH.nodeRespawnMs, ctx.timeScale)) } });
-}
-
-async function createReport(db: Db, playerId: string, data: ReportData): Promise<void> {
-  const valid = reportDataSchema.parse(data);
-  await db.report.create({ data: { playerId, kind: valid.kind, data: JSON.stringify(valid) } });
 }
 
 /** What a scout sees on the target tile (all numbers ±10%). */
@@ -146,6 +93,9 @@ async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext):
   }
   const node = await db.resourceNode.findUnique({ where: { x_y: target } });
   const fort = await db.fortress.findFirst({ where: { x: target.x, y: target.y } });
+  const camp = await db.ashCamp.findUnique({ where: { x_y: target } });
+  const estimate = (stacks: readonly UnitStack[]) => stacks.map((s) => ({ ...s, count: scoutEstimate(s.count, ctx.rng) }));
+  const fortGarrison = fort && isZoneKey(fort.zone) ? (FORTRESS_GARRISON[fort.zone] ?? []) : [];
   return {
     kind: 'scout',
     target,
@@ -153,21 +103,23 @@ async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext):
     terrain: terrainAt(ctx.world, target.x, target.y),
     city: cityInfo,
     resourceNode: node && isResourceKey(node.resource) ? { resource: node.resource, level: node.level, amount: scoutEstimate(node.amount, ctx.rng) } : null,
-    fortress: fort && isZoneKey(fort.zone) ? { zone: fort.zone } : null,
+    camp: camp ? { level: camp.level, garrison: estimate(campGarrisonAt(camp, at, ctx.timeScale)) } : null,
+    fortress: fort && isZoneKey(fort.zone) ? { zone: fort.zone, garrison: estimate(fortGarrison) } : null,
   };
 }
 
 // ---------- Events ----------
 
-async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchCatchUp): Promise<void> {
+async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
+  if (m.kind === 'attack') return resolveAttack(db, m, at, ctx, out);
   const home = returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0);
   const target = { x: m.targetX, y: m.targetY };
 
   if (m.kind === 'scout') {
-    out.revealed.push(...(await revealArea(db, m.playerId, circleTiles(target, MARCH.fogRevealRadius.scoutTarget, ctx.world), ctx.world)));
+    out.reveal(m.playerId, await revealArea(db, m.playerId, circleTiles(target, MARCH.fogRevealRadius.scoutTarget, ctx.world), ctx.world));
     await createReport(db, m.playerId, await scoutReport(db, m, at, ctx));
     await startReturn(db, m, at, home);
-    out.completed.push({ kind: 'march', event: 'scouted', marchKind: 'scout', target });
+    out.complete(m.playerId, { kind: 'march', event: 'scouted', marchKind: 'scout', target });
     return;
   }
 
@@ -191,7 +143,7 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
       endsAt: new Date(at.getTime() + gatherDurationMs(amount, node.level, ctx.timeScale)),
     },
   });
-  out.completed.push({ kind: 'march', event: 'gathering', marchKind: 'gather', target });
+  out.complete(m.playerId, { kind: 'march', event: 'gathering', marchKind: 'gather', target });
 }
 
 async function finishGathering(db: Db, m: MarchRecord, at: Date, ctx: MarchContext): Promise<void> {
@@ -201,13 +153,16 @@ async function finishGathering(db: Db, m: MarchRecord, at: Date, ctx: MarchConte
   await startReturn(db, m, at, home, { ...cargoColumns(isResourceKey(m.gatherResource) ? m.gatherResource : null, amount), nodeId: null });
 }
 
-async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchCatchUp): Promise<void> {
+async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
   // Settle the city up to the arrival instant first, then unload (cargo may exceed capacity).
   await catchUpCity(db, m.cityId, at, ctx.timeScale);
   const cargo = cargoOf(m);
   const resources = await db.resources.findUniqueOrThrow({ where: { cityId: m.cityId } });
   await db.resources.update({ where: { cityId: m.cityId }, data: addResources(resources, cargo) });
   for (const stack of m.troops) await addTroops(db, m.cityId, stack, 'count');
+  // Wounded from a battle enter the hospital only now; without a free bed they die.
+  // DESIGN-TODO: those deaths are not reported separately.
+  if (m.wounded.length > 0) await addWounded(db, m.cityId, m.wounded);
 
   if (m.kind === 'gather' && isResourceKey(m.gatherResource)) {
     const delivered = cargo[m.gatherResource];
@@ -225,18 +180,24 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
     });
   }
   await db.march.delete({ where: { id: m.id } });
-  out.completed.push({ kind: 'march', event: 'returned', marchKind: m.kind, target: { x: m.targetX, y: m.targetY } });
+  out.complete(m.playerId, { kind: 'march', event: 'returned', marchKind: m.kind, target: { x: m.targetX, y: m.targetY } });
+}
+
+/** Quick indexed check: is any march event due (endsAt <= now)? */
+export async function hasDueMarches(db: Db, now: Date): Promise<boolean> {
+  return (await db.march.findFirst({ where: { endsAt: { lte: now } }, select: { id: true } })) !== null;
 }
 
 /**
- * Brings a player's marches up to `now`, applying every due event in time order (arrival,
- * end of gathering, arrival home) and revealing fog along the paths. Like catchUpCity, the result
- * is exact however late it runs — including after server downtime.
+ * Brings EVERY march in the world up to `now`, applying each due event in time order (endsAt,
+ * then id): arrival (gathering starts, scout report, battle), end of gathering, arrival home.
+ * World-wide because battles involve other players' cities and marches: a defender's earlier
+ * events must be applied first. Like catchUpCity, the result is exact however late it runs —
+ * including after server downtime. Returns what happened to whom.
  */
-export async function catchUpMarches(db: Db, playerId: string, now: Date, ctx: MarchContext): Promise<MarchCatchUp> {
-  const out: MarchCatchUp = { completed: [], revealed: [] };
-  for (let guard = 0; guard < 100; guard++) {
-    const due = await db.march.findFirst({ where: { playerId, endsAt: { lte: now } }, orderBy: { endsAt: 'asc' } });
+export async function catchUpMarches(db: Db, now: Date, ctx: MarchContext, out: MarchOutbox = new MarchOutbox()): Promise<MarchOutbox> {
+  for (let guard = 0; guard < 10_000; guard++) {
+    const due = await db.march.findFirst({ where: { endsAt: { lte: now } }, orderBy: [{ endsAt: 'asc' }, { id: 'asc' }] });
     if (!due) break;
     const m = parseMarch(due);
     const at = m.endsAt;
@@ -245,32 +206,87 @@ export async function catchUpMarches(db: Db, playerId: string, now: Date, ctx: M
     else if (m.status === 'gathering') await finishGathering(db, m, at, ctx);
     else await arriveHome(db, m, at, ctx, out);
   }
-  // Fog along the paths of marches still on the move.
-  const moving = await db.march.findMany({ where: { playerId, status: { in: ['outbound', 'returning'] } } });
+  return out;
+}
+
+/** Fog along the paths of marches still on the move (one player's, or everyone's). */
+export async function revealMoving(db: Db, now: Date, ctx: MarchContext, out: MarchOutbox, playerId?: string): Promise<MarchOutbox> {
+  const moving = await db.march.findMany({ where: { ...(playerId ? { playerId } : {}), status: { in: ['outbound', 'returning'] } } });
   for (const row of moving) await revealProgress(db, parseMarch(row), now, ctx, out);
   return out;
 }
 
 // ---------- Player actions ----------
 
-export type SendOutcome = { ok: true; marchId: string } | { ok: false; reason: MarchBlockReason };
+export type SendOutcome =
+  | { ok: true; marchId: string; /** Owner of an attacked city (their incoming-attack list changed). */ targetPlayerId: string | null }
+  | { ok: false; reason: MarchBlockReason };
 
-/** Validates and starts a march (troops leave the city). Run after catch-up, inside a transaction. */
+interface ResolvedAttackTarget {
+  info: AttackTargetInfo;
+  targetKind: AttackTargetKind;
+  targetId: string;
+  targetPlayerId: string | null;
+  campLevel: number | null;
+}
+
+/** What an attack sent to `target` would hit right now (camp, enemy city, or a march gathering there). */
+async function findAttackTarget(db: Db, playerId: string, target: TilePoint, at: Date, ctx: MarchContext): Promise<ResolvedAttackTarget | null> {
+  const camp = await db.ashCamp.findUnique({ where: { x_y: target } });
+  if (camp) return { info: { kind: 'camp' }, targetKind: 'camp', targetId: camp.id, targetPlayerId: null, campLevel: camp.level };
+
+  const cities = await db.city.findMany({ where: { x: { gte: target.x - 1, lte: target.x }, y: { gte: target.y - 1, lte: target.y } } });
+  const city = cities.find((c) => coversCity(c, target));
+  if (city) {
+    const zone = isZoneKey(city.zone) ? city.zone : zoneAt(ctx.world, target.x, target.y);
+    const mine = city.playerId === playerId;
+    return {
+      info: { kind: 'city', mine, shielded: isShielded(city.shieldUntil, at), zone },
+      targetKind: 'city',
+      targetId: city.id,
+      targetPlayerId: mine ? null : city.playerId,
+      campLevel: null,
+    };
+  }
+
+  const node = await db.resourceNode.findUnique({ where: { x_y: target } });
+  const occupant = node ? await db.march.findFirst({ where: { nodeId: node.id, status: { in: ['outbound', 'gathering'] } } }) : null;
+  if (node && occupant) {
+    return {
+      info: { kind: 'gather', mine: occupant.playerId === playerId, zone: zoneAt(ctx.world, target.x, target.y) },
+      targetKind: 'gather',
+      targetId: node.id,
+      targetPlayerId: null,
+      campLevel: null,
+    };
+  }
+  return null;
+}
+
+/**
+ * Validates and starts a march (troops leave the city). Run after catch-up, inside a transaction.
+ * An attack on another player (city or gathering march) removes the attacker's shield right now,
+ * at sending time — not on arrival.
+ */
 export async function sendMarch(db: Db, playerId: string, request: SendMarchRequest, at: Date, ctx: MarchContext): Promise<SendOutcome> {
   const city = await db.city.findUniqueOrThrow({ where: { playerId }, include: { troops: true, player: { select: { faction: true } } } });
   const bonuses = bonusesOf(city.player.faction);
   const target = request.target;
   const home = city.x !== null && city.y !== null ? { x: city.x, y: city.y } : null;
-  const targetValid = home !== null && inBounds(ctx.world, target.x, target.y) && isPassableAt(ctx.world, target.x, target.y) && !coversCity(city, target);
+  const isAttack = request.kind === 'attack';
+  // An attack on one's own city is explained as own_target rather than invalid_target.
+  const targetValid =
+    home !== null && inBounds(ctx.world, target.x, target.y) && isPassableAt(ctx.world, target.x, target.y) && (isAttack || !coversCity(city, target));
 
   const fog = await loadFog(db, playerId, ctx.world);
   const node = request.kind === 'gather' && targetValid ? await db.resourceNode.findUnique({ where: { x_y: target } }) : null;
   const occupied = node ? (await db.march.count({ where: { nodeId: node.id, status: { in: ['outbound', 'gathering'] } } })) > 0 : false;
+  const attackTarget = isAttack && targetValid ? await findAttackTarget(db, playerId, target, at, ctx) : null;
   const available = city.troops
     .filter((t) => isUnitType(t.unitType) && isTier(t.tier))
     .map((t) => ({ unitType: t.unitType as UnitType, tier: t.tier as 1 | 2 | 3, count: t.count }));
   const speed = marchSpeedProfile(request.troops, bonuses);
-  const path = targetValid && home ? findPath(ctx.world, home, target, speed) : null;
+  const path = targetValid && home && !coversCity(city, target) ? findPath(ctx.world, home, target, speed) : null;
 
   const check = checkMarch({
     kind: request.kind,
@@ -282,6 +298,8 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
     node: node ? { occupied } : null,
     hasPath: path !== null,
     bonuses,
+    attackTarget: attackTarget?.info ?? null,
+    attackerZone: isZoneKey(city.zone) ? city.zone : undefined,
   });
   if (!check.ok || !path) return { ok: false, reason: check.ok ? 'no_path' : check.reason };
 
@@ -291,6 +309,8 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
       data: { count: { decrement: stack.count } },
     });
   }
+  if (attackTarget && attackTarget.targetKind !== 'camp' && city.shieldUntil) await clearShield(db, city.id);
+
   const times = buildTimeline(ctx.world, path, marchSpeedProfile(check.troops, bonuses), ctx.timeScale);
   const march = await db.march.create({
     data: {
@@ -307,13 +327,18 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
       targetY: target.y,
       nodeId: node?.id ?? null,
       gatherResource: node?.resource ?? null,
-      gatherLevel: node?.level ?? null,
+      gatherLevel: node?.level ?? attackTarget?.campLevel ?? null,
+      targetKind: attackTarget?.targetKind ?? null,
+      targetId: attackTarget?.targetId ?? null,
+      targetPlayerId: attackTarget?.targetPlayerId ?? null,
     },
   });
-  return { ok: true, marchId: march.id };
+  return { ok: true, marchId: march.id, targetPlayerId: attackTarget?.targetPlayerId ?? null };
 }
 
-export type RecallOutcome = { ok: true } | { ok: false; error: 'march_not_found' | 'already_returning' };
+export type RecallOutcome =
+  | { ok: true; /** Owner of the city an attack was heading for (incoming list changed). */ targetPlayerId: string | null }
+  | { ok: false; error: 'march_not_found' | 'already_returning' };
 
 /**
  * Calls a march home now. Outbound: back along the path already travelled from where it is.
@@ -327,7 +352,7 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
 
   if (m.status === 'outbound') {
     await startReturn(db, m, now, returnRoute(m.path, m.times, now.getTime() - m.startsAt.getTime()), { recalled: true, nodeId: null });
-    return { ok: true };
+    return { ok: true, targetPlayerId: m.kind === 'attack' ? m.targetPlayerId : null };
   }
   const gathered = gatheredAfter(now.getTime() - (m.gatherStartedAt ?? now).getTime(), m.gatherLevel ?? 1, ctx.timeScale, m.gatherAmount ?? 0);
   if (m.nodeId) await drainNode(db, m.nodeId, gathered, now, ctx);
@@ -337,25 +362,33 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
     recalled: true,
     nodeId: null,
   });
-  return { ok: true };
+  return { ok: true, targetPlayerId: null };
 }
 
 // ---------- Resource point respawns ----------
 
-/** Creates the resource points whose respawn time has come (random valid tile in the same zone). */
+/** Creates the resource points and Ash Walker camps whose respawn time has come (random valid tile in the same zone). */
 export async function processRespawns(db: Db, now: Date, ctx: MarchContext): Promise<number> {
   const due = await db.nodeRespawn.findMany({ where: { dueAt: { lte: now } }, orderBy: { dueAt: 'asc' } });
   let created = 0;
   for (const respawn of due) {
+    if (respawn.kind === 'camp') {
+      if (await respawnCamp(db, respawn.zone, ctx.world, ctx.rng)) {
+        await db.nodeRespawn.delete({ where: { id: respawn.id } });
+        created++;
+      } else await db.nodeRespawn.update({ where: { id: respawn.id }, data: { dueAt: new Date(now.getTime() + 60_000) } });
+      continue;
+    }
     if (!isZoneKey(respawn.zone)) {
       await db.nodeRespawn.delete({ where: { id: respawn.id } });
       continue;
     }
-    const [nodes, cities] = await Promise.all([
+    const [nodes, camps, cities] = await Promise.all([
       db.resourceNode.findMany({ select: { x: true, y: true } }),
+      db.ashCamp.findMany({ select: { x: true, y: true } }),
       db.city.findMany({ where: { x: { not: null }, y: { not: null } }, select: { x: true, y: true } }),
     ]);
-    const spawn = pickNodeSpawn(ctx.world, respawn.zone, { nodes, cities: cities.map((c) => ({ x: c.x as number, y: c.y as number })) }, ctx.rng);
+    const spawn = pickNodeSpawn(ctx.world, respawn.zone, { nodes: [...nodes, ...camps], cities: cities.map((c) => ({ x: c.x as number, y: c.y as number })) }, ctx.rng);
     if (!spawn) {
       // Zone full right now: try again a minute later.
       await db.nodeRespawn.update({ where: { id: respawn.id }, data: { dueAt: new Date(now.getTime() + 60_000) } });

@@ -140,6 +140,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         x: c.x,
         y: c.y,
         isMine: c.isMine,
+        shielded: c.shielded,
         color: hexToNumber(FACTIONS[c.faction].color),
         label: c.isBot ? `${c.username} ${t('labels.bot')}` : c.username,
       })),
@@ -150,6 +151,13 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         resource: node.resource,
         level: node.level,
         label: t('city.levelShort', { level: node.level }),
+      })),
+      camps: data.camps.map((camp) => ({
+        id: camp.id,
+        x: camp.x,
+        y: camp.y,
+        level: camp.level,
+        label: `${t('labels.npc')} ${t('world.campShort', { level: camp.level })}`,
       })),
       fortresses: data.fortresses.map((fort) => ({
         id: fort.id,

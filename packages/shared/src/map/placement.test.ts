@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD } from '../config/world';
-import { findCitySpot, findNearestCitySpot, isValidCitySpot, isValidNodeSpot, nodeAmount, planResourceNodes, refillNodeCandidates } from './placement';
+import { CAMPS } from '../config/camps';
+import { findCitySpot, findNearestCitySpot, isValidCampSpot, isValidCitySpot, isValidNodeSpot, nodeAmount, pickCampSpawn, planResourceNodes, refillNodeCandidates } from './placement';
 import { createRng } from './random';
 import { chebyshev, generateWorld, isPassableAt, terrainAt, zoneAt } from './world';
 
@@ -125,5 +126,29 @@ describe('city placement', () => {
         expect(Math.hypot(x - from.x, y - from.y)).toBeGreaterThanOrEqual(distance);
       }
     }
+  });
+});
+
+describe('pickCampSpawn', () => {
+  it('rolls a level in the zone range on a valid, spaced tile', () => {
+    const rng = createRng(11);
+    const occupied = { cities: [] as { x: number; y: number }[], nodes: plan.map((n) => ({ x: n.x, y: n.y })) };
+    for (const zoneConfig of CAMPS.zones) {
+      const camp = pickCampSpawn(world, zoneConfig.zone, occupied, rng)!;
+      expect(camp).not.toBeNull();
+      expect(zoneAt(world, camp.x, camp.y)).toBe(zoneConfig.zone);
+      expect(isValidCampSpot(world, camp, zoneConfig.zone)).toBe(true);
+      expect(camp.level).toBeGreaterThanOrEqual(zoneConfig.minLevel);
+      expect(camp.level).toBeLessThanOrEqual(zoneConfig.maxLevel);
+      expect(occupied.nodes.every((n) => chebyshev(n, camp) >= CAMPS.minSpacing)).toBe(true);
+      occupied.nodes.push(camp);
+    }
+  });
+
+  it('returns null when the zone is full or has no camps', () => {
+    const everyTile = [];
+    for (let y = 0; y < world.height; y++) for (let x = 0; x < world.width; x++) everyTile.push({ x, y });
+    expect(pickCampSpawn(world, 'lombok_west', { cities: [], nodes: everyTile }, createRng(1))).toBeNull();
+    expect(pickCampSpawn(world, 'alas_strait', empty, createRng(1))).toBeNull();
   });
 });

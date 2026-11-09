@@ -14,6 +14,8 @@ export const worldCitySchema = pointSchema.extend({
   isBot: z.boolean(),
   /** The requesting player's own city. */
   isMine: z.boolean(),
+  /** Shield active right now (cannot be attacked). */
+  shielded: z.boolean(),
 });
 export type WorldCity = z.infer<typeof worldCitySchema>;
 
@@ -23,6 +25,8 @@ export const worldResourceNodeSchema = pointSchema.extend({
   level: z.number().int(),
   amount: z.number().int(),
   maxAmount: z.number().int(),
+  /** The march gathering (or heading to gather) here, if any. */
+  occupiedBy: z.object({ username: z.string(), isBot: z.boolean(), isMine: z.boolean(), gathering: z.boolean() }).nullable(),
 });
 export type WorldResourceNode = z.infer<typeof worldResourceNodeSchema>;
 
@@ -33,6 +37,14 @@ export const worldFortressSchema = pointSchema.extend({
   ownerAllianceId: z.string().nullable(),
 });
 export type WorldFortress = z.infer<typeof worldFortressSchema>;
+
+/** Ash Walker camp [NPC]. */
+export const worldCampSchema = pointSchema.extend({
+  id: z.string(),
+  zone: z.enum(ZONE_KEYS),
+  level: z.number().int(),
+});
+export type WorldCamp = z.infer<typeof worldCampSchema>;
 
 /**
  * GET /api/world. Terrain is NOT sent: the client regenerates it from `seed` with the shared
@@ -50,6 +62,7 @@ export const worldResponseSchema = z.object({
   cities: z.array(worldCitySchema),
   resourceNodes: z.array(worldResourceNodeSchema),
   fortresses: z.array(worldFortressSchema),
+  camps: z.array(worldCampSchema),
   /** Marches whose path touches a tile revealed for this player (own marches always). */
   marches: z.array(worldMarchSchema),
 });

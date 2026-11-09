@@ -1,5 +1,5 @@
 import type { CityUpdatedEvent } from './city';
-import type { WorldFogEvent } from './march';
+import type { IncomingAttackEvent, WorldFogEvent } from './march';
 
 /** Events the server pushes to clients. */
 export interface ServerToClientEvents {
@@ -8,6 +8,8 @@ export interface ServerToClientEvents {
   'city:updated': (payload: CityUpdatedEvent) => void;
   /** Tiles just revealed for this player (marches moving, scouting). */
   'world:fog': (payload: WorldFogEvent) => void;
+  /** Enemy attacks now heading for this player's city (sent when one is launched or recalled). */
+  'attack:incoming': (payload: IncomingAttackEvent) => void;
 }
 
 /** Events (intents) clients send to the server. */

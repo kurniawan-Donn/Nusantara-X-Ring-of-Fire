@@ -12,16 +12,17 @@ import {
 import type { Db } from '../city/engine';
 import { revealCircle } from './fog';
 
-/** Cities that already stand on the map (optionally excluding one) and every resource point. */
+/** Cities that already stand on the map (optionally excluding one), and every resource point and Ash Walker camp. */
 export async function loadOccupancy(db: Db, exceptCityId?: string): Promise<Occupancy> {
-  const [cities, nodes] = await Promise.all([
+  const [cities, nodes, camps] = await Promise.all([
     db.city.findMany({
       where: { x: { not: null }, y: { not: null }, ...(exceptCityId ? { id: { not: exceptCityId } } : {}) },
       select: { x: true, y: true },
     }),
     db.resourceNode.findMany({ select: { x: true, y: true } }),
+    db.ashCamp.findMany({ select: { x: true, y: true } }),
   ]);
-  return { cities: cities.map((c) => ({ x: c.x as number, y: c.y as number })), nodes };
+  return { cities: cities.map((c) => ({ x: c.x as number, y: c.y as number })), nodes: [...nodes, ...camps] };
 }
 
 /** Moves a city onto a tile, stores the tile's zone and clears the owner's fog around it. */

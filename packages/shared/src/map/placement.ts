@@ -1,3 +1,4 @@
+import { CAMPS } from '../config/camps';
 import type { ResourceKey } from '../config/resources';
 import { WORLD } from '../config/world';
 import type { ZoneKey } from '../config/zones';
@@ -134,6 +135,41 @@ export function pickNodeSpawn(world: World, zone: ZoneKey, occupied: Occupancy, 
   const tile = spots[Math.floor(rng() * spots.length)] as TilePoint;
   const level = randomInt(rng, zoneConfig.minLevel, zoneConfig.maxLevel);
   return { ...tile, zone, resource: weightedPick(rng, zoneConfig.weights), level, amount: nodeAmount(level) };
+}
+
+// ---------- Ash Walker camps ----------
+
+export interface PlannedCamp extends TilePoint {
+  zone: ZoneKey;
+  level: number;
+}
+
+/** Camps stand on the same tiles as resource points (terrain, zone, away from ports/fortresses). */
+export function isValidCampSpot(world: World, p: TilePoint, zone: ZoneKey): boolean {
+  return isValidNodeSpot(world, p, zone);
+}
+
+/**
+ * A camp for a zone at a random valid tile (seeding and respawn): level rolled from the zone's
+ * range, spaced from other camps and resource points (`occupied.nodes`) and from cities.
+ * Null when the zone has no room or no camp config.
+ */
+export function pickCampSpawn(world: World, zone: ZoneKey, occupied: Occupancy, rng: Rng): PlannedCamp | null {
+  const zoneConfig = CAMPS.zones.find((z) => z.zone === zone);
+  if (!zoneConfig) return null;
+  const spots: TilePoint[] = [];
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      const p = { x, y };
+      if (!isValidCampSpot(world, p, zone)) continue;
+      if (occupied.nodes.some((n) => chebyshev(n, p) < CAMPS.minSpacing)) continue;
+      if (occupied.cities.some((c) => chebyshev(c, p) < CAMPS.minDistanceToCity)) continue;
+      spots.push(p);
+    }
+  }
+  if (spots.length === 0) return null;
+  const tile = spots[Math.floor(rng() * spots.length)] as TilePoint;
+  return { ...tile, zone, level: randomInt(rng, zoneConfig.minLevel, zoneConfig.maxLevel) };
 }
 
 // ---------- Cities ----------

@@ -13,6 +13,28 @@ const stack = z.object({ unitType: unitTypeSchema, tier: tierSchema, count: z.nu
 
 export const marchKindSchema = z.enum(MARCH_KINDS, { error: 'validation.march.kind' });
 export const marchStatusSchema = z.enum(MARCH_STATUSES);
+export const ATTACK_TARGET_KINDS = ['camp', 'city', 'gather'] as const;
+export const attackTargetKindSchema = z.enum(ATTACK_TARGET_KINDS);
+export type AttackTargetKind = z.infer<typeof attackTargetKindSchema>;
+
+/** Someone who took part in a battle. NPC camps have no username/faction. */
+const participant = z.object({
+  username: z.string().nullable(),
+  faction: factionSchema.nullable(),
+  isBot: z.boolean(),
+  isNpc: z.boolean(),
+});
+export type BattleParticipant = z.infer<typeof participant>;
+
+/** An enemy attack march heading for the player's city. */
+export const incomingAttackSchema = z.object({
+  id: z.string(),
+  attacker: z.object({ username: z.string(), faction: factionSchema, isBot: z.boolean() }),
+  from: tile,
+  /** ISO arrival time. */
+  arrivesAt: z.string(),
+});
+export type IncomingAttack = z.infer<typeof incomingAttackSchema>;
 
 /**
  * A march as the client sees it. Position is never sent: the client computes it from
@@ -42,6 +64,10 @@ export const marchViewSchema = z.object({
     })
     .nullable(),
   cargo: amounts,
+  /** Attack: what the march is heading for (null for other kinds). */
+  attack: z.object({ targetKind: attackTargetKindSchema, campLevel: z.number().int().nullable() }).nullable(),
+  /** Wounded carried home after a battle (they enter the hospital on arrival). */
+  wounded: z.array(stack),
 });
 export type MarchView = z.infer<typeof marchViewSchema>;
 
@@ -106,11 +132,52 @@ export const scoutReportSchema = z.object({
     })
     .nullable(),
   resourceNode: z.object({ resource: z.enum(RESOURCE_KEYS), level: z.number().int(), amount: z.number().int() }).nullable(),
-  /** Garrison strength is unknown until battles exist (Phase 6). */
-  fortress: z.object({ zone: z.enum(ZONE_KEYS) }).nullable(),
+  /** Ash Walker camp with its estimated garrison. */
+  camp: z.object({ level: z.number().int(), garrison: z.array(stack) }).nullable().default(null),
+  /** NPC fortress garrison (estimate; placeholder numbers until Phase 7). Old reports have no garrison. */
+  fortress: z.object({ zone: z.enum(ZONE_KEYS), garrison: z.array(stack).default([]) }).nullable(),
 });
 
-export const reportDataSchema = z.discriminatedUnion('kind', [gatherReportSchema, scoutReportSchema]);
+const army = z.object({
+  /** Combat units at the start (scouts never fight). */
+  start: z.array(stack),
+  wounded: z.array(stack),
+  dead: z.array(stack),
+  remaining: z.array(stack),
+  /** Wounded that found no free bed and died (known right away for a defending city only). */
+  noBed: z.array(stack),
+});
+
+export const battleReportSchema = z.object({
+  kind: z.literal('battle'),
+  /** Which side the report's owner was on. */
+  role: z.enum(['attacker', 'defender']),
+  target: tile,
+  zone: z.enum(ZONE_KEYS),
+  targetKind: attackTargetKindSchema,
+  campLevel: z.number().int().nullable(),
+  attacker: participant,
+  defender: participant,
+  winner: z.enum(['attacker', 'defender']),
+  rounds: z.array(z.object({ attackerLosses: z.array(stack), defenderLosses: z.array(stack) })),
+  attackerArmy: army,
+  defenderArmy: army,
+  /** Plunder taken by the attacker (city resources or a gatherer's cargo). */
+  loot: amounts,
+  /** Camp reward (outside the carry limit), or null. */
+  reward: amounts.nullable(),
+});
+
+export const ATTACK_CANCEL_REASONS = ['target_gone', 'target_shielded', 'pvp_safe_zone'] as const;
+export const attackCancelledReportSchema = z.object({
+  kind: z.literal('attack_cancelled'),
+  target: tile,
+  zone: z.enum(ZONE_KEYS),
+  reason: z.enum(ATTACK_CANCEL_REASONS),
+  troops: z.array(stack),
+});
+
+export const reportDataSchema = z.discriminatedUnion('kind', [gatherReportSchema, scoutReportSchema, battleReportSchema, attackCancelledReportSchema]);
 export type ReportData = z.infer<typeof reportDataSchema>;
 
 export const reportSchema = z.object({
@@ -125,6 +192,10 @@ export const reportsResponseSchema = z.object({ reports: z.array(reportSchema), 
 export type ReportsResponse = z.infer<typeof reportsResponseSchema>;
 
 /** Payload of the `world:fog` socket event: tiles newly revealed for the receiving player. */
+export interface IncomingAttackEvent {
+  attacks: IncomingAttack[];
+}
+
 export interface WorldFogEvent {
   tiles: [number, number][];
 }

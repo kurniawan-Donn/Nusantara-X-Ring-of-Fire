@@ -5,7 +5,7 @@ import { tierSchema, unitStackSchema, unitTypeSchema } from './units';
 import { UPGRADE_BLOCK_REASONS } from '../formulas/upgrade';
 import type { UnitStack } from '../formulas/units';
 import type { MarchKind } from '../formulas/march';
-import { marchViewSchema } from './march';
+import { incomingAttackSchema, marchViewSchema } from './march';
 import { factionSchema } from './auth';
 
 const amountsSchema = z.object({
@@ -84,6 +84,10 @@ export const cityStateSchema = z.object({
   /** The player's marches (troops in them are not in `troops`). */
   marches: z.array(marchViewSchema),
   unreadReports: z.number().int(),
+  /** ISO end of the city's shield, or null (expired shields are reported as null). */
+  shieldUntil: z.string().nullable(),
+  /** Enemy attack marches on their way to this city. */
+  incomingAttacks: z.array(incomingAttackSchema),
   /** World speed; game time = real time × timeScale. */
   timeScale: z.number().positive(),
   /** ISO-8601 server clock when the snapshot was made (client uses it to correct its clock). */
@@ -132,7 +136,9 @@ export type CompletedItem =
   | { kind: 'building'; buildingKey: BuildingKey; level: number }
   | { kind: 'training'; unitType: UnitType; tier: Tier; count: number }
   | { kind: 'healing'; items: UnitStack[] }
-  | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned'; marchKind: MarchKind; target: { x: number; y: number } };
+  /** This player's city or gathering march was attacked (defender side). */
+  | { kind: 'defended'; won: boolean; attacker: string; where: 'city' | 'gather' }
+  | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned' | 'battle_won' | 'battle_lost' | 'attack_cancelled'; marchKind: MarchKind; target: { x: number; y: number } };
 
 /** Payload of the `city:updated` socket event. */
 export interface CityUpdatedEvent {

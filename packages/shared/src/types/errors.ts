@@ -15,6 +15,10 @@ export const API_ERROR_CODES = [
   'march_not_found',
   'already_returning',
   'report_not_found',
+  'not_found',
+  'not_a_bot',
+  'placement_failed',
+  'marches_active',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

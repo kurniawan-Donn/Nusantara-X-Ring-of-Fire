@@ -45,6 +45,9 @@ export function MarchList({ city, serverNow, onFocus }: Props) {
                     · {fmt.format(gathered)} / {fmt.format(march.gather.amount ?? 0)} {t(`resources.${march.gather.resource}`)}
                   </span>
                 )}
+                {march.wounded.length > 0 && (
+                  <span className="hud-muted"> · {t('march.wounded', { count: march.wounded.reduce((sum, s) => sum + s.count, 0) })}</span>
+                )}
               </span>
               <span className="queue-time">{remaining > 0 ? formatClock(remaining) : t('city.queue.finishing')}</span>
             </button>

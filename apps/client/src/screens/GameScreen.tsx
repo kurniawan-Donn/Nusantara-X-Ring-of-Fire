@@ -11,6 +11,7 @@ import { ReportsScreen } from '../reports/ReportsScreen';
 import { WorldView } from '../world/WorldView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { DevPanel } from '../dev/DevPanel';
 import { FactionSelectScreen } from './FactionSelectScreen';
 
 type Screen = GameView | 'reports';
@@ -98,6 +99,8 @@ function GameScreenInner({ me }: { me: MeResponse }) {
           </button>
         </div>
       </div>
+
+      {import.meta.env.DEV && <DevPanel onShowOnMap={showOnMap} />}
 
       {changingFaction && (
         <FactionSelectScreen

@@ -491,6 +491,10 @@ export class WorldScene extends Phaser.Scene {
       return { x: t.x, y: t.y - height };
     };
 
+    for (const camp of [...view.camps].sort((p, q) => p.x + p.y - (q.x + q.y))) {
+      const topPoint = block(camp.x, camp.y, 1, style.camp.color, style.camp.height, style.camp.outline);
+      this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, camp.label, labelStyle(style.objectLabel.nodeFontSize)).setOrigin(0.5, 1).setDepth(3));
+    }
     for (const fort of view.fortresses) {
       const topPoint = block(fort.x, fort.y, 1, style.fortress, style.fortressBlock.height, 0x15130f);
       this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, fort.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
@@ -499,6 +503,16 @@ export class WorldScene extends Phaser.Scene {
     for (const city of [...view.cities].sort((a, b) => a.x + a.y - (b.x + b.y))) {
       const outline = city.isMine ? style.city.ownOutline : style.city.outline;
       const topPoint = block(city.x, city.y, 2, city.color, style.city.height, outline);
+      if (city.shielded) {
+        // Shield: an outline diamond around the 2×2 footprint.
+        const top = tileDiamond(city.x, city.y, TW, TH)[0];
+        const right = tileDiamond(city.x + 1, city.y, TW, TH)[1];
+        const bottom = tileDiamond(city.x + 1, city.y + 1, TW, TH)[2];
+        const left = tileDiamond(city.x, city.y + 1, TW, TH)[3];
+        g.lineStyle(style.shield.width, style.shield.color, style.shield.alpha);
+        tracePolygon(g, [top, right, bottom, left]);
+        g.strokePath();
+      }
       this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, city.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
     }
 

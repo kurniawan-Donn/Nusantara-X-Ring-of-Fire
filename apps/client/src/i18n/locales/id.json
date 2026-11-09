@@ -87,7 +87,12 @@
     "scouts": "{{value}} pengintai",
     "wounded": "{{value}} terluka",
     "inCity": "{{value}} di kota",
-    "outside": "{{value}} di luar"
+    "outside": "{{value}} di luar",
+    "shield": "Perisai: {{time}}",
+    "incoming": {
+      "title": "Serangan masuk!",
+      "item": "{{name}} tiba dalam {{time}}"
+    }
   },
   "labels": {
     "bot": "[BOT]",
@@ -145,6 +150,12 @@
       "kind": "Jenis march tidak dikenal.",
       "target": "Petak tujuan tidak valid.",
       "troops": "Pilih pasukan."
+    },
+    "dev": {
+      "coords": "Koordinat tidak valid.",
+      "zone": "Zona tidak valid.",
+      "moveTarget": "Isi koordinat atau pilih zona.",
+      "minutes": "Menit tidak valid."
     }
   },
   "errors": {
@@ -164,7 +175,11 @@
     "march_blocked": "March tidak bisa dikirim.",
     "march_not_found": "March tidak ditemukan.",
     "already_returning": "March sudah dalam perjalanan pulang.",
-    "report_not_found": "Laporan tidak ditemukan."
+    "report_not_found": "Laporan tidak ditemukan.",
+    "not_found": "Tidak ditemukan.",
+    "not_a_bot": "Hanya akun bot yang bisa dimasuki.",
+    "placement_failed": "Tidak ada petak valid di sana.",
+    "marches_active": "Tunggu semua march pulang dulu."
   },
   "buildings": {
     "hq": {
@@ -336,7 +351,32 @@
     "title": "Alat developer",
     "addWounded": "+ Terluka",
     "died": "{{count}} gugur karena tempat tidur penuh.",
-    "addResources": "DEV: +{{amount}} semua sumber daya"
+    "addResources": "DEV: +{{amount}} semua sumber daya",
+    "panel": {
+      "title": "Panel Dev",
+      "open": "DEV",
+      "move": "Pindah kota saya",
+      "toTile": "Ke petak",
+      "toZone": "Ke zona",
+      "x": "X",
+      "y": "Y",
+      "opponents": "Lawan uji [BOT]",
+      "zone": "Zona",
+      "troops": "Infanteri T1",
+      "resources": "Sumber daya (masing-masing)",
+      "create": "Buat lawan",
+      "created": "Lawan {{name}} dibuat di ({{x}}, {{y}}).",
+      "shield": "Perisai",
+      "minutes": "Menit",
+      "target": "Kota",
+      "mine": "Kota saya",
+      "setShield": "Pasang",
+      "clearShield": "Hapus",
+      "impersonate": "Masuk sebagai",
+      "showOnMap": "Lihat",
+      "none": "Belum ada lawan uji.",
+      "done": "Selesai."
+    }
   },
   "terrain": {
     "ash_plain": "Tanah Abu",
@@ -399,7 +439,13 @@
     "versionMismatch": "Versi peta di server berbeda dengan client. Muat ulang halaman.",
     "coordX": "X {{x}}",
     "coordY": "Y {{y}}",
-    "foggedShort": "Tertutup kabut"
+    "foggedShort": "Tertutup kabut",
+    "camp": "Kamp Ash Walker Lv {{level}}",
+    "campShort": "Ash Walker Lv {{level}}",
+    "campNote": "Kamp NPC. Kalahkan untuk mendapat hadiah.",
+    "shielded": "Berperisai",
+    "occupiedBy": "Ditempati {{name}}",
+    "occupiedGathering": "sedang mengumpulkan"
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",
@@ -427,7 +473,8 @@
   "march": {
     "kind": {
       "gather": "Kumpul",
-      "scout": "Intai"
+      "scout": "Intai",
+      "attack": "Serang"
     },
     "status": {
       "outbound": "berangkat",
@@ -437,12 +484,16 @@
     "recall": "Panggil pulang",
     "action": {
       "gather": "Kumpul",
-      "scout": "Intai"
+      "scout": "Intai",
+      "attack": "Serang"
     },
     "event": {
       "gathering": "{{kind}} tiba di ({{x}}, {{y}}) dan mulai mengumpulkan",
       "scouted": "Pengintai tiba di ({{x}}, {{y}}). Laporan intai siap.",
-      "returned": "March {{kind}} ke ({{x}}, {{y}}) sudah kembali ke kota"
+      "returned": "March {{kind}} ke ({{x}}, {{y}}) sudah kembali ke kota",
+      "battle_won": "Pertempuran di ({{x}}, {{y}}) dimenangkan! Pasukan pulang membawa hasil.",
+      "battle_lost": "Pertempuran di ({{x}}, {{y}}) kalah. Sisa pasukan pulang.",
+      "attack_cancelled": "Serangan ke ({{x}}, {{y}}) batal. Pasukan pulang."
     },
     "send": {
       "gatherTitle": "Kumpul {{resource}} Lv {{level}}",
@@ -459,9 +510,29 @@
       "total": "Total pulang-pergi",
       "submit": {
         "gather": "Kirim untuk kumpul",
-        "scout": "Kirim pengintai"
+        "scout": "Kirim pengintai",
+        "attack": "Kirim serangan"
+      },
+      "attackTitle": "Serang {{target}}",
+      "lootCapacity": "Kapasitas jarahan",
+      "attackNote": "Pasukan terluka ikut pulang dan baru masuk Rumah Sakit saat tiba."
+    },
+    "defended": {
+      "city": {
+        "won": "Kotamu bertahan dari serangan {{attacker}}!",
+        "lost": "Kotamu kalah melawan serangan {{attacker}}."
+      },
+      "gather": {
+        "won": "March kumpulmu bertahan dari serangan {{attacker}}.",
+        "lost": "March kumpulmu dikalahkan {{attacker}} dan kehilangan muatan."
       }
-    }
+    },
+    "target": {
+      "camp": "Kamp Ash Walker Lv {{level}}",
+      "city": "kota {{name}}",
+      "gather": "march kumpul di ({{x}}, {{y}})"
+    },
+    "wounded": "{{count}} terluka ikut pulang"
   },
   "marchBlocked": {
     "invalid_target": "Petak tujuan tidak valid.",
@@ -472,7 +543,12 @@
     "max_marches": "Maksimal {{max}} march bersamaan.",
     "not_visible": "Titik ini tertutup kabut.",
     "occupied": "Titik ini sedang dikumpulkan march lain.",
-    "no_path": "Tidak ada jalur ke petak ini."
+    "no_path": "Tidak ada jalur ke petak ini.",
+    "scouts_not_allowed": "Pengintai tidak ikut bertempur. Keluarkan pengintai dari march serang.",
+    "nothing_to_attack": "Tidak ada yang bisa diserang di petak ini.",
+    "own_target": "Tidak bisa menyerang milikmu sendiri.",
+    "pvp_safe_zone": "Lombok adalah zona aman: tidak ada serangan antarpemain dari atau ke Lombok.",
+    "target_shielded": "Kota ini dilindungi perisai."
   },
   "reports": {
     "title": "Laporan",
@@ -483,7 +559,9 @@
     "troops": "Pasukan",
     "kind": {
       "gather": "Laporan kumpul",
-      "scout": "Laporan intai"
+      "scout": "Laporan intai",
+      "battle": "Laporan pertempuran",
+      "attack_cancelled": "Serangan batal"
     },
     "gather": {
       "point": "Titik",
@@ -494,7 +572,41 @@
     "scout": {
       "estimates": "Semua angka adalah perkiraan (±10%).",
       "noTroops": "Tidak terlihat pasukan.",
-      "garrisonUnknown": "Kekuatan garnisun belum diketahui."
+      "garrisonUnknown": "Kekuatan garnisun belum diketahui.",
+      "garrison": "Garnisun",
+      "camp": "Kamp Ash Walker Lv {{level}}"
+    },
+    "battle": {
+      "won": "Menang",
+      "lost": "Kalah",
+      "youAttacked": "Kamu menyerang",
+      "youDefended": "Kamu bertahan",
+      "attacker": "Penyerang",
+      "defender": "Bertahan",
+      "ashWalker": "Ash Walker",
+      "target": {
+        "camp": "Kamp Ash Walker Lv {{level}}",
+        "city": "Kota",
+        "gather": "March kumpul"
+      },
+      "rounds": "Ronde",
+      "round": "Ronde {{n}}",
+      "noRounds": "Tidak ada pertempuran: salah satu pihak tidak punya pasukan tempur.",
+      "losses": "Korban",
+      "start": "Pasukan awal",
+      "wounded": "Terluka",
+      "dead": "Gugur",
+      "remaining": "Sisa",
+      "noBed": "Gugur karena Rumah Sakit penuh",
+      "loot": "Jarahan",
+      "reward": "Hadiah kamp",
+      "none": "—",
+      "winner": "Pemenang: {{side}}"
+    },
+    "cancelled": {
+      "target_gone": "Target sudah tidak ada saat pasukan tiba.",
+      "target_shielded": "Target dilindungi perisai saat pasukan tiba.",
+      "pvp_safe_zone": "Target atau kotamu berada di zona aman Lombok."
     }
   }
 }

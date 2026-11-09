@@ -87,7 +87,12 @@
     "scouts": "{{value}} scouts",
     "wounded": "{{value}} wounded",
     "inCity": "{{value}} in city",
-    "outside": "{{value}} out"
+    "outside": "{{value}} out",
+    "shield": "Shield: {{time}}",
+    "incoming": {
+      "title": "Incoming attack!",
+      "item": "{{name}} arrives in {{time}}"
+    }
   },
   "labels": {
     "bot": "[BOT]",
@@ -145,6 +150,12 @@
       "kind": "Unknown march type.",
       "target": "Invalid target tile.",
       "troops": "Choose troops."
+    },
+    "dev": {
+      "coords": "Invalid coordinates.",
+      "zone": "Invalid zone.",
+      "moveTarget": "Enter coordinates or pick a zone.",
+      "minutes": "Invalid minutes."
     }
   },
   "errors": {
@@ -164,7 +175,11 @@
     "march_blocked": "The march cannot be sent.",
     "march_not_found": "March not found.",
     "already_returning": "The march is already on its way home.",
-    "report_not_found": "Report not found."
+    "report_not_found": "Report not found.",
+    "not_found": "Not found.",
+    "not_a_bot": "Only bot accounts can be entered.",
+    "placement_failed": "No valid tile there.",
+    "marches_active": "Wait until all marches are home."
   },
   "buildings": {
     "hq": {
@@ -336,7 +351,32 @@
     "title": "Developer tools",
     "addWounded": "+ Wounded",
     "died": "{{count}} died because the beds were full.",
-    "addResources": "DEV: +{{amount}} of every resource"
+    "addResources": "DEV: +{{amount}} of every resource",
+    "panel": {
+      "title": "Dev panel",
+      "open": "DEV",
+      "move": "Move my city",
+      "toTile": "To tile",
+      "toZone": "To zone",
+      "x": "X",
+      "y": "Y",
+      "opponents": "Test opponents [BOT]",
+      "zone": "Zone",
+      "troops": "Infantry T1",
+      "resources": "Resources (each)",
+      "create": "Create opponent",
+      "created": "Opponent {{name}} created at ({{x}}, {{y}}).",
+      "shield": "Shield",
+      "minutes": "Minutes",
+      "target": "City",
+      "mine": "My city",
+      "setShield": "Set",
+      "clearShield": "Clear",
+      "impersonate": "Log in as",
+      "showOnMap": "Show",
+      "none": "No test opponents yet.",
+      "done": "Done."
+    }
   },
   "terrain": {
     "ash_plain": "Ash Plain",
@@ -399,7 +439,13 @@
     "versionMismatch": "The server map version differs from the client. Reload the page.",
     "coordX": "X {{x}}",
     "coordY": "Y {{y}}",
-    "foggedShort": "Fogged"
+    "foggedShort": "Fogged",
+    "camp": "Ash Walker camp Lv {{level}}",
+    "campShort": "Ash Walker Lv {{level}}",
+    "campNote": "NPC camp. Defeat it for a reward.",
+    "shielded": "Shielded",
+    "occupiedBy": "Occupied by {{name}}",
+    "occupiedGathering": "gathering"
   },
   "devMap": {
     "title": "World map preview (dev)",
@@ -427,7 +473,8 @@
   "march": {
     "kind": {
       "gather": "Gather",
-      "scout": "Scout"
+      "scout": "Scout",
+      "attack": "Attack"
     },
     "status": {
       "outbound": "outbound",
@@ -437,12 +484,16 @@
     "recall": "Recall",
     "action": {
       "gather": "Gather",
-      "scout": "Scout"
+      "scout": "Scout",
+      "attack": "Attack"
     },
     "event": {
       "gathering": "{{kind}} arrived at ({{x}}, {{y}}) and started gathering",
       "scouted": "Scouts reached ({{x}}, {{y}}). Scout report ready.",
-      "returned": "{{kind}} march to ({{x}}, {{y}}) is back home"
+      "returned": "{{kind}} march to ({{x}}, {{y}}) is back home",
+      "battle_won": "Battle at ({{x}}, {{y}}) won! Troops are heading home with the spoils.",
+      "battle_lost": "Battle at ({{x}}, {{y}}) lost. Survivors are heading home.",
+      "attack_cancelled": "Attack on ({{x}}, {{y}}) called off. Troops are heading home."
     },
     "send": {
       "gatherTitle": "Gather {{resource}} Lv {{level}}",
@@ -459,9 +510,29 @@
       "total": "Round trip",
       "submit": {
         "gather": "Send to gather",
-        "scout": "Send scouts"
+        "scout": "Send scouts",
+        "attack": "Send attack"
+      },
+      "attackTitle": "Attack {{target}}",
+      "lootCapacity": "Loot capacity",
+      "attackNote": "Wounded travel home with the march and enter the hospital on arrival."
+    },
+    "defended": {
+      "city": {
+        "won": "Your city held off an attack by {{attacker}}!",
+        "lost": "Your city lost against an attack by {{attacker}}."
+      },
+      "gather": {
+        "won": "Your gathering march held off {{attacker}}.",
+        "lost": "Your gathering march was defeated by {{attacker}} and lost its cargo."
       }
-    }
+    },
+    "target": {
+      "camp": "Ash Walker camp Lv {{level}}",
+      "city": "{{name}}'s city",
+      "gather": "gathering march at ({{x}}, {{y}})"
+    },
+    "wounded": "{{count}} wounded coming home"
   },
   "marchBlocked": {
     "invalid_target": "Invalid target tile.",
@@ -472,7 +543,12 @@
     "max_marches": "At most {{max}} marches at once.",
     "not_visible": "This point is covered by fog.",
     "occupied": "Another march is gathering this point.",
-    "no_path": "There is no path to this tile."
+    "no_path": "There is no path to this tile.",
+    "scouts_not_allowed": "Scouts do not fight. Remove scouts from the attack.",
+    "nothing_to_attack": "There is nothing to attack on this tile.",
+    "own_target": "You cannot attack your own.",
+    "pvp_safe_zone": "Lombok is a safe zone: no player attacks from or into Lombok.",
+    "target_shielded": "This city is protected by a shield."
   },
   "reports": {
     "title": "Reports",
@@ -483,7 +559,9 @@
     "troops": "Troops",
     "kind": {
       "gather": "Gathering report",
-      "scout": "Scout report"
+      "scout": "Scout report",
+      "battle": "Battle report",
+      "attack_cancelled": "Attack called off"
     },
     "gather": {
       "point": "Point",
@@ -494,7 +572,41 @@
     "scout": {
       "estimates": "All numbers are estimates (±10%).",
       "noTroops": "No troops seen.",
-      "garrisonUnknown": "Garrison strength unknown."
+      "garrisonUnknown": "Garrison strength unknown.",
+      "garrison": "Garrison",
+      "camp": "Ash Walker camp Lv {{level}}"
+    },
+    "battle": {
+      "won": "Victory",
+      "lost": "Defeat",
+      "youAttacked": "You attacked",
+      "youDefended": "You defended",
+      "attacker": "Attacker",
+      "defender": "Defender",
+      "ashWalker": "Ash Walker",
+      "target": {
+        "camp": "Ash Walker camp Lv {{level}}",
+        "city": "City",
+        "gather": "Gathering march"
+      },
+      "rounds": "Rounds",
+      "round": "Round {{n}}",
+      "noRounds": "No fighting: one side had no combat troops.",
+      "losses": "Casualties",
+      "start": "Starting troops",
+      "wounded": "Wounded",
+      "dead": "Killed",
+      "remaining": "Remaining",
+      "noBed": "Died, hospital full",
+      "loot": "Plunder",
+      "reward": "Camp reward",
+      "none": "—",
+      "winner": "Winner: {{side}}"
+    },
+    "cancelled": {
+      "target_gone": "The target was gone when the troops arrived.",
+      "target_shielded": "The target was shielded when the troops arrived.",
+      "pvp_safe_zone": "The target or your city is in the Lombok safe zone."
     }
   }
 }

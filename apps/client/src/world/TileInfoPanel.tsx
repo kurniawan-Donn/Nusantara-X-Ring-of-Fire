@@ -11,6 +11,7 @@ import {
   type World,
   type WorldResponse,
 } from '@nusantarax/shared';
+import { attackTargetAt, coversCity } from './attackTarget';
 
 interface Props {
   world: World;
@@ -22,8 +23,6 @@ interface Props {
   onSend: (kind: MarchKind) => void;
 }
 
-/** Cities are 1 tile but drawn 2×2: any of those 4 tiles shows the city. */
-const coversCity = (city: TilePoint, tile: TilePoint) => tile.x - city.x >= 0 && tile.x - city.x <= 1 && tile.y - city.y >= 0 && tile.y - city.y <= 1;
 
 /** Info about a clicked tile. Fogged tiles show only their coordinates and zone. */
 export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props) {
@@ -37,6 +36,7 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
   const city = data.cities.find((c) => coversCity(c, tile));
   const node = data.resourceNodes.find((n) => n.x === tile.x && n.y === tile.y);
   const fortress = data.fortresses.find((f) => f.x === tile.x && f.y === tile.y);
+  const camp = data.camps.find((c) => c.x === tile.x && c.y === tile.y);
   const port = world.ports.flatMap((p) => (['lombok', 'sumbawa'] as const).map((side) => ({ key: p.key, side, ...p[side] }))).find((p) => p.x === tile.x && p.y === tile.y);
   const landmarks = world.landmarks.filter((l) => Math.hypot(l.x - tile.x, l.y - tile.y) <= l.radius);
 
@@ -91,6 +91,7 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
                   {t(`factions.${city.faction}.name`)}
                 </span>{' '}
                 {city.isMine && <span className="hud-muted">{t('world.yourCity')}</span>}
+                {city.shielded && <span className="badge badge-shield">{t('world.shielded')}</span>}
               </p>
             </section>
           )}
@@ -98,6 +99,13 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
             <section className="panel-section">
               <h3>{t('world.resourcePoint', { resource: t(`resources.${node.resource}`), level: node.level })}</h3>
               <p>{t('world.remaining', { amount: fmt.format(node.amount), max: fmt.format(node.maxAmount) })}</p>
+              {node.occupiedBy && (
+                <p className="hud-muted">
+                  {t('world.occupiedBy', { name: node.occupiedBy.username })}
+                  {node.occupiedBy.isBot && <> <span className="badge badge-bot">{t('labels.bot')}</span></>}
+                  {node.occupiedBy.gathering && <> · {t('world.occupiedGathering')}</>}
+                </p>
+              )}
             </section>
           )}
           {fortress && (
@@ -108,7 +116,15 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
               </p>
             </section>
           )}
-          {!city && !node && !fortress && <p className="hud-muted">{t('world.empty')}</p>}
+          {camp && (
+            <section className="panel-section">
+              <h3>
+                <span className="badge badge-npc">{t('labels.npc')}</span> {t('world.camp', { level: camp.level })}
+              </h3>
+              <p className="hud-muted">{t('world.campNote')}</p>
+            </section>
+          )}
+          {!city && !node && !fortress && !camp && <p className="hud-muted">{t('world.empty')}</p>}
         </>
       )}
       {(() => {
@@ -116,10 +132,18 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
         const canGather = revealed && !!node;
         // Scouting works into the fog too: walkability is static map data the client already has.
         const canScout = isPassableAt(world, tile.x, tile.y) && !mine;
-        if (!canGather && !canScout) return null;
+        const target = revealed ? attackTargetAt(world, data, tile) : null;
+        // Shown for every attackable kind; checkMarch in the send panel explains refusals (safe zone, shield…).
+        const canAttack = !!target && !(target.kind !== 'camp' && target.mine);
+        if (!canGather && !canScout && !canAttack) return null;
         return (
           <div className="button-row tile-actions">
-            {canGather && (
+            {canAttack && (
+              <button type="button" className="button button-danger" onClick={() => onSend('attack')}>
+                {t('march.action.attack')}
+              </button>
+            )}
+            {canGather && !node?.occupiedBy && (
               <button type="button" className="button button-primary" onClick={() => onSend('gather')}>
                 {t('march.action.gather')}
               </button>

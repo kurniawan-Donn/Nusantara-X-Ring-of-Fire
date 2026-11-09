@@ -4,7 +4,9 @@ import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { catchUpCity, readCityState, type Db } from '../city/engine';
 import { sendError } from '../http';
-import { catchUpMarches, type MarchContext } from '../march/engine';
+import { MarchOutbox, type MarchContext } from '../march/common';
+import { catchUpMarches, hasDueMarches, revealMoving } from '../march/engine';
+import { buildNotices, sendNotices } from '../march/notify';
 
 export interface CityRouteDeps {
   prisma: PrismaClient;
@@ -22,6 +24,8 @@ export interface MutationContext {
   /** City state right after catch-up, before this mutation. */
   state: CityState;
   march: MarchContext;
+  /** Mark another player whose incoming-attack list this mutation changed (they get a push). */
+  touchIncoming: (playerId: string | null) => void;
 }
 
 export type MutationResult =
@@ -35,10 +39,21 @@ export type CityHandler = (
 ) => Promise<FastifyReply>;
 
 /**
- * Shared flow for every city endpoint: session → city → transaction { march catch-up → city
- * catch-up → mutation → fresh state }. Marches come first because a march arriving home settles
- * the city up to its arrival time. Catch-up is committed even when the mutation is refused, and
- * anything that finished during catch-up (and newly revealed fog) is pushed to the player.
+ * World-wide march catch-up (only when some event is due — a quick indexed check) plus fog along
+ * the given player's moving marches. Shared by every request path.
+ */
+export async function catchUpWorld(tx: Db, at: Date, ctx: MarchContext, playerId: string): Promise<MarchOutbox> {
+  const out = new MarchOutbox();
+  if (await hasDueMarches(tx, at)) await catchUpMarches(tx, at, ctx, out);
+  await revealMoving(tx, at, ctx, out, playerId);
+  return out;
+}
+
+/**
+ * Shared flow for every city endpoint: session → city → transaction { world march catch-up →
+ * city catch-up → mutation → fresh state }. Marches come first because a march arriving home
+ * settles its city up to the arrival time, and battles touch other players. Catch-up is committed
+ * even when the mutation is refused; everything that happened (to anyone) is pushed afterwards.
  */
 export function createCityHandler(app: FastifyInstance, deps: CityRouteDeps): CityHandler {
   const { prisma, timeScale, now } = deps;
@@ -53,17 +68,26 @@ export function createCityHandler(app: FastifyInstance, deps: CityRouteDeps): Ci
 
     const at = now();
     const outcome = await prisma.$transaction(async (tx) => {
-      const marches = await catchUpMarches(tx, player.id, at, marchContext);
+      const out = await catchUpWorld(tx, at, marchContext, player.id);
       const caught = await catchUpCity(tx, cityId, at, timeScale);
+      const touched: (string | null)[] = [];
       let result: MutationResult = { ok: true };
       if (mutate) {
-        result = await mutate({ tx, playerId: player.id, cityId, at, state: await readCityState(tx, cityId, at, timeScale), march: marchContext });
+        result = await mutate({
+          tx,
+          playerId: player.id,
+          cityId,
+          at,
+          state: await readCityState(tx, cityId, at, timeScale),
+          march: marchContext,
+          touchIncoming: (id) => touched.push(id),
+        });
       }
-      return { completed: [...marches.completed, ...caught.completed], revealed: marches.revealed, result, state: await readCityState(tx, cityId, at, timeScale) };
+      const notices = await buildNotices(tx, out, at, timeScale, { extra: { playerId: player.id, completed: caught.completed }, incoming: touched });
+      return { notices, result, state: await readCityState(tx, cityId, at, timeScale) };
     });
 
-    if (outcome.completed.length > 0) app.notifyPlayer(player.id, { city: outcome.state, completed: outcome.completed });
-    if (outcome.revealed.length > 0) app.notifyFog(player.id, outcome.revealed);
+    sendNotices(app, outcome.notices);
     if (!outcome.result.ok) return reply.code(outcome.result.status).send(outcome.result.body);
     return reply.send(outcome.result.extra ? { city: outcome.state, ...outcome.result.extra } : outcome.state);
   };

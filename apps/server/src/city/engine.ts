@@ -12,6 +12,7 @@ import {
   type CompletedItem,
   type FactionBonuses,
   type FactionKey,
+  type IncomingAttack,
   type ResourceAmounts,
   type Tier,
   type UnitStack,
@@ -238,9 +239,28 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     hospital: { capacity: hospitalCapacity(levels.field_hospital), used: woundedWaiting + beingHealed },
     marches: (await db.march.findMany({ where: { cityId }, orderBy: { createdAt: 'asc' } })).map((row) => toMarchView(parseMarch(row))),
     unreadReports: await db.report.count({ where: { playerId: city.player.id, read: false } }),
+    shieldUntil: city.shieldUntil && city.shieldUntil.getTime() > now.getTime() ? city.shieldUntil.toISOString() : null,
+    incomingAttacks: await readIncomingAttacks(db, city.player.id),
     timeScale,
     serverTime: now.toISOString(),
   };
+}
+
+/** Enemy attack marches still on their way to this player's city. */
+export async function readIncomingAttacks(db: Db, playerId: string): Promise<IncomingAttack[]> {
+  const rows = await db.march.findMany({
+    where: { targetPlayerId: playerId, kind: 'attack', status: 'outbound' },
+    include: { player: { select: { username: true, faction: true, isBot: true } }, city: { select: { x: true, y: true } } },
+    orderBy: [{ endsAt: 'asc' }, { id: 'asc' }],
+  });
+  return rows
+    .filter((r) => isFactionKey(r.player.faction))
+    .map((r) => ({
+      id: r.id,
+      attacker: { username: r.player.username, faction: r.player.faction as FactionKey, isBot: r.player.isBot },
+      from: { x: r.city.x ?? 0, y: r.city.y ?? 0 },
+      arrivesAt: r.endsAt.toISOString(),
+    }));
 }
 
 /** Catch up + read in one transaction. */

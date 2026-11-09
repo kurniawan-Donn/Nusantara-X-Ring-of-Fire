@@ -15,6 +15,7 @@ import {
 import type { FastifyBaseLogger } from 'fastify';
 import type { PrismaClient } from '../generated/prisma/client';
 import type { Db } from '../city/engine';
+import { removeInvalidCamps, seedCamps } from './camps';
 import { placeCity, relocateCity } from './cities';
 import { revealArea } from './fog';
 
@@ -30,6 +31,8 @@ export interface WorldSyncSummary {
   fortressesUpdated: number;
   nodesRemoved: number;
   nodesAdded: number;
+  campsRemoved: number;
+  campsAdded: number;
   citiesMovedNearest: number;
   citiesMovedFallback: number;
   /** Cities that could not be moved anywhere (starting zones full); left in place. */
@@ -109,13 +112,15 @@ async function relocateInvalidCities(db: Db, world: World, rng: Rng, summary: Wo
 async function seedNodes(db: Db, world: World): Promise<number> {
   const plan = planResourceNodes(world);
   const existing = await db.resourceNode.findMany({ select: { x: true, y: true, zone: true } });
+  // Depleted points waiting to respawn count as present (otherwise a restart would add them twice).
+  const pending = await db.nodeRespawn.findMany({ where: { kind: 'resource' }, select: { zone: true } });
   const cities = await db.city.findMany({ where: { x: { not: null }, y: { not: null } }, select: { x: true, y: true } });
   const taken = [...existing];
   const cityTiles = cities.map((c) => ({ x: c.x as number, y: c.y as number }));
   const toCreate: { x: number; y: number; zone: string; resource: string; level: number; amount: number; maxAmount: number }[] = [];
 
   for (const zoneConfig of WORLD.resourceNodes.zones) {
-    let missing = zoneConfig.count - taken.filter((n) => n.zone === zoneConfig.zone).length;
+    let missing = zoneConfig.count - taken.filter((n) => n.zone === zoneConfig.zone).length - pending.filter((p) => p.zone === zoneConfig.zone).length;
     if (missing <= 0) continue;
     const fits = (node: PlannedNode) =>
       !taken.some((t) => chebyshev(t, node) < WORLD.resourceNodes.minSpacing) &&
@@ -153,6 +158,8 @@ export async function syncWorld(options: { prisma: PrismaClient; world: World; r
         fortressesUpdated: 0,
         nodesRemoved: 0,
         nodesAdded: 0,
+        campsRemoved: 0,
+        campsAdded: 0,
         citiesMovedNearest: 0,
         citiesMovedFallback: 0,
         citiesUnresolved: 0,
@@ -162,6 +169,7 @@ export async function syncWorld(options: { prisma: PrismaClient; world: World; r
       result.fortressesUpdated = await syncFortresses(tx, world);
       if (revalidated) {
         result.nodesRemoved = await removeInvalidNodes(tx, world);
+        result.campsRemoved = await removeInvalidCamps(tx, world);
         await relocateInvalidCities(tx, world, rng, result);
       }
 
@@ -172,6 +180,7 @@ export async function syncWorld(options: { prisma: PrismaClient; world: World; r
       }
 
       result.nodesAdded = await seedNodes(tx, world);
+      result.campsAdded = await seedCamps(tx, world, rng);
 
       // Every city's owner sees its surroundings (no-op when already revealed).
       const placed = await tx.city.findMany({ where: { x: { not: null }, y: { not: null } }, select: { playerId: true, x: true, y: true } });
@@ -194,6 +203,8 @@ export async function syncWorld(options: { prisma: PrismaClient; world: World; r
         fortressesUpdated: summary.fortressesUpdated,
         nodesRemoved: summary.nodesRemoved,
         nodesAdded: summary.nodesAdded,
+        campsRemoved: summary.campsRemoved,
+        campsAdded: summary.campsAdded,
         citiesMovedNearest: summary.citiesMovedNearest,
         citiesMovedFallback: summary.citiesMovedFallback,
         citiesUnresolved: summary.citiesUnresolved,

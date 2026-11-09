@@ -21,6 +21,7 @@ import { useCity } from '../city/CityContext';
 import { formatClock } from '../city/hooks';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
+import { attackTargetAt, myZone } from './attackTarget';
 
 interface Props {
   kind: MarchKind;
@@ -48,7 +49,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
   const home = data.myCity;
   const node = data.resourceNodes.find((n) => n.x === target.x && n.y === target.y) ?? null;
   const available: UnitStack[] = (city?.troops ?? [])
-    .filter((row) => row.count > 0 && (kind === 'gather' ? UNITS[row.unitType].combat : !UNITS[row.unitType].combat))
+    .filter((row) => row.count > 0 && (kind === 'scout' ? !UNITS[row.unitType].combat : UNITS[row.unitType].combat))
     .map((row) => ({ unitType: row.unitType, tier: row.tier, count: row.count }));
   const troops: UnitStack[] = available.map((row) => ({ ...row, count: Math.min(row.count, selected[key(row)] ?? 0) })).filter((row) => row.count > 0);
   const bonuses = city ? FACTIONS[city.faction].bonuses : null;
@@ -62,6 +63,9 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     return { path, travelMs: buildTimeline(world, path, speed, city?.timeScale ?? 1).at(-1) ?? 0 };
   })();
 
+  const attackTarget = kind === 'attack' ? attackTargetAt(world, data, target) : null;
+  const camp = data.camps.find((c) => c.x === target.x && c.y === target.y) ?? null;
+  const targetCity = data.cities.find((c) => target.x - c.x >= 0 && target.x - c.x <= 1 && target.y - c.y >= 0 && target.y - c.y <= 1) ?? null;
   const ownCityTile = home && target.x - home.x >= 0 && target.x - home.x <= 1 && target.y - home.y >= 0 && target.y - home.y <= 1;
   const occupied = !!node && data.marches.some((m) => m.kind === 'gather' && m.status !== 'returning' && m.target.x === target.x && m.target.y === target.y);
   const check = checkMarch({
@@ -69,11 +73,13 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     available,
     troops,
     activeMarches: city?.marches.length ?? 0,
-    targetValid: isPassableAt(world, target.x, target.y) && !ownCityTile,
+    targetValid: isPassableAt(world, target.x, target.y) && (kind === 'attack' || !ownCityTile),
     targetVisible: isRevealed(fog, world, target.x, target.y),
     node: node ? { occupied } : null,
     hasPath: estimate === null ? true : estimate.path !== null,
     bonuses,
+    attackTarget,
+    attackerZone: myZone(world, data),
   });
   const carry = carryCapacity(troops, bonuses);
   const cargo = node ? Math.min(carry, node.amount) : 0;
@@ -83,10 +89,17 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
   const set = (row: UnitStack, value: number) =>
     setSelected((prev) => ({ ...prev, [key(row)]: Math.max(0, Math.min(row.count, Math.floor(value) || 0)) }));
 
+  const attackLabel = camp
+    ? t('march.target.camp', { level: camp.level })
+    : targetCity
+      ? t('march.target.city', { name: targetCity.username })
+      : t('march.target.gather', { x: target.x, y: target.y });
   const title =
     kind === 'gather' && node
       ? t('march.send.gatherTitle', { resource: t(`resources.${node.resource}`), level: node.level })
-      : t('march.send.scoutTitle', { x: target.x, y: target.y });
+      : kind === 'attack'
+        ? t('march.send.attackTitle', { target: attackLabel })
+        : t('march.send.scoutTitle', { x: target.x, y: target.y });
 
   return (
     <aside className="panel building-panel march-panel" aria-label={title}>
@@ -146,6 +159,12 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
               )}
             </>
           )}
+          {kind === 'attack' && (
+            <>
+              <dt>{t('march.send.lootCapacity')}</dt>
+              <dd>{fmt.format(carry)}</dd>
+            </>
+          )}
           <dt>{t('march.send.travel')}</dt>
           <dd>{estimate?.path ? formatClock(travelMs) : '—'}</dd>
           <dt>{t('march.send.total')}</dt>
@@ -153,6 +172,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
         </dl>
       )}
 
+      {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
         <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: 2 })}</p>
       )}
