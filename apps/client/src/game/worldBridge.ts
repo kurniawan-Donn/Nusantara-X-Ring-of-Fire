@@ -4,6 +4,8 @@ import type { ResourceKey, TilePoint, World } from '@nusantarax/shared';
 export interface MarchViewModel {
   id: string;
   isMine: boolean;
+  /** Belongs to a member of my alliance. */
+  isAlly: boolean;
   color: number;
   /** Current leg (points may be fractional). */
   path: { x: number; y: number }[];
@@ -22,7 +24,7 @@ export interface WorldViewModel {
   world: World;
   /** Fog bitset; the scene only redraws fog of chunks whose bits changed. */
   fog: Uint8Array;
-  cities: Array<TilePoint & { id: string; color: number; isMine: boolean; shielded: boolean; label: string }>;
+  cities: Array<TilePoint & { id: string; color: number; isMine: boolean; isAlly: boolean; shielded: boolean; label: string }>;
   nodes: Array<TilePoint & { id: string; resource: ResourceKey; level: number; label: string }>;
   fortresses: Array<TilePoint & { id: string; label: string }>;
   /** Ash Walker camps [NPC]; label already includes the [NPC] tag and level. */

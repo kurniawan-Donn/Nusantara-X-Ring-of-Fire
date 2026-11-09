@@ -1,4 +1,5 @@
 import type { CityState, CompletedItem, IncomingAttack, TilePoint } from '@nusantarax/shared';
+import { alliedPlayerIds } from '../alliance/store';
 import { readCityState, readIncomingAttacks, type Db } from '../city/engine';
 import type { MarchOutbox } from './common';
 
@@ -49,6 +50,21 @@ export async function buildNotices(
       revealed: events.revealed,
       incoming: incomingChanged ? await readIncomingAttacks(db, playerId) : null,
     });
+  }
+  // Shared fog: tiles one member revealed open up for every member of the alliance too.
+  const byId = new Map(notices.map((n) => [n.playerId, n]));
+  for (const notice of [...notices]) {
+    if (notice.revealed.length === 0) continue;
+    for (const allyId of await alliedPlayerIds(db, notice.playerId)) {
+      if (allyId === notice.playerId) continue;
+      let target = byId.get(allyId);
+      if (!target) {
+        target = { playerId: allyId, city: null, completed: [], revealed: [], incoming: null };
+        byId.set(allyId, target);
+        notices.push(target);
+      }
+      target.revealed.push(...notice.revealed);
+    }
   }
   return notices;
 }

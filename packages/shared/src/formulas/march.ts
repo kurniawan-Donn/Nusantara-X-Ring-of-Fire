@@ -37,6 +37,13 @@ export function gatheredAfter(elapsedRealMs: number, level: number, timeScale: n
   return Math.min(cap, Math.floor(gatherRatePerHour(level) * gameHours));
 }
 
+/** Marches allowed at once for an HQ level (config table). */
+export function maxMarches(hqLevel: number): number {
+  let max = MARCH.maxConcurrentByHqLevel[0]?.max ?? 2;
+  for (const row of MARCH.maxConcurrentByHqLevel) if (hqLevel >= row.fromHqLevel) max = row.max;
+  return max;
+}
+
 /** Scout estimate: value × factor in [1 − spread, 1 + spread], rounded. */
 export function scoutEstimate(value: number, rng: () => number): number {
   const spread = MARCH.scoutEstimateSpread;
@@ -58,6 +65,7 @@ export const MARCH_BLOCK_REASONS = [
   'own_target',
   'pvp_safe_zone',
   'target_shielded',
+  'same_alliance',
 ] as const;
 export type MarchBlockReason = (typeof MARCH_BLOCK_REASONS)[number];
 
@@ -80,13 +88,15 @@ export interface MarchCheckInput {
   attackTarget?: AttackTargetInfo | null;
   /** Attack: zone of the attacker's city. */
   attackerZone?: ZoneKey;
+  /** HQ level of the sender's city (march limit); default 1. */
+  hqLevel?: number;
 }
 
 /** What an attack march would hit at its target tile. */
 export type AttackTargetInfo =
   | { kind: 'camp' }
-  | { kind: 'city'; mine: boolean; shielded: boolean; zone: ZoneKey }
-  | { kind: 'gather'; mine: boolean; zone: ZoneKey };
+  | { kind: 'city'; mine: boolean; shielded: boolean; zone: ZoneKey; /** Owner is in my alliance. */ ally?: boolean }
+  | { kind: 'gather'; mine: boolean; zone: ZoneKey; ally?: boolean };
 
 export type MarchCheck = { ok: true; troops: UnitStack[]; carry: number } | { ok: false; reason: MarchBlockReason };
 
@@ -114,13 +124,14 @@ export function checkMarch(input: MarchCheckInput): MarchCheck {
     if (!target) return { ok: false, reason: 'nothing_to_attack' };
     if (target.kind !== 'camp') {
       if (target.mine) return { ok: false, reason: 'own_target' };
+      if (target.ally) return { ok: false, reason: 'same_alliance' };
       if (isPvpSafeZone(target.zone) || (input.attackerZone !== undefined && isPvpSafeZone(input.attackerZone))) {
         return { ok: false, reason: 'pvp_safe_zone' };
       }
       if (target.kind === 'city' && target.shielded) return { ok: false, reason: 'target_shielded' };
     }
   }
-  if (input.activeMarches >= MARCH.maxConcurrent) return { ok: false, reason: 'max_marches' };
+  if (input.activeMarches >= maxMarches(input.hqLevel ?? 1)) return { ok: false, reason: 'max_marches' };
   if (input.kind === 'gather' && input.node?.occupied) return { ok: false, reason: 'occupied' };
   if (!input.hasPath) return { ok: false, reason: 'no_path' };
   return { ok: true, troops, carry };

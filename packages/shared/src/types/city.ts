@@ -7,6 +7,8 @@ import type { UnitStack } from '../formulas/units';
 import type { MarchKind } from '../formulas/march';
 import { incomingAttackSchema, marchViewSchema } from './march';
 import { factionSchema } from './auth';
+import { ALLIANCE_ROLES } from '../config/alliance';
+import { ZONE_KEYS } from '../config/zones';
 
 const amountsSchema = z.object({
   food: z.number(),
@@ -88,6 +90,12 @@ export const cityStateSchema = z.object({
   shieldUntil: z.string().nullable(),
   /** Enemy attack marches on their way to this city. */
   incomingAttacks: z.array(incomingAttackSchema),
+  /** Zone of the city (changes on migration). */
+  zone: z.enum(ZONE_KEYS),
+  /** The free migration to Sumbawa has been used. */
+  migrationUsed: z.boolean(),
+  /** My alliance (null when in none). */
+  alliance: z.object({ id: z.string(), name: z.string(), tag: z.string(), role: z.enum(ALLIANCE_ROLES) }).nullable(),
   /** World speed; game time = real time × timeScale. */
   timeScale: z.number().positive(),
   /** ISO-8601 server clock when the snapshot was made (client uses it to correct its clock). */

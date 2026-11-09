@@ -138,6 +138,22 @@ Pertempuran, Ash Walker, perisai (Fase 6):
   - `CityHud` menampilkan banner "Serangan masuk" dan sisa perisai.
   - `dev/DevPanel.tsx` (tombol DEV, khusus build dev) untuk pindah kota, lawan uji, perisai, dan "Masuk sebagai" bot. Pindah kota dan ganti akun me-reload halaman.
 
+Aliansi, chat, migrasi (Fase 7A):
+- **Config:** `config/alliance.ts` (`ALLIANCE`: syarat dan biaya, nama/tag, 20 anggota, chat; `MIGRATION`).
+- **Rumus murni** di `formulas/alliance.ts` (`checkCreateAlliance`, `checkJoin`, `checkAccept`, `checkLeave`, `checkLeaderActionOn`, `checkLeader`, `canSendChat`, `checkMigration`) dan `mergeFog` (`map/fog.ts`).
+- **Batas march** berasal dari `maxMarches(hqLevel)` (tabel `MARCH.maxConcurrentByHqLevel`). `checkMarch` menerima `hqLevel` dan `attackTarget.ally` (`same_alliance`).
+- **Skema:** `Alliance`, `AllianceMember` (`playerId` unik), `AllianceJoinRequest`, `AllianceMessage`, `Player.migrationUsed`.
+- **Server:**
+  - `alliance/store.ts`: `membershipOf`, `alliedPlayerIds`, `areAllies`, `allianceRoom`.
+  - `routes/alliance.ts`: semua rute aliansi dan chat (REST, disiarkan lewat `alliance:message`).
+  - `routes/migration.ts`: `POST /api/city/migrate`.
+- **Kabut yang DILIHAT** selalu lewat `loadVisibleFog` (gabungan aliansi). Penulisan tetap `revealArea` ke bitset sendiri. `buildNotices` meneruskan `world:fog` ke semua anggota.
+- **Room socket:** `attachSocket` memasukkan socket ke room aliansi saat terhubung. `setAllianceRoom(app, playerId, allianceId | null)` dipanggil setelah commit (`afterCommit` di `MutationContext`, atau `after` di helper `run` di `routes/alliance.ts`). Event `alliance:changed` meminta client memuat ulang data aliansi dan peta.
+- **`CityState`** punya `zone`, `migrationUsed`, dan `alliance`. `GET /api/world` punya `cities[].allianceTag/isAlly`, `marches[].isAlly`, dan `resourceNodes[].occupiedBy.isAlly`.
+- **Laporan `hospital_full`** dibuat di `arriveHome` saat `addWounded` mengembalikan unit yang gugur.
+- **Endpoint dev:** `POST /api/dev/city/hq`.
+- **Client:** `alliance/AllianceScreen.tsx` (tab ke-4), `city/MigrationButton.tsx` (HUD kiri), dan warna/tag sekutu di `WorldScene` (`world.city.allyOutline`, `objectLabel.allyColor`, `march.allyPath` di manifest).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -146,7 +162,7 @@ Pertempuran, Ash Walker, perisai (Fase 6):
 - [x] Fase 4 — Peta dunia isometrik & Kabut Abu
 - [x] Fase 5 — March & pengumpulan sumber daya
 - [x] Fase 6 — Pertempuran, Ash Walker, perisai
-- [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
+- [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa (7A selesai: aliansi, chat, kabut bersama, migrasi; 7B: benteng, garnisun, bonus zona)
 - [ ] Fase 8 — Bot penguji & panel developer
 - [ ] Fase 9 — Event "Kemarahan Cincin Api"
 - [ ] Fase 10 — Rapikan, i18n, alat balancing

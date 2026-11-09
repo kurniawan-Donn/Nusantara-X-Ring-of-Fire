@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@nusantarax/shared';
 import type { PrismaClient } from './generated/prisma/client';
+import { allianceRoom } from './alliance/store';
 import { verifyCookieHeader } from './auth/session';
 
 export interface SocketData {
@@ -39,6 +40,11 @@ export function attachSocket(app: FastifyInstance, prisma: PrismaClient): GameSo
 
   io.on('connection', (socket) => {
     void socket.join(playerRoom(socket.data.playerId));
+    // Alliance chat / events room (kept in sync on join/leave by setAllianceRoom).
+    void prisma.allianceMember
+      .findUnique({ where: { playerId: socket.data.playerId }, select: { allianceId: true } })
+      .then((row) => row && socket.join(allianceRoom(row.allianceId)))
+      .catch(() => undefined);
     socket.on('ping', () => {
       socket.emit('pong', { serverTime: Date.now() });
     });
@@ -46,4 +52,15 @@ export function attachSocket(app: FastifyInstance, prisma: PrismaClient): GameSo
 
   app.io = io;
   return io;
+}
+
+/** Moves every socket of a player into the room of an alliance (or out of all alliance rooms when null). */
+export async function setAllianceRoom(app: FastifyInstance, playerId: string, allianceId: string | null): Promise<void> {
+  const io = app.io;
+  if (!io) return;
+  const sockets = await io.in(playerRoom(playerId)).fetchSockets();
+  for (const socket of sockets) {
+    for (const room of socket.rooms) if (room.startsWith('alliance:')) socket.leave(room);
+    if (allianceId) socket.join(allianceRoom(allianceId));
+  }
 }

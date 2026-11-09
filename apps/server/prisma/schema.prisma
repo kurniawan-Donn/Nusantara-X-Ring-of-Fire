@@ -35,6 +35,11 @@ model Player {
   fog  PlayerFog?
   marches March[]
   reports Report[]
+  /// Free migration to Sumbawa used (Phase 7).
+  migrationUsed Boolean @default(false)
+  allianceMember   AllianceMember?
+  joinRequests     AllianceJoinRequest[]
+  allianceMessages AllianceMessage[]
 }
 
 model City {
@@ -302,5 +307,61 @@ model Report {
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
+  @@index([playerId, createdAt])
+}
+
+/// Alliance (Phase 7). Name is unique case-insensitively (nameKey); tag is stored upper-case.
+model Alliance {
+  id        String   @id @default(cuid())
+  name      String
+  nameKey   String   @unique
+  tag       String   @unique
+  /// JoinMode: open | approval.
+  joinMode  String   @default("approval")
+  createdAt DateTime @default(now())
+
+  members  AllianceMember[]
+  requests AllianceJoinRequest[]
+  messages AllianceMessage[]
+}
+
+/// One row per member; a player belongs to at most one alliance.
+model AllianceMember {
+  id         String   @id @default(cuid())
+  allianceId String
+  alliance   Alliance @relation(fields: [allianceId], references: [id], onDelete: Cascade)
+  playerId   String   @unique
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// AllianceRole: leader | member.
+  role       String
+  joinedAt   DateTime @default(now())
+
+  @@index([allianceId])
+}
+
+/// Pending request to join an alliance that needs approval.
+model AllianceJoinRequest {
+  id         String   @id @default(cuid())
+  allianceId String
+  alliance   Alliance @relation(fields: [allianceId], references: [id], onDelete: Cascade)
+  playerId   String
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([allianceId, playerId])
+  @@index([playerId])
+}
+
+/// Alliance chat message (the last ALLIANCE.chat.history are loaded).
+model AllianceMessage {
+  id         String   @id @default(cuid())
+  allianceId String
+  alliance   Alliance @relation(fields: [allianceId], references: [id], onDelete: Cascade)
+  playerId   String
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([allianceId, createdAt])
   @@index([playerId, createdAt])
 }

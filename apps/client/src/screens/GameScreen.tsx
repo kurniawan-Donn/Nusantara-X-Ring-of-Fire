@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FACTIONS, type MeResponse } from '@nusantarax/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -8,13 +8,16 @@ import type { PanelTarget } from '../city/panelTarget';
 import { PhaserGame, type GameView } from '../game/PhaserGame';
 import { worldBridge } from '../game/worldBridge';
 import { ReportsScreen } from '../reports/ReportsScreen';
+import { AllianceScreen } from '../alliance/AllianceScreen';
+import { MigrationButton } from '../city/MigrationButton';
+import { socket } from '../net/socket';
 import { WorldView } from '../world/WorldView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { DevPanel } from '../dev/DevPanel';
 import { FactionSelectScreen } from './FactionSelectScreen';
 
-type Screen = GameView | 'reports';
+type Screen = GameView | 'reports' | 'alliance';
 
 export function GameScreen({ me }: { me: MeResponse }) {
   return (
@@ -37,11 +40,24 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const { player, city } = me;
   const faction = player.faction ? FACTIONS[player.faction] : null;
   const unread = cityState?.unreadReports ?? 0;
+  // New chat messages / alliance changes since the Alliance tab was last open.
+  const [allianceNews, setAllianceNews] = useState(0);
+  useEffect(() => {
+    const bump = () => setAllianceNews((n) => n + 1);
+    socket.on('alliance:message', bump);
+    socket.on('alliance:changed', bump);
+    return () => {
+      socket.off('alliance:message', bump);
+      socket.off('alliance:changed', bump);
+    };
+  }, []);
+  const allianceBadge = screen === 'alliance' ? 0 : allianceNews;
 
   const show = (next: Screen) => {
     setCityPanel(null);
     setScreen(next);
-    if (next !== 'reports') setScene(next);
+    if (next === 'alliance') setAllianceNews(0);
+    if (next === 'city' || next === 'world') setScene(next);
   };
   /** Look at a tile on the map, from any screen. */
   const showOnMap = (tile: { x: number; y: number }) => {
@@ -63,20 +79,23 @@ function GameScreenInner({ me }: { me: MeResponse }) {
         />
       )}
       {screen === 'reports' && <ReportsScreen onShowOnMap={showOnMap} />}
+      {screen === 'alliance' && <AllianceScreen />}
 
       <div className="hud hud-left">
         <h1 className="hud-title">{t('app.title')}</h1>
         <div className="view-switch" role="tablist" aria-label={t('world.viewSwitch')}>
-          {(['city', 'world', 'reports'] as const).map((id) => (
+          {(['city', 'world', 'reports', 'alliance'] as const).map((id) => (
             <button key={id} type="button" role="tab" className="tab" aria-selected={screen === id} onClick={() => show(id)}>
               {t(`world.view.${id}`)}
               {id === 'reports' && unread > 0 && <span className="tab-badge">{unread}</span>}
+              {id === 'alliance' && allianceBadge > 0 && <span className="tab-badge">{allianceBadge}</span>}
             </button>
           ))}
         </div>
         <div className="hud-row">
           <strong data-testid="player-name">{player.username}</strong>
           {player.isBot && <span className="badge badge-bot">{t('labels.bot')}</span>}
+          {cityState?.alliance && <span className="badge badge-alliance">[{cityState.alliance.tag}]</span>}
         </div>
         {faction && (
           <div className="hud-row">
@@ -85,7 +104,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
             </span>
           </div>
         )}
-        {city && <div className="hud-row hud-muted">{t('hud.cityIn', { zone: t(`zones.${city.zone}`) })}</div>}
+        {city && <div className="hud-row hud-muted">{t('hud.cityIn', { zone: t(`zones.${cityState?.zone ?? city.zone}`) })}</div>}
         <ConnectionStatus />
         <LanguageSwitcher />
         <div className="button-row">
@@ -94,6 +113,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
               {t('hud.changeFaction')}
             </button>
           )}
+          <MigrationButton />
           <button type="button" className="button button-small" onClick={() => void auth.logout()}>
             {t('hud.logout')}
           </button>

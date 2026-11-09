@@ -75,6 +75,8 @@ export type MarchView = z.infer<typeof marchViewSchema>;
 export const worldMarchSchema = z.object({
   id: z.string(),
   isMine: z.boolean(),
+  /** Owner is in my alliance (not me). */
+  isAlly: z.boolean(),
   username: z.string(),
   faction: factionSchema,
   isBot: z.boolean(),
@@ -168,7 +170,7 @@ export const battleReportSchema = z.object({
   reward: amounts.nullable(),
 });
 
-export const ATTACK_CANCEL_REASONS = ['target_gone', 'target_shielded', 'pvp_safe_zone'] as const;
+export const ATTACK_CANCEL_REASONS = ['target_gone', 'target_shielded', 'pvp_safe_zone', 'same_alliance'] as const;
 export const attackCancelledReportSchema = z.object({
   kind: z.literal('attack_cancelled'),
   target: tile,
@@ -177,7 +179,22 @@ export const attackCancelledReportSchema = z.object({
   troops: z.array(stack),
 });
 
-export const reportDataSchema = z.discriminatedUnion('kind', [gatherReportSchema, scoutReportSchema, battleReportSchema, attackCancelledReportSchema]);
+/** Wounded a returning attack brought home that found no free hospital bed and died. */
+export const hospitalFullReportSchema = z.object({
+  kind: z.literal('hospital_full'),
+  /** Where the battle was. */
+  target: tile,
+  zone: z.enum(ZONE_KEYS),
+  died: z.array(stack),
+});
+
+export const reportDataSchema = z.discriminatedUnion('kind', [
+  gatherReportSchema,
+  scoutReportSchema,
+  battleReportSchema,
+  attackCancelledReportSchema,
+  hospitalFullReportSchema,
+]);
 export type ReportData = z.infer<typeof reportDataSchema>;
 
 export const reportSchema = z.object({

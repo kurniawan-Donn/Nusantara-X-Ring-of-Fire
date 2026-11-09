@@ -103,3 +103,16 @@ export function decodeFog(encoded: string, size: FogSize): Uint8Array {
   if (bytes.length !== fogByteLength(size)) throw new Error(`fog has ${bytes.length} bytes, expected ${fogByteLength(size)}`);
   return Uint8Array.from(bytes);
 }
+
+/**
+ * Shared fog of an alliance: bitwise OR of several fog bitsets of the same size (the first one
+ * is copied, never modified).
+ */
+export function mergeFog(fogs: readonly Uint8Array[], size: FogSize): Uint8Array {
+  const out = createFog(size);
+  for (const fog of fogs) {
+    const n = Math.min(out.length, fog.length);
+    for (let i = 0; i < n; i++) out[i] = (out[i] as number) | (fog[i] as number);
+  }
+  return out;
+}

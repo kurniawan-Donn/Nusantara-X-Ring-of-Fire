@@ -5,11 +5,13 @@ import { registerSession } from './auth/session';
 import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
 import { pingDatabase } from './db';
 import { sendError } from './http';
+import { registerAllianceRoutes } from './routes/alliance';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
 import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
 import { registerMarchRoutes } from './routes/marches';
+import { registerMigrationRoutes } from './routes/migration';
 import { registerWorldRoutes } from './routes/world';
 import { playerRoom } from './socket';
 
@@ -107,6 +109,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const cityDeps = { prisma: deps.prisma, timeScale: deps.timeScale, now, world, rng };
   registerCityRoutes(app, cityDeps);
   registerMarchRoutes(app, cityDeps);
+  registerAllianceRoutes(app, cityDeps);
+  registerMigrationRoutes(app, cityDeps);
   if (deps.devTools) {
     registerDevRoutes(app, cityDeps);
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');

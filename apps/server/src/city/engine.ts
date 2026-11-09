@@ -6,6 +6,8 @@ import {
   FACTIONS,
   hospitalCapacity,
   UNIT_TYPES,
+  ZONE_KEYS,
+  type ZoneKey,
   type BuildingKey,
   type BuildingLevels,
   type CityState,
@@ -47,6 +49,10 @@ export function toStack(row: { unitType: string; tier: number; count: number }):
   return isUnitType(row.unitType) && isTier(row.tier) ? { unitType: row.unitType, tier: row.tier, count: row.count } : null;
 }
 
+function isZoneKey(value: string): value is ZoneKey {
+  return (ZONE_KEYS as readonly string[]).includes(value);
+}
+
 function isFactionKey(value: string | null): value is FactionKey {
   return value !== null && (FACTION_KEYS as readonly string[]).includes(value);
 }
@@ -65,7 +71,14 @@ function loadCity(db: Db, cityId: string) {
       troops: true,
       trainingQueue: true,
       healingQueue: { include: { items: true } },
-      player: { select: { id: true, faction: true } },
+      player: {
+        select: {
+          id: true,
+          faction: true,
+          migrationUsed: true,
+          allianceMember: { select: { role: true, alliance: { select: { id: true, name: true, tag: true } } } },
+        },
+      },
     },
   });
 }
@@ -241,6 +254,11 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     unreadReports: await db.report.count({ where: { playerId: city.player.id, read: false } }),
     shieldUntil: city.shieldUntil && city.shieldUntil.getTime() > now.getTime() ? city.shieldUntil.toISOString() : null,
     incomingAttacks: await readIncomingAttacks(db, city.player.id),
+    zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
+    migrationUsed: city.player.migrationUsed,
+    alliance: city.player.allianceMember
+      ? { ...city.player.allianceMember.alliance, role: city.player.allianceMember.role === 'leader' ? 'leader' : 'member' }
+      : null,
     timeScale,
     serverTime: now.toISOString(),
   };

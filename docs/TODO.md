@@ -70,7 +70,7 @@ Disetujui di Fase 6 (dicatat di GDD §7, §9, §10, §13):
 - [ ] **Balancing:** garnisun, hadiah, dan jumlah kamp Ash Walker per zona — `config/camps.ts` (`DESIGN-TODO`).
 - [ ] **Balancing:** garnisun benteng di laporan intai masih placeholder (`FORTRESS_GARRISON`) sampai serangan benteng di Fase 7.
 - [ ] **Konfirmasi:** pengumpul yang diserang memakai persentase terluka pihak bertahan (60%); pengumpul yang masih berangkat tidak bisa diserang (serangan batal).
-- [ ] **Konfirmasi:** terluka penyerang yang gugur karena Rumah Sakit penuh saat pulang belum dilaporkan terpisah.
+- [x] Terluka penyerang yang gugur karena Rumah Sakit penuh saat pulang dilaporkan lewat laporan `hospital_full` (Fase 7A).
 - [ ] **Konfirmasi:** notifikasi "serangan masuk" hanya untuk kota, belum untuk march pengumpul yang menjadi target.
 
 ## Fase 6 — catatan teknis
@@ -80,6 +80,17 @@ Disetujui di Fase 6 (dicatat di GDD §7, §9, §10, §13):
 - [ ] Notifikasi ke pemain lain (pihak bertahan, pengumpul yang diserang) dikirim setelah commit lewat `buildNotices` / `sendNotices` (`march/notify.ts`), dengan state kota dibaca di transaksi yang sama.
 - [ ] Penempatan kamp tidak deterministik dari seed (berbeda dengan titik sumber daya). Kalau nanti perlu reproduksi peta lengkap, pindahkan ke rencana berbasis seed (dan naikkan `generatorVersion`).
 - [x] `addWounded` dipakai untuk pihak bertahan (saat pertempuran) dan penyerang (saat pulang).
+
+## Fase 7 — catatan
+
+- [ ] **Cache kabut gabungan per aliansi** kalau pemeriksaan visibilitas menjadi berat. Saat ini `loadVisibleFog` menggabungkan bitset semua anggota (≤ 20 × 1.280 byte) setiap kali dibaca. Ini dipanggil di `GET /api/world` dan setiap kali march dikirim.
+- [ ] Room Socket.IO aliansi disinkronkan saat koneksi dibuat dan saat keanggotaan berubah (`setAllianceRoom`). Kalau nanti ada beberapa proses server, perlu adapter Socket.IO (mis. Redis).
+- [ ] Badge tab Aliansi menghitung pesan dan perubahan sejak tab terakhir dibuka, dan hanya disimpan di client (hilang saat reload).
+- [ ] Bonus zona dan garnisun saat anggota keluar/dikeluarkan/aliansi bubar: dikerjakan di Fase 7B (penanda `DESIGN-TODO (Phase 7B)` di `routes/alliance.ts`).
+
+## Fase 8 — catatan untuk nanti
+
+- [ ] **Notifikasi "serangan masuk" ke benteng aliansi** (saat ini hanya untuk kota).
 
 ## Fase 10 — Rapikan
 

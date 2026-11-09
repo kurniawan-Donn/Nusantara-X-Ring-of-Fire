@@ -5,6 +5,7 @@ import {
   BUILDING_KEYS,
   BUILDINGS,
   devCreateOpponentRequestSchema,
+  devHqLevelRequestSchema,
   devImpersonateRequestSchema,
   devMoveCityRequestSchema,
   devResourcesRequestSchema,
@@ -80,6 +81,17 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
       }
       if (!spot) return refused(409, { error: 'placement_failed' });
       await putCityAt(tx, cityId, spot, world);
+      return { ok: true };
+    });
+  });
+
+  /** Sets my city's HQ level directly (an HQ upgrade in progress is cancelled without refund). */
+  app.post('/api/dev/city/hq', async (request, reply) => {
+    const body = parseInput(devHqLevelRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, cityId }) => {
+      await tx.building.update({ where: { cityId_key: { cityId, key: 'hq' } }, data: { level: body.level } });
+      await tx.buildingUpgrade.deleteMany({ where: { cityId, buildingKey: 'hq' } });
       return { ok: true };
     });
   });

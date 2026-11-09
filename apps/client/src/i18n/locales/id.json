@@ -155,7 +155,16 @@
       "coords": "Koordinat tidak valid.",
       "zone": "Zona tidak valid.",
       "moveTarget": "Isi koordinat atau pilih zona.",
-      "minutes": "Menit tidak valid."
+      "minutes": "Menit tidak valid.",
+      "level": "Level 1–10."
+    },
+    "alliance": {
+      "name": "Nama aliansi 3–20 karakter.",
+      "tag": "Tag 3–4 huruf atau angka.",
+      "joinMode": "Mode gabung tidak valid."
+    },
+    "chat": {
+      "text": "Pesan 1–300 karakter."
     }
   },
   "errors": {
@@ -179,7 +188,12 @@
     "not_found": "Tidak ditemukan.",
     "not_a_bot": "Hanya akun bot yang bisa dimasuki.",
     "placement_failed": "Tidak ada petak valid di sana.",
-    "marches_active": "Tunggu semua march pulang dulu."
+    "marches_active": "Tunggu semua march pulang dulu.",
+    "alliance_blocked": "Aksi aliansi tidak bisa dilakukan.",
+    "alliance_not_found": "Aliansi tidak ditemukan.",
+    "request_not_found": "Permintaan tidak ditemukan.",
+    "chat_rate_limited": "Terlalu cepat. Tunggu sebentar sebelum mengirim lagi.",
+    "migration_blocked": "Migrasi tidak bisa dilakukan sekarang."
   },
   "buildings": {
     "hq": {
@@ -375,7 +389,9 @@
       "impersonate": "Masuk sebagai",
       "showOnMap": "Lihat",
       "none": "Belum ada lawan uji.",
-      "done": "Selesai."
+      "done": "Selesai.",
+      "hq": "Level Markas",
+      "setHq": "Atur"
     }
   },
   "terrain": {
@@ -414,7 +430,8 @@
     "view": {
       "city": "Kota",
       "world": "Peta",
-      "reports": "Laporan"
+      "reports": "Laporan",
+      "alliance": "Aliansi"
     },
     "viewSwitch": "Tampilan",
     "goToMyCity": "Ke kota saya",
@@ -445,7 +462,8 @@
     "campNote": "Kamp NPC. Kalahkan untuk mendapat hadiah.",
     "shielded": "Berperisai",
     "occupiedBy": "Ditempati {{name}}",
-    "occupiedGathering": "sedang mengumpulkan"
+    "occupiedGathering": "sedang mengumpulkan",
+    "ally": "Sekutu"
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",
@@ -548,7 +566,8 @@
     "nothing_to_attack": "Tidak ada yang bisa diserang di petak ini.",
     "own_target": "Tidak bisa menyerang milikmu sendiri.",
     "pvp_safe_zone": "Lombok adalah zona aman: tidak ada serangan antarpemain dari atau ke Lombok.",
-    "target_shielded": "Kota ini dilindungi perisai."
+    "target_shielded": "Kota ini dilindungi perisai.",
+    "same_alliance": "Tidak bisa menyerang sesama anggota aliansi."
   },
   "reports": {
     "title": "Laporan",
@@ -561,7 +580,8 @@
       "gather": "Laporan kumpul",
       "scout": "Laporan intai",
       "battle": "Laporan pertempuran",
-      "attack_cancelled": "Serangan batal"
+      "attack_cancelled": "Serangan batal",
+      "hospital_full": "Rumah Sakit penuh"
     },
     "gather": {
       "point": "Titik",
@@ -606,7 +626,102 @@
     "cancelled": {
       "target_gone": "Target sudah tidak ada saat pasukan tiba.",
       "target_shielded": "Target dilindungi perisai saat pasukan tiba.",
-      "pvp_safe_zone": "Target atau kotamu berada di zona aman Lombok."
+      "pvp_safe_zone": "Target atau kotamu berada di zona aman Lombok.",
+      "same_alliance": "Target sudah menjadi sekutu saat pasukan tiba."
+    },
+    "hospitalFull": {
+      "text": "Pasukan terluka yang pulang dari pertempuran ini gugur karena Rumah Sakit penuh."
     }
+  },
+  "alliance": {
+    "members": "{{count}}/{{max}} anggota",
+    "joinMode": {
+      "open": "Terbuka",
+      "approval": "Perlu persetujuan"
+    },
+    "role": {
+      "leader": "Ketua",
+      "member": "Anggota"
+    },
+    "create": {
+      "title": "Dirikan aliansi",
+      "requirements": "Syarat: Markas Lv {{level}} dan {{cost}} Obsidian.",
+      "name": "Nama (3–20 karakter)",
+      "tag": "Tag (3–4 huruf/angka)",
+      "submit": "Dirikan"
+    },
+    "search": {
+      "title": "Cari aliansi",
+      "placeholder": "Nama atau tag",
+      "submit": "Cari",
+      "empty": "Tidak ada aliansi yang cocok.",
+      "join": "Gabung",
+      "request": "Minta gabung",
+      "cancelRequest": "Batalkan permintaan",
+      "pending": "Permintaanmu menunggu: {{list}}"
+    },
+    "table": {
+      "name": "Nama",
+      "role": "Peran",
+      "power": "Power",
+      "zone": "Zona"
+    },
+    "makeLeader": "Jadikan ketua",
+    "kick": "Keluarkan",
+    "requests": {
+      "title": "Permintaan masuk",
+      "none": "Tidak ada permintaan.",
+      "accept": "Terima",
+      "reject": "Tolak"
+    },
+    "territory": {
+      "title": "Wilayah dikuasai",
+      "none": "Belum ada benteng yang dikuasai."
+    },
+    "settings": {
+      "title": "Pengaturan",
+      "makeOpen": "Jadikan terbuka",
+      "makeApproval": "Jadikan perlu persetujuan",
+      "leave": "Keluar dari aliansi",
+      "disband": "Bubarkan aliansi"
+    },
+    "confirm": {
+      "leave": "Keluar dari {{name}}? Kabut bersama tidak lagi terlihat.",
+      "disband": "Bubarkan {{name}}? Semua anggota dikeluarkan dan ini tidak bisa dibatalkan."
+    },
+    "chat": {
+      "title": "Chat aliansi",
+      "empty": "Belum ada pesan.",
+      "placeholder": "Tulis pesan…",
+      "send": "Kirim"
+    }
+  },
+  "allianceBlocked": {
+    "hq_level": "Butuh Markas Lv {{level}}.",
+    "insufficient_resources": "Obsidian tidak cukup.",
+    "already_member": "Kamu sudah anggota aliansi.",
+    "name_taken": "Nama aliansi sudah dipakai.",
+    "tag_taken": "Tag aliansi sudah dipakai.",
+    "not_member": "Kamu bukan anggota aliansi.",
+    "not_leader": "Hanya ketua yang bisa melakukan ini.",
+    "full": "Aliansi sudah penuh.",
+    "already_requested": "Permintaanmu sudah dikirim.",
+    "leader_must_transfer": "Alihkan jabatan ketua dulu sebelum keluar.",
+    "target_not_member": "Pemain itu bukan anggota aliansimu.",
+    "self": "Tidak bisa dilakukan pada dirimu sendiri.",
+    "closed": "Aliansi tidak menerima anggota."
+  },
+  "migration": {
+    "button": "Migrasi",
+    "title": "Migrasi ke Sumbawa",
+    "explain": "Kotamu pindah ke petak acak di {{zone}} (sekali saja, gratis). Kamu mendapat perisai pendatang {{shield}}. Antrean tetap berjalan. Sumbawa adalah zona perang.",
+    "confirm": "Migrasi sekarang"
+  },
+  "migrationBlocked": {
+    "hq_level": "Butuh Markas Lv {{level}}.",
+    "already_used": "Migrasi gratis sudah dipakai.",
+    "already_in_war_zone": "Kotamu sudah di zona perang.",
+    "marches_active": "Tunggu semua march pulang dulu.",
+    "incoming_attack": "Ada serangan menuju kotamu."
   }
 }

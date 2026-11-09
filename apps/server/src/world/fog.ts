@@ -1,4 +1,5 @@
-import { circleTiles, createFog, fogByteLength, revealTiles, type FogSize, type TilePoint } from '@nusantarax/shared';
+import { circleTiles, createFog, fogByteLength, mergeFog, revealTiles, type FogSize, type TilePoint } from '@nusantarax/shared';
+import { alliedPlayerIds } from '../alliance/store';
 import type { Db } from '../city/engine';
 
 /** A player's fog bitset (fully fogged when nothing is stored yet). */
@@ -6,6 +7,18 @@ export async function loadFog(db: Db, playerId: string, size: FogSize): Promise<
   const row = await db.playerFog.findUnique({ where: { playerId }, select: { bits: true } });
   if (row && row.bits.length === fogByteLength(size)) return Uint8Array.from(row.bits);
   return createFog(size);
+}
+
+/**
+ * Fog a player SEES: the OR of the bitsets of every member of their alliance (their own when in
+ * none). Computed on read; leaving the alliance falls back to the own bitset at once.
+ * Writes (revealArea) always go to the player's own bitset.
+ */
+export async function loadVisibleFog(db: Db, playerId: string, size: FogSize): Promise<Uint8Array> {
+  const ids = await alliedPlayerIds(db, playerId);
+  if (ids.length === 1) return loadFog(db, playerId, size);
+  const rows = await db.playerFog.findMany({ where: { playerId: { in: ids } }, select: { bits: true } });
+  return mergeFog(rows.filter((r) => r.bits.length === fogByteLength(size)).map((r) => Uint8Array.from(r.bits)), size);
 }
 
 /**

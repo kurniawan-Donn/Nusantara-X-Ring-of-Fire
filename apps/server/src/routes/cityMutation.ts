@@ -26,6 +26,8 @@ export interface MutationContext {
   march: MarchContext;
   /** Mark another player whose incoming-attack list this mutation changed (they get a push). */
   touchIncoming: (playerId: string | null) => void;
+  /** Runs after the transaction committed (socket rooms, pushes that must not precede the commit). */
+  afterCommit: (fn: () => void | Promise<void>) => void;
 }
 
 export type MutationResult =
@@ -71,6 +73,7 @@ export function createCityHandler(app: FastifyInstance, deps: CityRouteDeps): Ci
       const out = await catchUpWorld(tx, at, marchContext, player.id);
       const caught = await catchUpCity(tx, cityId, at, timeScale);
       const touched: (string | null)[] = [];
+      const after: (() => void | Promise<void>)[] = [];
       let result: MutationResult = { ok: true };
       if (mutate) {
         result = await mutate({
@@ -81,13 +84,15 @@ export function createCityHandler(app: FastifyInstance, deps: CityRouteDeps): Ci
           state: await readCityState(tx, cityId, at, timeScale),
           march: marchContext,
           touchIncoming: (id) => touched.push(id),
+          afterCommit: (fn) => after.push(fn),
         });
       }
       const notices = await buildNotices(tx, out, at, timeScale, { extra: { playerId: player.id, completed: caught.completed }, incoming: touched });
-      return { notices, result, state: await readCityState(tx, cityId, at, timeScale) };
+      return { notices, result, after, state: await readCityState(tx, cityId, at, timeScale) };
     });
 
     sendNotices(app, outcome.notices);
+    for (const fn of outcome.after) await fn();
     if (!outcome.result.ok) return reply.code(outcome.result.status).send(outcome.result.body);
     return reply.send(outcome.result.extra ? { city: outcome.state, ...outcome.result.extra } : outcome.state);
   };

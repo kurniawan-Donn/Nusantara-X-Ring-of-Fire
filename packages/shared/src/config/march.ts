@@ -2,8 +2,14 @@
 export const MARCH = {
   /** Base march speed in tiles per game minute (× slowest unit speed × terrain multiplier). */
   baseTilesPerMinute: 4,
-  /** Marches a player may have out at once (gather and scout count alike). Later: by HQ level. */
-  maxConcurrent: 2,
+  /**
+   * Marches a player may have out at once, by HQ level: the last row whose fromHqLevel ≤ the HQ
+   * level applies. Every kind counts (gather, scout, attack, garrison).
+   */
+  maxConcurrentByHqLevel: [
+    { fromHqLevel: 1, max: 2 },
+    { fromHqLevel: 6, max: 3 },
+  ] as readonly { fromHqLevel: number; max: number }[],
   gather: {
     /**
      * Gathering speed per march = baseRatePerHour × rateGrowth^(pointLevel − 1) per game hour.

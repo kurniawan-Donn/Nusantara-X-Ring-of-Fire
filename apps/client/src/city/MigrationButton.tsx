@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { checkMigration, COMBAT, MIGRATION, scaleDuration, SHIELD } from '@nusantarax/shared';
+import { api } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
+import { useCity } from './CityContext';
+import { formatClock } from './hooks';
+import { useAction } from './panelParts';
+import { FormError } from '../ui/FormError';
+
+/**
+ * Migration to Sumbawa (HQ lv6, once): shown while the city is still in Lombok. Explains what is
+ * missing with the same checkMigration the server uses, and asks for confirmation.
+ */
+export function MigrationButton() {
+  const { t } = useTranslation();
+  const { city, refresh } = useCity();
+  const auth = useAuth();
+  const { busy, error, run } = useAction();
+  const [open, setOpen] = useState(false);
+  if (!city || city.migrationUsed || !COMBAT.pvpSafeZones.includes(city.zone)) return null;
+
+  const check = checkMigration({
+    hqLevel: city.buildings.hq,
+    used: city.migrationUsed,
+    zone: city.zone,
+    activeMarches: city.marches.length,
+    incomingAttacks: city.incomingAttacks.length,
+  });
+  const shield = formatClock(scaleDuration(SHIELD.newcomerMs, city.timeScale));
+
+  return (
+    <>
+      <button type="button" className="button button-small" onClick={() => setOpen(true)}>
+        {t('migration.button')}
+      </button>
+      {open && (
+        <div className="confirm-box migration-box" role="dialog" aria-label={t('migration.title')}>
+          <h3>{t('migration.title')}</h3>
+          <p className="small">{t('migration.explain', { zone: t(`zones.${MIGRATION.zone}`), shield })}</p>
+          {!check.ok && <p className="blocked-reason">{t(`migrationBlocked.${check.reason}`, { level: MIGRATION.hqLevel })}</p>}
+          <div className="button-row">
+            <button
+              type="button"
+              className="button button-small button-primary"
+              disabled={!check.ok || busy}
+              onClick={() =>
+                void run(async () => {
+                  await api('POST', '/api/city/migrate', null);
+                  setOpen(false);
+                  await Promise.all([refresh(), auth.refresh()]);
+                })
+              }
+            >
+              {t('migration.confirm')}
+            </button>
+            <button type="button" className="button button-small" onClick={() => setOpen(false)}>
+              {t('common.cancel')}
+            </button>
+          </div>
+          <FormError messageKey={error} />
+        </div>
+      )}
+    </>
+  );
+}

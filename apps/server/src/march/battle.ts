@@ -27,6 +27,7 @@ import {
   type ZoneKey,
 } from '@nusantarax/shared';
 import { catchUpCity, toStack, type Db } from '../city/engine';
+import { areAllies } from '../alliance/store';
 import { addWounded } from '../city/military';
 import { campGarrisonAt, defeatCamp } from '../world/camps';
 import { bonusesOf, coversCity, createReport, drainNode, startReturn, type MarchContext, type MarchOutbox } from './common';
@@ -82,7 +83,7 @@ async function cancelAttack(
   at: Date,
   ctx: MarchContext,
   out: MarchOutbox,
-  reason: 'target_gone' | 'target_shielded' | 'pvp_safe_zone',
+  reason: 'target_gone' | 'target_shielded' | 'pvp_safe_zone' | 'same_alliance',
 ): Promise<void> {
   const target = { x: m.targetX, y: m.targetY };
   await createReport(db, m.playerId, { kind: 'attack_cancelled', target, zone: zoneAt(ctx.world, target.x, target.y), reason, troops: m.troops });
@@ -142,6 +143,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     if (!city) return cancelAttack(db, m, at, ctx, out, 'target_gone');
     const cityZone = isZoneKey(city.zone) ? city.zone : zone;
     if (isPvpSafeZone(cityZone) || isPvpSafeZone(attackerZone)) return cancelAttack(db, m, at, ctx, out, 'pvp_safe_zone');
+    if (await areAllies(db, m.playerId, city.playerId)) return cancelAttack(db, m, at, ctx, out, 'same_alliance');
     if (isShielded(city.shieldUntil, at)) return cancelAttack(db, m, at, ctx, out, 'target_shielded');
 
     // Defender = healthy troops in the city right now (training, wounded and marching units are not there).
@@ -196,6 +198,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
   // DESIGN-TODO: a gatherer still on its way (outbound) is not attacked; the attack is called off.
   if (!node || !occupantRow || occupantRow.playerId === m.playerId) return cancelAttack(db, m, at, ctx, out, 'target_gone');
   if (isPvpSafeZone(zone) || isPvpSafeZone(attackerZone)) return cancelAttack(db, m, at, ctx, out, 'pvp_safe_zone');
+  if (await areAllies(db, m.playerId, occupantRow.playerId)) return cancelAttack(db, m, at, ctx, out, 'same_alliance');
 
   const occupant = parseMarch(occupantRow);
   const gathered = gatheredAfter(at.getTime() - (occupant.gatherStartedAt ?? at).getTime(), occupant.gatherLevel ?? 1, ctx.timeScale, occupant.gatherAmount ?? 0);

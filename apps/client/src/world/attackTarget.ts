@@ -11,9 +11,9 @@ export const coversCity = (city: TilePoint, tile: TilePoint) =>
 export function attackTargetAt(world: World, data: WorldResponse, tile: TilePoint): AttackTargetInfo | null {
   if (data.camps.some((c) => c.x === tile.x && c.y === tile.y)) return { kind: 'camp' };
   const city = data.cities.find((c) => coversCity(c, tile));
-  if (city) return { kind: 'city', mine: city.isMine, shielded: city.shielded, zone: city.zone };
+  if (city) return { kind: 'city', mine: city.isMine, shielded: city.shielded, zone: city.zone, ally: city.isAlly };
   const node = data.resourceNodes.find((n) => n.x === tile.x && n.y === tile.y);
-  if (node?.occupiedBy) return { kind: 'gather', mine: node.occupiedBy.isMine, zone: zoneAt(world, tile.x, tile.y) };
+  if (node?.occupiedBy) return { kind: 'gather', mine: node.occupiedBy.isMine, zone: zoneAt(world, tile.x, tile.y), ally: node.occupiedBy.isAlly };
   return null;
 }
 

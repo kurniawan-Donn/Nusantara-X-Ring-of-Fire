@@ -33,10 +33,11 @@ import {
   type ZoneKey,
 } from '@nusantarax/shared';
 import { addTroops, catchUpCity, isUnitType, isTier, type Db } from '../city/engine';
+import { areAllies } from '../alliance/store';
 import { addWounded } from '../city/military';
 import { clearShield } from '../city/shield';
 import { campGarrisonAt, respawnCamp } from '../world/camps';
-import { loadFog, revealArea } from '../world/fog';
+import { loadVisibleFog, revealArea } from '../world/fog';
 import { resolveAttack } from './battle';
 import { bonusesOf, coversCity, createReport, drainNode, MarchOutbox, roundTile, startReturn, type MarchContext } from './common';
 import { cargoColumns, cargoOf, isResourceKey, parseMarch, type MarchRecord } from './store';
@@ -161,8 +162,14 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
   await db.resources.update({ where: { cityId: m.cityId }, data: addResources(resources, cargo) });
   for (const stack of m.troops) await addTroops(db, m.cityId, stack, 'count');
   // Wounded from a battle enter the hospital only now; without a free bed they die.
-  // DESIGN-TODO: those deaths are not reported separately.
-  if (m.wounded.length > 0) await addWounded(db, m.cityId, m.wounded);
+  // Those deaths get a short hospital_full report (the battle report was written on arrival).
+  if (m.wounded.length > 0) {
+    const { died } = await addWounded(db, m.cityId, m.wounded);
+    if (died.length > 0) {
+      const target = { x: m.targetX, y: m.targetY };
+      await createReport(db, m.playerId, { kind: 'hospital_full', target, zone: zoneAt(ctx.world, target.x, target.y), died });
+    }
+  }
 
   if (m.kind === 'gather' && isResourceKey(m.gatherResource)) {
     const delivered = cargo[m.gatherResource];
@@ -241,7 +248,7 @@ async function findAttackTarget(db: Db, playerId: string, target: TilePoint, at:
     const zone = isZoneKey(city.zone) ? city.zone : zoneAt(ctx.world, target.x, target.y);
     const mine = city.playerId === playerId;
     return {
-      info: { kind: 'city', mine, shielded: isShielded(city.shieldUntil, at), zone },
+      info: { kind: 'city', mine, shielded: isShielded(city.shieldUntil, at), zone, ally: await areAllies(db, playerId, city.playerId) },
       targetKind: 'city',
       targetId: city.id,
       targetPlayerId: mine ? null : city.playerId,
@@ -253,7 +260,12 @@ async function findAttackTarget(db: Db, playerId: string, target: TilePoint, at:
   const occupant = node ? await db.march.findFirst({ where: { nodeId: node.id, status: { in: ['outbound', 'gathering'] } } }) : null;
   if (node && occupant) {
     return {
-      info: { kind: 'gather', mine: occupant.playerId === playerId, zone: zoneAt(ctx.world, target.x, target.y) },
+      info: {
+        kind: 'gather',
+        mine: occupant.playerId === playerId,
+        zone: zoneAt(ctx.world, target.x, target.y),
+        ally: await areAllies(db, playerId, occupant.playerId),
+      },
       targetKind: 'gather',
       targetId: node.id,
       targetPlayerId: null,
@@ -269,7 +281,7 @@ async function findAttackTarget(db: Db, playerId: string, target: TilePoint, at:
  * at sending time — not on arrival.
  */
 export async function sendMarch(db: Db, playerId: string, request: SendMarchRequest, at: Date, ctx: MarchContext): Promise<SendOutcome> {
-  const city = await db.city.findUniqueOrThrow({ where: { playerId }, include: { troops: true, player: { select: { faction: true } } } });
+  const city = await db.city.findUniqueOrThrow({ where: { playerId }, include: { troops: true, buildings: { where: { key: 'hq' } }, player: { select: { faction: true } } } });
   const bonuses = bonusesOf(city.player.faction);
   const target = request.target;
   const home = city.x !== null && city.y !== null ? { x: city.x, y: city.y } : null;
@@ -278,7 +290,7 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
   const targetValid =
     home !== null && inBounds(ctx.world, target.x, target.y) && isPassableAt(ctx.world, target.x, target.y) && (isAttack || !coversCity(city, target));
 
-  const fog = await loadFog(db, playerId, ctx.world);
+  const fog = await loadVisibleFog(db, playerId, ctx.world);
   const node = request.kind === 'gather' && targetValid ? await db.resourceNode.findUnique({ where: { x_y: target } }) : null;
   const occupied = node ? (await db.march.count({ where: { nodeId: node.id, status: { in: ['outbound', 'gathering'] } } })) > 0 : false;
   const attackTarget = isAttack && targetValid ? await findAttackTarget(db, playerId, target, at, ctx) : null;
@@ -293,6 +305,7 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
     available,
     troops: request.troops,
     activeMarches: await db.march.count({ where: { playerId } }),
+    hqLevel: city.buildings[0]?.level ?? 1,
     targetValid,
     targetVisible: inBounds(ctx.world, target.x, target.y) && isRevealed(fog, ctx.world, target.x, target.y),
     node: node ? { occupied } : null,

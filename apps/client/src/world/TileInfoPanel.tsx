@@ -84,7 +84,9 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
           {city && (
             <section className="panel-section">
               <h3>
-                {city.username} {city.isBot && <span className="badge badge-bot">{t('labels.bot')}</span>}
+                {city.allianceTag && <span className="badge badge-alliance">[{city.allianceTag}]</span>} {city.username}{' '}
+                {city.isBot && <span className="badge badge-bot">{t('labels.bot')}</span>}
+                {city.isAlly && <span className="badge badge-ally">{t('world.ally')}</span>}
               </h3>
               <p>
                 <span className="badge" style={{ background: FACTIONS[city.faction].color }}>

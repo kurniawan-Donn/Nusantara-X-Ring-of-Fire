@@ -142,6 +142,16 @@ function ReportBody({ report }: { report: Report }) {
       </dl>
     );
   }
+  if (data.kind === 'hospital_full') {
+    return (
+      <dl className="info-list">
+        <dt />
+        <dd>{t('reports.hospitalFull.text')}</dd>
+        <dt>{t('reports.battle.dead')}</dt>
+        <dd>{stacks(data.died)}</dd>
+      </dl>
+    );
+  }
 
   if (data.kind === 'gather') {
     return (

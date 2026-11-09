@@ -10,6 +10,7 @@ import {
   isPassableAt,
   isRevealed,
   marchSpeedProfile,
+  maxMarches,
   UNITS,
   type MarchKind,
   type TilePoint,
@@ -80,6 +81,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     bonuses,
     attackTarget,
     attackerZone: myZone(world, data),
+    hqLevel: city?.buildings.hq ?? 1,
   });
   const carry = carryCapacity(troops, bonuses);
   const cargo = node ? Math.min(carry, node.amount) : 0;
@@ -174,7 +176,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
 
       {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
-        <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: 2 })}</p>
+        <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: maxMarches(city?.buildings.hq ?? 1) })}</p>
       )}
       <button
         type="button"

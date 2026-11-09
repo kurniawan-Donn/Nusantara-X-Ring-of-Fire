@@ -19,11 +19,13 @@ export class ApiError extends Error {
     if (this.code === 'training_blocked' && this.reason) return `trainingBlocked.${this.reason}`;
     if (this.code === 'healing_blocked' && this.reason) return `healingBlocked.${this.reason}`;
     if (this.code === 'march_blocked' && this.reason) return `marchBlocked.${this.reason}`;
+    if (this.code === 'alliance_blocked' && this.reason) return `allianceBlocked.${this.reason}`;
+    if (this.code === 'migration_blocked' && this.reason) return `migrationBlocked.${this.reason}`;
     return `errors.${this.code}`;
   }
 }
 
-type Method = 'GET' | 'POST' | 'PATCH';
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 /**
  * Same-origin JSON request (the session lives in an httpOnly cookie the browser sends automatically).

@@ -29,6 +29,7 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
   const [opResources, setOpResources] = useState(DEFAULT_OPPONENT.resources);
   const [shieldTarget, setShieldTarget] = useState('');
   const [minutes, setMinutes] = useState(20);
+  const [hq, setHq] = useState(6);
 
   const loadOpponents = useCallback(async () => {
     const response = await api('GET', '/api/dev/opponents', devOpponentsResponseSchema);
@@ -95,6 +96,27 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
           <input className="number-input" placeholder={t('dev.panel.y')} value={tile.y} onChange={(e) => setTile({ ...tile, y: e.target.value })} aria-label={t('dev.panel.y')} />
           <button type="button" className="button button-small" disabled={busy} onClick={() => void move({ x: Number(tile.x), y: Number(tile.y) })}>
             {t('dev.panel.toTile')}
+          </button>
+        </div>
+      </section>
+
+      <section className="panel-section">
+        <h3>{t('dev.panel.hq')}</h3>
+        <div className="dev-row">
+          <input type="number" className="number-input" min={1} max={10} value={hq} onChange={(e) => setHq(Math.max(1, Math.min(10, Math.floor(Number(e.target.value)) || 1)))} aria-label={t('dev.panel.hq')} />
+          <button
+            type="button"
+            className="button button-small"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await api('POST', '/api/dev/city/hq', null, { level: hq });
+                await refresh();
+                setMessage(t('dev.panel.done'));
+              })
+            }
+          >
+            {t('dev.panel.setHq')}
           </button>
         </div>
       </section>

@@ -82,10 +82,14 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
       scheduleRefresh();
     };
     socket.on('world:fog', onFog);
+    // Joining/leaving changes the shared fog and who counts as an ally.
+    const onAlliance = () => void load();
+    socket.on('alliance:changed', onAlliance);
     const poll = setInterval(() => void load(), REFRESH_INTERVAL_MS);
     return () => {
       for (const off of offs) off();
       socket.off('world:fog', onFog);
+      socket.off('alliance:changed', onAlliance);
       clearInterval(poll);
       clearTimeout(first);
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
@@ -106,6 +110,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
     const own: MarchViewModel[] = city.marches.map((m) => ({
       id: m.id,
       isMine: true,
+      isAlly: false,
       color: hexToNumber(FACTIONS[city.faction].color),
       path: m.path,
       times: m.times,
@@ -120,6 +125,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
       .map((m) => ({
         id: m.id,
         isMine: false,
+        isAlly: m.isAlly,
         color: hexToNumber(FACTIONS[m.faction].color),
         path: m.path,
         times: m.times,
@@ -140,9 +146,10 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         x: c.x,
         y: c.y,
         isMine: c.isMine,
+        isAlly: c.isAlly,
         shielded: c.shielded,
         color: hexToNumber(FACTIONS[c.faction].color),
-        label: c.isBot ? `${c.username} ${t('labels.bot')}` : c.username,
+        label: [c.allianceTag ? `[${c.allianceTag}]` : '', c.username, c.isBot ? t('labels.bot') : ''].filter(Boolean).join(' '),
       })),
       nodes: data.resourceNodes.map((node) => ({
         id: node.id,

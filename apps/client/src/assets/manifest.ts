@@ -83,7 +83,8 @@ export const assetManifest = {
       zoom: { min: 0.25, max: 1.5, initial: 1.0, wheelFactor: 1.12, nodeLabelsFrom: 0.55 },
       /** Pointer travel (px) before a press becomes a drag instead of a click. */
       dragThreshold: 5,
-      city: { height: 22, ownOutline: 0xffffff, outline: 0x15130f },
+      /** Outlines: my city, allied cities (Phase 7), everyone else. */
+      city: { height: 22, ownOutline: 0xffffff, allyOutline: 0x5cc26b, allyOutlineWidth: 3, outline: 0x15130f },
       fortressBlock: { height: 26 },
       /** Ash Walker camp [NPC] (Phase 6): a low dark block. */
       camp: { color: 0x5a2a2a, height: 12, outline: 0xe0602a },
@@ -96,12 +97,14 @@ export const assetManifest = {
         path: { dash: 8, gap: 6, width: 2 },
         ownPath: 0xf3ead8,
         otherPath: 0xe0702a,
+        /** Allied marches (Phase 7). */
+        allyPath: 0x5cc26b,
         iconRadius: 7,
         ownOutline: 0xffffff,
         /** Icons float this many px above the tile centre. */
         lift: 10,
       },
-      objectLabel: { color: '#f3ead8', stroke: '#0d0b09', fontSize: 12, nodeFontSize: 10 },
+      objectLabel: { color: '#f3ead8', allyColor: '#8fe39a', stroke: '#0d0b09', fontSize: 12, nodeFontSize: 10 },
       minimap: {
         /** Minimap pixels per world pixel (the minimap is the isometric map shrunk). */
         scale: 1 / 32,

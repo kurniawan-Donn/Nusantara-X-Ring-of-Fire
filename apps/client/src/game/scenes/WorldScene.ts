@@ -213,7 +213,7 @@ export class WorldScene extends Phaser.Scene {
     g.clear();
     const { dash, gap, width } = style.march.path;
     for (const march of view.marches) {
-      g.lineStyle(width, march.isMine ? style.march.ownPath : style.march.otherPath, 0.9);
+      g.lineStyle(width, march.isMine ? style.march.ownPath : march.isAlly ? style.march.allyPath : style.march.otherPath, 0.9);
       for (let i = 1; i < march.path.length; i++) {
         const a = march.path[i - 1] as { x: number; y: number };
         const b = march.path[i] as { x: number; y: number };
@@ -258,7 +258,7 @@ export class WorldScene extends Phaser.Scene {
       const r = style.march.iconRadius;
       item.icon.clear();
       item.icon.fillStyle(march.color, 1);
-      item.icon.lineStyle(2, march.isMine ? style.march.ownOutline : 0x000000, 1);
+      item.icon.lineStyle(2, march.isMine ? style.march.ownOutline : march.isAlly ? style.march.allyPath : 0x000000, 1);
       item.icon.fillCircle(0, 0, r);
       item.icon.strokeCircle(0, 0, r);
       item.label.setText(march.label);
@@ -461,7 +461,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     // Blocks (cities 2×2 visually, fortresses 1×1).
-    const block = (x: number, y: number, size: number, color: number, height: number, outline: number) => {
+    const block = (x: number, y: number, size: number, color: number, height: number, outline: number, outlineWidth = 1.5) => {
       const top = tileDiamond(x, y, TW, TH)[0];
       const right = tileDiamond(x + size - 1, y, TW, TH)[1];
       const bottom = tileDiamond(x + size - 1, y + size - 1, TW, TH)[2];
@@ -485,7 +485,7 @@ export class WorldScene extends Phaser.Scene {
       g.fillStyle(color, 1);
       tracePolygon(g, [up(t), up(r), up(b), up(l)]);
       g.fillPath();
-      g.lineStyle(1.5, outline, 1);
+      g.lineStyle(outlineWidth, outline, 1);
       tracePolygon(g, [up(t), up(r), r, b, l, up(l)]);
       g.strokePath();
       return { x: t.x, y: t.y - height };
@@ -501,8 +501,8 @@ export class WorldScene extends Phaser.Scene {
     }
     // Draw farther cities first (painter's order).
     for (const city of [...view.cities].sort((a, b) => a.x + a.y - (b.x + b.y))) {
-      const outline = city.isMine ? style.city.ownOutline : style.city.outline;
-      const topPoint = block(city.x, city.y, 2, city.color, style.city.height, outline);
+      const outline = city.isMine ? style.city.ownOutline : city.isAlly ? style.city.allyOutline : style.city.outline;
+      const topPoint = block(city.x, city.y, 2, city.color, style.city.height, outline, city.isAlly ? style.city.allyOutlineWidth : 1.5);
       if (city.shielded) {
         // Shield: an outline diamond around the 2×2 footprint.
         const top = tileDiamond(city.x, city.y, TW, TH)[0];
@@ -513,9 +513,10 @@ export class WorldScene extends Phaser.Scene {
         tracePolygon(g, [top, right, bottom, left]);
         g.strokePath();
       }
-      this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, city.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
+      const cityLabel = this.add.text(topPoint.x, topPoint.y - 4, city.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3);
+      if (city.isAlly) cityLabel.setColor(style.objectLabel.allyColor);
+      this.labels.push(cityLabel);
     }
-
   }
 
   private drawSelection(tile: TilePoint | null): void {

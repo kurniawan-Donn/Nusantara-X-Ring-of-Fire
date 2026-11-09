@@ -16,6 +16,10 @@ export const worldCitySchema = pointSchema.extend({
   isMine: z.boolean(),
   /** Shield active right now (cannot be attacked). */
   shielded: z.boolean(),
+  /** Tag of the owner's alliance, or null. */
+  allianceTag: z.string().nullable(),
+  /** Owner is in my alliance (not me). */
+  isAlly: z.boolean(),
 });
 export type WorldCity = z.infer<typeof worldCitySchema>;
 
@@ -26,7 +30,7 @@ export const worldResourceNodeSchema = pointSchema.extend({
   amount: z.number().int(),
   maxAmount: z.number().int(),
   /** The march gathering (or heading to gather) here, if any. */
-  occupiedBy: z.object({ username: z.string(), isBot: z.boolean(), isMine: z.boolean(), gathering: z.boolean() }).nullable(),
+  occupiedBy: z.object({ username: z.string(), isBot: z.boolean(), isMine: z.boolean(), isAlly: z.boolean(), gathering: z.boolean() }).nullable(),
 });
 export type WorldResourceNode = z.infer<typeof worldResourceNodeSchema>;
 

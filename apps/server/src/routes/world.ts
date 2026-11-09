@@ -19,8 +19,9 @@ import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { buildNotices, sendNotices } from '../march/notify';
 import { parseMarch } from '../march/store';
-import { loadFog } from '../world/fog';
+import { loadVisibleFog } from '../world/fog';
 import { catchUpWorld } from './cityMutation';
+import { alliedPlayerIds } from '../alliance/store';
 
 const isZone = (v: string): v is ZoneKey => (ZONE_KEYS as readonly string[]).includes(v);
 const isResource = (v: string): v is ResourceKey => (RESOURCE_KEYS as readonly string[]).includes(v);
@@ -54,21 +55,30 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
     sendNotices(app, notices);
 
     const [fog, cities, nodes, fortresses, marchRows, camps] = await Promise.all([
-      loadFog(prisma, player.id, world),
+      loadVisibleFog(prisma, player.id, world),
       prisma.city.findMany({
         where: { x: { not: null }, y: { not: null } },
-        select: { id: true, x: true, y: true, zone: true, shieldUntil: true, player: { select: { id: true, username: true, faction: true, isBot: true } } },
+        select: {
+          id: true,
+          x: true,
+          y: true,
+          zone: true,
+          shieldUntil: true,
+          player: { select: { id: true, username: true, faction: true, isBot: true, allianceMember: { select: { alliance: { select: { tag: true } } } } } },
+        },
       }),
       prisma.resourceNode.findMany(),
       prisma.fortress.findMany(),
       prisma.march.findMany({ include: { player: { select: { username: true, faction: true, isBot: true } } } }),
       prisma.ashCamp.findMany(),
     ]);
+    const allies = new Set(await alliedPlayerIds(prisma, player.id));
+    allies.delete(player.id);
     // Who occupies each resource point (gather marches heading there or gathering).
     const occupants = new Map<string, NonNullable<WorldResourceNode['occupiedBy']>>();
     for (const row of marchRows) {
       if (row.kind !== 'gather' || !row.nodeId || (row.status !== 'outbound' && row.status !== 'gathering')) continue;
-      occupants.set(row.nodeId, { username: row.player.username, isBot: row.player.isBot, isMine: row.playerId === player.id, gathering: row.status === 'gathering' });
+      occupants.set(row.nodeId, { username: row.player.username, isBot: row.player.isBot, isMine: row.playerId === player.id, isAlly: allies.has(row.playerId), gathering: row.status === 'gathering' });
     }
     const visible = (p: { x: number; y: number }) => isRevealed(fog, world, p.x, p.y);
     const mine = cities.find((c) => c.player.id === player.id);
@@ -84,6 +94,7 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
       marches.push({
         id: m.id,
         isMine,
+        isAlly: allies.has(m.playerId),
         username: row.player.username,
         faction: row.player.faction,
         isBot: row.player.isBot,
@@ -116,6 +127,8 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
           isBot: c.player.isBot,
           isMine: c.player.id === player.id,
           shielded: isShielded(c.shieldUntil, at),
+          allianceTag: c.player.allianceMember?.alliance.tag ?? null,
+          isAlly: allies.has(c.player.id),
         })),
       resourceNodes: nodes
         .filter((n) => visible(n) && isResource(n.resource))

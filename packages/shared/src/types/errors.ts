@@ -19,6 +19,11 @@ export const API_ERROR_CODES = [
   'not_a_bot',
   'placement_failed',
   'marches_active',
+  'alliance_blocked',
+  'alliance_not_found',
+  'request_not_found',
+  'chat_rate_limited',
+  'migration_blocked',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

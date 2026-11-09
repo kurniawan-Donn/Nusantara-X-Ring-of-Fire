@@ -188,7 +188,7 @@ Rumus ada di `packages/shared/src/formulas/combat.ts` (`resolveBattle`, `splitCa
 
 **Terluka setelah pertempuran**
 - **Terluka pihak bertahan kota** langsung masuk Rumah Sakit (`addWounded`), dan kelebihan kapasitas gugur. Yang gugur karena Rumah Sakit penuh tercatat di laporan.
-- **Terluka penyerang** ikut march pulang dan baru masuk Rumah Sakit saat tiba di kota. Kelebihan kapasitas gugur (belum dilaporkan terpisah, `DESIGN-TODO`).
+- **Terluka penyerang** ikut march pulang dan baru masuk Rumah Sakit saat tiba di kota. Kelebihan kapasitas gugur dan dilaporkan lewat laporan singkat "Rumah Sakit penuh" (Fase 7).
 
 **Jarahan**
 - Jarahan diambil dari sumber daya kota **di atas jumlah terlindung Gudang**, dibagi **proporsional per jenis** (sisa terbesar, deterministik).
@@ -293,7 +293,11 @@ Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** 
 - Petak yang belum terungkap tampil gelap; isinya tidak terlihat. Klik petak berkabut hanya menampilkan koordinat dan zona.
 - Terungkap: radius 10 di sekitar kota, radius 3 sepanjang jalur march, radius 6 di tujuan pengintai. Radius diukur **Euclidean** (lingkaran).
 - Disimpan per pemain sebagai **bitset** (1 bit per petak, 1.280 byte). **Server yang menyaring:** objek dinamis hanya dikirim kalau petaknya sudah terungkap untuk pemain itu.
-- Petak yang sudah terungkap tetap terungkap (MVP). Anggota aliansi berbagi area terungkap.
+- Petak yang sudah terungkap tetap terungkap (MVP).
+- **Kabut bersama (Fase 7):**
+  - Kabut yang dilihat pemain = gabungan (OR) bitset semua anggota aliansinya, dihitung saat dibaca. Gabungan ini dipakai untuk menampilkan peta dan untuk cek visibilitas target march.
+  - Setiap pemain tetap menyimpan bitset-nya sendiri. Event `world:fog` dikirim ke semua anggota.
+  - Saat keluar atau dikeluarkan dari aliansi, pemain langsung kembali hanya melihat kabutnya sendiri.
 
 ---
 
@@ -304,7 +308,7 @@ Jenis march: **Kumpul** (ke titik sumber daya), **Serang** (kota, kamp, benteng)
 Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke kamp, kota, dan titik yang ditempati (Fase 6). Serangan ke benteng dan Garnisun menyusul di Fase 7.
 
 ### Aturan umum
-- **Maksimal 2 march bersamaan** (march intai ikut dihitung). Angkanya ada di `config/march.ts` supaya nanti bisa naik sesuai level Markas.
+- **Batas march bersamaan per level Markas:** 2 march, menjadi 3 mulai Markas lv6. Tabelnya ada di `config/march.ts` (`maxConcurrentByHqLevel`). Semua jenis march dihitung, termasuk intai dan nanti garnisun.
 - **Pasukan yang dikirim keluar dari daftar pasukan kota.** HUD menampilkan pasukan "di kota" dan "di luar" secara terpisah. Power tetap menghitung semua pasukan sehat milik pemain.
 - **Jalur (A\*)**:
   - 8 arah, tanpa memotong sudut petak yang tidak bisa dilewati.
@@ -352,6 +356,7 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
 
 ### Laporan
 - Laporan kumpul, intai, **pertempuran**, dan **serangan batal** tersedia di halaman **Laporan**, dengan penanda belum dibaca.
+- **Laporan "Rumah Sakit penuh" (Fase 7):** kalau terluka penyerang yang dibawa pulang tidak mendapat tempat tidur dan gugur, pemain mendapat laporan singkat. Isinya lokasi pertempuran dan unit yang gugur.
 - **Laporan pertempuran** dibuat untuk kedua pihak (untuk kamp, hanya penyerang). Isinya:
   - peran (menyerang/bertahan), target, dan identitas kedua pihak dengan label [BOT]/[NPC];
   - pasukan awal, korban per ronde, terluka, gugur, gugur karena Rumah Sakit penuh, dan sisa;
@@ -366,7 +371,12 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
 ## 10. Zona aman, perisai, dan migrasi
 
 - **Lombok:** tidak ada serangan antarpemain. Hanya PvE (Ash Walker) dan pengumpulan.
-- **Migrasi:** di Markas level 6, pemain bisa memindahkan kota ke Sumbawa (sekali gratis, ke petak kosong di Sumbawa Barat).
+- **Migrasi (Fase 7):** di Markas level 6, pemain bisa memindahkan kota ke Sumbawa sekali secara gratis.
+  - Kota pindah ke petak valid acak di Sumbawa Barat, dengan aturan penempatan yang sama seperti kota baru.
+  - **Syarat:** tidak ada march aktif, tidak ada serangan yang sedang menuju kota, dan kota masih di Lombok (`already_in_war_zone`, misalnya setelah dipindah lewat alat dev).
+  - Antrean bangunan, latihan, dan penyembuhan tetap berjalan.
+  - **Setelah migrasi:** perisai pendatang 20 menit waktu game (`grantNewcomerShield`) dan kabut radius 10 terbuka di lokasi baru. Kabut lama tetap terbuka.
+  - Tolakan berbentuk `migration_blocked` dengan alasan `hq_level`, `already_used`, `already_in_war_zone`, `marches_active`, atau `incoming_attack`. Tombol Migrasi di HUD kiri menjelaskan syarat yang belum terpenuhi lalu meminta konfirmasi.
 - **Perisai pendatang:** 20 menit setelah migrasi; hilang jika pemain menyerang pemain lain.
 - **Perisai (Fase 6):**
   - Disimpan di kolom `City.shieldUntil`. Kota berperisai tidak bisa diserang atau dijarah.
@@ -383,6 +393,25 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
 - Buat aliansi: Markas lv5, biaya 2000 Obsidian. Nama (3–20 karakter) + tag (3–4 karakter).
 - Maksimal 20 anggota. Peran: Ketua, Anggota. Gabung lewat permintaan yang disetujui ketua (atau "terbuka").
 - Chat aliansi sederhana (teks, real-time).
+
+### Aturan aliansi (Fase 7A)
+- **Nama** 3–20 karakter, unik tanpa membedakan huruf besar/kecil. **Tag** 3–4 huruf/angka, unik, dan disimpan huruf besar (misalnya "gk1" menjadi "GK1").
+- Satu pemain hanya bisa berada di satu aliansi. Pendiri otomatis menjadi Ketua, dan biaya diambil dari gudang kota.
+- **Mode gabung:**
+  - **Terbuka:** pemain langsung masuk.
+  - **Perlu persetujuan:** pemain mengirim permintaan, lalu Ketua menerima atau menolaknya.
+  - Saat pemain bergabung ke aliansi mana pun, semua permintaannya yang lain dihapus. Pemain bisa membatalkan permintaannya sendiri.
+- **Ketua bisa:** menerima/menolak permintaan, mengeluarkan anggota, mengalihkan jabatan ketua, mengubah mode gabung, dan membubarkan aliansi.
+- **Ketua tidak bisa keluar** sebelum mengalihkan jabatan (`leader_must_transfer`), kecuali ia anggota terakhir. Dalam hal itu aliansi bubar.
+- **Anggota aliansi tidak bisa saling menyerang** (`same_alliance`), termasuk titik sumber daya yang sedang dikumpulkan sesama anggota.
+  - Dicek saat march dikirim dan lagi saat march tiba.
+  - Kalau target menjadi sekutu selama perjalanan, serangan batal dengan laporan "Serangan batal".
+- **Chat:**
+  - Setiap aliansi punya room Socket.IO sendiri, dan pesannya disimpan.
+  - Saat panel dibuka, 100 pesan terakhir dimuat.
+  - Panjang pesan maksimal 300 karakter, dan setiap pemain dibatasi 1 pesan per detik (`chat_rate_limited`).
+- Di peta, kota tampil dengan tag aliansi ("[TAG] nama"). Kota dan march sekutu diberi warna hijau, berbeda dari lawan.
+- Tolakan berbentuk `alliance_blocked` dengan alasan `hq_level`, `insufficient_resources`, `already_member`, `name_taken`, `tag_taken`, `not_member`, `not_leader`, `full`, `already_requested`, `leader_must_transfer`, `target_not_member`, atau `self`.
 - **Merebut Benteng Wilayah:** kalahkan garnisun (NPC atau aliansi lain). Jika penyerang menang dan tersisa pasukan, benteng menjadi milik aliansinya dan sisa pasukan menjadi garnisun.
 - Bonus zona untuk semua anggota aliansi pemilik:
   - Sumbawa Barat: pengumpulan di zona +15%
@@ -424,6 +453,7 @@ Dimajukan dari Fase 8 ke Fase 6 (khusus development, semua 404 di mode lain), de
   - Lawan uji adalah akun `isBot=true` dengan password acak yang tidak bisa dipakai, berisi kota di zona tertentu, pasukan dan sumber daya tertentu, dan tanpa perisai.
   - Opsi `reveal` membuka kabut di sekitar kota lawan untuk pembuatnya.
 - `POST /api/dev/shield`: atur (menit waktu game) atau hapus (`null`) perisai kota saya atau kota `username`.
+- `POST /api/dev/city/hq` (Fase 7): atur level Markas kota saya (1–10), untuk menguji syarat lv5/lv6 dengan cepat.
 - `POST /api/dev/impersonate`: masuk sebagai akun **bot** tanpa password, untuk melihat sisi lawan (misalnya laporan pihak bertahan). Akun dengan `isBot=false` selalu ditolak (403 `not_a_bot`), juga di mode development.
 
 ---

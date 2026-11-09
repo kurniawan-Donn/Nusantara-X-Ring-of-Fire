@@ -1,4 +1,5 @@
 import type { CityUpdatedEvent } from './city';
+import type { AllianceChangedEvent, AllianceMessage } from './alliance';
 import type { IncomingAttackEvent, WorldFogEvent } from './march';
 
 /** Events the server pushes to clients. */
@@ -10,6 +11,10 @@ export interface ServerToClientEvents {
   'world:fog': (payload: WorldFogEvent) => void;
   /** Enemy attacks now heading for this player's city (sent when one is launched or recalled). */
   'attack:incoming': (payload: IncomingAttackEvent) => void;
+  /** New alliance chat message (sent to the alliance room). */
+  'alliance:message': (payload: AllianceMessage) => void;
+  /** Membership, requests or settings changed: refetch alliance data and the map. */
+  'alliance:changed': (payload: AllianceChangedEvent) => void;
 }
 
 /** Events (intents) clients send to the server. */

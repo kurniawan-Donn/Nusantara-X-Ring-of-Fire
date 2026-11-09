@@ -50,3 +50,9 @@ export type DevOpponent = z.infer<typeof devOpponentSchema>;
 
 export const devOpponentsResponseSchema = z.object({ opponents: z.array(devOpponentSchema) });
 export type DevOpponentsResponse = z.infer<typeof devOpponentsResponseSchema>;
+
+/** Set my city's HQ level (to test HQ-level requirements quickly). */
+export const devHqLevelRequestSchema = z.object({
+  level: z.number({ error: 'validation.dev.level' }).int('validation.dev.level').min(1, 'validation.dev.level').max(10, 'validation.dev.level'),
+});
+export type DevHqLevelRequest = z.infer<typeof devHqLevelRequestSchema>;

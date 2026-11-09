@@ -155,7 +155,16 @@
       "coords": "Invalid coordinates.",
       "zone": "Invalid zone.",
       "moveTarget": "Enter coordinates or pick a zone.",
-      "minutes": "Invalid minutes."
+      "minutes": "Invalid minutes.",
+      "level": "Level 1–10."
+    },
+    "alliance": {
+      "name": "Alliance name: 3–20 characters.",
+      "tag": "Tag: 3–4 letters or digits.",
+      "joinMode": "Invalid join mode."
+    },
+    "chat": {
+      "text": "Message: 1–300 characters."
     }
   },
   "errors": {
@@ -179,7 +188,12 @@
     "not_found": "Not found.",
     "not_a_bot": "Only bot accounts can be entered.",
     "placement_failed": "No valid tile there.",
-    "marches_active": "Wait until all marches are home."
+    "marches_active": "Wait until all marches are home.",
+    "alliance_blocked": "This alliance action is not possible.",
+    "alliance_not_found": "Alliance not found.",
+    "request_not_found": "Request not found.",
+    "chat_rate_limited": "Too fast. Wait a moment before sending again.",
+    "migration_blocked": "Migration is not possible right now."
   },
   "buildings": {
     "hq": {
@@ -375,7 +389,9 @@
       "impersonate": "Log in as",
       "showOnMap": "Show",
       "none": "No test opponents yet.",
-      "done": "Done."
+      "done": "Done.",
+      "hq": "HQ level",
+      "setHq": "Set"
     }
   },
   "terrain": {
@@ -414,7 +430,8 @@
     "view": {
       "city": "City",
       "world": "Map",
-      "reports": "Reports"
+      "reports": "Reports",
+      "alliance": "Alliance"
     },
     "viewSwitch": "View",
     "goToMyCity": "Go to my city",
@@ -445,7 +462,8 @@
     "campNote": "NPC camp. Defeat it for a reward.",
     "shielded": "Shielded",
     "occupiedBy": "Occupied by {{name}}",
-    "occupiedGathering": "gathering"
+    "occupiedGathering": "gathering",
+    "ally": "Ally"
   },
   "devMap": {
     "title": "World map preview (dev)",
@@ -548,7 +566,8 @@
     "nothing_to_attack": "There is nothing to attack on this tile.",
     "own_target": "You cannot attack your own.",
     "pvp_safe_zone": "Lombok is a safe zone: no player attacks from or into Lombok.",
-    "target_shielded": "This city is protected by a shield."
+    "target_shielded": "This city is protected by a shield.",
+    "same_alliance": "You cannot attack members of your alliance."
   },
   "reports": {
     "title": "Reports",
@@ -561,7 +580,8 @@
       "gather": "Gathering report",
       "scout": "Scout report",
       "battle": "Battle report",
-      "attack_cancelled": "Attack called off"
+      "attack_cancelled": "Attack called off",
+      "hospital_full": "Hospital full"
     },
     "gather": {
       "point": "Point",
@@ -606,7 +626,102 @@
     "cancelled": {
       "target_gone": "The target was gone when the troops arrived.",
       "target_shielded": "The target was shielded when the troops arrived.",
-      "pvp_safe_zone": "The target or your city is in the Lombok safe zone."
+      "pvp_safe_zone": "The target or your city is in the Lombok safe zone.",
+      "same_alliance": "The target had become an ally when the troops arrived."
+    },
+    "hospitalFull": {
+      "text": "Wounded returning from this battle died because the hospital was full."
     }
+  },
+  "alliance": {
+    "members": "{{count}}/{{max}} members",
+    "joinMode": {
+      "open": "Open",
+      "approval": "Needs approval"
+    },
+    "role": {
+      "leader": "Leader",
+      "member": "Member"
+    },
+    "create": {
+      "title": "Found an alliance",
+      "requirements": "Requires HQ Lv {{level}} and {{cost}} Obsidian.",
+      "name": "Name (3–20 characters)",
+      "tag": "Tag (3–4 letters/digits)",
+      "submit": "Found"
+    },
+    "search": {
+      "title": "Find an alliance",
+      "placeholder": "Name or tag",
+      "submit": "Search",
+      "empty": "No matching alliance.",
+      "join": "Join",
+      "request": "Ask to join",
+      "cancelRequest": "Cancel request",
+      "pending": "Your pending requests: {{list}}"
+    },
+    "table": {
+      "name": "Name",
+      "role": "Role",
+      "power": "Power",
+      "zone": "Zone"
+    },
+    "makeLeader": "Make leader",
+    "kick": "Kick",
+    "requests": {
+      "title": "Join requests",
+      "none": "No requests.",
+      "accept": "Accept",
+      "reject": "Reject"
+    },
+    "territory": {
+      "title": "Territory",
+      "none": "No fortress held yet."
+    },
+    "settings": {
+      "title": "Settings",
+      "makeOpen": "Make open",
+      "makeApproval": "Require approval",
+      "leave": "Leave alliance",
+      "disband": "Disband alliance"
+    },
+    "confirm": {
+      "leave": "Leave {{name}}? You will no longer see the shared fog.",
+      "disband": "Disband {{name}}? Every member is removed and this cannot be undone."
+    },
+    "chat": {
+      "title": "Alliance chat",
+      "empty": "No messages yet.",
+      "placeholder": "Write a message…",
+      "send": "Send"
+    }
+  },
+  "allianceBlocked": {
+    "hq_level": "Requires HQ Lv {{level}}.",
+    "insufficient_resources": "Not enough Obsidian.",
+    "already_member": "You are already in an alliance.",
+    "name_taken": "That alliance name is taken.",
+    "tag_taken": "That alliance tag is taken.",
+    "not_member": "You are not in an alliance.",
+    "not_leader": "Only the leader can do this.",
+    "full": "The alliance is full.",
+    "already_requested": "Your request was already sent.",
+    "leader_must_transfer": "Hand over leadership before leaving.",
+    "target_not_member": "That player is not in your alliance.",
+    "self": "You cannot do this to yourself.",
+    "closed": "The alliance is not accepting members."
+  },
+  "migration": {
+    "button": "Migrate",
+    "title": "Migrate to Sumbawa",
+    "explain": "Your city moves to a random tile in {{zone}} (once, free). You get a newcomer shield for {{shield}}. Queues keep running. Sumbawa is a war zone.",
+    "confirm": "Migrate now"
+  },
+  "migrationBlocked": {
+    "hq_level": "Requires HQ Lv {{level}}.",
+    "already_used": "The free migration has been used.",
+    "already_in_war_zone": "Your city is already in a war zone.",
+    "marches_active": "Wait until all marches are home.",
+    "incoming_attack": "An attack is heading for your city."
   }
 }
