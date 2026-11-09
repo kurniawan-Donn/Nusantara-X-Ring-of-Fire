@@ -9,6 +9,8 @@ export interface WorldViewModel {
   nodes: Array<TilePoint & { id: string; resource: ResourceKey; level: number; label: string }>;
   fortresses: Array<TilePoint & { id: string; label: string }>;
   selected: TilePoint | null;
+  /** The player's own city (camera starts there). */
+  myCity: TilePoint | null;
 }
 
 /** Visible area of the camera in world pixels (for the minimap). */

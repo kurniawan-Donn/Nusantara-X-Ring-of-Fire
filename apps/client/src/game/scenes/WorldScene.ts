@@ -15,6 +15,9 @@ import { worldBridge, type WorldViewModel } from '../worldBridge';
 
 export const WORLD_SCENE_KEY = 'World';
 
+/** Camera of the last map visit, kept for the browser session (City ⇄ Map switches). */
+let sessionCamera: { scrollX: number; scrollY: number; zoom: number } | null = null;
+
 const style = assetManifest.placeholders.world;
 const TW = style.tile.width;
 const TH = style.tile.height;
@@ -82,7 +85,8 @@ export class WorldScene extends Phaser.Scene {
   private pointerDown: { x: number; y: number; scrollX: number; scrollY: number } | null = null;
   private dragging = false;
   private hoverKey = '';
-  private centeredOnce = false;
+  /** Camera already placed for this visit (restored from the session or centred on the city). */
+  private cameraPlaced = false;
 
   constructor() {
     super(WORLD_SCENE_KEY);
@@ -90,7 +94,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     // Scene instances are reused when switching City ⇄ Map: reset per-visit state.
-    this.centeredOnce = false;
+    this.cameraPlaced = false;
     this.lastCamera = '';
     this.hoverKey = '';
     this.pointerDown = null;
@@ -98,7 +102,7 @@ export class WorldScene extends Phaser.Scene {
     this.nodeLabels = [];
     this.objects = this.add.graphics().setDepth(2);
     this.selection = this.add.graphics().setDepth(4);
-    this.cameras.main.setZoom(style.zoom.initial);
+    this.cameras.main.setZoom(sessionCamera?.zoom ?? style.zoom.initial);
 
     const unsubscribe = [
       worldBridge.view.on((view) => this.applyView(view)),
@@ -125,12 +129,26 @@ export class WorldScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
   }
 
+  /**
+   * World-pixel rectangle actually visible on screen. Computed from scroll/zoom directly
+   * (the camera zooms around its centre), so it is exact at every zoom level and this frame.
+   */
+  private visibleRect(): { x: number; y: number; width: number; height: number; right: number; bottom: number } {
+    const camera = this.cameras.main;
+    const width = camera.width / camera.zoom;
+    const height = camera.height / camera.zoom;
+    const x = camera.scrollX + (camera.width - width) / 2;
+    const y = camera.scrollY + (camera.height - height) / 2;
+    return { x, y, width, height, right: x + width, bottom: y + height };
+  }
+
   override update(): void {
     const camera = this.cameras.main;
-    const view = camera.worldView;
+    const view = this.visibleRect();
     const signature = `${Math.round(view.x)}:${Math.round(view.y)}:${Math.round(view.width)}:${Math.round(view.height)}`;
     if (signature === this.lastCamera || !this.world) return;
     this.lastCamera = signature;
+    if (this.cameraPlaced) sessionCamera = { scrollX: camera.scrollX, scrollY: camera.scrollY, zoom: camera.zoom };
 
     // Culling: only chunks overlapping the (slightly enlarged) view are active.
     const margin = TW;
@@ -155,7 +173,23 @@ export class WorldScene extends Phaser.Scene {
     this.applyFog(view.fog);
     this.drawObjects(view);
     this.drawSelection(view.selected);
+    if (!this.cameraPlaced) this.placeCamera(view);
     this.lastCamera = ''; // re-cull (new chunks may be needed)
+  }
+
+  /** First view of this visit: last camera of the session, else the player's city at the default zoom. */
+  private placeCamera(view: WorldViewModel): void {
+    const camera = this.cameras.main;
+    if (sessionCamera) {
+      camera.setZoom(sessionCamera.zoom);
+      camera.setScroll(sessionCamera.scrollX, sessionCamera.scrollY);
+    } else if (view.myCity) {
+      camera.setZoom(style.zoom.initial);
+      this.centerOnTile({ x: view.myCity.x + 0.5, y: view.myCity.y + 0.5 });
+    } else {
+      return;
+    }
+    this.cameraPlaced = true;
   }
 
   private setupWorld(world: World): void {
@@ -363,13 +397,6 @@ export class WorldScene extends Phaser.Scene {
       this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, city.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
     }
 
-    if (!this.centeredOnce) {
-      const mine = view.cities.find((c) => c.isMine);
-      if (mine) {
-        this.centerOnTile(mine);
-        this.centeredOnce = true;
-      }
-    }
   }
 
   private drawSelection(tile: TilePoint | null): void {

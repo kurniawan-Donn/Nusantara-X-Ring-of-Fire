@@ -9,6 +9,12 @@ const TW = style.tile.width;
 const TH = style.tile.height;
 const S = style.minimap.scale;
 
+/** Mixes `over` onto `base` with the given opacity (0xRRGGBB colours). */
+function blend(base: number, over: number, alpha: number): number {
+  const mix = (shift: number) => Math.round(((base >> shift) & 0xff) * (1 - alpha) + ((over >> shift) & 0xff) * alpha);
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}
+
 interface Props {
   world: World;
   fog: Uint8Array;
@@ -42,14 +48,23 @@ export function MiniMap({ world, fog, data, camera }: Props) {
     for (let y = 0; y < world.height; y++) {
       for (let x = 0; x < world.width; x++) {
         const p = tileToScreen(x, y, TW, TH);
-        ctx.fillStyle = isRevealed(fog, world, x, y) ? cssColor(style.terrain[terrainAt(world, x, y)]) : cssColor(style.fog.color);
+        const terrain = style.terrain[terrainAt(world, x, y)];
+        ctx.fillStyle = cssColor(isRevealed(fog, world, x, y) ? terrain : blend(terrain, style.fog.color, style.minimap.fogAlpha));
         ctx.fillRect(Math.floor((p.x - extent.minX) * S) - 1, Math.floor((p.y + TH / 2) * S), 2, 1);
       }
     }
-    for (const city of data.cities) {
-      const p = tileToScreen(city.x + 0.5, city.y + 0.5, TW, TH);
+    // Own city last and larger, with a dark outline so it stands out on any terrain.
+    for (const city of [...data.cities].sort((a, b) => Number(a.isMine) - Number(b.isMine))) {
+      const p = tileToScreen(city.x + 1, city.y + 1, TW, TH);
+      const size = city.isMine ? style.minimap.ownCitySize : style.minimap.citySize;
+      const cx = Math.round((p.x - extent.minX) * S);
+      const cy = Math.round(p.y * S);
+      if (city.isMine) {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(cx - size / 2 - 1, cy - size / 2 - 1, size + 2, size + 2);
+      }
       ctx.fillStyle = city.isMine ? cssColor(style.minimap.ownCity) : FACTIONS[city.faction].color;
-      ctx.fillRect(Math.round((p.x - extent.minX) * S) - 2, Math.round((p.y + TH / 2) * S) - 2, city.isMine ? 5 : 4, city.isMine ? 5 : 4);
+      ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
     }
   }, [world, fog, data, extent, w, h]);
 

@@ -1,0 +1,86 @@
+import { useTranslation } from 'react-i18next';
+import { armyPower, UNITS, type CityState } from '@nusantarax/shared';
+import { FormError } from '../ui/FormError';
+import { ResourceBar } from '../ui/ResourceBar';
+import { useCity } from './CityContext';
+import { CompletionToast } from './CompletionToast';
+import { predictResources, useServerNow } from './hooks';
+import { useAction } from './panelParts';
+import type { PanelTarget } from './panelTarget';
+import { QueueList } from './QueueList';
+
+/** Development only: amount added to every resource by the dev button. */
+const DEV_RESOURCE_GRANT = 10_000;
+
+/**
+ * Top-right HUD shared by the City and Map views: resources, army summary, the three queues,
+ * the dev shortcut, and completion toasts. `onOpen` opens a building panel (in the city view).
+ */
+export function CityHud({ onOpen }: { onOpen: (target: PanelTarget) => void }) {
+  const { city, clockOffsetMs, loadError, lastCompleted } = useCity();
+  const serverNow = useServerNow(clockOffsetMs);
+  const amounts = city ? predictResources(city, serverNow) : null;
+
+  return (
+    <>
+      {city && amounts && (
+        <div className="hud hud-top-right">
+          <ResourceBar city={city} amounts={amounts} />
+          <ArmySummary city={city} onOpen={() => onOpen({ key: 'barracks', tab: 'troops' })} />
+          <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
+          {import.meta.env.DEV && <DevResourcesButton />}
+        </div>
+      )}
+      {!city && loadError && (
+        <div className="hud hud-top-right">
+          <FormError messageKey={loadError} />
+        </div>
+      )}
+      <CompletionToast notice={lastCompleted} />
+    </>
+  );
+}
+
+/** Power (combat units only) and unit counts. */
+function ArmySummary({ city, onOpen }: { city: CityState; onOpen: () => void }) {
+  const { t, i18n } = useTranslation();
+  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
+  const combat = city.troops.filter((row) => UNITS[row.unitType].combat).reduce((sum, row) => sum + row.count, 0);
+  const scouts = city.troops.filter((row) => !UNITS[row.unitType].combat).reduce((sum, row) => sum + row.count, 0);
+  const wounded = city.troops.reduce((sum, row) => sum + row.wounded, 0);
+  return (
+    <button type="button" className="army-summary" onClick={onOpen}>
+      <span>
+        {t('hud.power')}: <strong data-testid="army-power">{fmt.format(armyPower(city.troops))}</strong>
+      </span>
+      <span className="hud-muted">{t('hud.troops', { value: fmt.format(combat) })}</span>
+      {scouts > 0 && <span className="hud-muted">{t('hud.scouts', { value: fmt.format(scouts) })}</span>}
+      {wounded > 0 && <span className="hud-muted">{t('hud.wounded', { value: fmt.format(wounded) })}</span>}
+    </button>
+  );
+}
+
+/** Development only: +10,000 of every resource (server refuses outside development). */
+function DevResourcesButton() {
+  const { t, i18n } = useTranslation();
+  const { devAddResources } = useCity();
+  const { busy, error, run } = useAction();
+  const amount = new Intl.NumberFormat(i18n.resolvedLanguage).format(DEV_RESOURCE_GRANT);
+  return (
+    <div className="dev-row">
+      <button
+        type="button"
+        className="button button-small dev-button"
+        disabled={busy}
+        onClick={() =>
+          void run(() =>
+            devAddResources({ food: DEV_RESOURCE_GRANT, obsidian: DEV_RESOURCE_GRANT, sulfur: DEV_RESOURCE_GRANT, geothermal: DEV_RESOURCE_GRANT }),
+          )
+        }
+      >
+        {t('dev.addResources', { amount })}
+      </button>
+      <FormError messageKey={error} />
+    </div>
+  );
+}

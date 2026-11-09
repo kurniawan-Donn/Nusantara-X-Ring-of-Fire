@@ -80,7 +80,7 @@ export const assetManifest = {
       /** Fog texture resolution relative to terrain (fog edges are soft anyway). */
       fogTextureScale: 0.5,
       fog: { color: 0x0b0a09, alpha: 0.9 },
-      zoom: { min: 0.25, max: 1.5, initial: 0.8, wheelFactor: 1.12, nodeLabelsFrom: 0.55 },
+      zoom: { min: 0.25, max: 1.5, initial: 1.0, wheelFactor: 1.12, nodeLabelsFrom: 0.55 },
       /** Pointer travel (px) before a press becomes a drag instead of a click. */
       dragThreshold: 5,
       city: { height: 22, ownOutline: 0xffffff, outline: 0x15130f },
@@ -92,6 +92,11 @@ export const assetManifest = {
         /** Minimap pixels per world pixel (the minimap is the isometric map shrunk). */
         scale: 1 / 32,
         ownCity: 0xffffff,
+        /** Own city marker size in minimap px (other cities are smaller). */
+        ownCitySize: 7,
+        citySize: 4,
+        /** Fog over terrain on the minimap: lower than the main map so it stays usable for navigation. */
+        fogAlpha: 0.65,
         camera: '#f3ead8',
       },
     },

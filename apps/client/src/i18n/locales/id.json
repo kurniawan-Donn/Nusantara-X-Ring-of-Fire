@@ -384,7 +384,10 @@
     "empty": "Tidak ada objek di petak ini.",
     "minimap": "Peta kecil",
     "minimapHint": "Klik untuk memindah kamera",
-    "versionMismatch": "Versi peta di server berbeda dengan client. Muat ulang halaman."
+    "versionMismatch": "Versi peta di server berbeda dengan client. Muat ulang halaman.",
+    "coordX": "X {{x}}",
+    "coordY": "Y {{y}}",
+    "foggedShort": "Tertutup kabut"
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",

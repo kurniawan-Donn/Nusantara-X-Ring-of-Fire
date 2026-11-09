@@ -4,6 +4,7 @@ import { FACTIONS, type MeResponse } from '@nusantarax/shared';
 import { useAuth } from '../auth/AuthContext';
 import { CityProvider } from '../city/CityContext';
 import { CityView } from '../city/CityView';
+import type { PanelTarget } from '../city/panelTarget';
 import { PhaserGame, type GameView } from '../game/PhaserGame';
 import { WorldView } from '../world/WorldView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
@@ -15,19 +16,33 @@ export function GameScreen({ me }: { me: MeResponse }) {
   const auth = useAuth();
   const [changingFaction, setChangingFaction] = useState(false);
   const [view, setView] = useState<GameView>('city');
+  // A building panel to open when switching to the city from the map HUD (queues, army).
+  const [cityPanel, setCityPanel] = useState<PanelTarget | null>(null);
   const { player, city } = me;
   const faction = player.faction ? FACTIONS[player.faction] : null;
 
   return (
     <CityProvider>
       <PhaserGame view={view} />
-      {view === 'city' ? <CityView /> : <WorldView />}
+      {view === 'city' ? (
+        <CityView initialPanel={cityPanel} />
+      ) : (
+        <WorldView
+          onOpenInCity={(target) => {
+            setCityPanel(target);
+            setView('city');
+          }}
+        />
+      )}
 
       <div className="hud hud-left">
         <h1 className="hud-title">{t('app.title')}</h1>
         <div className="view-switch" role="tablist" aria-label={t('world.viewSwitch')}>
           {(['city', 'world'] as const).map((id) => (
-            <button key={id} type="button" role="tab" className="tab" aria-selected={view === id} onClick={() => setView(id)}>
+            <button key={id} type="button" role="tab" className="tab" aria-selected={view === id} onClick={() => {
+                setCityPanel(null);
+                setView(id);
+              }}>
               {t(`world.view.${id}`)}
             </button>
           ))}

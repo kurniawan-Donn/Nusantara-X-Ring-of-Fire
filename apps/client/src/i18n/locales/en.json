@@ -384,7 +384,10 @@
     "empty": "Nothing on this tile.",
     "minimap": "Minimap",
     "minimapHint": "Click to move the camera",
-    "versionMismatch": "The server map version differs from the client. Reload the page."
+    "versionMismatch": "The server map version differs from the client. Reload the page.",
+    "coordX": "X {{x}}",
+    "coordY": "Y {{y}}",
+    "foggedShort": "Fogged"
   },
   "devMap": {
     "title": "World map preview (dev)",

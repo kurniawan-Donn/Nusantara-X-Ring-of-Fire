@@ -4,6 +4,7 @@ import {
   decodeFog,
   FACTIONS,
   generateWorld,
+  isRevealed,
   WORLD,
   worldResponseSchema,
   zoneAt,
@@ -12,6 +13,8 @@ import {
 } from '@nusantarax/shared';
 import { api, ApiError } from '../api/client';
 import { worldBridge, type CameraRect, type WorldViewModel } from '../game/worldBridge';
+import { CityHud } from '../city/CityHud';
+import type { PanelTarget } from '../city/panelTarget';
 import { FormError } from '../ui/FormError';
 import { MiniMap } from './MiniMap';
 import { TileInfoPanel } from './TileInfoPanel';
@@ -19,7 +22,7 @@ import { TileInfoPanel } from './TileInfoPanel';
 const hexToNumber = (css: string) => Number.parseInt(css.replace('#', ''), 16);
 
 /** World map screen: fetches fog + visible objects, feeds the Phaser scene, shows HUD panels. */
-export function WorldView() {
+export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget) => void }) {
   const { t } = useTranslation();
   const [data, setData] = useState<WorldResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +62,7 @@ export function WorldView() {
       world,
       fog,
       selected,
+      myCity: data.myCity,
       cities: data.cities.map((city) => ({
         id: city.id,
         x: city.x,
@@ -88,34 +92,42 @@ export function WorldView() {
     if (view) worldBridge.view.emit(view);
   }, [view]);
 
+  // "X · Y · Zone[ · Fogged]" — parts are only joined when present, so no stray separators.
+  const cursorText =
+    hover && world && fog
+      ? [
+          t('world.coordX', { x: hover.x }),
+          t('world.coordY', { y: hover.y }),
+          t(`zones.${zoneAt(world, hover.x, hover.y)}`),
+          isRevealed(fog, world, hover.x, hover.y) ? '' : t('world.foggedShort'),
+        ]
+          .filter((part) => part.length > 0)
+          .join(' · ')
+      : '';
+
   return (
     <>
-      {error && (
-        <div className="hud hud-top-right">
-          <FormError messageKey={error} />
+      <CityHud onOpen={onOpenInCity} />
+
+      <div className="hud world-bottom-left">
+        {data?.myCity && (
+          <button
+            type="button"
+            className="button button-small"
+            onClick={() => data.myCity && worldBridge.centerOnTile.emit({ x: data.myCity.x + 0.5, y: data.myCity.y + 0.5 })}
+          >
+            {t('world.goToMyCity')}
+          </button>
+        )}
+        <div className="world-cursor" aria-live="off">
+          {cursorText ? <strong>{cursorText}</strong> : <span className="hud-muted">{t('world.cursorHint')}</span>}
         </div>
-      )}
+        <FormError messageKey={error ?? undefined} />
+      </div>
 
       {data && world && fog && (
         <>
-          <div className="hud world-toolbar">
-            <button type="button" className="button button-small" disabled={!data.myCity} onClick={() => data.myCity && worldBridge.centerOnTile.emit(data.myCity)}>
-              {t('world.goToMyCity')}
-            </button>
-          </div>
-
-          <div className="hud world-cursor" aria-live="off">
-            {hover ? (
-              <>
-                <strong>{t('world.coords', { x: hover.x, y: hover.y })}</strong> · {t(`zones.${zoneAt(world, hover.x, hover.y)}`)}
-              </>
-            ) : (
-              <span className="hud-muted">{t('world.cursorHint')}</span>
-            )}
-          </div>
-
           <MiniMap world={world} fog={fog} data={data} camera={camera} />
-
           {selected && <TileInfoPanel world={world} fog={fog} data={data} tile={selected} onClose={() => setSelected(null)} />}
         </>
       )}

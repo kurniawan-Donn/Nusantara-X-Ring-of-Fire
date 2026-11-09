@@ -909,17 +909,16 @@ body {
   padding: 4px 10px;
 }
 
-.world-toolbar {
-  top: 12px;
-  right: 12px;
-  flex-direction: row;
+.world-bottom-left {
+  left: 12px;
+  bottom: 12px;
+  align-items: flex-start;
 }
 
 .world-cursor {
-  left: 12px;
-  bottom: 12px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .minimap {
@@ -942,9 +941,12 @@ body {
   cursor: pointer;
 }
 
+/* Above the minimap, below the top-right HUD. */
 .tile-panel {
-  top: 60px;
-  bottom: auto;
+  top: auto;
+  bottom: 150px;
+  max-height: calc(100vh - 420px);
+  min-height: 160px;
 }
 
 .info-list {
@@ -978,6 +980,7 @@ body {
   }
 
   .tile-panel {
-    top: auto;
+    bottom: 12px;
+    max-height: 45vh;
   }
 }
