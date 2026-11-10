@@ -88,7 +88,6 @@
     "full": "full",
     "warehouseFull": "Warehouse full: production stopped",
     "power": "Power",
-    "troops": "{{value}} troops",
     "scouts": "{{value}} scouts",
     "wounded": "{{value}} wounded",
     "inCity": "{{value}} in city",
@@ -108,7 +107,10 @@
     "label": "Server",
     "connecting": "Connecting…",
     "connected": "Connected",
-    "disconnected": "Disconnected"
+    "disconnected": "Disconnected",
+    "lostTitle": "Connection to the server lost.",
+    "retryingFirst": "Reconnecting…",
+    "retrying": "Reconnecting… (attempt {{count}})"
   },
   "server": {
     "timeScale": "Time scale ×{{value}}"
@@ -431,6 +433,10 @@
       "marches": "Active marches",
       "players": "Players",
       "playersValue": "{{players}} ({{bots}} bots)"
+    },
+    "fps": {
+      "line": "FPS (last 5 s): average {{avg}} · minimum {{min}} · longest frame {{worst}} ms",
+      "measuring": "FPS: measuring…"
     }
   },
   "terrain": {
@@ -678,7 +684,6 @@
       "rounds": "Rounds",
       "round": "Round {{n}}",
       "noRounds": "No fighting: one side had no combat troops.",
-      "losses": "Casualties",
       "start": "Starting troops",
       "wounded": "Wounded",
       "dead": "Killed",
@@ -687,7 +692,6 @@
       "loot": "Plunder",
       "reward": "Camp reward",
       "none": "—",
-      "winner": "Winner: {{side}}",
       "captured": "Fortress captured!",
       "notCaptured": "Fortress not captured (defenders remain)",
       "owners": "Casualties per garrison owner",
@@ -778,6 +782,16 @@
       "empty": "No messages yet.",
       "placeholder": "Write a message…",
       "send": "Send"
+    },
+    "event": {
+      "joined": "Alliance: a new member joined.",
+      "left": "Alliance: a member left.",
+      "kicked": "Alliance: a member was removed.",
+      "requests": "Alliance: join requests changed.",
+      "leader": "Alliance: the leader changed.",
+      "settings": "Alliance: settings were changed.",
+      "disbanded": "The alliance was disbanded.",
+      "created": "Alliance founded."
     }
   },
   "allianceBlocked": {

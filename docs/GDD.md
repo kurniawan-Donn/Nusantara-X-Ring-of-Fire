@@ -506,7 +506,7 @@ Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yan
   - Recall, pertempuran di titik, dan hilangnya Material memakai kemajuan tanpa jeda letusan.
 - **Hasil kumpul dibatasi kapasitas angkut yang tersisa** saat kumpul selesai, dipanggil pulang, atau titiknya hilang. Kelebihannya tetap di titik. Ini berlaku untuk semua pengumpulan, karena pasukan bisa berkurang di tengah jalan.
 - **Produksi kota di area −50%** selama letusan. `catchUpCity` menghitung per segmen waktu, sama seperti pergantian bonus wilayah.
-  - Aturan penempatan kota (jarak dari landmark Tambora) membuat kota hampir tidak mungkin berada di dalam radius. Efek ini disiapkan untuk kota hasil pindah dev atau perubahan peta nanti.
+  - Aturan penempatan kota (jarak dari landmark Tambora) membuat kota hampir tidak mungkin berada di dalam radius pada peta MVP. **Penalti ini sengaja dipertahankan untuk peta masa depan** (gunung berapi lain, landmark lebih kecil, atau area letusan yang lebih luas). Penalti ini juga berlaku untuk kota hasil pindah dev, dan sudah diuji di test server.
 - **March baru tetap boleh dikirim ke area**, dan pemain menanggung risikonya. Panel kirim march menampilkan peringatan kalau jalur atau tujuan masuk area saat peringatan atau letusan.
 
 ### Setelah letusan: Material Letusan
@@ -643,6 +643,18 @@ Dimajukan dari Fase 8 ke Fase 6 (khusus development, semua 404 di mode lain), de
 10. Pengaturan (bahasa ID/EN)
 
 Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`. Default `id`, pilihan disimpan per pemain.
+
+### Tata letak HUD (Fase 10A)
+- **Dua kolom di atas canvas yang tidak pernah saling menutup:**
+  - **Kiri**: judul, tab (Kota, Peta, Laporan, Aliansi), pemain, koneksi, bahasa, dan tombol akun. Bisa dilipat sampai tinggal tab dan titik koneksi. Di bagian bawahnya ada minimap, "Ke kota saya", dan tombol DEV.
+  - **Kanan**: peringatan (serangan masuk, koneksi terputus), lalu HUD kota (sumber daya, status letusan, pasukan, antrean, march), lalu **laci**.
+- **Laci:** panel bangunan, info petak, kirim march, dan Panel Dev. Setiap laci punya tombol lipat dan tutup. Laci yang terbuka berbagi tinggi kolom, masing-masing bisa digulir, dan HUD kota menciut lebih dulu.
+- **Lebar layar:** target lebar minimum 1280 px. Di bawah 720 px kolom bertumpuk, dan minimap disembunyikan.
+- **Kamera:** kamera kota dan pemusatan peta memperhitungkan lebar kolom.
+- **Layar penuh** Laporan dan Aliansi punya tombol "Kembali ke permainan" (juga tombol Esc).
+- **Badge tab Aliansi** dihitung di server, jadi bertahan setelah reload. Isinya chat anggota lain yang belum dibaca, ditambah permintaan bergabung untuk ketua. Membuka (atau meninggalkan) tab menandai chat sudah dibaca. Perubahan aliansi lain (anggota bergabung atau keluar, pengaturan) tampil sebagai toast.
+- **Error** selalu tampil sebagai pesan i18n. Kunci yang tidak dikenal jatuh ke pesan umum kelompoknya, tidak pernah tampil sebagai teks mentah.
+- **Koneksi terputus:** banner menampilkan percobaan menyambung ulang, lalu kota, peta, dan aliansi dimuat ulang otomatis setelah tersambung.
 
 ---
 

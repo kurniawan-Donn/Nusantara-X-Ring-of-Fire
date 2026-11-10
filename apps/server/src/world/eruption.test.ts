@@ -137,7 +137,7 @@ function expectedLoss(route: { path: TilePoint[]; times: number[]; startsAt: num
 beforeEach(async () => {
   clock = T0;
   events.length = 0;
-  ctx = await createTestContext({ world, rng: createRng(5), timeScale: TS, now: () => clock, devTools: true });
+  ctx = await createTestContext({ world, rng: createRng(5), timeScale: TS, now: () => clock, devTools: true }, { seededWorld: true });
   ctx.app.notifyEruption = (e) => events.push(e);
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
 });
@@ -173,7 +173,8 @@ describe('schedule and stages', () => {
     await runAt(t.materialEndsAt);
     expect(events.at(-1)?.stage).toBe('idle');
     expect(events.map((e) => e.stage)).toEqual(['warning', 'eruption', 'aftermath', 'idle']);
-    expect(await ctx.prisma.eruption.findFirst({ where: { startsAt: new Date(t.startsAt) } })).toMatchObject({ stage: 'done', lossTicks: 10, nextDueAt: null });
+    // Finished, and no city or gatherer in the area still needs it: removed by the clean-up.
+    expect(await ctx.prisma.eruption.findFirst({ where: { startsAt: new Date(t.startsAt) } })).toBeNull();
   });
 });
 
@@ -505,12 +506,9 @@ describe('eruptions while the server was down', () => {
     const back = third - scaleDuration(ERUPTION.warningMs, TS) + 1_000;
     await runAt(back);
 
+    // Both past cycles ran to the end (then were cleaned up: nothing in the area needs them), the third is in its warning.
     const rows = await ctx.prisma.eruption.findMany({ orderBy: { startsAt: 'asc' } });
-    expect(rows.map((r) => [r.startsAt.getTime(), r.stage])).toEqual([
-      [t.startsAt, 'done'],
-      [second, 'done'],
-      [third, 'warning'],
-    ]);
+    expect(rows.map((r) => [r.startsAt.getTime(), r.stage])).toEqual([[third, 'warning']]);
     // Material of both past cycles came and went.
     expect(await ctx.prisma.resourceNode.count({ where: { eruptionId: { not: null } } })).toBe(0);
     // Two eruptions × 10 ticks on the garrison, each with its own report.
@@ -528,6 +526,56 @@ describe('eruptions while the server was down', () => {
     expect(count(parseTroops((await ctx.prisma.march.findUniqueOrThrow({ where: { id: m.id } })).troops))).toBe(1000 - lost);
     expect((await reports(p.cookie)).filter((r) => r.data.kind === 'eruption_loss')).toHaveLength(2);
     expect(events.at(-1)?.stage).toBe('warning');
+  });
+});
+
+describe('clean-up of finished cycles (Phase 10A)', () => {
+  it('keeps a finished cycle while a city in the area still needs it for production, then removes it', async () => {
+    const t = await schedule();
+    const inside = await newPlayer('kota_lama');
+    const spot = eruptionAreaTiles(world).find((p) => Math.hypot(p.x - C.x, p.y - C.y) > 6 && isValidMaterialSpot(world, p))!;
+    await ctx.prisma.city.update({ where: { id: inside.cityId }, data: { x: spot.x, y: spot.y, zone: 'tambora' } });
+    // Not caught up since before the eruption (an inactive player).
+    await ctx.prisma.resources.update({ where: { cityId: inside.cityId }, data: { food: 0, lastUpdatedAt: new Date(t.warningAt) } });
+
+    await runAt(t.materialEndsAt);
+    expect(await ctx.prisma.eruption.count({ where: { startsAt: new Date(t.startsAt), stage: 'done' } })).toBe(1);
+
+    // The city is read (caught up past the eruption) and still gets its −50% segment right.
+    const outside = await newPlayer('kota_luar');
+    await ctx.prisma.resources.update({ where: { cityId: outside.cityId }, data: { food: 0, lastUpdatedAt: new Date(t.warningAt) } });
+    const a = await getCity(inside.cookie);
+    const b = await getCity(outside.cookie);
+    const hours = (ms: number) => (ms * TS) / 3_600_000;
+    const perHour = b.productionPerHour.food;
+    expect(a.resources.food).toBeCloseTo(b.resources.food - 0.5 * perHour * hours(t.endsAt - t.startsAt), 6);
+
+    // The next cycle finishes: now nobody needs the old one.
+    const next = eruptionTimeline(nextEruptionStart(t.startsAt, TS), TS);
+    await runAt(next.materialEndsAt);
+    expect(await ctx.prisma.eruption.count({ where: { startsAt: new Date(t.startsAt) } })).toBe(0);
+  });
+
+  it('keeps a finished cycle while a gatherer that started before it is still gathering in the area', async () => {
+    const t = await schedule();
+    const p = await newPlayer('kumpul_lama');
+    const spot = await freeAreaSpot();
+    const node = await ctx.prisma.resourceNode.create({ data: { x: spot.x, y: spot.y, zone: 'tambora', resource: 'obsidian', level: 1, amount: 1_000_000, maxAmount: 1_000_000 } });
+    const startedAt = t.startsAt - 5_000;
+    await insertMarch({
+      owner: p,
+      kind: 'gather',
+      status: 'gathering',
+      troops: [{ unitType: 'infantry', tier: 1, count: 100 }],
+      path: [spot, spot],
+      times: [0, 1],
+      startsAt: startedAt,
+      endsAt: startedAt + 10_000_000,
+      target: spot,
+      extra: { nodeId: node.id, gatherResource: 'obsidian', gatherLevel: 1, gatherAmount: 900_000, gatherStartedAt: new Date(startedAt) },
+    });
+    await runAt(t.materialEndsAt);
+    expect(await ctx.prisma.eruption.count({ where: { startsAt: new Date(t.startsAt) } })).toBe(1);
   });
 });
 

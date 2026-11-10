@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FACTIONS, type MeResponse } from '@nusantarax/shared';
+import { FACTIONS, type AllianceChangedEvent, type AllianceMessage, type MeResponse } from '@nusantarax/shared';
+import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { CityProvider, useCity } from '../city/CityContext';
 import { CityView } from '../city/CityView';
@@ -11,10 +12,13 @@ import { ReportsScreen } from '../reports/ReportsScreen';
 import { AllianceScreen } from '../alliance/AllianceScreen';
 import { MigrationButton } from '../city/MigrationButton';
 import { socket } from '../net/socket';
+import { ServerStatusProvider } from '../net/useServerStatus';
+import { ReconnectBanner } from '../ui/ReconnectBanner';
 import { WorldView } from '../world/WorldView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
 import { HudLayout, HudSlot, isNarrowWindow, useCollapsed } from '../ui/HudLayout';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { NoticeToast } from '../ui/NoticeToast';
 import { DevPanel } from '../dev/DevPanel';
 import { FactionSelectScreen } from './FactionSelectScreen';
 
@@ -22,18 +26,21 @@ type Screen = GameView | 'reports' | 'alliance';
 
 export function GameScreen({ me }: { me: MeResponse }) {
   return (
-    <CityProvider>
-      <HudLayout>
-        <GameScreenInner me={me} />
-      </HudLayout>
-    </CityProvider>
+    <ServerStatusProvider>
+      <CityProvider>
+        <HudLayout>
+          <GameScreenInner me={me} />
+          <ReconnectBanner />
+        </HudLayout>
+      </CityProvider>
+    </ServerStatusProvider>
   );
 }
 
 function GameScreenInner({ me }: { me: MeResponse }) {
   const { t } = useTranslation();
   const auth = useAuth();
-  const { city: cityState } = useCity();
+  const { city: cityState, refresh } = useCity();
   const [changingFaction, setChangingFaction] = useState(false);
   const [leftCollapsed, setLeftCollapsed] = useCollapsed('leftHud', isNarrowWindow());
   const [screen, setScreen] = useState<Screen>('city');
@@ -44,23 +51,43 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const { player, city } = me;
   const faction = player.faction ? FACTIONS[player.faction] : null;
   const unread = cityState?.unreadReports ?? 0;
-  // New chat messages / alliance changes since the Alliance tab was last open.
-  const [allianceNews, setAllianceNews] = useState(0);
+  // Alliance tab badge (Phase 10A): the server counts unread chat of others and join requests
+  // (survives reloads); chat that arrives between city snapshots is added locally until the
+  // next snapshot carries it. Other alliance changes only show a toast.
+  const serverUnread = cityState?.alliance?.unread ?? 0;
+  const [liveChat, setLiveChat] = useState({ base: 0, count: 0 });
+  const [allianceEvent, setAllianceEvent] = useState<{ reason: AllianceChangedEvent['reason']; id: number } | null>(null);
   useEffect(() => {
-    const bump = () => setAllianceNews((n) => n + 1);
-    socket.on('alliance:message', bump);
-    socket.on('alliance:changed', bump);
-    return () => {
-      socket.off('alliance:message', bump);
-      socket.off('alliance:changed', bump);
+    const onMessage = (message: AllianceMessage) => {
+      if (message.playerId === player.id) return;
+      setLiveChat((c) => ({ base: serverUnread, count: (c.base === serverUnread ? c.count : 0) + 1 }));
     };
-  }, []);
-  const allianceBadge = screen === 'alliance' ? 0 : allianceNews;
+    const onChanged = (event: AllianceChangedEvent) => {
+      setAllianceEvent({ reason: event.reason, id: Date.now() });
+      if (event.reason === 'requests') void refresh();
+    };
+    socket.on('alliance:message', onMessage);
+    socket.on('alliance:changed', onChanged);
+    return () => {
+      socket.off('alliance:message', onMessage);
+      socket.off('alliance:changed', onChanged);
+    };
+  }, [player.id, serverUnread, refresh]);
+  const allianceBadge = screen === 'alliance' ? 0 : serverUnread + (liveChat.base === serverUnread ? liveChat.count : 0);
+
+  /** Opening or leaving the Alliance tab marks the chat read up to now. */
+  const markAllianceRead = () => {
+    if (!cityState?.alliance) return;
+    void api('POST', '/api/alliance/read', null)
+      .then(() => refresh())
+      .catch(() => undefined);
+    setLiveChat({ base: 0, count: 0 });
+  };
 
   const show = (next: Screen) => {
     setCityPanel(null);
+    if (next === 'alliance' || screen === 'alliance') markAllianceRead();
     setScreen(next);
-    if (next === 'alliance') setAllianceNews(0);
     if (next === 'city' || next === 'world') setScene(next);
   };
   /** Look at a tile on the map, from any screen. */
@@ -143,6 +170,8 @@ function GameScreenInner({ me }: { me: MeResponse }) {
       </HudSlot>
 
       {import.meta.env.DEV && <DevPanel onShowOnMap={showOnMap} />}
+
+      <NoticeToast className="toast-alliance" notice={allianceEvent ? { text: t(`alliance.event.${allianceEvent.reason}`), id: allianceEvent.id } : null} />
 
       {changingFaction && (
         <FactionSelectScreen

@@ -47,9 +47,13 @@ export function AllianceScreen({ onClose }: { onClose: () => void }) {
       void refresh();
     };
     socket.on('alliance:changed', onChanged);
+    // Reconnected after a lost connection: reload what may have changed meanwhile.
+    const onReconnect = () => void load();
+    socket.on('connect', onReconnect);
     return () => {
       clearTimeout(first);
       socket.off('alliance:changed', onChanged);
+      socket.off('connect', onReconnect);
     };
   }, [load, refresh]);
 

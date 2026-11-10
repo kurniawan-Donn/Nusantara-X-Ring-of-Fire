@@ -88,7 +88,6 @@
     "full": "penuh",
     "warehouseFull": "Gudang penuh: produksi berhenti",
     "power": "Power",
-    "troops": "{{value}} pasukan",
     "scouts": "{{value}} pengintai",
     "wounded": "{{value}} terluka",
     "inCity": "{{value}} di kota",
@@ -108,7 +107,10 @@
     "label": "Server",
     "connecting": "Menghubungkan…",
     "connected": "Terhubung",
-    "disconnected": "Terputus"
+    "disconnected": "Terputus",
+    "lostTitle": "Koneksi ke server terputus.",
+    "retryingFirst": "Menyambung ulang…",
+    "retrying": "Menyambung ulang… (percobaan {{count}})"
   },
   "server": {
     "timeScale": "Skala waktu ×{{value}}"
@@ -431,6 +433,10 @@
       "marches": "March aktif",
       "players": "Pemain",
       "playersValue": "{{players}} ({{bots}} bot)"
+    },
+    "fps": {
+      "line": "FPS (5 dtk terakhir): rata-rata {{avg}} · minimum {{min}} · frame terlama {{worst}} ms",
+      "measuring": "FPS: mengukur…"
     }
   },
   "terrain": {
@@ -678,7 +684,6 @@
       "rounds": "Ronde",
       "round": "Ronde {{n}}",
       "noRounds": "Tidak ada pertempuran: salah satu pihak tidak punya pasukan tempur.",
-      "losses": "Korban",
       "start": "Pasukan awal",
       "wounded": "Terluka",
       "dead": "Gugur",
@@ -687,7 +692,6 @@
       "loot": "Jarahan",
       "reward": "Hadiah kamp",
       "none": "—",
-      "winner": "Pemenang: {{side}}",
       "captured": "Benteng direbut!",
       "notCaptured": "Benteng tidak direbut (garnisun belum habis)",
       "owners": "Korban per pemilik garnisun",
@@ -778,6 +782,16 @@
       "empty": "Belum ada pesan.",
       "placeholder": "Tulis pesan…",
       "send": "Kirim"
+    },
+    "event": {
+      "joined": "Aliansi: anggota baru bergabung.",
+      "left": "Aliansi: seorang anggota keluar.",
+      "kicked": "Aliansi: seorang anggota dikeluarkan.",
+      "requests": "Aliansi: ada perubahan permintaan bergabung.",
+      "leader": "Aliansi: ketua berganti.",
+      "settings": "Aliansi: pengaturan diubah.",
+      "disbanded": "Aliansi dibubarkan.",
+      "created": "Aliansi didirikan."
     }
   },
   "allianceBlocked": {

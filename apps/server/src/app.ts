@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { generateWorld, type CityUpdatedEvent, type EruptionChangedEvent, type HealthResponse, type IncomingAttack, type Rng, type TilePoint, type World } from '@nusantarax/shared';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
+import { createPasswordHasher, type PasswordHashOptions } from './auth/password';
 import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
 import { pingDatabase } from './db';
 import { serverMetrics } from './metrics';
@@ -30,6 +31,11 @@ export interface AppDeps {
   world?: World;
   /** Randomness for city placement (default Math.random); injectable for tests. */
   rng?: Rng;
+  /**
+   * argon2id cost parameters. Tests only (cheap hashes); omitted everywhere else so the
+   * library defaults apply.
+   */
+  passwordHashOptions?: PasswordHashOptions;
   /** Registers /api/dev/* shortcuts. Only ever true when NODE_ENV=development. */
   devTools?: boolean;
   logger?: boolean;
@@ -114,7 +120,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return reply.code(dbOk ? 200 : 503).send(body);
   });
 
-  registerAuthRoutes(app, deps.prisma);
+  const passwords = createPasswordHasher(deps.passwordHashOptions);
+  registerAuthRoutes(app, deps.prisma, passwords);
   registerMeRoutes(app, { prisma: deps.prisma, now, world, rng });
   registerWorldRoutes(app, { prisma: deps.prisma, world, timeScale: deps.timeScale, now, rng });
   const cityDeps = { prisma: deps.prisma, timeScale: deps.timeScale, now, world, rng };
@@ -123,7 +130,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAllianceRoutes(app, cityDeps);
   registerMigrationRoutes(app, cityDeps);
   if (deps.devTools) {
-    registerDevRoutes(app, cityDeps);
+    registerDevRoutes(app, { ...cityDeps, passwords });
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');
   }
 

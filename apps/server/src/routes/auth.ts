@@ -1,13 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { loginRequestSchema, registerRequestSchema, usernameKey, DEFAULT_LANGUAGE } from '@nusantarax/shared';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
-import { hashPassword, verifyAgainstDummy, verifyPassword } from '../auth/password';
+import type { PasswordHasher } from '../auth/password';
 import { clearSessionCookie, getSessionPlayer, setSessionCookie } from '../auth/session';
 import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
 import { playerRoom } from '../socket';
 
-export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient): void {
+export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient, passwords: PasswordHasher): void {
   app.post('/api/auth/register', async (request, reply) => {
     const body = parseInput(registerRequestSchema, request.body, reply);
     if (!body) return reply;
@@ -22,7 +22,7 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient): 
         data: {
           username: body.username,
           usernameKey: key,
-          passwordHash: await hashPassword(body.password),
+          passwordHash: await passwords.hash(body.password),
           language: body.language ?? DEFAULT_LANGUAGE,
         },
         include: ME_INCLUDE,
@@ -47,8 +47,8 @@ export function registerAuthRoutes(app: FastifyInstance, prisma: PrismaClient): 
       include: ME_INCLUDE,
     });
     const valid = player
-      ? await verifyPassword(player.passwordHash, body.password)
-      : await verifyAgainstDummy(body.password);
+      ? await passwords.verify(player.passwordHash, body.password)
+      : await passwords.verifyAgainstDummy(body.password);
     if (!player || !valid) return sendError(reply, 401, 'invalid_credentials');
 
     setSessionCookie(app, reply, player);

@@ -113,7 +113,7 @@ async function opponentLogin(username: string): Promise<P> {
 
 beforeEach(async () => {
   clock = T0;
-  ctx = await createTestContext({ world, rng: createRng(8), timeScale: TIME_SCALE, now: () => clock, devTools: true });
+  ctx = await createTestContext({ world, rng: createRng(8), timeScale: TIME_SCALE, now: () => clock, devTools: true }, { seededWorld: true });
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
   me = await newPlayer('ketua');
   await setTroops(me.cityId, [inf(3000, 2), { unitType: 'vehicle', tier: 2, count: 800 }, { unitType: 'scout', tier: 1, count: 3 }]);

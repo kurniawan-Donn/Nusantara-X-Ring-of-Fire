@@ -6,6 +6,7 @@ import { useCity } from '../city/CityContext';
 import { eruptionNow, formatClock, useServerNow } from '../city/hooks';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
+import { FpsMeter } from './FpsMeter';
 
 const METRICS_REFRESH_MS = 5000;
 
@@ -46,6 +47,7 @@ export function DevServerTools() {
   return (
     <section className="panel-section">
       <h3>{t('dev.panel.server')}</h3>
+      <FpsMeter />
       <div className="dev-row">
         <button
           type="button"

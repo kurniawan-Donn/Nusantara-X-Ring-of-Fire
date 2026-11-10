@@ -1767,3 +1767,13 @@ body {
 .hud-slot .view-switch .tab-badge {
   margin-left: 3px;
 }
+
+.toast-alliance {
+  bottom: 120px;
+  border-color: var(--accent);
+}
+
+.reconnect-banner {
+  border-color: var(--warn);
+  background: rgba(70, 52, 10, 0.94);
+}

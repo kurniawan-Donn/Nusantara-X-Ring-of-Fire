@@ -25,6 +25,10 @@ export const WORLD_SCENE_KEY = 'World';
 let sessionCamera: { scrollX: number; scrollY: number; zoom: number } | null = null;
 
 const style = assetManifest.placeholders.world;
+/** New chunk terrain textures baked per frame while the camera moves (each takes ~10 ms). */
+const CHUNK_BUILDS_PER_FRAME = 2;
+/** While the camera rests, one unbuilt chunk is baked every this many frames. */
+const PREWARM_EVERY_FRAMES = 6;
 const TW = style.tile.width;
 const TH = style.tile.height;
 
@@ -91,6 +95,9 @@ export class WorldScene extends Phaser.Scene {
   private labels: Phaser.GameObjects.Text[] = [];
   private nodeLabels: Phaser.GameObjects.Text[] = [];
   private lastCamera = '';
+  /** Visible chunks still waiting to be baked (culling runs again next frame). */
+  private cullPending = false;
+  private prewarmTick = 0;
   private pointerDown: { x: number; y: number; scrollX: number; scrollY: number } | null = null;
   private dragging = false;
   private hoverKey = '';
@@ -105,6 +112,8 @@ export class WorldScene extends Phaser.Scene {
     // Scene instances are reused when switching City ⇄ Map: reset per-visit state.
     this.cameraPlaced = false;
     this.lastCamera = '';
+    this.cullPending = false;
+    this.prewarmTick = 0;
     this.hoverKey = '';
     this.pointerDown = null;
     this.labels = [];
@@ -172,22 +181,37 @@ export class WorldScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const view = this.visibleRect();
     const signature = `${Math.round(view.x)}:${Math.round(view.y)}:${Math.round(view.width)}:${Math.round(view.height)}`;
-    if (signature === this.lastCamera || !this.world) return;
+    if (!this.world) return;
+    if (signature === this.lastCamera && !this.cullPending) {
+      this.prewarmChunk();
+      return;
+    }
     this.lastCamera = signature;
     if (this.cameraPlaced) sessionCamera = { scrollX: camera.scrollX, scrollY: camera.scrollY, zoom: camera.zoom };
 
-    // Culling: only chunks overlapping the (slightly enlarged) view are active.
+    // Culling: only chunks overlapping the (slightly enlarged) view are active. Baking a chunk's
+    // terrain costs ~10 ms, so at most CHUNK_BUILDS_PER_FRAME new chunks are baked per frame (the
+    // rest follow in the next frames) instead of all at once on the first zoom-out.
     const margin = TW;
+    let budget = CHUNK_BUILDS_PER_FRAME;
+    let pending = false;
     for (const chunk of this.chunks) {
       const visible =
         chunk.left < view.right + margin &&
         chunk.left + chunk.width > view.x - margin &&
         chunk.top < view.bottom + margin &&
         chunk.top + chunk.height > view.y - margin;
-      if (visible) this.ensureChunk(chunk);
+      if (visible) {
+        if (chunk.terrain) this.ensureChunk(chunk);
+        else if (budget > 0) {
+          this.ensureChunk(chunk);
+          budget--;
+        } else pending = true;
+      }
       chunk.terrain?.setVisible(visible);
       chunk.fog?.setVisible(visible);
     }
+    this.cullPending = pending;
     for (const label of this.nodeLabels) label.setVisible(camera.zoom >= style.zoom.nodeLabelsFrom);
     worldBridge.camera.emit({ x: view.x, y: view.y, width: view.width, height: view.height });
   }
@@ -473,6 +497,31 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Creates a chunk's terrain (drawn once) and fog images the first time it becomes visible. */
+  /**
+   * While the camera rests, bake one not-yet-built chunk every PREWARM_EVERY_FRAMES frames
+   * (nearest to the view first), so later pans and zoom-outs find them ready.
+   */
+  private prewarmChunk(): void {
+    if (++this.prewarmTick % PREWARM_EVERY_FRAMES !== 0) return;
+    const view = this.visibleRect();
+    const cx = view.x + view.width / 2;
+    const cy = view.y + view.height / 2;
+    let best: Chunk | null = null;
+    let bestDistance = Infinity;
+    for (const chunk of this.chunks) {
+      if (chunk.terrain) continue;
+      const d = Math.hypot(chunk.left + chunk.width / 2 - cx, chunk.top + chunk.height / 2 - cy);
+      if (d < bestDistance) {
+        best = chunk;
+        bestDistance = d;
+      }
+    }
+    if (!best) return;
+    this.ensureChunk(best);
+    best.terrain?.setVisible(false);
+    best.fog?.setVisible(false);
+  }
+
   private ensureChunk(chunk: Chunk): void {
     if (!chunk.terrain) {
       const texture = this.textures.createCanvas(this.terrainKey(chunk), Math.ceil(chunk.width), Math.ceil(chunk.height));

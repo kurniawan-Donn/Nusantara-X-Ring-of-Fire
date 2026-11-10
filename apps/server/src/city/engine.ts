@@ -80,7 +80,7 @@ function loadCity(db: Db, cityId: string) {
           id: true,
           faction: true,
           migrationUsed: true,
-          allianceMember: { select: { role: true, alliance: { select: { id: true, name: true, tag: true } } } },
+          allianceMember: { select: { role: true, chatReadAt: true, alliance: { select: { id: true, name: true, tag: true } } } },
         },
       },
     },
@@ -275,13 +275,25 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
     migrationUsed: city.player.migrationUsed,
     territoryBonuses: territory,
-    alliance: city.player.allianceMember
-      ? { ...city.player.allianceMember.alliance, role: city.player.allianceMember.role === 'leader' ? 'leader' : 'member' }
-      : null,
+    alliance: city.player.allianceMember ? await allianceView(db, city.player.id, city.player.allianceMember) : null,
     eruption: { ...(await readEruptionView(db, now)), cityInArea: city.x !== null && city.y !== null && withinEruptionRadius(city.x, city.y) },
     timeScale,
     serverTime: now.toISOString(),
   };
+}
+
+/** My alliance in the city state, with the tab badge count (unread chat of others + requests for the leader). */
+async function allianceView(
+  db: Db,
+  playerId: string,
+  member: { role: string; chatReadAt: Date; alliance: { id: string; name: string; tag: string } },
+): Promise<NonNullable<CityState['alliance']>> {
+  const leader = member.role === 'leader';
+  const [chat, requests] = await Promise.all([
+    db.allianceMessage.count({ where: { allianceId: member.alliance.id, createdAt: { gt: member.chatReadAt }, playerId: { not: playerId } } }),
+    leader ? db.allianceJoinRequest.count({ where: { allianceId: member.alliance.id } }) : Promise.resolve(0),
+  ]);
+  return { ...member.alliance, role: leader ? 'leader' : 'member', unread: chat + requests };
 }
 
 /** Enemy attack marches still on their way to this player's city. */

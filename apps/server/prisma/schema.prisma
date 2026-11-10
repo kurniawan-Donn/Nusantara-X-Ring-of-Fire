@@ -374,6 +374,8 @@ model AllianceMember {
   /// AllianceRole: leader | member.
   role       String
   joinedAt   DateTime @default(now())
+  /// Alliance chat read up to here (Phase 10A: tab badge survives reloads).
+  chatReadAt DateTime @default(now())
 
   @@index([allianceId])
 }

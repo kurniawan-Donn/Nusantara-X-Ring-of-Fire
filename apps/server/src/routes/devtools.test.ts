@@ -23,7 +23,7 @@ beforeEach(async () => {
   clock = T0;
   incoming.length = 0;
   serverMetrics.reset();
-  ctx = await createTestContext({ world, rng: createRng(3), timeScale: 10, now: () => clock, devTools: true });
+  ctx = await createTestContext({ world, rng: createRng(3), timeScale: 10, now: () => clock, devTools: true }, { seededWorld: true });
   ctx.app.notifyIncoming = (id, attacks) => incoming.push({ playerId: id, attacks });
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
   ({ cookie } = await registerPlayer(ctx.app, 'pengembang'));

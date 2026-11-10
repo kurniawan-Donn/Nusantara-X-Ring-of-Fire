@@ -39,7 +39,7 @@ import {
   type FactionKey,
   type ZoneKey,
 } from '@nusantarax/shared';
-import { hashPassword } from '../auth/password';
+import type { PasswordHasher } from '../auth/password';
 import { requirePlayer, setSessionCookie } from '../auth/session';
 import { catchUpCity } from '../city/engine';
 import { addWounded } from '../city/military';
@@ -60,7 +60,7 @@ const OPPONENT_REVEAL_RADIUS = 4;
  * Developer shortcuts. Registered ONLY when NODE_ENV=development (see buildApp `devTools`);
  * in any other mode these paths simply do not exist (404).
  */
-export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): void {
+export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { passwords: PasswordHasher }): void {
   const handle = createCityHandler(app, deps);
   const { prisma, world } = deps;
 
@@ -256,7 +256,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
       return sendError(reply, 409, 'username_taken');
     }
     const faction = body.faction ?? FACTION_KEYS[Math.floor(deps.rng() * FACTION_KEYS.length)] ?? 'ember_clan';
-    const passwordHash = await hashPassword(randomBytes(24).toString('hex'));
+    const passwordHash = await deps.passwords.hash(randomBytes(24).toString('hex'));
     const at = deps.now();
 
     const created = await prisma.$transaction(async (tx) => {
@@ -301,7 +301,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
     } else if (await prisma.alliance.findUnique({ where: { tag } })) return reply.code(409).send({ error: 'alliance_blocked', reason: 'tag_taken' });
     const name = body.name ?? `Bot ${tag}`;
     if (await prisma.alliance.findUnique({ where: { nameKey: allianceNameKey(name) } })) return reply.code(409).send({ error: 'alliance_blocked', reason: 'name_taken' });
-    const passwordHash = await hashPassword(randomBytes(24).toString('hex'));
+    const passwordHash = await deps.passwords.hash(randomBytes(24).toString('hex'));
     const at = deps.now();
     const marchContext = { world, timeScale: deps.timeScale, rng: deps.rng };
 
@@ -328,7 +328,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
             },
           });
           const position = await putCityAt(tx, city.id, spot, world);
-          await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: bot.id, role: i === 0 ? 'leader' : 'member' } });
+          await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: bot.id, role: i === 0 ? 'leader' : 'member', joinedAt: at, chatReadAt: at } });
           revealed.push(...(await revealCircle(tx, me.id, spot, OPPONENT_REVEAL_RADIUS, world)));
           members.push({ username, faction, ...position, shieldUntil: null, playerId: bot.id, home: spot });
         }

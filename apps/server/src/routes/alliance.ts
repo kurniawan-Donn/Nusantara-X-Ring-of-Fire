@@ -121,7 +121,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     if (!body) return reply;
     const name = body.name.trim();
     const tag = normalizeTag(body.tag);
-    return handle(request, reply, async ({ tx, playerId, cityId, state, afterCommit }) => {
+    return handle(request, reply, async ({ tx, playerId, cityId, state, afterCommit, at }) => {
       const [member, nameTaken, tagTaken] = await Promise.all([
         tx.allianceMember.findUnique({ where: { playerId } }),
         tx.alliance.findUnique({ where: { nameKey: allianceNameKey(name) } }),
@@ -137,7 +137,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
       if (!check.ok) return refused(409, { error: 'alliance_blocked', reason: check.reason });
       await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, ALLIANCE.create.cost) });
       const alliance = await tx.alliance.create({ data: { name, nameKey: allianceNameKey(name), tag } });
-      await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId, role: 'leader' } });
+      await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId, role: 'leader', joinedAt: at, chatReadAt: at } });
       await tx.allianceJoinRequest.deleteMany({ where: { playerId } });
       afterCommit(() => setAllianceRoom(app, playerId, alliance.id));
       return { ok: true, extra: { alliance: { id: alliance.id, name, tag } } };
@@ -268,7 +268,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
         return { ok: true, value: { result: 'requested' as const }, after: async () => changed(alliance.id, 'requests') };
       }
       await settleCities(tx, [player.id], at, deps.timeScale);
-      await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: player.id, role: 'member' } });
+      await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: player.id, role: 'member', joinedAt: at, chatReadAt: at } });
       await tx.allianceJoinRequest.deleteMany({ where: { playerId: player.id } });
       return {
         ok: true,
@@ -324,7 +324,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
           return { ok: false, ...blocked(check.reason) };
         }
         await settleCities(tx, [req.playerId], at, deps.timeScale);
-        await tx.allianceMember.create({ data: { allianceId: req.allianceId, playerId: req.playerId, role: 'member' } });
+        await tx.allianceMember.create({ data: { allianceId: req.allianceId, playerId: req.playerId, role: 'member', joinedAt: at, chatReadAt: at } });
         await tx.allianceJoinRequest.deleteMany({ where: { playerId: req.playerId } });
         return {
           ok: true,
@@ -483,6 +483,15 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
       take: ALLIANCE.chat.history,
     });
     return reply.send({ messages: rows.reverse().map(toMessage) });
+  });
+
+  /** Marks the alliance chat as read now (the tab badge restarts from here). */
+  app.post('/api/alliance/read', async (request, reply) => {
+    const player = await requirePlayer(prisma, request, reply);
+    if (!player) return reply;
+    const updated = await prisma.allianceMember.updateMany({ where: { playerId: player.id }, data: { chatReadAt: deps.now() } });
+    if (updated.count === 0) return reply.code(409).send({ error: 'alliance_blocked', reason: 'not_member' });
+    return reply.code(204).send();
   });
 
   /** Posts a message (≤ 300 characters, at most one per second per player) and broadcasts it. */

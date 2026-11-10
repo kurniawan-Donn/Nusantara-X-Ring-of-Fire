@@ -76,7 +76,7 @@ const run = () => ctx.app.scheduler.runOnce();
 beforeEach(async () => {
   clock = T0;
   fogEvents.length = 0;
-  ctx = await createTestContext({ world, rng: createRng(9), timeScale: TIME_SCALE, now: () => clock, devTools: true });
+  ctx = await createTestContext({ world, rng: createRng(9), timeScale: TIME_SCALE, now: () => clock, devTools: true }, { seededWorld: true });
   ctx.app.notifyFog = (id, tiles) => fogEvents.push({ playerId: id, tiles });
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
   const p = await newPlayer('pengumpul');

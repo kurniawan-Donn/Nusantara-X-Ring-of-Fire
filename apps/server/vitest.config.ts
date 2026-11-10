@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
-// Server tests build a fresh SQLite database and seed the world per test; under a full parallel
-// run some take longer than Vitest's 5 s default, so allow more.
+// Default timeouts (5 s per test). One-time costs are moved out of the tests: template databases
+// are built once in the global setup, and each file warms up in a beforeAll hook (see src/test/).
 export default defineConfig({
   test: {
-    testTimeout: 20_000,
-    hookTimeout: 20_000,
+    globalSetup: ['./src/test/globalSetup.ts'],
+    setupFiles: ['./src/test/warmup.ts'],
   },
 });

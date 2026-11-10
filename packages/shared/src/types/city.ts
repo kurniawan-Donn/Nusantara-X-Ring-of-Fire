@@ -102,7 +102,16 @@ export const cityStateSchema = z.object({
     marchSpeed: z.number(),
   }),
   /** My alliance (null when in none). */
-  alliance: z.object({ id: z.string(), name: z.string(), tag: z.string(), role: z.enum(ALLIANCE_ROLES) }).nullable(),
+  alliance: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      tag: z.string(),
+      role: z.enum(ALLIANCE_ROLES),
+      /** Tab badge (Phase 10A): unread chat messages of others, plus pending join requests for the leader. */
+      unread: z.number().int().default(0),
+    })
+    .nullable(),
   /** Ring of Fire's Wrath (Phase 9). `cityInArea`: production −50% during eruptions. */
   eruption: eruptionViewSchema.extend({ cityInArea: z.boolean() }),
   /** World speed; game time = real time × timeScale. */

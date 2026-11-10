@@ -1,15 +1,15 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import Database from 'better-sqlite3';
+import { inject } from 'vitest';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp, type AppDeps } from '../app';
 import { createPrisma } from '../db';
 import type { PrismaClient } from '../generated/prisma/client';
 import { SESSION_COOKIE } from '../auth/session';
+import { TEST_PASSWORD_HASH_OPTIONS } from '../auth/password';
+import { generateWorld } from '@nusantarax/shared';
 
-const MIGRATIONS_DIR = fileURLToPath(new URL('../../prisma/migrations', import.meta.url));
 export const TEST_JWT_SECRET = 'test-secret-that-is-long-enough-0123456789';
 
 export interface TestContext {
@@ -18,19 +18,22 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
-/** Fresh SQLite file with all migrations applied (no Prisma CLI needed), plus an app on top. */
-export async function createTestContext(overrides: Partial<AppDeps> = {}): Promise<TestContext> {
+/** Template databases from the global setup (built once per run). */
+const templates = () => inject('nxTemplates');
+
+/**
+ * Fresh SQLite file with all migrations applied (a copy of a template built once per run; with
+ * `seededWorld`, the default world is already synced), plus an app on top. Passwords use cheap argon2 parameters unless a test overrides
+ * `passwordHashOptions` (pass `undefined` to get the production defaults).
+ */
+export async function createTestContext(overrides: Partial<AppDeps> = {}, options: { seededWorld?: boolean } = {}): Promise<TestContext> {
   const dir = mkdtempSync(join(tmpdir(), 'nx-test-'));
   const file = join(dir, 'test.db');
-
-  const db = new Database(file);
-  for (const migration of readdirSync(MIGRATIONS_DIR, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
-    db.exec(readFileSync(join(MIGRATIONS_DIR, migration, 'migration.sql'), 'utf8'));
-  }
-  db.close();
+  if (options.seededWorld && overrides.world && overrides.world !== generateWorld()) throw new Error('seededWorld only works with the default world');
+  copyFileSync(options.seededWorld ? templates().seeded : templates().migrated, file);
 
   const prisma = createPrisma(`file:${file}`);
-  const app = await buildApp({ prisma, timeScale: 1, jwtSecret: TEST_JWT_SECRET, ...overrides });
+  const app = await buildApp({ prisma, timeScale: 1, jwtSecret: TEST_JWT_SECRET, passwordHashOptions: TEST_PASSWORD_HASH_OPTIONS, ...overrides });
 
   return {
     app,

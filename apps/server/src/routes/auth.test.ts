@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { meResponseSchema } from '@nusantarax/shared';
 import { createTestContext, registerPlayer, sessionCookieFrom, type TestContext } from '../test/context';
+import { createPasswordHasher, TEST_PASSWORD_HASH_OPTIONS } from '../auth/password';
 
 let ctx: TestContext;
 beforeEach(async () => {
@@ -161,5 +162,37 @@ describe('session & logout', () => {
   it('logout without a session still succeeds', async () => {
     const response = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout' });
     expect(response.statusCode).toBe(204);
+  });
+});
+
+describe('password hashing parameters (Phase 10A)', () => {
+  /** argon2id parameters recorded in a PHC hash string: $argon2id$v=19$m=…,t=…,p=…$… */
+  const params = (hash: string) => /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$/.exec(hash)?.slice(1).map(Number);
+
+  it('uses the library defaults when no options are given (production path)', async () => {
+    const hasher = createPasswordHasher();
+    const hash = await hasher.hash('rahasia123');
+    // @node-rs/argon2 defaults: 19 MiB memory, 2 iterations, 1 lane.
+    expect(params(hash)).toEqual([19456, 2, 1]);
+    expect(await hasher.verify(hash, 'rahasia123')).toBe(true);
+    expect(await hasher.verify(hash, 'salah')).toBe(false);
+  });
+
+  it('an app built without passwordHashOptions stores default-cost hashes; the test option is cheaper', async () => {
+    const prod = await createTestContext({ passwordHashOptions: undefined });
+    try {
+      await registerPlayer(prod.app, 'bawaan');
+      const player = await prod.prisma.player.findFirstOrThrow({ where: { username: 'bawaan' } });
+      expect(params(player.passwordHash)).toEqual([19456, 2, 1]);
+    } finally {
+      await prod.close();
+    }
+    // The test contexts (this file's beforeEach) use the cheap parameters, and login still works.
+    const { cookie } = await registerPlayer(ctx.app, 'murah');
+    expect(cookie).toBeTruthy();
+    const cheap = await ctx.prisma.player.findFirstOrThrow({ where: { username: 'murah' } });
+    expect(params(cheap.passwordHash)).toEqual([TEST_PASSWORD_HASH_OPTIONS.memoryCost, TEST_PASSWORD_HASH_OPTIONS.timeCost, TEST_PASSWORD_HASH_OPTIONS.parallelism]);
+    const login = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'murah', password: 'rahasia123' } });
+    expect(login.statusCode).toBe(200);
   });
 });

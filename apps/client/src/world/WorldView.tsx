@@ -89,12 +89,15 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
     socket.on('alliance:changed', onAlliance);
     // Eruption Material appears / vanishes with the stage changes.
     socket.on('eruption:changed', onAlliance);
+    // Reconnected after a lost connection: reload fog and objects.
+    socket.on('connect', onAlliance);
     const poll = setInterval(() => void load(), REFRESH_INTERVAL_MS);
     return () => {
       for (const off of offs) off();
       socket.off('world:fog', onFog);
       socket.off('alliance:changed', onAlliance);
       socket.off('eruption:changed', onAlliance);
+      socket.off('connect', onAlliance);
       clearInterval(poll);
       clearTimeout(first);
       if (refreshTimer.current) clearTimeout(refreshTimer.current);

@@ -110,7 +110,7 @@ const attack = (target: { x: number | null; y: number | null }, troops: UnitStac
 beforeEach(async () => {
   clock = T0;
   incomingEvents.length = 0;
-  ctx = await createTestContext({ world, rng: createRng(5), timeScale: TIME_SCALE, now: () => clock, devTools: true });
+  ctx = await createTestContext({ world, rng: createRng(5), timeScale: TIME_SCALE, now: () => clock, devTools: true }, { seededWorld: true });
   ctx.app.notifyIncoming = (playerId, attacks) => incomingEvents.push({ playerId, attacks });
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
   me = await newPlayer('penyerang');

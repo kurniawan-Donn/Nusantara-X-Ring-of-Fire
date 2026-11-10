@@ -264,6 +264,34 @@ async function expireMaterial(db: Db, row: Eruption, at: Date, ctx: MarchContext
   await db.resourceNode.deleteMany({ where: { eruptionId: row.id } });
 }
 
+/**
+ * Deletes finished cycles nobody needs any more (Phase 10A). A finished eruption window is still
+ * read by (a) cities inside the radius that have not been caught up since before it ended
+ * (production −50% segment) and (b) gatherers inside the radius that started before it ended
+ * (paused gathering). So only `done` cycles that ended before the oldest such city / gatherer
+ * (and before `at`) are removed; everything else is kept. Returns the number removed.
+ */
+export async function pruneEruptions(db: Db, at: Date): Promise<number> {
+  const r = ERUPTION.radius;
+  const box = { x: { gte: ERUPTION.center.x - r, lte: ERUPTION.center.x + r }, y: { gte: ERUPTION.center.y - r, lte: ERUPTION.center.y + r } };
+  const [cities, gatherers] = await Promise.all([
+    db.city.findMany({ where: box, select: { x: true, y: true, resources: { select: { lastUpdatedAt: true } } } }),
+    db.march.findMany({
+      where: { status: 'gathering', gatherStartedAt: { not: null }, targetX: box.x, targetY: box.y },
+      select: { targetX: true, targetY: true, gatherStartedAt: true },
+    }),
+  ]);
+  let cutoff = at.getTime();
+  for (const c of cities) {
+    if (c.x !== null && c.y !== null && c.resources && withinEruptionRadius(c.x, c.y)) cutoff = Math.min(cutoff, c.resources.lastUpdatedAt.getTime());
+  }
+  for (const g of gatherers) {
+    if (g.gatherStartedAt && withinEruptionRadius(g.targetX, g.targetY)) cutoff = Math.min(cutoff, g.gatherStartedAt.getTime());
+  }
+  const removed = await db.eruption.deleteMany({ where: { stage: 'done', endsAt: { lt: new Date(cutoff) } } });
+  return removed.count;
+}
+
 /** Applies the next due event of one cycle and records its progress. */
 export async function processEruptionEvent(db: Db, row: Eruption, ctx: MarchContext, out: MarchOutbox): Promise<void> {
   const event = eventOf(row, ctx.timeScale);
@@ -293,6 +321,8 @@ export async function processEruptionEvent(db: Db, row: Eruption, ctx: MarchCont
   const stage = processedAfter(event.kind);
   const next = nextEruptionEvent(timesOf(row), stage, lossTicks, ctx.timeScale);
   await db.eruption.update({ where: { id: row.id }, data: { stage, lossTicks, nextDueAt: next ? new Date(next.at) : null } });
+  // A cycle just finished: drop older finished cycles no city or gatherer still needs.
+  if (event.kind === 'expire') await pruneEruptions(db, at);
   if (event.kind !== 'loss_tick') {
     const eruption = await readEruptionView(db, at);
     out.eruption = { eruption, stage: event.kind === 'warning' ? 'warning' : event.kind === 'start' ? 'eruption' : event.kind === 'end' ? 'aftermath' : 'idle' };

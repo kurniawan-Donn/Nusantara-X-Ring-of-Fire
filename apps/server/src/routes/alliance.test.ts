@@ -87,7 +87,7 @@ async function opponent(zone: string, extra: object = {}) {
 beforeEach(async () => {
   clock = T0;
   fogEvents.length = 0;
-  ctx = await createTestContext({ world, rng: createRng(4), timeScale: TIME_SCALE, now: () => clock, devTools: true });
+  ctx = await createTestContext({ world, rng: createRng(4), timeScale: TIME_SCALE, now: () => clock, devTools: true }, { seededWorld: true });
   ctx.app.notifyFog = (playerId, tiles) => fogEvents.push({ playerId, tiles });
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
   me = await newPlayer('ketua');
@@ -243,6 +243,43 @@ describe('chat', () => {
     const outsider = await newPlayer('luar');
     expect((await req('GET', '/api/alliance/messages', outsider.cookie)).json()).toMatchObject({ reason: 'not_member' });
     expect((await req('POST', '/api/alliance/messages', outsider.cookie, { text: 'hai' })).json()).toMatchObject({ reason: 'not_member' });
+  });
+});
+
+describe('tab badge (Phase 10A)', () => {
+  it('counts unread chat of others plus join requests (leader only), kept on the server until read', async () => {
+    const id = await found(me, 'Lencana', 'LNC');
+    await req('PATCH', '/api/alliance', me.cookie, { joinMode: 'open' });
+    const a = await newPlayer('pembaca');
+    await req('POST', `/api/alliances/${id}/join`, a.cookie);
+    expect((await getCity(a)).alliance?.unread).toBe(0);
+
+    // Two messages from the leader (1 s apart), one of my own: my own never counts.
+    at(T0.getTime() + 2000);
+    await req('POST', '/api/alliance/messages', me.cookie, { text: 'halo' });
+    at(T0.getTime() + 4000);
+    await req('POST', '/api/alliance/messages', me.cookie, { text: 'serang' });
+    at(T0.getTime() + 6000);
+    await req('POST', '/api/alliance/messages', a.cookie, { text: 'siap' });
+    expect((await getCity(a)).alliance?.unread).toBe(2);
+    expect((await getCity(me)).alliance?.unread).toBe(1);
+
+    // A "reload" is just another read of the city: the count stays until the tab is opened.
+    expect((await getCity(a)).alliance?.unread).toBe(2);
+    at(T0.getTime() + 8000);
+    expect((await req('POST', '/api/alliance/read', a.cookie)).statusCode).toBe(204);
+    expect((await getCity(a)).alliance?.unread).toBe(0);
+
+    // Join requests count for the leader only.
+    await req('PATCH', '/api/alliance', me.cookie, { joinMode: 'approval' });
+    await req('POST', '/api/alliance/read', me.cookie);
+    const b = await newPlayer('peminta');
+    await req('POST', `/api/alliances/${id}/join`, b.cookie);
+    expect((await getCity(me)).alliance?.unread).toBe(1);
+    expect((await getCity(a)).alliance?.unread).toBe(0);
+
+    // Not in an alliance: refused.
+    expect((await req('POST', '/api/alliance/read', b.cookie)).statusCode).toBe(409);
   });
 });
 

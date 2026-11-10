@@ -50,6 +50,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - `npm run db:migrate -w @nusantarax/server -- --name <nama>` — buat migrasi Prisma baru setelah mengubah `schema.prisma`
 - `npm run db:studio -w @nusantarax/server` — buka Prisma Studio
 - `npm run bots` — jalankan bot penguji (mulai fase 8)
+- Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`.
 
 Catatan versi & lingkungan:
 - Prisma **7** (driver adapter `@prisma/adapter-better-sqlite3`, URL di `apps/server/prisma.config.ts`, client di-generate ke `apps/server/src/generated/prisma`, tidak di-commit). Tag `latest` Prisma di npm sempat menunjuk 8.0.0-rc — jangan naik ke 8 sebelum stabil.
@@ -64,7 +65,7 @@ Auth & sesi (Fase 1):
 - Password di-hash dengan argon2id (`@node-rs/argon2`). Sesi berupa JWT `{ sub, tv }` di cookie httpOnly `nx_session` (SameSite=Lax, 7 hari). `JWT_SECRET` (≥ 32 karakter) dibuat otomatis oleh `scripts/ensure-env.mjs` di `.env` lokal.
 - `tv` harus sama dengan `Player.tokenVersion`, dicek di setiap request (`requirePlayer`) dan handshake Socket.IO. Logout menaikkan `tokenVersion`, sehingga semua token lama dicabut dan socket pemain diputus.
 - Semua pesan validasi zod di `@nusantarax/shared` berupa **kunci i18n**. Error API berbentuk `{ error: <code>, issues? }`, dan client menampilkannya lewat `errors.<code>`.
-- Test server memakai SQLite sementara per test (`apps/server/src/test/context.ts`) yang menjalankan SQL migrasi langsung.
+- Test server memakai SQLite sementara per test (`apps/server/src/test/context.ts`): salinan database template yang dibuat **sekali per run** di `src/test/globalSetup.ts` (`templates.ts`: migrasi sebagai SQL langsung; template `seeded` = dunia bawaan sudah di-`syncWorld` dengan `createRng(1)`, dipakai lewat `createTestContext(deps, { seededWorld: true })`). `src/test/warmup.ts` (setup file) memanaskan modul dan Prisma di `beforeAll`. Batas waktu Vitest bawaan (5 detik) berlaku. Test memakai argon2 murah (`TEST_PASSWORD_HASH_OPTIONS`); `buildApp` tanpa `passwordHashOptions` memakai parameter bawaan library.
 - Pekerjaan yang ditunda dan daftar "Sebelum online" ada di `docs/TODO.md`.
 
 Kota & ekonomi (Fase 2):
@@ -205,7 +206,7 @@ Bot penguji & panel developer (Fase 8):
   - `sendMarch`/`recallMarch` mengembalikan `notify: string[]`, dihitung dari `incomingAudience`: pemilik kota, atau semua anggota aliansi pemilik benteng.
 - **Endpoint dev baru:** `POST /api/dev/mark-bot`, `POST /api/dev/city/finish`, `POST /api/dev/camps`, `GET /api/dev/metrics` (semua diuji 404 di `devtools.test.ts`).
 - **Client:**
-  - `dev/DevServerTools.tsx` di Panel Dev: selesaikan timer, munculkan kamp, tombol letusan nonaktif, dan metrik.
+  - `dev/DevServerTools.tsx` di Panel Dev: selesaikan timer, munculkan kamp, tombol letusan (aktif sejak Fase 9), FPS (Fase 10A), dan metrik.
   - Banner serangan masuk untuk benteng.
   - March garnisun yang menetap digambar tanpa jalur.
 
@@ -246,6 +247,34 @@ Event "Kemarahan Cincin Api" (Fase 9):
   - peringatan di `SendMarchPanel`, tombol dan tahap di `DevServerTools`.
 - **Bot:** `eruptionStageNow`, `isEruptionDanger`, `chooseMaterialRaid`, `chooseGather(..., { world, avoid })`, `precheckMarch(..., avoidEruption)` → `eruption_area`. Log bot punya baris `lewati` (hitungan `skip:*`).
 
+Stabilitas, tampilan, dokumentasi (Fase 10A):
+- **Tata letak HUD** (`ui/HudLayout.tsx`): lapisan dengan kolom kiri dan kanan serta slot `left`, `leftBottom`, `notices`, `right`, `drawers`. Komponen merender ke slot lewat `<HudSlot name>` (portal); jangan memakai `position: fixed` untuk HUD baru.
+  - `ui/Drawer.tsx`: semua panel samping (judul, lipat, tutup).
+  - `useCollapsed(key, default)`: status lipat disimpan di `localStorage`.
+  - `game/hudInsets.ts`: lebar kolom yang dipakai `CityScene.fitCamera` dan `WorldScene.centerOnTile`.
+  - `ui/ScreenClose.tsx`: tombol "Kembali ke permainan" dan Esc di layar Laporan dan Aliansi.
+- **Koneksi:** `net/useServerStatus.tsx` = `ServerStatusProvider` (satu-satunya pemilik socket, dipasang di `GameScreen`) + `useServerStatus()` (`state`, `attempts`, `wasConnected`).
+  - `ui/ReconnectBanner.tsx` tampil di slot `notices`.
+  - Kota, peta, dan aliansi memuat ulang data pada event `connect`.
+- **Error:** `FormError` memakai `resolveErrorKey` (`ui/errorKey.ts`). Kunci tanpa terjemahan jatuh ke pesan umum kelompoknya (`marchBlocked.*` → `errors.march_blocked`), lalu ke `errors.internal`.
+- **Badge Aliansi di server:**
+  - `AllianceMember.chatReadAt` (migrasi `alliance_chat_read`; `joinedAt`/`chatReadAt` diisi dari jam server);
+  - `CityState.alliance.unread` = chat anggota lain sejak `chatReadAt` + permintaan bergabung (ketua);
+  - `POST /api/alliance/read`.
+  - Client menambah hitungan lokal untuk `alliance:message` antar snapshot. `alliance:changed` → toast (`alliance.event.*`).
+- **i18n:** `apps/client/test/i18n.test.ts` (`npm test -w @nusantarax/client`) mengaudit:
+  - id/en sinkron dan placeholder sama;
+  - kunci yang dipakai ada;
+  - awalan dinamis dan keluarga enum lengkap;
+  - kunci validasi shared ada;
+  - tidak ada kunci yang tidak terpakai;
+  - tidak ada teks JSX/atribut hardcoded.
+  - Kunci baru yang dibentuk dinamis harus memakai awalan literal (`t(\`ns.x.${v}\`)` atau `t('ns.x.' + v)`).
+- **Peta:** `WorldScene` membuat paling banyak `CHUNK_BUILDS_PER_FRAME` (2) tekstur chunk baru per frame (`cullPending`), dan saat kamera diam memanaskan satu chunk tiap `PREWARM_EVERY_FRAMES` frame.
+  - `dev/FpsMeter.tsx` (Panel Dev) menampilkan FPS rata-rata, minimum per detik, dan frame terlama selama 5 detik, plus `window.__nxFps` untuk skrip.
+- **Letusan:** `pruneEruptions` (`world/eruption.ts`, dipanggil di kejadian *expire*) menghapus siklus `done` yang berakhir sebelum `lastUpdatedAt` kota tertua di radius dan `gatherStartedAt` pengumpul tertua di radius.
+- **Password:** `createPasswordHasher(options?)` (`auth/password.ts`) disuntikkan ke rute auth dan dev lewat `buildApp({ passwordHashOptions })`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -258,3 +287,5 @@ Event "Kemarahan Cincin Api" (Fase 9):
 - [x] Fase 8 — Bot penguji & panel developer
 - [x] Fase 9 — Event "Kemarahan Cincin Api"
 - [ ] Fase 10 — Rapikan, i18n, alat balancing
+  - [x] Fase 10A — Stabilitas, tampilan, dokumentasi
+  - [ ] Fase 10B — Balancing
