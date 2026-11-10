@@ -209,6 +209,43 @@ Bot penguji & panel developer (Fase 8):
   - Banner serangan masuk untuk benteng.
   - March garnisun yang menetap digambar tanpa jalur.
 
+Event "Kemarahan Cincin Api" (Fase 9):
+- **Config:** `config/eruption.ts` (`ERUPTION`: interval, peringatan, letusan, Material, pusat (113, 12), radius 12, `lossPerTick`, `productionMultiplier`, `material`).
+- **Rumus murni** di `formulas/eruption.ts`:
+  - jadwal: `eruptionTimeline`, `nextEruptionStart`, `eruptionStageAt`, `worldEruptionStage`, `nextEruptionEvent`/`processedAfter`, `lossTickAt`;
+  - area: `withinEruptionRadius` (tanpa cek medan), `isInEruptionArea` (darat saja), `eruptionAreaTiles`, `pathTouchesEruptionArea`, `marchPositionAt`;
+  - korban: `applyEruptionLoss` (pecahan dibawa, sisa terbesar);
+  - kumpul: `gatherElapsedMs`/`gatherEndsAt` (jeda letusan);
+  - produksi: `productionSegments`;
+  - Material: `pickEruptionMaterialSpawns`/`isValidMaterialSpot`.
+  - `deliverableGather` (di `formulas/march.ts`) membatasi hasil kumpul dengan kapasitas angkut yang tersisa.
+- **Skema:**
+  - tabel `Eruption` (satu baris per siklus; `stage` = efek yang sudah diproses `scheduled|warning|eruption|aftermath|done`, `lossTicks`, `nextDueAt`);
+  - `ResourceNode.eruptionId/expiresAt` (Material);
+  - `March.eruptionLosses` (JSON `{lost, noBed}` untuk laporan), `March.eruptionPending` (pecahan korban), `March.pointExpired`.
+- **Server** `world/eruption.ts`:
+  - `processEruptionEvent` (warning → start: `pauseGatherers` → 10 × `applyLossTick` → end: laporan, Material, siklus berikutnya → expire);
+  - `readEruptionView`, `eruptionWindows`, `gatherPauses`/`gatheredSoFar`/`gatheringEndsAt`/`deliverable`, `flushEruptionReport`, `ensureEruptionSchedule` (dipanggil di `index.ts`).
+- **Aturan wajib:**
+  - `catchUpMarches` mengambil kejadian paling awal dari march **atau** letusan (letusan didahulukan saat waktunya sama). `hasDueMarches` juga melihat `Eruption.nextDueAt`.
+  - Setiap perhitungan kemajuan kumpul memakai `gatheredSoFar` (bukan `gatheredAfter` langsung).
+  - Setiap baris march yang dihapus harus memanggil `flushEruptionReport` lebih dulu.
+- **Kota:** `catchUpCity` membagi produksi per segmen jendela letusan (hanya kota dalam radius). `CityState.eruption` = `EruptionView` + `cityInArea`. `MarchView.gather.pauses` berisi jendela jeda.
+- **Notifikasi:**
+  - `MarchOutbox.eruption`/`refresh(playerId)`; `buildNotices` mengembalikan `NoticeBatch` (array + `eruption`).
+  - `sendNotices` menyiarkan `eruption:changed` lewat `app.notifyEruption` (`io.emit`).
+  - Pemain yang march-nya kena korban mendapat `city:updated` tanpa `completed`.
+- **API:**
+  - `GET /api/world` → `resourceNodes[].material`;
+  - laporan baru `eruption_loss`; `gather.pointExpired`;
+  - error `eruption_active`.
+- **Endpoint dev:** `POST /api/dev/eruption {skipWarning}` (diuji 404 di `world/eruption.test.ts`).
+- **Client:**
+  - `city/EruptionStatus.tsx` (status HUD + toast global), `eruptionNow`/`eruptionCycles`/`predictResources` per segmen di `city/hooks.ts`;
+  - `WorldScene`: `drawEruptionArea` (dua lapisan dibuat sekali per dunia, depth 1,4 di atas kabut), `animateEruption` per frame (kedip peringatan, lapisan letusan, emitter partikel abu), ikon bintang Material;
+  - peringatan di `SendMarchPanel`, tombol dan tahap di `DevServerTools`.
+- **Bot:** `eruptionStageNow`, `isEruptionDanger`, `chooseMaterialRaid`, `chooseGather(..., { world, avoid })`, `precheckMarch(..., avoidEruption)` → `eruption_area`. Log bot punya baris `lewati` (hitungan `skip:*`).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -219,5 +256,5 @@ Bot penguji & panel developer (Fase 8):
 - [x] Fase 6 — Pertempuran, Ash Walker, perisai
 - [x] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
 - [x] Fase 8 — Bot penguji & panel developer
-- [ ] Fase 9 — Event "Kemarahan Cincin Api"
+- [x] Fase 9 — Event "Kemarahan Cincin Api"
 - [ ] Fase 10 — Rapikan, i18n, alat balancing

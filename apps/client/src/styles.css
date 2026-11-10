@@ -1118,6 +1118,53 @@ body {
   color: #7fd3ff;
 }
 
+/* Ring of Fire's Wrath (Phase 9) */
+.eruption-status {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.eruption-status.eruption-warning {
+  color: #ffd29a;
+  border-color: #e8892b;
+  background: rgba(120, 60, 10, 0.55);
+  animation: eruption-blink 1s ease-in-out infinite;
+}
+.eruption-status.eruption-eruption {
+  color: #ffe1d6;
+  border-color: #ff4d1f;
+  background: rgba(140, 24, 8, 0.75);
+}
+.eruption-status.eruption-aftermath {
+  color: #ffd88a;
+  border-color: #c9a227;
+  background: rgba(80, 60, 10, 0.55);
+}
+.eruption-toast {
+  bottom: 72px;
+  border-color: #e8892b;
+}
+.eruption-toast.eruption-eruption {
+  border-color: #ff4d1f;
+}
+.march-warning {
+  color: #ffb36b;
+  font-size: 0.85rem;
+}
+@keyframes eruption-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 .incoming-banner {
   top: 12px;
   left: 50%;

@@ -167,7 +167,7 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
         })),
       resourceNodes: nodes
         .filter((n) => visible(n) && isResource(n.resource))
-        .map((n) => ({ id: n.id, x: n.x, y: n.y, resource: n.resource as ResourceKey, level: n.level, amount: n.amount, maxAmount: n.maxAmount, occupiedBy: occupants.get(n.id) ?? null })),
+        .map((n) => ({ id: n.id, x: n.x, y: n.y, resource: n.resource as ResourceKey, level: n.level, amount: n.amount, maxAmount: n.maxAmount, occupiedBy: occupants.get(n.id) ?? null, material: n.expiresAt ? { expiresAt: n.expiresAt.toISOString() } : null })),
       fortresses: fortressViews,
       territories,
       camps: camps.filter((c) => visible(c) && isZone(c.zone)).map((c) => ({ id: c.id, x: c.x, y: c.y, zone: c.zone as ZoneKey, level: c.level })),

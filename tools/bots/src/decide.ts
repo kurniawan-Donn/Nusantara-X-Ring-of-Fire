@@ -15,8 +15,12 @@ import {
   checkTraining,
   checkUpgrade,
   isPvpSafeZone,
+  isInEruptionArea,
+  pathTouchesEruptionArea,
+  worldEruptionStage,
   UNITS,
   zoneAt,
+  type EruptionStage,
   type BuildingKey,
   type CityState,
   type FactionBonuses,
@@ -102,20 +106,51 @@ export function shareOf(stacks: readonly UnitStack[], share: number): UnitStack[
 
 const distance = (a: TilePoint, b: TilePoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
+// ---------- Ring of Fire (Phase 9) ----------
+
+/** World stage of the eruption event at `nowMs`, from the city snapshot's cycles. */
+export function eruptionStageNow(city: CityState, nowMs: number): EruptionStage {
+  const cycles = city.eruption.cycles.map((c) => ({
+    warningAt: Date.parse(c.warningAt),
+    startsAt: Date.parse(c.startsAt),
+    endsAt: Date.parse(c.endsAt),
+    materialEndsAt: Date.parse(c.materialEndsAt),
+  }));
+  return worldEruptionStage(cycles, nowMs).stage;
+}
+
+/** During the warning and the eruption bots keep out of the area. */
+export const isEruptionDanger = (stage: EruptionStage) => stage === 'warning' || stage === 'eruption';
+
+/** Eruption Material held by an enemy gatherer (raiders contest it), nearest first. */
+export function chooseMaterialRaid(data: WorldResponse): WorldResponse['resourceNodes'][number] | null {
+  const home = data.myCity;
+  if (!home) return null;
+  const held = data.resourceNodes.filter((n) => n.material && n.occupiedBy?.gathering && !n.occupiedBy.isMine && !n.occupiedBy.isAlly);
+  held.sort((a, b) => distance(a, home) - distance(b, home));
+  return held[0] ?? null;
+}
+
 /**
  * Nearest free resource point for gathering (not occupied, visible), and the troops to send:
  * enough carry for what is left, at most `maxUnits` of the city's combat troops.
+ * Ring of Fire: free Eruption Material comes first; with `avoid` set (warning / eruption),
+ * points inside the area are skipped.
  */
 export function chooseGather(
   data: WorldResponse,
   city: CityState,
   bonuses: FactionBonuses | null,
   maxUnits = 300,
+  eruption: { world: World; avoid: boolean } | null = null,
 ): { node: WorldResponse['resourceNodes'][number]; troops: UnitStack[] } | null {
   const home = data.myCity;
   if (!home) return null;
   const busy = new Set(city.marches.filter((m) => m.kind === 'gather').map((m) => `${m.target.x},${m.target.y}`));
-  const nodes = data.resourceNodes.filter((n) => !n.occupiedBy && !busy.has(`${n.x},${n.y}`)).sort((a, b) => distance(a, home) - distance(b, home));
+  const nodes = data.resourceNodes
+    .filter((n) => !n.occupiedBy && !busy.has(`${n.x},${n.y}`))
+    .filter((n) => !(eruption?.avoid && isInEruptionArea(eruption.world, n.x, n.y)))
+    .sort((a, b) => Number(b.material !== null) - Number(a.material !== null) || distance(a, home) - distance(b, home));
   const node = nodes[0];
   if (!node) return null;
   const troops: UnitStack[] = [];
@@ -210,6 +245,8 @@ export function precheckMarch(
   kind: MarchKind,
   target: TilePoint,
   troops: UnitStack[],
+  /** Warning / eruption under way: refuse routes or targets inside the area (`eruption_area`). */
+  avoidEruption: boolean = false,
 ): { ok: true } | { ok: false; reason: string } {
   const home = data.myCity;
   if (!home) return { ok: false, reason: 'no_city' };
@@ -232,5 +269,7 @@ export function precheckMarch(
     attackerZone: city.zone,
     hasAlliance: city.alliance !== null,
   });
-  return check.ok ? { ok: true } : { ok: false, reason: check.reason };
+  if (!check.ok) return { ok: false, reason: check.reason };
+  if (avoidEruption && (isInEruptionArea(world, target.x, target.y) || (path !== null && pathTouchesEruptionArea(world, path)))) return { ok: false, reason: 'eruption_area' };
+  return { ok: true };
 }

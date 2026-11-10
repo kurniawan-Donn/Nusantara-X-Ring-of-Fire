@@ -92,6 +92,16 @@ export const assetManifest = {
       territory: { ally: 0x5cc26b, enemy: 0xe5645f, alpha: 0.14 },
       /** Ash Walker camp [NPC] (Phase 6): a low dark block. */
       camp: { color: 0x5a2a2a, height: 12, outline: 0xe0602a },
+      /**
+       * Ring of Fire's Wrath (Phase 9): blinking orange area during the warning, red-orange
+       * overlay with ash particles during the eruption, and the Eruption Material icon.
+       */
+      eruption: {
+        warning: { color: 0xff8a1f, alphaMin: 0.06, alphaMax: 0.38, periodMs: 900 },
+        eruption: { color: 0xff3d0f, alpha: 0.34 },
+        ash: { color: 0xd8cfc4, size: 5, lifespanMs: 2600, frequencyMs: 25, alpha: 0.85 },
+        material: { color: 0xff9f2e, outline: 0xfff1b8, glow: 0xff5a1f, size: 0.62 },
+      },
       /** Ring drawn around a shielded city. */
       shield: { color: 0x7fd3ff, width: 2, alpha: 0.9 },
       node: { size: 0.42 },

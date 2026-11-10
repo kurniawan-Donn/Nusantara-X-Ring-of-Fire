@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import {
+  eruptionAreaTiles,
+  worldEruptionStage,
+  type EruptionTimes,
   inBounds,
   isRevealed,
   screenToTile,
@@ -113,6 +116,12 @@ export class WorldScene extends Phaser.Scene {
     this.marchIcons = new Map();
     this.marches = [];
     this.selection = this.add.graphics().setDepth(4);
+    // Ring of Fire area: above the fog (the danger zone is public knowledge), below objects.
+    this.eruptionWarning = this.add.graphics().setDepth(1.4).setVisible(false);
+    this.eruptionActive = this.add.graphics().setDepth(1.4).setVisible(false);
+    this.eruptionDrawnFor = null;
+    this.eruptionCycles = [];
+    this.ashEmitter = null;
     this.cameras.main.setZoom(sessionCamera?.zoom ?? style.zoom.initial);
 
     const unsubscribe = [
@@ -158,6 +167,7 @@ export class WorldScene extends Phaser.Scene {
 
   override update(): void {
     this.moveMarchIcons();
+    this.animateEruption();
     const camera = this.cameras.main;
     const view = this.visibleRect();
     const signature = `${Math.round(view.x)}:${Math.round(view.y)}:${Math.round(view.width)}:${Math.round(view.height)}`;
@@ -187,11 +197,96 @@ export class WorldScene extends Phaser.Scene {
     if (this.world !== view.world) this.setupWorld(view.world);
     this.applyFog(view.fog);
     this.drawTerritory(view);
+    this.drawEruptionArea(view.world);
+    this.eruptionCycles = view.eruptionCycles;
     this.drawObjects(view);
     this.drawMarches(view);
     this.drawSelection(view.selected);
     if (!this.cameraPlaced) this.placeCamera(view);
     this.lastCamera = ''; // re-cull (new chunks may be needed)
+  }
+
+  // ---------- Ring of Fire's Wrath ----------
+
+  private eruptionWarning!: Phaser.GameObjects.Graphics;
+  private eruptionActive!: Phaser.GameObjects.Graphics;
+  private eruptionDrawnFor: World | null = null;
+  private eruptionCycles: EruptionTimes[] = [];
+  private ashEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+
+  /** Bakes the affected tiles once per world into two layers (warning / eruption colours). */
+  private drawEruptionArea(world: World): void {
+    if (this.eruptionDrawnFor === world) return;
+    this.eruptionDrawnFor = world;
+    const look = style.eruption;
+    const tiles = eruptionAreaTiles(world);
+    for (const [g, color] of [
+      [this.eruptionWarning, look.warning.color],
+      [this.eruptionActive, look.eruption.color],
+    ] as const) {
+      g.clear();
+      g.fillStyle(color, 1);
+      for (const t of tiles) {
+        tracePolygon(g, tileDiamond(t.x, t.y, TW, TH));
+        g.fillPath();
+      }
+    }
+    // Ash particles fall over the area's screen bounding box while the eruption lasts.
+    const corners = tiles.map((t) => tileToScreen(t.x, t.y, TW, TH));
+    const minX = Math.min(...corners.map((p) => p.x));
+    const maxX = Math.max(...corners.map((p) => p.x));
+    const minY = Math.min(...corners.map((p) => p.y));
+    const maxY = Math.max(...corners.map((p) => p.y));
+    const key = 'eruption-ash';
+    if (!this.textures.exists(key)) {
+      const dot = this.make.graphics({ x: 0, y: 0 }, false);
+      dot.fillStyle(0xffffff, 1);
+      dot.fillCircle(look.ash.size / 2, look.ash.size / 2, look.ash.size / 2);
+      dot.generateTexture(key, look.ash.size, look.ash.size);
+      dot.destroy();
+    }
+    this.ashEmitter?.destroy();
+    this.ashEmitter = this.add
+      .particles(0, 0, key, {
+        emitZone: {
+          type: 'random',
+          source: {
+            getRandomPoint: (p: Phaser.Types.Math.Vector2Like) => {
+              p.x = minX + Math.random() * (maxX - minX);
+              p.y = minY - TH * 4 + Math.random() * (maxY - minY);
+            },
+          },
+        },
+        lifespan: look.ash.lifespanMs,
+        frequency: look.ash.frequencyMs,
+        speedY: { min: 18, max: 46 },
+        speedX: { min: -12, max: 12 },
+        alpha: { start: look.ash.alpha, end: 0 },
+        scale: { min: 0.6, max: 1.4 },
+        tint: look.ash.color,
+        emitting: false,
+      })
+      .setDepth(4.5);
+  }
+
+  /** Per frame: stage from the cycles and the corrected clock → blinking warning, eruption overlay + ash. */
+  private animateEruption(): void {
+    if (!this.eruptionDrawnFor) return;
+    const now = Date.now() + this.clockOffsetMs;
+    const stage = worldEruptionStage(this.eruptionCycles, now).stage;
+    const look = style.eruption;
+    const warning = stage === 'warning';
+    const erupting = stage === 'eruption';
+    this.eruptionWarning.setVisible(warning);
+    if (warning) {
+      const wave = (Math.sin((now / look.warning.periodMs) * Math.PI * 2) + 1) / 2;
+      this.eruptionWarning.setAlpha(look.warning.alphaMin + (look.warning.alphaMax - look.warning.alphaMin) * wave);
+    }
+    this.eruptionActive.setVisible(erupting).setAlpha(look.eruption.alpha);
+    if (this.ashEmitter && this.ashEmitter.emitting !== erupting) {
+      if (erupting) this.ashEmitter.start();
+      else this.ashEmitter.stop();
+    }
   }
 
   // ---------- Marches ----------
@@ -472,8 +567,28 @@ export class WorldScene extends Phaser.Scene {
     // Resource points: a small diamond in the resource colour.
     for (const node of view.nodes) {
       const center = tileToScreen(node.x, node.y, TW, TH);
-      const s = style.node.size;
       const cy = center.y + TH / 2;
+      if (node.material) {
+        // Eruption Material: a glowing star in the event colours (placeholder icon from the manifest).
+        const m = style.eruption.material;
+        const r = (TH / 2) * m.size;
+        const star: ScreenPoint[] = [];
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rr = i % 2 === 0 ? r * 1.6 : r * 0.7;
+          star.push({ x: center.x + Math.cos(a) * rr, y: cy + Math.sin(a) * rr * 0.8 });
+        }
+        g.fillStyle(m.glow, 0.35);
+        g.fillCircle(center.x, cy, r * 2);
+        g.fillStyle(m.color, 1);
+        g.lineStyle(1.5, m.outline, 1);
+        tracePolygon(g, star);
+        g.fillPath();
+        g.strokePath();
+        this.nodeLabels.push(this.add.text(center.x, cy - TH * 0.6, node.label, labelStyle(style.objectLabel.nodeFontSize)).setOrigin(0.5, 1).setDepth(3));
+        continue;
+      }
+      const s = style.node.size;
       g.fillStyle(style.resources[node.resource], 1);
       g.lineStyle(1, 0x000000, 0.8);
       tracePolygon(g, [

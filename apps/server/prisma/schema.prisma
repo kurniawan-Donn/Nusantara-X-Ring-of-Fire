@@ -185,9 +185,13 @@ model ResourceNode {
   /// Remaining amount (gathering in Phase 5).
   amount    Int
   maxAmount Int
+  /// Eruption Material (Phase 9): the cycle that spawned it and when it vanishes. Null for ordinary points.
+  eruptionId String?
+  expiresAt  DateTime?
   createdAt DateTime @default(now())
 
   @@unique([x, y])
+  @@index([eruptionId])
 }
 
 /// Territory Fortress, one per war zone; position always follows the world config.
@@ -269,6 +273,12 @@ model March {
   targetPlayerId  String?
   /// JSON UnitStack[]: wounded carried home after a battle (enter the hospital on arrival).
   wounded         String    @default("[]")
+  /// Eruption (Phase 9): units lost so far in the current eruption (JSON UnitStack[], for the report).
+  eruptionLosses  String    @default("[]")
+  /// Fractional loss carried to the next loss tick.
+  eruptionPending Float     @default(0)
+  /// The Eruption Material point being gathered vanished (gather report flag).
+  pointExpired    Boolean   @default(false)
   createdAt       DateTime  @default(now())
 
   @@index([endsAt])
@@ -285,6 +295,27 @@ model NodeRespawn {
   dueAt DateTime
 
   @@index([dueAt])
+}
+
+/**
+ * One Ring of Fire's Wrath cycle (Phase 9): warning → eruption → Eruption Material. The next
+ * cycle is created when an eruption ends. `stage` = side effects applied so far
+ * (scheduled | warning | eruption | aftermath | done); `nextDueAt` = next event to process.
+ */
+model Eruption {
+  id             String    @id @default(cuid())
+  warningAt      DateTime
+  startsAt       DateTime
+  endsAt         DateTime
+  materialEndsAt DateTime
+  stage          String    @default("scheduled")
+  /// Loss ticks (game minutes) already applied during the eruption.
+  lossTicks      Int       @default(0)
+  nextDueAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([nextDueAt])
+  @@index([endsAt])
 }
 
 /// Ash Walker camp [NPC] (Phase 6). Placed at random valid tiles of its zone; reappears after defeat.

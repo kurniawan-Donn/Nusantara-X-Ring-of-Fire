@@ -7,6 +7,8 @@ import {
   type CityUpdatedEvent,
   type CompletedItem,
   type DevResourcesRequest,
+  type EruptionChangedEvent,
+  type EruptionStage,
   type SendMarchRequest,
   type TrainRequest,
   type UnitStack,
@@ -20,12 +22,19 @@ export interface CompletedNotice {
   id: number;
 }
 
+/** A Ring of Fire stage change pushed by the server (for the toast). */
+export interface EruptionNotice {
+  stage: EruptionStage;
+  id: number;
+}
+
 export interface CityApi {
   city: CityState | null;
   /** serverClock − Date.now(), measured when the last snapshot arrived. */
   clockOffsetMs: number;
   loadError: string | null;
   lastCompleted: CompletedNotice | null;
+  lastEruption: EruptionNotice | null;
   // Every action sends an intent; it throws ApiError (use .messageKey) when the server refuses.
   upgrade: (key: BuildingKey) => Promise<void>;
   cancelUpgrade: () => Promise<void>;
@@ -54,6 +63,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lastCompleted, setLastCompleted] = useState<CompletedNotice | null>(null);
+  const [lastEruption, setLastEruption] = useState<EruptionNotice | null>(null);
 
   /** Every server snapshot replaces local state (server is authoritative). */
   const accept = useCallback((state: CityState) => {
@@ -89,12 +99,19 @@ export function CityProvider({ children }: { children: ReactNode }) {
       if (event.completed.length > 0) setLastCompleted({ items: event.completed, id: Date.now() });
     };
     const onReconnect = () => void refetch();
+    // World-wide event state: replace the cycles, keep whether my city is in the area.
+    const onEruption = (event: EruptionChangedEvent) => {
+      setCity((prev) => (prev ? { ...prev, eruption: { ...event.eruption, cityInArea: prev.eruption.cityInArea } } : prev));
+      setLastEruption({ stage: event.stage, id: Date.now() });
+    };
     socket.on('city:updated', onUpdated);
     socket.on('connect', onReconnect);
+    socket.on('eruption:changed', onEruption);
     return () => {
       active = false;
       socket.off('city:updated', onUpdated);
       socket.off('connect', onReconnect);
+      socket.off('eruption:changed', onEruption);
     };
   }, [accept, refetch]);
 
@@ -119,6 +136,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
       clockOffsetMs,
       loadError,
       lastCompleted,
+      lastEruption,
       refresh: refetch,
       upgrade: (key) => post(`/api/city/buildings/${key}/upgrade`),
       cancelUpgrade: () => post('/api/city/queue/cancel'),
@@ -135,7 +153,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
         return response.died;
       },
     };
-  }, [city, clockOffsetMs, loadError, lastCompleted, accept, refetch]);
+  }, [city, clockOffsetMs, loadError, lastCompleted, lastEruption, accept, refetch]);
 
   return <CityContext.Provider value={value}>{children}</CityContext.Provider>;
 }

@@ -67,6 +67,8 @@ export const marchViewSchema = z.object({
       startedAt: z.string().nullable(),
       /** Territory gathering bonus fixed on arrival (1 = none). */
       multiplier: z.number().default(1),
+      /** Eruption windows (ISO) during which this gathering is paused (point inside the area). */
+      pauses: z.array(z.object({ from: z.string(), to: z.string() })).default([]),
     })
     .nullable(),
   cargo: amounts,
@@ -122,6 +124,8 @@ export const gatherReportSchema = z.object({
   troops: z.array(stack),
   /** Called home before finishing. */
   recalled: z.boolean(),
+  /** The Eruption Material point vanished while gathering (brought home what was gathered). */
+  pointExpired: z.boolean().default(false),
 });
 
 export const scoutReportSchema = z.object({
@@ -217,12 +221,27 @@ export const hospitalFullReportSchema = z.object({
   died: z.array(stack),
 });
 
+/** Units a march lost to an eruption (one report per march per eruption). */
+export const eruptionLossReportSchema = z.object({
+  kind: z.literal('eruption_loss'),
+  marchKind: marchKindSchema,
+  /** The march's destination. */
+  target: tile,
+  zone: z.enum(ZONE_KEYS),
+  /** Units that became wounded. */
+  lost: z.array(stack),
+  /** Garrison: the wounded went straight to the hospital (`noBed` = no free bed, died). */
+  garrison: z.boolean(),
+  noBed: z.array(stack).default([]),
+});
+
 export const reportDataSchema = z.discriminatedUnion('kind', [
   gatherReportSchema,
   scoutReportSchema,
   battleReportSchema,
   attackCancelledReportSchema,
   hospitalFullReportSchema,
+  eruptionLossReportSchema,
 ]);
 export type ReportData = z.infer<typeof reportDataSchema>;
 /** What callers write (defaults such as `owners` may be left out). */

@@ -111,16 +111,17 @@ async function relocateInvalidCities(db: Db, world: World, rng: Rng, summary: Wo
 /** Fills every zone up to its configured count from the deterministic plan (idempotent). */
 async function seedNodes(db: Db, world: World): Promise<number> {
   const plan = planResourceNodes(world);
-  const existing = await db.resourceNode.findMany({ select: { x: true, y: true, zone: true } });
+  const existing = await db.resourceNode.findMany({ select: { x: true, y: true, zone: true, eruptionId: true } });
   // Depleted points waiting to respawn count as present (otherwise a restart would add them twice).
   const pending = await db.nodeRespawn.findMany({ where: { kind: 'resource' }, select: { zone: true } });
   const cities = await db.city.findMany({ where: { x: { not: null }, y: { not: null } }, select: { x: true, y: true } });
-  const taken = [...existing];
+  const taken: { x: number; y: number; zone: string }[] = [...existing];
   const cityTiles = cities.map((c) => ({ x: c.x as number, y: c.y as number }));
   const toCreate: { x: number; y: number; zone: string; resource: string; level: number; amount: number; maxAmount: number }[] = [];
 
   for (const zoneConfig of WORLD.resourceNodes.zones) {
-    let missing = zoneConfig.count - taken.filter((n) => n.zone === zoneConfig.zone).length - pending.filter((p) => p.zone === zoneConfig.zone).length;
+    // Eruption Material is temporary and does not count towards a zone's ordinary points.
+    let missing = zoneConfig.count - existing.filter((n) => n.zone === zoneConfig.zone && n.eruptionId === null).length - toCreate.filter((n) => n.zone === zoneConfig.zone).length - pending.filter((p) => p.zone === zoneConfig.zone).length;
     if (missing <= 0) continue;
     const fits = (node: PlannedNode) =>
       !taken.some((t) => chebyshev(t, node) < WORLD.resourceNodes.minSpacing) &&

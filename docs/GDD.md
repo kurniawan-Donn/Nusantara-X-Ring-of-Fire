@@ -478,11 +478,63 @@ Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`
 
 ## 12. Event: Kemarahan Cincin Api
 
-- Terjadi setiap 60 menit (skala waktu biasa) di area radius 12 sekitar puncak Tambora.
-- **Peringatan** 5 menit sebelumnya (notifikasi + petak berkedip di peta).
-- **Letusan** 10 menit: pengumpulan di area berhenti, march di area kehilangan 2% pasukan per menit (menjadi terluka), produksi kota di area −50%.
-- **Setelah letusan:** muncul 6 titik **Material Letusan** (banyak Geotermal & Obsidian) selama 20 menit, memicu perebutan.
-- Perubahan peta permanen (lava menjadi daratan baru): bukan MVP.
+Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yang melukai pasukan dan menghentikan pengumpulan, lalu muncul Material Letusan yang diperebutkan. Perubahan peta permanen (lava menjadi daratan baru) bukan MVP.
+
+### Jadwal dan tahap (Fase 9)
+- **Angka di `config/eruption.ts`**, semuanya waktu game lewat `scaleDuration`:
+  - interval 60 menit dari awal letusan ke awal letusan berikutnya;
+  - peringatan 5 menit sebelum letusan;
+  - letusan 10 menit;
+  - Material Letusan bertahan 20 menit setelah letusan berakhir.
+- **Tahap dunia:** `idle` (tenang) → `warning` (peringatan) → `eruption` (letusan) → `aftermath` (Material Letusan) → `idle`.
+- **Disimpan di database:** satu baris `Eruption` per siklus, berisi waktu keempat tahap, tahap yang sudah diproses, jumlah menit korban, dan `nextDueAt`.
+  - Siklus berikutnya dibuat saat letusan berakhir.
+  - Siklus pertama dijadwalkan 60 menit setelah server pertama kali start (tanpa siklus di database).
+- **Catch-up global:** kejadian letusan (ganti tahap, korban per menit, Material hilang) diproses **berurutan menurut waktu bersama event march** di `catchUpMarches`. Pada waktu yang sama, kejadian letusan didahulukan. Siklus yang terlewat saat server mati diproses berurutan begitu server hidup lagi.
+- **Area terdampak:** lingkaran radius 12 (Euclidean) dari puncak Kaldera Tambora (113, 12), **hanya petak darat** (laut dan danau tidak termasuk). Posisi pecahan dibulatkan ke petak terdekat.
+
+### Efek selama letusan
+- **Korban march:** setiap akhir menit game, march yang posisinya di area kehilangan **2% pasukan tempur**. Pengintai tidak terdampak.
+  - Posisi dihitung pada menit itu: march yang bergerak di jalurnya (termasuk yang **hanya melintas**), march yang mengumpulkan di titiknya, dan garnisun di bentengnya.
+  - **Pecahan korban dibawa ke menit berikutnya.** Korban ditambahkan ke akumulasi pecahan per march, dan hanya unit utuh yang diambil (dibagi ke jenis/tier dengan metode sisa terbesar). Jadi march kecil tetap terdampak secara adil: 5 unit kehilangan 1 unit dalam 10 menit, 24 unit kehilangan 4, dan 500 unit sekitar 91. Akumulasi direset saat letusan berakhir.
+  - Korban menjadi **terluka**. Untuk march biasa, terluka ikut march dan masuk Rumah Sakit saat pulang. Untuk **garnisun**, terluka langsung masuk Rumah Sakit lewat `addWounded`, sama seperti korban benteng. Tanpa tempat tidur, mereka gugur.
+  - **Menahan garnisun di Benteng Tambora saat letusan adalah pilihan strategis yang berisiko (disengaja).** Benteng itu (106, 17) berada di dalam area, jadi garnisun pemain terus kehilangan pasukan selama letusan. Garnisun NPC dan kamp Ash Walker tidak terdampak.
+  - **Laporan "Korban letusan"**: satu laporan per march per letusan. Dibuat saat letusan berakhir, atau lebih awal kalau march itu tiba di rumah atau hilang.
+- **Pengumpulan berhenti:** di titik dalam area, kemajuan kumpul tidak bertambah selama letusan.
+  - Waktu selesai kumpul mundur sebesar tumpang tindihnya.
+  - March yang tiba saat letusan baru mulai mengumpulkan setelah letusan berakhir.
+  - Recall, pertempuran di titik, dan hilangnya Material memakai kemajuan tanpa jeda letusan.
+- **Hasil kumpul dibatasi kapasitas angkut yang tersisa** saat kumpul selesai, dipanggil pulang, atau titiknya hilang. Kelebihannya tetap di titik. Ini berlaku untuk semua pengumpulan, karena pasukan bisa berkurang di tengah jalan.
+- **Produksi kota di area −50%** selama letusan. `catchUpCity` menghitung per segmen waktu, sama seperti pergantian bonus wilayah.
+  - Aturan penempatan kota (jarak dari landmark Tambora) membuat kota hampir tidak mungkin berada di dalam radius. Efek ini disiapkan untuk kota hasil pindah dev atau perubahan peta nanti.
+- **March baru tetap boleh dikirim ke area**, dan pemain menanggung risikonya. Panel kirim march menampilkan peringatan kalau jalur atau tujuan masuk area saat peringatan atau letusan.
+
+### Setelah letusan: Material Letusan
+- **6 titik Material Letusan** muncul di petak valid dalam area (aturan petak titik sumber daya, jarak 3 dari titik/kamp lain, dan jauh dari kota).
+  - Isinya 60.000 Obsidian atau Geotermal (50:50), level 8. Angka ini `DESIGN-TODO` balancing.
+- **Titik hilang setelah 20 menit.** March yang sedang mengumpulkan saat itu pulang membawa hasil yang sudah terkumpul, dan laporan kumpulnya menandai "Material hilang". March yang masih di jalan pulang tanpa hasil.
+- **Aturan kumpul, ditempati, dan serangan** ke titik yang ditempati sama seperti titik biasa (Tambora zona perang).
+- **Tidak diganti:** Material yang habis tidak dijadwalkan muncul lagi, dan tidak dihitung dalam jumlah titik per zona.
+
+### Pemberitahuan dan tampilan
+- **Notifikasi global** (`eruption:changed`, ke semua socket) di setiap pergantian tahap: peringatan, letusan dimulai, letusan berakhir dan Material muncul, Material hilang.
+  - `CityState.eruption` berisi siklus yang belum selesai, dan client menghitung tahap serta hitung mundur sendiri dengan `worldEruptionStage`.
+- **HUD:** baris status letusan. Saat tenang, hitung mundur ke peringatan. Saat peringatan berkedip oranye, saat letusan merah. Saat Material, kuning. Klik baris ini memusatkan peta ke Tambora.
+- **Peta:**
+  - peringatan: petak area berkedip oranye;
+  - letusan: lapisan merah-oranye semi-transparan dan partikel abu;
+  - Material Letusan: ikon bintang.
+  - Lapisan area digambar di atas kabut (area bahaya diketahui semua orang). Gaya ada di `world.eruption` di manifest.
+- **Info petak** Material menampilkan jam hilangnya. Daftar march menampilkan kemajuan kumpul dengan jeda letusan.
+
+### Bot (Fase 9)
+- **Saat peringatan atau letusan:**
+  - gatherer tidak memilih titik di area;
+  - semua march bot yang jalur atau tujuannya masuk area ditolak sebelum dikirim (`precheckMarch`, alasan `eruption_area`).
+- **Setelah letusan:**
+  - gatherer memilih Material Letusan bebas lebih dulu;
+  - raider menyerang pengumpul lawan di titik Material, lalu mengumpulkan Material sendiri;
+  - kalau Material belum terlihat, satu pengintai per aliansi bot mengintai kaldera (kabut aliansi dibagi).
 
 ---
 
@@ -550,8 +602,13 @@ Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`
 Tambahan Fase 8:
 - "Selesaikan semua timer" (`POST /api/dev/city/finish`): hanya antrean bangunan, latihan, dan perawatan; march tidak, `DESIGN-TODO`.
 - "Munculkan kamp" di petak tertentu (`POST /api/dev/camps {x, y, level}`), dengan aturan petak dan jarak seperti kamp biasa.
-- Tombol "Picu letusan" (nonaktif sampai Fase 9).
 - Ringkasan metrik server, dimuat ulang tiap 5 detik.
+
+Tambahan Fase 9:
+- "Picu letusan" (`POST /api/dev/eruption {skipWarning}`): memulai tahap peringatan sekarang, atau langsung letusan dengan "Lewati peringatan".
+  - Ditolak (409 `eruption_active`) saat peringatan atau letusan sedang berjalan. Boleh dipakai saat Material masih ada.
+  - Jadwal yang sudah ada diganti, dan letusan berikutnya menyusul 60 menit setelah letusan ini mulai.
+- Panel Dev menampilkan tahap letusan saat ini dan hitung mundurnya.
 
 Rincian semua alat developer:
 tambah sumber daya, selesaikan semua timer, munculkan kamp, picu letusan, pindahkan kota, buat N bot.

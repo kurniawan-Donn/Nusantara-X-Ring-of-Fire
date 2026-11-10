@@ -5,6 +5,7 @@ import {
   reportDataSchema,
   scaleDuration,
   type CompletedItem,
+  type EruptionChangedEvent,
   type FactionBonuses,
   type ReportDataInput,
   type Rng,
@@ -33,6 +34,14 @@ export class MarchOutbox {
   readonly byPlayer = new Map<string, PlayerEvents>();
   /** Players whose list of incoming attacks changed. */
   readonly incomingChanged = new Set<string>();
+  /** Players whose city state changed without a completion (e.g. eruption losses on a march). */
+  readonly refreshed = new Set<string>();
+  /** Latest Ring of Fire stage change in this catch-up (broadcast to everyone). */
+  eruption: EruptionChangedEvent | null = null;
+
+  refresh(playerId: string): void {
+    this.refreshed.add(playerId);
+  }
 
   private entry(playerId: string): PlayerEvents {
     let events = this.byPlayer.get(playerId);
@@ -58,7 +67,7 @@ export class MarchOutbox {
 
   /** Every player with completed events or incoming-attack changes (city state should be pushed). */
   playersToNotify(): string[] {
-    const ids = new Set<string>(this.incomingChanged);
+    const ids = new Set<string>([...this.incomingChanged, ...this.refreshed]);
     for (const [id, events] of this.byPlayer) if (events.completed.length > 0) ids.add(id);
     return [...ids];
   }
@@ -101,6 +110,8 @@ export async function drainNode(db: Db, nodeId: string, amount: number, at: Date
     return;
   }
   await db.resourceNode.delete({ where: { id: nodeId } });
+  // Eruption Material is not replaced.
+  if (node.eruptionId !== null) return;
   await db.nodeRespawn.create({ data: { kind: 'resource', zone: node.zone, dueAt: new Date(at.getTime() + scaleDuration(MARCH.nodeRespawnMs, ctx.timeScale)) } });
 }
 

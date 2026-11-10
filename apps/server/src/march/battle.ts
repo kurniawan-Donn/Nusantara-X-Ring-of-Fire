@@ -4,8 +4,6 @@ import {
   carryCapacity,
   COMBAT,
   computeLoot,
-  gatherDurationMs,
-  gatheredAfter,
   isPvpSafeZone,
   isShielded,
   lootableResources,
@@ -32,6 +30,7 @@ import { areAllies } from '../alliance/store';
 import { addWounded } from '../city/military';
 import { campGarrisonAt, defeatCamp } from '../world/camps';
 import { resolveFortressAttack } from './fortressBattle';
+import { flushEruptionReport, gatheredSoFar, gatheringEndsAt } from '../world/eruption';
 import { bonusesOf, coversCity, createReport, drainNode, startReturn, type MarchContext, type MarchOutbox } from './common';
 import { cargoFrom, cargoOf, cargoColumns, isResourceKey, parseMarch, type MarchRecord } from './store';
 
@@ -65,9 +64,11 @@ export async function returnAfterBattle(
   survivors: UnitStack[],
   wounded: UnitStack[],
   cargo: ResourceAmounts,
+  ctx: MarchContext,
 ): Promise<void> {
   const allWounded = mergeStacks([...m.wounded, ...wounded]);
   if (survivors.length === 0 && allWounded.length === 0) {
+    await flushEruptionReport(db, m, ctx, false);
     await db.march.delete({ where: { id: m.id } });
     return;
   }
@@ -132,7 +133,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
       loot: EMPTY,
       reward,
     });
-    await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, reward ?? EMPTY);
+    await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, reward ?? EMPTY, ctx);
     out.complete(m.playerId, { kind: 'march', event: won ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });
     return;
   }
@@ -188,7 +189,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     };
     await createReport(db, m.playerId, { ...report, role: 'attacker' });
     await createReport(db, city.playerId, { ...report, role: 'defender' });
-    await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, loot);
+    await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, loot, ctx);
     out.complete(m.playerId, { kind: 'march', event: result.winner === 'attacker' ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });
     out.complete(city.playerId, { kind: 'defended', won: result.winner === 'defender', attacker: attacker.username, where: 'city' });
     return;
@@ -205,7 +206,8 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
   if (await areAllies(db, m.playerId, occupantRow.playerId)) return cancelMarch(db, m, at, ctx, out, 'same_alliance');
 
   const occupant = parseMarch(occupantRow);
-  const gathered = gatheredAfter(at.getTime() - (occupant.gatherStartedAt ?? at).getTime(), occupant.gatherLevel ?? 1, ctx.timeScale, occupant.gatherAmount ?? 0, occupant.gatherMultiplier);
+  // Eruption pauses do not count towards what the gatherer has collected.
+  const gathered = await gatheredSoFar(db, occupant, at, ctx.timeScale);
   const result = resolveBattle(m.troops, occupant.troops, modsOf(attacker.faction), modsOf(occupantRow.player.faction));
   const attackerSplit = splitCasualties(result.attacker.losses, COMBAT.woundedShare.attackerPvp);
   // DESIGN-TODO: a gatherer under attack uses the defender share (60%); its wounded travel home with it.
@@ -222,8 +224,10 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
       loot = { ...EMPTY, [resource]: take };
       await drainNode(db, node.id, take, at, ctx);
     }
-    if (occupantTroops.length === 0 && occupantWounded.length === 0) await db.march.delete({ where: { id: occupant.id } });
-    else {
+    if (occupantTroops.length === 0 && occupantWounded.length === 0) {
+      await flushEruptionReport(db, occupant, ctx, false);
+      await db.march.delete({ where: { id: occupant.id } });
+    } else {
       await startReturn(db, occupant, at, returnRoute(occupant.path, occupant.times, occupant.times[occupant.times.length - 1] ?? 0), {
         troops: JSON.stringify(occupantTroops),
         wounded: JSON.stringify(occupantWounded),
@@ -234,7 +238,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
   } else {
     // The gatherer keeps gathering with fewer troops: what it can carry may shrink.
     const amount = Math.max(gathered, Math.min(occupant.gatherAmount ?? 0, carryCapacity(occupantTroops, bonusesOf(occupantRow.player.faction))));
-    const ends = (occupant.gatherStartedAt ?? at).getTime() + gatherDurationMs(amount, occupant.gatherLevel ?? 1, ctx.timeScale, occupant.gatherMultiplier);
+    const ends = (await gatheringEndsAt(db, occupant, occupant.gatherStartedAt ?? at, amount, at, ctx.timeScale)).getTime();
     await db.march.update({
       where: { id: occupant.id },
       data: {
@@ -260,7 +264,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
   };
   await createReport(db, m.playerId, { ...report, role: 'attacker' });
   await createReport(db, occupant.playerId, { ...report, role: 'defender' });
-  await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, loot);
+  await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, loot, ctx);
   out.complete(m.playerId, { kind: 'march', event: result.winner === 'attacker' ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });
   out.complete(occupant.playerId, { kind: 'defended', won: result.winner === 'defender', attacker: attacker.username, where: 'gather' });
 }

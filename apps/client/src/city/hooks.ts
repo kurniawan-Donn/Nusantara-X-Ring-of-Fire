@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { accrueResources, type CityState, type ResourceAmounts } from '@nusantarax/shared';
+import {
+  accrueResources,
+  productionSegments,
+  worldEruptionStage,
+  type CityState,
+  type EruptionTimes,
+  type EruptionView,
+  type ResourceAmounts,
+  type TimeWindow,
+} from '@nusantarax/shared';
 
 /** Server-clock "now", refreshed every `intervalMs`. */
 export function useServerNow(clockOffsetMs: number, intervalMs = 250): number {
@@ -16,13 +25,30 @@ export function useServerNow(clockOffsetMs: number, intervalMs = 250): number {
  * server. Display only — every server snapshot replaces the basis.
  */
 export function predictResources(city: CityState, serverNow: number): ResourceAmounts {
-  return accrueResources(
-    city.resources,
-    city.productionPerHour,
-    city.capacity,
-    serverNow - Date.parse(city.resourcesAt),
-    city.timeScale,
-  );
+  // A city inside the eruption area produces less during eruptions (same segments as the server).
+  const windows: TimeWindow[] = city.eruption.cityInArea ? eruptionCycles(city.eruption).map((c) => ({ from: c.startsAt, to: c.endsAt })) : [];
+  let amounts = city.resources;
+  for (const segment of productionSegments(Date.parse(city.resourcesAt), serverNow, windows)) {
+    const perHour = { ...city.productionPerHour };
+    for (const key of Object.keys(perHour) as (keyof ResourceAmounts)[]) perHour[key] *= segment.multiplier;
+    amounts = accrueResources(amounts, perHour, city.capacity, segment.to - segment.from, city.timeScale);
+  }
+  return amounts;
+}
+
+/** The event's cycles as epoch-ms timelines. */
+export function eruptionCycles(view: EruptionView): EruptionTimes[] {
+  return view.cycles.map((c) => ({
+    warningAt: Date.parse(c.warningAt),
+    startsAt: Date.parse(c.startsAt),
+    endsAt: Date.parse(c.endsAt),
+    materialEndsAt: Date.parse(c.materialEndsAt),
+  }));
+}
+
+/** Current world stage of the Ring of Fire event, derived locally (ticks with the clock). */
+export function eruptionNow(view: EruptionView, serverNow: number) {
+  return worldEruptionStage(eruptionCycles(view), serverNow);
 }
 
 /** "08:41" or "1:02:03" (language-neutral). */

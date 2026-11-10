@@ -39,6 +39,14 @@ export function gatheredAfter(elapsedRealMs: number, level: number, timeScale: n
   return Math.min(cap, Math.floor(gatherRatePerHour(level, multiplier) * gameHours));
 }
 
+/**
+ * What a gatherer actually takes from the point when it stops (finished, recalled, point gone):
+ * never more than its remaining carry capacity (troops may have been lost meanwhile). The rest stays.
+ */
+export function deliverableGather(gathered: number, troops: readonly UnitStack[], bonuses: Pick<FactionBonuses, 'carryCapacityMultiplier'> | null): number {
+  return Math.max(0, Math.min(gathered, carryCapacity(troops, bonuses)));
+}
+
 /** Marches allowed at once for an HQ level (config table). */
 export function maxMarches(hqLevel: number): number {
   let max = MARCH.maxConcurrentByHqLevel[0]?.max ?? 2;

@@ -12,6 +12,7 @@ import {
   type MarchView,
   type ResourceAmounts,
   type ResourceKey,
+  type TimeWindow,
   type Tier,
   type UnitStack,
 } from '@nusantarax/shared';
@@ -76,7 +77,7 @@ export function isResourceKey(value: string | null): value is ResourceKey {
 }
 
 /** Public view of the player's own march. */
-export function toMarchView(m: MarchRecord): MarchView {
+export function toMarchView(m: MarchRecord, pauses: readonly TimeWindow[] = []): MarchView {
   return {
     id: m.id,
     kind: m.kind,
@@ -89,7 +90,7 @@ export function toMarchView(m: MarchRecord): MarchView {
     target: { x: m.targetX, y: m.targetY },
     gather:
       m.kind === 'gather' && isResourceKey(m.gatherResource) && m.gatherLevel !== null
-        ? { resource: m.gatherResource, level: m.gatherLevel, amount: m.gatherAmount, startedAt: m.gatherStartedAt?.toISOString() ?? null, multiplier: m.gatherMultiplier }
+        ? { resource: m.gatherResource, level: m.gatherLevel, amount: m.gatherAmount, startedAt: m.gatherStartedAt?.toISOString() ?? null, multiplier: m.gatherMultiplier, pauses: pauses.map((w) => ({ from: new Date(w.from).toISOString(), to: new Date(w.to).toISOString() })) }
         : null,
     cargo: cargoOf(m),
     attack: (m.kind === 'attack' || m.kind === 'garrison') && m.targetKind ? { targetKind: m.targetKind, campLevel: m.targetKind === 'camp' ? m.gatherLevel : null } : null,

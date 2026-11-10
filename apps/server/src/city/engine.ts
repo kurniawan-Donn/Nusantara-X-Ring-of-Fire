@@ -5,7 +5,9 @@ import {
   FACTION_KEYS,
   FACTIONS,
   hospitalCapacity,
+  productionSegments,
   UNIT_TYPES,
+  withinEruptionRadius,
   ZONE_KEYS,
   type ZoneKey,
   type BuildingKey,
@@ -23,6 +25,7 @@ import {
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import { bonusesForPlayer } from '../alliance/territory';
 import { parseMarch, toMarchView } from '../march/store';
+import { eruptionWindows, gatherPauses, readEruptionView } from '../world/eruption';
 
 /** The client inside an interactive transaction. */
 export type Db = Prisma.TransactionClient;
@@ -187,10 +190,15 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
 
   let amounts = amountsOf(city.resources);
   let at = city.resources.lastUpdatedAt.getTime();
+  // Ring of Fire: a city inside the area produces less during eruptions (segments by time window).
+  const windows =
+    city.x !== null && city.y !== null && withinEruptionRadius(city.x, city.y) ? await eruptionWindows(db, city.resources.lastUpdatedAt, now) : [];
   const settleTo = (target: number) => {
     if (target <= at) return;
-    const economy = cityEconomy(levels, bonuses, production);
-    amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, target - at, timeScale);
+    for (const segment of productionSegments(at, target, windows)) {
+      const economy = cityEconomy(levels, bonuses, production * segment.multiplier);
+      amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, segment.to - segment.from, timeScale);
+    }
     at = target;
   };
 
@@ -255,7 +263,12 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
       ? { items: healingItems, startsAt: healing.startsAt.toISOString(), endsAt: healing.endsAt.toISOString() }
       : null,
     hospital: { capacity: hospitalCapacity(levels.field_hospital), used: woundedWaiting + beingHealed },
-    marches: (await db.march.findMany({ where: { cityId }, orderBy: { createdAt: 'asc' } })).map((row) => toMarchView(parseMarch(row))),
+    marches: await Promise.all(
+      (await db.march.findMany({ where: { cityId }, orderBy: { createdAt: 'asc' } })).map(async (row) => {
+        const m = parseMarch(row);
+        return toMarchView(m, m.status === 'gathering' ? await gatherPauses(db, m, now) : []);
+      }),
+    ),
     unreadReports: await db.report.count({ where: { playerId: city.player.id, read: false } }),
     shieldUntil: city.shieldUntil && city.shieldUntil.getTime() > now.getTime() ? city.shieldUntil.toISOString() : null,
     incomingAttacks: await readIncomingAttacks(db, city.player.id),
@@ -265,6 +278,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     alliance: city.player.allianceMember
       ? { ...city.player.allianceMember.alliance, role: city.player.allianceMember.role === 'leader' ? 'leader' : 'member' }
       : null,
+    eruption: { ...(await readEruptionView(db, now)), cityInArea: city.x !== null && city.y !== null && withinEruptionRadius(city.x, city.y) },
     timeScale,
     serverTime: now.toISOString(),
   };

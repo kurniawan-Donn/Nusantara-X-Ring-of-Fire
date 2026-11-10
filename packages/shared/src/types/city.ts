@@ -9,6 +9,7 @@ import { incomingAttackSchema, marchViewSchema } from './march';
 import { factionSchema } from './auth';
 import { ALLIANCE_ROLES } from '../config/alliance';
 import { ZONE_KEYS } from '../config/zones';
+import { eruptionViewSchema } from './eruption';
 
 const amountsSchema = z.object({
   food: z.number(),
@@ -102,6 +103,8 @@ export const cityStateSchema = z.object({
   }),
   /** My alliance (null when in none). */
   alliance: z.object({ id: z.string(), name: z.string(), tag: z.string(), role: z.enum(ALLIANCE_ROLES) }).nullable(),
+  /** Ring of Fire's Wrath (Phase 9). `cityInArea`: production −50% during eruptions. */
+  eruption: eruptionViewSchema.extend({ cityInArea: z.boolean() }),
   /** World speed; game time = real time × timeScale. */
   timeScale: z.number().positive(),
   /** ISO-8601 server clock when the snapshot was made (client uses it to correct its clock). */

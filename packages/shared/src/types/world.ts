@@ -31,6 +31,8 @@ export const worldResourceNodeSchema = pointSchema.extend({
   maxAmount: z.number().int(),
   /** The march gathering (or heading to gather) here, if any. */
   occupiedBy: z.object({ username: z.string(), isBot: z.boolean(), isMine: z.boolean(), isAlly: z.boolean(), gathering: z.boolean() }).nullable(),
+  /** Eruption Material (Phase 9): vanishes at `expiresAt` (ISO). */
+  material: z.object({ expiresAt: z.string() }).nullable().default(null),
 });
 export type WorldResourceNode = z.infer<typeof worldResourceNodeSchema>;
 

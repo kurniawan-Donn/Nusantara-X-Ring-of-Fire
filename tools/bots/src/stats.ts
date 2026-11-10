@@ -30,6 +30,7 @@ export class Stats {
       `aksi    ${Stats.group(this.minute, 'action:')}`,
       `error   ${Stats.group(this.minute, 'error:')}`,
       `kejadian ${Stats.group(this.minute, 'event:')}`,
+      `lewati  ${Stats.group(this.minute, 'skip:')}`,
       `request ${this.requestsMinute}/mnt · ${extra}`,
     ];
     this.minute = new Map();
@@ -42,6 +43,7 @@ export class Stats {
       `aksi    ${Stats.group(this.total, 'action:')}`,
       `error   ${Stats.group(this.total, 'error:')}`,
       `kejadian ${Stats.group(this.total, 'event:')}`,
+      `lewati  ${Stats.group(this.total, 'skip:')}`,
       `request total ${this.requestsTotal}`,
     ];
   }

@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { campGarrison, armyPower, createRng, generateWorld, type CityState, type WorldResponse } from '@nusantarax/shared';
-import { chooseCamp, chooseFortressTarget, chooseGather, chooseHealing, choosePlayerTarget, chooseTraining, chooseUpgrade, UPGRADE_PRIORITY } from './decide';
+import { campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, type CityState, type WorldResponse } from '@nusantarax/shared';
+import {
+  chooseCamp,
+  chooseFortressTarget,
+  chooseGather,
+  chooseHealing,
+  chooseMaterialRaid,
+  choosePlayerTarget,
+  chooseTraining,
+  chooseUpgrade,
+  eruptionStageNow,
+  isEruptionDanger,
+  precheckMarch,
+  UPGRADE_PRIORITY,
+} from './decide';
 
 const world = generateWorld();
 const rich = { food: 1e6, obsidian: 1e6, sulfur: 1e6, geothermal: 1e6 };
@@ -29,6 +42,7 @@ function city(over: Partial<CityState> = {}): CityState {
     migrationUsed: true,
     territoryBonuses: { gather: {}, production: 1, marchSpeed: 1 },
     alliance: null,
+    eruption: { stage: 'idle', stageEndsAt: null, nextWarningAt: null, cycles: [], center: { x: 113, y: 12 }, radius: 12, cityInArea: false },
     timeScale: 10,
     serverTime: new Date().toISOString(),
     ...over,
@@ -87,6 +101,7 @@ describe('bot decisions use the shared rules', () => {
       amount: 500,
       maxAmount: 500,
       occupiedBy: occupied ? { username: 'a', isBot: true, isMine: false, isAlly: false, gathering: true } : null,
+      material: null,
     });
     const c = city({ troops: [{ unitType: 'infantry', tier: 1, count: 200, wounded: 0 }] });
     const plan = chooseGather(data({ resourceNodes: [node(90), node(82, true), node(85)] }), c, null)!;
@@ -137,3 +152,86 @@ describe('bot decisions use the shared rules', () => {
     expect(chooseFortressTarget(data({ fortresses: [f('sumbawa_west', true)] }))).toBeNull();
   });
 });
+
+describe('Ring of Fire (Phase 9)', () => {
+  const T = Date.UTC(2026, 10, 10, 12);
+  const cycle = eruptionTimeline(T, 10);
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const withCycle = (over: Partial<CityState> = {}) =>
+    city({
+      eruption: {
+        stage: 'idle',
+        stageEndsAt: null,
+        nextWarningAt: null,
+        cycles: [{ warningAt: iso(cycle.warningAt), startsAt: iso(cycle.startsAt), endsAt: iso(cycle.endsAt), materialEndsAt: iso(cycle.materialEndsAt) }],
+        center: { x: 113, y: 12 },
+        radius: 12,
+        cityInArea: false,
+      },
+      troops: [{ unitType: 'infantry', tier: 1, count: 200, wounded: 0 }],
+      ...over,
+    });
+  const inside = eruptionAreaTiles(world).find((p) => isValidMaterialSpot(world, p))!;
+  const node = (p: { x: number; y: number }, over: Partial<WorldResponse['resourceNodes'][number]> = {}) => ({
+    id: `n${p.x}_${p.y}`,
+    x: p.x,
+    y: p.y,
+    resource: 'obsidian' as const,
+    level: 5,
+    amount: 500,
+    maxAmount: 500,
+    occupiedBy: null,
+    material: null,
+    ...over,
+  });
+
+  it('reads the stage from the city snapshot: danger only during warning and eruption', () => {
+    const c = withCycle();
+    expect(eruptionStageNow(c, cycle.warningAt - 1)).toBe('idle');
+    expect(isEruptionDanger(eruptionStageNow(c, cycle.warningAt))).toBe(true);
+    expect(isEruptionDanger(eruptionStageNow(c, cycle.startsAt + 1))).toBe(true);
+    expect(eruptionStageNow(c, cycle.endsAt)).toBe('aftermath');
+    expect(isEruptionDanger('aftermath')).toBe(false);
+  });
+
+  it('gatherers skip points inside the area during warning/eruption, and prefer Eruption Material afterwards', () => {
+    const outside = { x: 84, y: 40 };
+    const d = data({ myCity: { x: 80, y: 40 }, resourceNodes: [node(outside), node(inside)] });
+    // The area point is farther, but with danger it must never be picked; without danger the nearer one wins.
+    expect(chooseGather(d, withCycle(), null, 300, { world, avoid: true })?.node).toMatchObject(outside);
+    expect(chooseGather(data({ resourceNodes: [node(inside)] }), withCycle(), null, 300, { world, avoid: true })).toBeNull();
+    // Afterwards: free Material first, even when farther away.
+    const material = node(inside, { material: { expiresAt: iso(cycle.materialEndsAt) }, amount: 60_000, maxAmount: 60_000 });
+    expect(chooseGather(data({ resourceNodes: [node(outside), material] }), withCycle(), null, 300, { world, avoid: false })?.node.id).toBe(material.id);
+  });
+
+  it('raiders go for enemy gatherers on Eruption Material (not allies, not mine)', () => {
+    const occupant = (over: object) => ({ username: 'x', isBot: true, isMine: false, isAlly: false, gathering: true, ...over });
+    const m = (p: { x: number; y: number }, occ: object | null) => node(p, { material: { expiresAt: iso(cycle.materialEndsAt) }, occupiedBy: occ as never });
+    const enemy = m(inside, occupant({}));
+    expect(chooseMaterialRaid(data({ resourceNodes: [enemy] }))?.id).toBe(enemy.id);
+    expect(chooseMaterialRaid(data({ resourceNodes: [m(inside, occupant({ isAlly: true })), m({ x: inside.x + 3, y: inside.y }, occupant({ isMine: true }))] }))).toBeNull();
+    expect(chooseMaterialRaid(data({ resourceNodes: [node(inside, { occupiedBy: occupant({}) })] }))).toBeNull(); // ordinary point
+  });
+
+  it('precheck refuses a march whose route or target enters the area during danger', () => {
+    // A home in Tambora just outside the radius (the route to the area point must enter it).
+    const home = findHome();
+    const fog = new Uint8Array(Math.ceil((world.width * world.height) / 8)).fill(0xff);
+    const d = data({ myCity: home, resourceNodes: [node(inside)] });
+    const c = withCycle({ zone: 'tambora' });
+    expect(precheckMarch(world, d, fog, c, null, 'gather', inside, [{ unitType: 'infantry', tier: 1, count: 50 }])).toEqual({ ok: true });
+    expect(precheckMarch(world, d, fog, c, null, 'gather', inside, [{ unitType: 'infantry', tier: 1, count: 50 }], true)).toEqual({ ok: false, reason: 'eruption_area' });
+  });
+});
+
+/** A passable tile of the Tambora zone just outside the eruption radius. */
+function findHome(): { x: number; y: number } {
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      const d = Math.hypot(x - 113, y - 12);
+      if (d > 13 && d < 18 && zoneAt(world, x, y) === 'tambora' && isPassableAt(world, x, y)) return { x, y };
+    }
+  }
+  throw new Error('no home');
+}

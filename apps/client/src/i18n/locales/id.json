@@ -194,7 +194,8 @@
     "alliance_not_found": "Aliansi tidak ditemukan.",
     "request_not_found": "Permintaan tidak ditemukan.",
     "chat_rate_limited": "Terlalu cepat. Tunggu sebentar sebelum mengirim lagi.",
-    "migration_blocked": "Migrasi tidak bisa dilakukan sekarang."
+    "migration_blocked": "Migrasi tidak bisa dilakukan sekarang.",
+    "eruption_active": "Letusan atau peringatannya sedang berlangsung."
   },
   "buildings": {
     "hq": {
@@ -407,10 +408,13 @@
       "server": "Kota & server",
       "finishTimers": "Selesaikan semua timer",
       "eruption": "Picu letusan",
-      "eruptionLater": "Tersedia di Fase 9",
       "campLevel": "Lv kamp",
       "spawnCamp": "Munculkan kamp",
-      "campSpawned": "Kamp muncul di ({{x}}, {{y}})."
+      "campSpawned": "Kamp muncul di ({{x}}, {{y}}).",
+      "skipWarning": "Lewati peringatan",
+      "eruptionWarned": "Peringatan letusan dimulai.",
+      "eruptionStarted": "Letusan dimulai.",
+      "eruptionStage": "Letusan: {{stage}} · {{time}}"
     },
     "metrics": {
       "requests": "Request/menit",
@@ -635,13 +639,15 @@
       "scout": "Laporan intai",
       "battle": "Laporan pertempuran",
       "attack_cancelled": "March batal",
-      "hospital_full": "Rumah Sakit penuh"
+      "hospital_full": "Rumah Sakit penuh",
+      "eruption_loss": "Korban letusan"
     },
     "gather": {
       "point": "Titik",
       "delivered": "Dibawa pulang",
       "recalled": "March dipanggil pulang sebelum selesai.",
-      "pointGone": "Titik sudah hilang saat march tiba."
+      "pointGone": "Titik sudah hilang saat march tiba.",
+      "pointExpired": "Material Letusan hilang saat dikumpulkan; hasil yang sudah terkumpul dibawa pulang."
     },
     "scout": {
       "estimates": "Semua angka adalah perkiraan (±10%).",
@@ -694,6 +700,11 @@
     },
     "hospitalFull": {
       "text": "Pasukan terluka yang pulang dari pertempuran ini gugur karena Rumah Sakit penuh."
+    },
+    "eruption": {
+      "march": "March {{kind}} berada di area letusan Tambora. Pasukan yang hilang menjadi terluka dan masuk Rumah Sakit saat pulang.",
+      "garrison": "Garnisun di benteng berada di area letusan Tambora. Pasukan yang hilang langsung masuk Rumah Sakit.",
+      "lost": "Menjadi terluka"
     }
   },
   "alliance": {
@@ -797,6 +808,34 @@
       "sumbawa_west": "Bonus: pengumpulan di Sumbawa Barat +15%",
       "sumbawa_east": "Bonus: produksi kota +5%",
       "tambora": "Bonus: pengumpulan di Tambora +15%, kecepatan march +10%"
+    }
+  },
+  "eruption": {
+    "hud": {
+      "next": "Letusan Tambora berikutnya: peringatan dalam {{time}}",
+      "warning": "Peringatan! Tambora meletus dalam {{time}}",
+      "eruption": "Tambora meletus! Berakhir dalam {{time}}",
+      "aftermath": "Material Letusan tersedia, hilang dalam {{time}}",
+      "cityPenalty": "Produksi kotamu −50%"
+    },
+    "toast": {
+      "warning": "Peringatan: Kaldera Tambora akan meletus dalam 5 menit. Tinggalkan area sekitar puncak!",
+      "eruption": "Letusan dimulai! March di area Tambora kehilangan pasukan dan pengumpulan berhenti.",
+      "aftermath": "Letusan berakhir. Material Letusan muncul di sekitar Tambora. Rebut sebelum hilang!",
+      "idle": "Material Letusan sudah hilang."
+    },
+    "stage": {
+      "idle": "Tenang",
+      "warning": "Peringatan",
+      "eruption": "Letusan",
+      "aftermath": "Material Letusan"
+    },
+    "materialShort": "Material",
+    "materialPoint": "Material Letusan ({{resource}})",
+    "materialExpires": "Hilang pukul {{time}}",
+    "sendWarning": {
+      "warning": "Awas: jalur atau tujuan masuk area letusan Tambora, yang akan segera meletus.",
+      "eruption": "Awas: Tambora sedang meletus. Pasukan di area kehilangan 2% per menit, dan pengumpulan berhenti."
     }
   }
 }

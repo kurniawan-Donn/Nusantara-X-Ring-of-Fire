@@ -6,6 +6,9 @@ import {
   campGarrison,
   chebyshev,
   devSpawnCampRequestSchema,
+  devEruptionRequestSchema,
+  eruptionTimeline,
+  ERUPTION,
   inBounds,
   isValidCampSpot,
   type DevMetrics,
@@ -47,6 +50,7 @@ import { ME_INCLUDE, toMeResponse } from '../players/view';
 import { loadOccupancy, putCityAt } from '../world/cities';
 import { revealCircle } from '../world/fog';
 import { GARRISON_ENDS_AT, setFortressOwner } from '../world/fortress';
+import { createEruption, readEruptionView } from '../world/eruption';
 import { catchUpWorld, createCityHandler, refused, type CityRouteDeps } from './cityMutation';
 
 /** Radius revealed for me around a new test opponent's city (so it can be attacked right away). */
@@ -128,6 +132,26 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
       return { ok: true, extra: { finished: updated, completed } };
     }),
   );
+
+  /**
+   * Starts a Ring of Fire cycle now: the warning stage begins at once (or the eruption itself
+   * with skipWarning). Refused while a warning or eruption is running. The scheduled cycle is
+   * replaced; the next one follows `intervalMs` after this eruption's start. The scheduler
+   * applies the stage changes (and broadcasts them) within a tick.
+   */
+  app.post('/api/dev/eruption', async (request, reply) => {
+    const body = parseInput(devEruptionRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, at }) => {
+      const view = await readEruptionView(tx, at);
+      if (view.stage === 'warning' || view.stage === 'eruption') return refused(409, { error: 'eruption_active' });
+      await tx.eruption.deleteMany({ where: { stage: 'scheduled' } });
+      const startsAt = at.getTime() + (body.skipWarning ? 0 : scaleDuration(ERUPTION.warningMs, deps.timeScale));
+      const times = eruptionTimeline(startsAt, deps.timeScale, body.skipWarning);
+      await createEruption(tx, times);
+      return { ok: true, extra: { eruption: await readEruptionView(tx, at) } };
+    });
+  });
 
   /** Spawns an Ash Walker camp on a tile: same tile rules and spacing as seeded camps. */
   app.post('/api/dev/camps', async (request, reply) => {

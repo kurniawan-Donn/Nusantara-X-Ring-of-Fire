@@ -17,6 +17,7 @@ import {
 import { api, ApiError } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { CityHud } from '../city/CityHud';
+import { eruptionCycles } from '../city/hooks';
 import type { PanelTarget } from '../city/panelTarget';
 import { worldBridge, type CameraRect, type MarchViewModel, type WorldViewModel } from '../game/worldBridge';
 import { socket } from '../net/socket';
@@ -85,11 +86,14 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
     // Joining/leaving changes the shared fog and who counts as an ally.
     const onAlliance = () => void load();
     socket.on('alliance:changed', onAlliance);
+    // Eruption Material appears / vanishes with the stage changes.
+    socket.on('eruption:changed', onAlliance);
     const poll = setInterval(() => void load(), REFRESH_INTERVAL_MS);
     return () => {
       for (const off of offs) off();
       socket.off('world:fog', onFog);
       socket.off('alliance:changed', onAlliance);
+      socket.off('eruption:changed', onAlliance);
       clearInterval(poll);
       clearTimeout(first);
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
@@ -157,8 +161,10 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         y: node.y,
         resource: node.resource,
         level: node.level,
-        label: t('city.levelShort', { level: node.level }),
+        label: node.material ? t('eruption.materialShort') : t('city.levelShort', { level: node.level }),
+        material: node.material !== null,
       })),
+      eruptionCycles: eruptionCycles(city.eruption),
       camps: data.camps.map((camp) => ({
         id: camp.id,
         x: camp.x,

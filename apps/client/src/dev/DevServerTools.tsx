@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { devMetricsSchema, type DevMetrics } from '@nusantarax/shared';
 import { api } from '../api/client';
 import { useCity } from '../city/CityContext';
+import { eruptionNow, formatClock, useServerNow } from '../city/hooks';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
 
@@ -10,12 +11,18 @@ const METRICS_REFRESH_MS = 5000;
 
 /**
  * Dev panel section (Phase 8): finish my city's timers, spawn an Ash Walker camp on a tile,
- * the (disabled until Phase 9) eruption trigger, and a live summary of the server metrics.
+ * trigger a Ring of Fire eruption (Phase 9, optionally skipping the warning) with the current
+ * stage and countdown, and a live summary of the server metrics.
  */
 export function DevServerTools() {
   const { t, i18n } = useTranslation();
-  const { refresh } = useCity();
+  const { refresh, city, clockOffsetMs } = useCity();
   const { busy, error, run } = useAction();
+  const [skipWarning, setSkipWarning] = useState(false);
+  const serverNow = useServerNow(clockOffsetMs, 500);
+  const eruption = city ? eruptionNow(city.eruption, serverNow) : null;
+  // The server refuses while a warning or eruption runs (409 eruption_active).
+  const eruptionBusy = eruption?.stage === 'warning' || eruption?.stage === 'eruption';
   const [camp, setCamp] = useState({ x: '', y: '', level: 3 });
   const [message, setMessage] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<DevMetrics | null>(null);
@@ -54,10 +61,39 @@ export function DevServerTools() {
         >
           {t('dev.panel.finishTimers')}
         </button>
-        <button type="button" className="button button-small" disabled title={t('dev.panel.eruptionLater')}>
+      </div>
+      <div className="dev-row">
+        <button
+          type="button"
+          className="button button-small"
+          disabled={busy || eruptionBusy}
+          onClick={() =>
+            void run(async () => {
+              await api('POST', '/api/dev/eruption', null, { skipWarning });
+              await refresh();
+              setMessage(t(skipWarning ? 'dev.panel.eruptionStarted' : 'dev.panel.eruptionWarned'));
+            })
+          }
+        >
           {t('dev.panel.eruption')}
         </button>
+        <label className="dev-field">
+          <input type="checkbox" checked={skipWarning} onChange={(e) => setSkipWarning(e.target.checked)} />
+          {t('dev.panel.skipWarning')}
+        </label>
       </div>
+      {city && (
+        <p className="hud-muted small" data-testid="dev-eruption-stage">
+          {t('dev.panel.eruptionStage', {
+            stage: t(`eruption.stage.${eruption?.stage ?? 'idle'}`),
+            time: eruption?.endsAt
+              ? formatClock(eruption.endsAt - serverNow)
+              : eruption?.next
+                ? formatClock(eruption.next.warningAt - serverNow)
+                : '—',
+          })}
+        </p>
+      )}
       <div className="dev-row">
         <input className="number-input" placeholder={t('dev.panel.x')} value={camp.x} onChange={(e) => setCamp({ ...camp, x: e.target.value })} aria-label={t('dev.panel.x')} />
         <input className="number-input" placeholder={t('dev.panel.y')} value={camp.y} onChange={(e) => setCamp({ ...camp, y: e.target.value })} aria-label={t('dev.panel.y')} />

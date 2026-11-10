@@ -106,3 +106,7 @@ export const devMetricsSchema = z.object({
   players: z.number().int(),
 });
 export type DevMetrics = z.infer<typeof devMetricsSchema>;
+
+/** Start an eruption now: warning stage first, or straight to the eruption with `skipWarning`. */
+export const devEruptionRequestSchema = z.object({ skipWarning: z.boolean().default(false) });
+export type DevEruptionRequest = z.input<typeof devEruptionRequestSchema>;

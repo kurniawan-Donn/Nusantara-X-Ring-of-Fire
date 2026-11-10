@@ -1,4 +1,4 @@
-import type { CityState, CompletedItem, IncomingAttack, TilePoint } from '@nusantarax/shared';
+import type { CityState, CompletedItem, EruptionChangedEvent, IncomingAttack, TilePoint } from '@nusantarax/shared';
 import { alliedPlayerIds } from '../alliance/store';
 import { readCityState, readIncomingAttacks, type Db } from '../city/engine';
 import type { MarchOutbox } from './common';
@@ -12,12 +12,19 @@ export interface PlayerNotice {
   revealed: TilePoint[];
   /** New list of incoming attacks when it changed, else null. */
   incoming: IncomingAttack[] | null;
+  /** City state changed without a completion (eruption losses): push it anyway. */
+  refresh: boolean;
 }
+
+/** Notices for players, plus the latest Ring of Fire stage change (for everyone). */
+export type NoticeBatch = PlayerNotice[] & { eruption?: EruptionChangedEvent | null };
 
 export interface Notifier {
   notifyPlayer: (playerId: string, event: { city: CityState; completed: CompletedItem[] }) => void;
   notifyFog: (playerId: string, tiles: TilePoint[]) => void;
   notifyIncoming: (playerId: string, attacks: IncomingAttack[]) => void;
+  /** Broadcast to every connected socket. */
+  notifyEruption: (event: EruptionChangedEvent) => void;
 }
 
 /**
@@ -31,9 +38,9 @@ export async function buildNotices(
   at: Date,
   timeScale: number,
   options: { extra?: { playerId: string; completed: CompletedItem[] }; incoming?: (string | null)[] } = {},
-): Promise<PlayerNotice[]> {
+): Promise<NoticeBatch> {
   for (const id of options.incoming ?? []) if (id) out.incomingChanged.add(id);
-  const ids = new Set<string>([...out.byPlayer.keys(), ...out.incomingChanged]);
+  const ids = new Set<string>([...out.byPlayer.keys(), ...out.incomingChanged, ...out.refreshed]);
   if (options.extra && options.extra.completed.length > 0) ids.add(options.extra.playerId);
 
   const notices: PlayerNotice[] = [];
@@ -41,7 +48,8 @@ export async function buildNotices(
     const events = out.of(playerId);
     const completed = [...events.completed, ...(options.extra?.playerId === playerId ? options.extra.completed : [])];
     const incomingChanged = out.incomingChanged.has(playerId);
-    const needsCity = completed.length > 0 || incomingChanged;
+    const refresh = out.refreshed.has(playerId);
+    const needsCity = completed.length > 0 || incomingChanged || refresh;
     const city = needsCity ? await db.city.findUnique({ where: { playerId }, select: { id: true } }) : null;
     notices.push({
       playerId,
@@ -49,6 +57,7 @@ export async function buildNotices(
       completed,
       revealed: events.revealed,
       incoming: incomingChanged ? await readIncomingAttacks(db, playerId) : null,
+      refresh,
     });
   }
   // Shared fog: tiles one member revealed open up for every member of the alliance too.
@@ -59,20 +68,21 @@ export async function buildNotices(
       if (allyId === notice.playerId) continue;
       let target = byId.get(allyId);
       if (!target) {
-        target = { playerId: allyId, city: null, completed: [], revealed: [], incoming: null };
+        target = { playerId: allyId, city: null, completed: [], revealed: [], incoming: null, refresh: false };
         byId.set(allyId, target);
         notices.push(target);
       }
       target.revealed.push(...notice.revealed);
     }
   }
-  return notices;
+  return Object.assign(notices, { eruption: out.eruption });
 }
 
 /** Pushes notices over Socket.IO (after commit). */
-export function sendNotices(notifier: Notifier, notices: readonly PlayerNotice[]): void {
+export function sendNotices(notifier: Notifier, notices: NoticeBatch): void {
+  if (notices.eruption) notifier.notifyEruption(notices.eruption);
   for (const n of notices) {
-    if (n.city && (n.completed.length > 0 || n.incoming !== null)) notifier.notifyPlayer(n.playerId, { city: n.city, completed: n.completed });
+    if (n.city && (n.completed.length > 0 || n.incoming !== null || n.refresh)) notifier.notifyPlayer(n.playerId, { city: n.city, completed: n.completed });
     if (n.revealed.length > 0) notifier.notifyFog(n.playerId, n.revealed);
     if (n.incoming !== null) notifier.notifyIncoming(n.playerId, n.incoming);
   }

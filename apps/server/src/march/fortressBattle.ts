@@ -20,6 +20,7 @@ import { addWounded } from '../city/military';
 import { GARRISON_ENDS_AT, npcGarrisonAt, setFortressOwner, stationedGarrisons } from '../world/fortress';
 import { army, cancelMarch, EMPTY, modsOf, NPC, participant, returnAfterBattle, type Army } from './battle';
 import { createReport, type MarchContext, type MarchOutbox } from './common';
+import { flushEruptionReport } from '../world/eruption';
 import type { MarchRecord } from './store';
 
 const isZoneKey = (value: string): value is ZoneKey => (ZONE_KEYS as readonly string[]).includes(value);
@@ -79,7 +80,10 @@ export async function resolveFortressAttack(db: Db, m: MarchRecord, at: Date, ct
       const remaining = subtractStacks(g.troops, losses);
       const cas = splitCasualties(losses, COMBAT.woundedShare.defender);
       const noBed = await hospitalise(db, g.cityId, cas.wounded, at, ctx.timeScale);
-      if (remaining.length === 0) await db.march.delete({ where: { id: g.id } });
+      if (remaining.length === 0) {
+        await flushEruptionReport(db, g, ctx, false);
+        await db.march.delete({ where: { id: g.id } });
+      }
       else if (losses.length > 0) await db.march.update({ where: { id: g.id }, data: { troops: JSON.stringify(remaining) } });
       const entry = byPlayer.get(g.playerId) ?? { start: [], losses: [], remaining: [], wounded: [], dead: [], noBed: [] };
       entry.start.push(...g.troops);
@@ -120,7 +124,7 @@ export async function resolveFortressAttack(db: Db, m: MarchRecord, at: Date, ct
       data: { status: 'garrison', endsAt: GARRISON_ENDS_AT, troops: JSON.stringify(result.attacker.remaining), wounded: '[]', revealedIndex: Math.max(0, m.path.length - 1) },
     });
   } else {
-    await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, EMPTY);
+    await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, EMPTY, ctx);
   }
 
   const report = {

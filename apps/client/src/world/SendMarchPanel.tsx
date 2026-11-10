@@ -6,6 +6,8 @@ import {
   checkMarch,
   FACTIONS,
   findPath,
+  isInEruptionArea,
+  pathTouchesEruptionArea,
   gatherDurationMs,
   isPassableAt,
   isRevealed,
@@ -20,7 +22,7 @@ import {
   type WorldResponse,
 } from '@nusantarax/shared';
 import { useCity } from '../city/CityContext';
-import { formatClock } from '../city/hooks';
+import { eruptionNow, formatClock, useServerNow } from '../city/hooks';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
 import { attackTargetAt, myZone } from './attackTarget';
@@ -43,7 +45,8 @@ const key = (s: { unitType: string; tier: number }) => `${s.unitType}:${s.tier}`
  */
 export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent }: Props) {
   const { t, i18n } = useTranslation();
-  const { city, sendMarch } = useCity();
+  const { city, sendMarch, clockOffsetMs } = useCity();
+  const serverNow = useServerNow(clockOffsetMs, 1000);
   const { busy, error, run } = useAction();
   const [selected, setSelected] = useState<Record<string, number>>({});
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
@@ -86,6 +89,10 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     hasAlliance: !!city?.alliance,
   });
   const carry = carryCapacity(troops, bonuses);
+  // Ring of Fire: warn (never block) when the route or the target enters the area during a warning or eruption.
+  const eruptionStage = city ? eruptionNow(city.eruption, serverNow).stage : 'idle';
+  const touchesArea = isInEruptionArea(world, target.x, target.y) || (estimate?.path ? pathTouchesEruptionArea(world, estimate.path) : false);
+  const eruptionRisk = touchesArea && (eruptionStage === 'warning' || eruptionStage === 'eruption') ? eruptionStage : null;
   const cargo = node ? Math.min(carry, node.amount) : 0;
   // Territory gathering bonus by the point's zone (fixed on arrival on the server).
   const gatherBonus = node && city ? (city.territoryBonuses.gather[zoneAt(world, target.x, target.y)] ?? 1) : 1;
@@ -193,6 +200,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
       )}
 
       {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
+      {eruptionRisk && <p className="march-warning" role="alert">{t(`eruption.sendWarning.${eruptionRisk}`)}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
         <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: maxMarches(city?.buildings.hq ?? 1) })}</p>
       )}

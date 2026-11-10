@@ -194,7 +194,8 @@
     "alliance_not_found": "Alliance not found.",
     "request_not_found": "Request not found.",
     "chat_rate_limited": "Too fast. Wait a moment before sending again.",
-    "migration_blocked": "Migration is not possible right now."
+    "migration_blocked": "Migration is not possible right now.",
+    "eruption_active": "An eruption or its warning is already under way."
   },
   "buildings": {
     "hq": {
@@ -407,10 +408,13 @@
       "server": "City & server",
       "finishTimers": "Finish all timers",
       "eruption": "Trigger eruption",
-      "eruptionLater": "Available in Phase 9",
       "campLevel": "Camp Lv",
       "spawnCamp": "Spawn camp",
-      "campSpawned": "Camp spawned at ({{x}}, {{y}})."
+      "campSpawned": "Camp spawned at ({{x}}, {{y}}).",
+      "skipWarning": "Skip warning",
+      "eruptionWarned": "Eruption warning started.",
+      "eruptionStarted": "Eruption started.",
+      "eruptionStage": "Eruption: {{stage}} · {{time}}"
     },
     "metrics": {
       "requests": "Requests/min",
@@ -635,13 +639,15 @@
       "scout": "Scout report",
       "battle": "Battle report",
       "attack_cancelled": "March called off",
-      "hospital_full": "Hospital full"
+      "hospital_full": "Hospital full",
+      "eruption_loss": "Eruption losses"
     },
     "gather": {
       "point": "Point",
       "delivered": "Brought home",
       "recalled": "The march was recalled before finishing.",
-      "pointGone": "The point was gone when the march arrived."
+      "pointGone": "The point was gone when the march arrived.",
+      "pointExpired": "The Eruption Material vanished while gathering; what was gathered was brought home."
     },
     "scout": {
       "estimates": "All numbers are estimates (±10%).",
@@ -694,6 +700,11 @@
     },
     "hospitalFull": {
       "text": "Wounded returning from this battle died because the hospital was full."
+    },
+    "eruption": {
+      "march": "Your {{kind}} march was in the Tambora eruption area. Lost troops became wounded and enter the hospital when it gets home.",
+      "garrison": "Your fortress garrison was in the Tambora eruption area. Lost troops went straight to the hospital.",
+      "lost": "Became wounded"
     }
   },
   "alliance": {
@@ -797,6 +808,34 @@
       "sumbawa_west": "Bonus: gathering in Sumbawa Barat +15%",
       "sumbawa_east": "Bonus: city production +5%",
       "tambora": "Bonus: gathering in Tambora +15%, march speed +10%"
+    }
+  },
+  "eruption": {
+    "hud": {
+      "next": "Next Tambora eruption: warning in {{time}}",
+      "warning": "Warning! Tambora erupts in {{time}}",
+      "eruption": "Tambora is erupting! Ends in {{time}}",
+      "aftermath": "Eruption Material available, vanishes in {{time}}",
+      "cityPenalty": "Your city produces −50%"
+    },
+    "toast": {
+      "warning": "Warning: the Tambora caldera erupts in 5 minutes. Leave the area around the peak!",
+      "eruption": "The eruption has begun! Marches in the Tambora area lose troops and gathering stops.",
+      "aftermath": "The eruption is over. Eruption Material appeared around Tambora. Grab it before it vanishes!",
+      "idle": "The Eruption Material is gone."
+    },
+    "stage": {
+      "idle": "Calm",
+      "warning": "Warning",
+      "eruption": "Eruption",
+      "aftermath": "Eruption Material"
+    },
+    "materialShort": "Material",
+    "materialPoint": "Eruption Material ({{resource}})",
+    "materialExpires": "Vanishes at {{time}}",
+    "sendWarning": {
+      "warning": "Careful: the route or target enters the Tambora eruption area, which erupts soon.",
+      "eruption": "Careful: Tambora is erupting. Troops in the area lose 2% per minute, and gathering stops."
     }
   }
 }

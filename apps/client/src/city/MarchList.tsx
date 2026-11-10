@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { gatheredAfter, positionAt, type CityState, type MarchView } from '@nusantarax/shared';
+import { gatherElapsedMs, gatheredAfter, positionAt, type CityState, type MarchView } from '@nusantarax/shared';
 import { useCity } from './CityContext';
 import { formatClock } from './hooks';
 import { useAction } from './panelParts';
@@ -32,7 +32,17 @@ export function MarchList({ city, serverNow, onFocus }: Props) {
         const remaining = Date.parse(march.endsAt) - serverNow;
         const gathered =
           march.status === 'gathering' && march.gather?.startedAt && march.gather.amount !== null
-            ? gatheredAfter(serverNow - Date.parse(march.gather.startedAt), march.gather.level, city.timeScale, march.gather.amount, march.gather.multiplier)
+            ? gatheredAfter(
+                gatherElapsedMs(
+                  Date.parse(march.gather.startedAt),
+                  serverNow,
+                  march.gather.pauses.map((p) => ({ from: Date.parse(p.from), to: Date.parse(p.to) })),
+                ),
+                march.gather.level,
+                city.timeScale,
+                march.gather.amount,
+                march.gather.multiplier,
+              )
             : null;
         return (
           <div key={march.id} className="queue march-row">

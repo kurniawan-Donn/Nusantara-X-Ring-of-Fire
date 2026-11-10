@@ -176,6 +176,29 @@ function ReportBody({ report }: { report: Report }) {
             <dd className="hud-muted">{t('reports.gather.pointGone')}</dd>
           </>
         )}
+        {data.pointExpired && (
+          <>
+            <dt />
+            <dd className="hud-muted">{t('reports.gather.pointExpired')}</dd>
+          </>
+        )}
+      </dl>
+    );
+  }
+
+  if (data.kind === 'eruption_loss') {
+    return (
+      <dl className="info-list">
+        <dt />
+        <dd>{t(data.garrison ? 'reports.eruption.garrison' : 'reports.eruption.march', { kind: t(`march.kind.${data.marchKind}`) })}</dd>
+        <dt>{t('reports.eruption.lost')}</dt>
+        <dd>{stacks(data.lost)}</dd>
+        {data.noBed.length > 0 && (
+          <>
+            <dt>{t('reports.battle.noBed')}</dt>
+            <dd>{stacks(data.noBed)}</dd>
+          </>
+        )}
       </dl>
     );
   }

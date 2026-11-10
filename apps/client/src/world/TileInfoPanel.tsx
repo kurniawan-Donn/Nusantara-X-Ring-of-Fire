@@ -100,8 +100,13 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
           )}
           {node && (
             <section className="panel-section">
-              <h3>{t('world.resourcePoint', { resource: t(`resources.${node.resource}`), level: node.level })}</h3>
+              <h3>
+                {node.material
+                  ? t('eruption.materialPoint', { resource: t(`resources.${node.resource}`) })
+                  : t('world.resourcePoint', { resource: t(`resources.${node.resource}`), level: node.level })}
+              </h3>
               <p>{t('world.remaining', { amount: fmt.format(node.amount), max: fmt.format(node.maxAmount) })}</p>
+              {node.material && <p className="march-warning">{t('eruption.materialExpires', { time: new Date(node.material.expiresAt).toLocaleTimeString(i18n.resolvedLanguage) })}</p>}
               {node.occupiedBy && (
                 <p className="hud-muted">
                   {t('world.occupiedBy', { name: node.occupiedBy.username })}

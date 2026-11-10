@@ -1,6 +1,7 @@
 import type { CityUpdatedEvent } from './city';
 import type { AllianceChangedEvent, AllianceMessage } from './alliance';
 import type { IncomingAttackEvent, WorldFogEvent } from './march';
+import type { EruptionChangedEvent } from './eruption';
 
 /** Events the server pushes to clients. */
 export interface ServerToClientEvents {
@@ -15,6 +16,8 @@ export interface ServerToClientEvents {
   'alliance:message': (payload: AllianceMessage) => void;
   /** Membership, requests or settings changed: refetch alliance data and the map. */
   'alliance:changed': (payload: AllianceChangedEvent) => void;
+  /** Ring of Fire's Wrath stage changed (sent to everyone). */
+  'eruption:changed': (payload: EruptionChangedEvent) => void;
 }
 
 /** Events (intents) clients send to the server. */

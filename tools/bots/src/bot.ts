@@ -1,4 +1,6 @@
 import {
+  ERUPTION,
+  isInEruptionArea,
   allianceSearchResponseSchema,
   armyPower,
   checkCreateAlliance,
@@ -34,6 +36,9 @@ import {
   chooseFortressTarget,
   chooseGather,
   chooseHealing,
+  chooseMaterialRaid,
+  eruptionStageNow,
+  isEruptionDanger,
   choosePlayerTarget,
   chooseTraining,
   chooseUpgrade,
@@ -281,7 +286,9 @@ export class Bot {
 
   private async march(kind: MarchKind, target: TilePoint, troops: UnitStack[], label: string): Promise<string | null> {
     if (!this.data || !this.fog || !this.city) return null;
-    const check = precheckMarch(this.world, this.data, this.fog, this.city, this.bonuses, kind, target, troops);
+    // Ring of Fire: no new marches into or through the area during the warning and the eruption.
+    const avoid = isEruptionDanger(eruptionStageNow(this.city, Date.now()));
+    const check = precheckMarch(this.world, this.data, this.fog, this.city, this.bonuses, kind, target, troops, avoid);
     if (!check.ok) {
       this.stats.add(`skip:${check.reason}`);
       return null;
@@ -298,9 +305,15 @@ export class Bot {
     if (!preparingMigration && this.data) {
       // Points get taken by other players between map reads: re-read right before choosing.
       if (this.worldCycle !== this.cycleCount) await this.refreshWorld();
-      const plan = this.data ? chooseGather(this.data, city, this.bonuses) : null;
+      const avoid = isEruptionDanger(eruptionStageNow(city, Date.now()));
+      const plan = this.data ? chooseGather(this.data, city, this.bonuses, 300, { world: this.world, avoid }) : null;
+      if (avoid && this.data) {
+        // Would have gone into the area without the eruption: count the avoidance.
+        const unsafe = chooseGather(this.data, city, this.bonuses, 300, null);
+        if (unsafe && isInEruptionArea(this.world, unsafe.node.x, unsafe.node.y)) this.stats.add('skip:eruption_area');
+      }
       if (plan) {
-        const done = await this.march('gather', plan.node, plan.troops, 'gather');
+        const done = await this.march('gather', plan.node, plan.troops, plan.node.material ? 'gather_material' : 'gather');
         if (done) return done;
       }
     }
@@ -312,6 +325,27 @@ export class Bot {
     const troops = combatTroops(city);
     const send = shareOf(troops, 0.8);
     if (!preparingMigration && this.data && troops.length > 0) {
+      // After an eruption, Eruption Material comes first: hit enemy gatherers there, or gather it.
+      if (eruptionStageNow(city, Date.now()) === 'aftermath') {
+        if (this.worldCycle !== this.cycleCount) await this.refreshWorld();
+        const held = this.data ? chooseMaterialRaid(this.data) : null;
+        if (held) {
+          const done = await this.march('attack', held, send, 'attack_material');
+          if (done) return done;
+        }
+        const plan = this.data ? chooseGather(this.data, city, this.bonuses, 300, { world: this.world, avoid: false }) : null;
+        if (plan?.node.material) {
+          const done = await this.march('gather', plan.node, plan.troops, 'gather_material');
+          if (done) return done;
+        }
+        // Material still hidden in the fog: one scout per alliance looks at the caldera (shared fog).
+        const seen = this.data?.resourceNodes.some((n) => n.material) ?? false;
+        const scouts = city.troops.filter((t) => t.unitType === 'scout' && t.count > 0);
+        if (!seen && scouts.length > 0 && (this.coordinator?.once(`scout_eruption:${city.eruption.cycles[0]?.startsAt ?? ''}`) ?? true)) {
+          const done = await this.march('scout', ERUPTION.center, [{ unitType: 'scout', tier: 1, count: 1 }], 'scout_eruption');
+          if (done) return done;
+        }
+      }
       const fortress = await this.fortressStep(city, troops);
       if (fortress) return fortress;
       const scouts = city.troops.filter((t) => t.unitType === 'scout' && t.count > 0);

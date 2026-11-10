@@ -11,8 +11,6 @@ import {
   unitCount,
   garrisonFits,
   isShielded,
-  gatherDurationMs,
-  gatheredAfter,
   inBounds,
   isPassableAt,
   isRevealed,
@@ -43,6 +41,7 @@ import { addWounded } from '../city/military';
 import { clearShield } from '../city/shield';
 import { campGarrisonAt, respawnCamp } from '../world/camps';
 import { loadVisibleFog, revealArea } from '../world/fog';
+import { deliverable, flushEruptionReport, gatheredSoFar, gatheringEndsAt, nextDueEruption, processEruptionEvent } from '../world/eruption';
 import { cancelMarch, resolveAttack } from './battle';
 import { bonusesOf, coversCity, createReport, drainNode, MarchOutbox, roundTile, startReturn, type MarchContext } from './common';
 import { cargoColumns, cargoOf, isResourceKey, parseMarch, type MarchRecord } from './store';
@@ -166,6 +165,8 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
   const amount = Math.min(carryCapacity(m.troops, bonusesOf(player.faction)), node.amount);
   // Territory gathering bonus by the point's zone, fixed for this gathering (GDD §11).
   const multiplier = isZoneKey(node.zone) ? gatherBonusIn(await bonusesForPlayer(db, m.playerId), node.zone) : 1;
+  // Arriving during an eruption at a point inside the area: gathering waits until it ends.
+  const endsAt = await gatheringEndsAt(db, { ...m, gatherLevel: node.level, gatherMultiplier: multiplier }, at, amount, at, ctx.timeScale);
   await db.march.update({
     where: { id: m.id },
     data: {
@@ -175,14 +176,15 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
       gatherLevel: node.level,
       gatherResource: node.resource,
       gatherMultiplier: multiplier,
-      endsAt: new Date(at.getTime() + gatherDurationMs(amount, node.level, ctx.timeScale, multiplier)),
+      endsAt,
     },
   });
   out.complete(m.playerId, { kind: 'march', event: 'gathering', marchKind: 'gather', target });
 }
 
 async function finishGathering(db: Db, m: MarchRecord, at: Date, ctx: MarchContext): Promise<void> {
-  const amount = m.gatherAmount ?? 0;
+  // Never more than what the (possibly reduced) march can still carry; the rest stays in the point.
+  const amount = await deliverable(db, m, m.gatherAmount ?? 0);
   if (m.nodeId) await drainNode(db, m.nodeId, amount, at, ctx);
   const home = returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0);
   await startReturn(db, m, at, home, { ...cargoColumns(isResourceKey(m.gatherResource) ? m.gatherResource : null, amount), nodeId: null });
@@ -218,8 +220,10 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
       pointGone: !m.recalled && m.gatherStartedAt === null,
       troops: m.troops,
       recalled: m.recalled,
+      pointExpired: m.pointExpired,
     });
   }
+  await flushEruptionReport(db, m, ctx, false);
   await db.march.delete({ where: { id: m.id } });
   out.complete(m.playerId, { kind: 'march', event: 'returned', marchKind: m.kind, target: { x: m.targetX, y: m.targetY } });
 }
@@ -235,9 +239,10 @@ export async function incomingAudience(db: Db, m: { targetKind: string | null; t
   return fort?.ownerAllianceId ? memberIdsOf(db, fort.ownerAllianceId) : [];
 }
 
-/** Quick indexed check: is any march event due (endsAt <= now)? */
+/** Quick indexed check: is any march event or Ring of Fire event due by now? */
 export async function hasDueMarches(db: Db, now: Date): Promise<boolean> {
-  return (await db.march.findFirst({ where: { endsAt: { lte: now } }, select: { id: true } })) !== null;
+  if ((await db.march.findFirst({ where: { endsAt: { lte: now } }, select: { id: true } })) !== null) return true;
+  return (await db.eruption.findFirst({ where: { nextDueAt: { lte: now } }, select: { id: true } })) !== null;
 }
 
 /**
@@ -250,6 +255,12 @@ export async function hasDueMarches(db: Db, now: Date): Promise<boolean> {
 export async function catchUpMarches(db: Db, now: Date, ctx: MarchContext, out: MarchOutbox = new MarchOutbox()): Promise<MarchOutbox> {
   for (let guard = 0; guard < 10_000; guard++) {
     const due = await db.march.findFirst({ where: { endsAt: { lte: now } }, orderBy: [{ endsAt: 'asc' }, { id: 'asc' }] });
+    // Ring of Fire events interleave with march events in time order (an eruption event first on a tie).
+    const eruption = await nextDueEruption(db, now);
+    if (eruption?.nextDueAt && (!due || eruption.nextDueAt.getTime() <= due.endsAt.getTime())) {
+      await processEruptionEvent(db, eruption, ctx, out);
+      continue;
+    }
     if (!due) break;
     const m = parseMarch(due);
     const at = m.endsAt;
@@ -441,7 +452,8 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
     await startReturn(db, m, now, returnRoute(m.path, m.times, now.getTime() - m.startsAt.getTime()), { recalled: true, nodeId: null });
     return { ok: true, notify: m.kind === 'attack' ? await incomingAudience(db, m) : [] };
   }
-  const gathered = gatheredAfter(now.getTime() - (m.gatherStartedAt ?? now).getTime(), m.gatherLevel ?? 1, ctx.timeScale, m.gatherAmount ?? 0, m.gatherMultiplier);
+  // Eruption pauses do not count; the march takes only what it can still carry.
+  const gathered = await deliverable(db, m, await gatheredSoFar(db, m, now, ctx.timeScale));
   if (m.nodeId) await drainNode(db, m.nodeId, gathered, now, ctx);
   const home = returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0);
   await startReturn(db, m, now, home, {

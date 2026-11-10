@@ -4,6 +4,7 @@ import { FormError } from '../ui/FormError';
 import { ResourceBar } from '../ui/ResourceBar';
 import { useCity } from './CityContext';
 import { CompletionToast } from './CompletionToast';
+import { EruptionStatus, EruptionToast } from './EruptionStatus';
 import { formatClock, predictResources, useServerNow } from './hooks';
 import { useAction } from './panelParts';
 import type { PanelTarget } from './panelTarget';
@@ -25,7 +26,7 @@ export function CityHud({
   /** Show a march on the map (switches to the map view when needed). */
   onFocusMarch: (tile: { x: number; y: number }) => void;
 }) {
-  const { city, clockOffsetMs, loadError, lastCompleted } = useCity();
+  const { city, clockOffsetMs, loadError, lastCompleted, lastEruption } = useCity();
   const serverNow = useServerNow(clockOffsetMs);
   const amounts = city ? predictResources(city, serverNow) : null;
 
@@ -36,6 +37,7 @@ export function CityHud({
           <ResourceBar city={city} amounts={amounts} />
           <ArmySummary city={city} onOpen={() => onOpen({ key: 'barracks', tab: 'troops' })} />
           <ShieldStatus city={city} serverNow={serverNow} />
+          <EruptionStatus city={city} serverNow={serverNow} onFocus={onFocusMarch} />
           <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
           <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
           {import.meta.env.DEV && <DevResourcesButton />}
@@ -48,6 +50,7 @@ export function CityHud({
       )}
       {city && city.incomingAttacks.length > 0 && <IncomingAttacks city={city} serverNow={serverNow} onFocus={onFocusMarch} />}
       <CompletionToast notice={lastCompleted} />
+      <EruptionToast notice={lastEruption} />
     </>
   );
 }

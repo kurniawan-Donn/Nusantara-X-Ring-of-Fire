@@ -24,6 +24,7 @@ export const API_ERROR_CODES = [
   'request_not_found',
   'chat_rate_limited',
   'migration_blocked',
+  'eruption_active',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -4,6 +4,7 @@ import { loadConfig } from './config';
 import { createPrisma, tuneSqlite } from './db';
 import { attachSocket } from './socket';
 import { syncWorld } from './world/sync';
+import { ensureEruptionSchedule } from './world/eruption';
 import { generateWorld } from '@nusantarax/shared';
 
 const config = loadConfig(process.env);
@@ -20,6 +21,8 @@ const app = await buildApp({
 });
 // Keep dynamic world objects consistent with the static map (re-validates on a generator change).
 await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log });
+// Ring of Fire: schedule the first eruption if the database has no cycle yet (later ones chain on).
+await prisma.$transaction((tx) => ensureEruptionSchedule(tx, new Date(), config.timeScale));
 const io = attachSocket(app, prisma);
 // Completes upgrades that finished while the server was down, then keeps checking every second.
 app.scheduler.start();

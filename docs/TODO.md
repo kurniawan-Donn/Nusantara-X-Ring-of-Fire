@@ -113,6 +113,24 @@ Hasil uji beban (2026-11-10): `npm run bots -- --count 20 --mix builder:6,gather
 
 - [x] **Notifikasi "serangan masuk" ke benteng aliansi** untuk semua anggota aliansi pemilik (Fase 8).
 
+## Fase 9 — catatan
+
+Hasil uji (2026-11-10):
+- **Browser, TIME_SCALE=60:** siklus peringatan → letusan → Material → tenang berjalan otomatis.
+  - March kumpul 300 infanteri di titik dalam area: kumpul berhenti 10 detik, kehilangan 54 unit (≈ 300 × (1 − 0,98¹⁰)) yang pulang sebagai terluka, dan mendapat laporan "Korban letusan".
+  - Hasil kumpul dibatasi kapasitas tersisa (2.460, bukan 3.000).
+  - Tombol "Picu letusan" (dengan/tanpa "Lewati peringatan") bekerja.
+- **Bot, 20 bot, TIME_SCALE=10, 13 menit (3 letusan):** tidak ada laporan korban letusan untuk bot. Ada 13 march kumpul Material (5 dipulangkan karena Material hilang) dan 15 serangan ke pengumpul Material.
+  - Pada run TIME_SCALE=60 (6 menit), hanya 1 march bot terkena letusan: serangan yang dikirim saat tahap Material dan masih di jalan ketika letusan berikutnya mulai (diperbolehkan).
+
+Catatan:
+- [ ] **Raider ke Material sering terlambat:** ke-15 serangan ke pengumpul Material batal `target_gone`, karena pengumpul lawan sudah selesai sebelum raider dari Sumbawa Barat tiba. Pertimbangkan perkiraan waktu selesai kumpul di data peta, atau raider yang berjaga dekat kaldera saat tahap Material.
+- [ ] **Kota di dalam area letusan** hampir tidak mungkin dengan aturan penempatan sekarang (jarak dari landmark Tambora). Penalti produksi −50% diuji di test server saja.
+- [ ] **Baris `Eruption` lama tidak dihapus** (dipakai untuk produksi kota yang lama tidak aktif). Tambahkan pembersihan, misalnya hapus yang lebih tua dari `lastUpdatedAt` kota tertua.
+- [ ] **Server mati lama di TIME_SCALE tinggi:** setiap siklus terlewat diproses (14 kejadian per siklus). Batas 10.000 kejadian per panggilan catch-up, dan sisanya diteruskan di tick berikutnya. Ukur waktunya kalau downtime panjang.
+- [ ] **Partikel abu** memakai tekstur titik sederhana dari manifest; ganti di tahap aset.
+- [ ] **Durasi test server** sekitar 55–80 detik. Banyak test menyiapkan SQLite dan peta sendiri, dan beberapa melewati batas bawaan Vitest 5 detik saat berjalan paralel. `apps/server/vitest.config.ts` sekarang memberi 20 detik. Pertimbangkan fixture database bersama (template DB yang disalin) kalau makin lambat.
+
 ## Fase 10 — Rapikan
 
 - [ ] **HUD di jendela kecil.** Pada viewport kecil (mis. ±530×400 px, seperti pane preview) panel HUD kiri (pemain/koneksi/bahasa) dan panel sumber daya + antrean menutupi sebagian besar grid kota. Panel bangunan juga menutup hampir seluruh layar. Usulan: HUD kiri bisa dilipat/ringkas, panel sumber daya satu baris ringkas, kamera kota memperhitungkan area yang tertutup HUD, dan panel bangunan berupa laci yang bisa ditutup sebagian. Ditemukan saat uji Fase 2 (2026-11-09).
@@ -120,6 +138,7 @@ Hasil uji beban (2026-11-10): `npm run bots -- --count 20 --mix builder:6,gather
 - [ ] **Peta dunia di jendela kecil:** minimap disembunyikan di bawah 720 px, dan panel info petak menutupi sebagian peta. Rapikan bersama HUD kota.
 - [ ] **Panel kirim march + daftar march** pada lebar ±1000 px menumpuk dengan HUD sumber daya dan panel info petak. Rapikan bersama HUD (ditemukan saat uji Fase 5).
 - [ ] **Banner "Serangan masuk"** di tengah atas menumpuk sebagian bar sumber daya pada lebar ±1000 px, dan Panel Dev menutup panel kanan. Rapikan bersama HUD (ditemukan saat uji Fase 6).
+- [ ] **Benteng terlalu sering berganti pemilik:** benteng berganti pemilik 16 kali dalam 30 menit saat uji bot dengan `--boost-refill`. Ulangi tanpa `--boost-refill`; jika masih terlalu sering, perkuat garnisun NPC dan/atau pertimbangkan perisai singkat setelah benteng direbut.
 - [ ] **Memori tekstur peta:** tiap chunk punya tekstur medan (±1024×512) dan tekstur kabut setengah resolusi. Kalau semua 40 chunk terlihat (zoom paling jauh), totalnya sekitar 100 MB memori GPU. Pertimbangkan resolusi tekstur medan yang lebih rendah saat zoom jauh, atau melepas chunk yang lama tidak terlihat.
 
 ## Tahap aset (grafis pengganti placeholder)
