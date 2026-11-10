@@ -117,7 +117,7 @@ March & pengumpulan (Fase 5):
   - Klik scene memakai `camera.getWorldPoint(pointer.x, pointer.y)`, **bukan** `pointer.worldX/Y` (nilainya basi tanpa gerakan mouse sebelumnya).
 
 Pertempuran, Ash Walker, perisai (Fase 6):
-- **Config:** `config/combat.ts` (`COMBAT`: ronde, persentase terluka, `pvpSafeZones`; `SHIELD`) dan `config/camps.ts` (`CAMPS`: jumlah/level per zona, garnisun, hadiah, pulih, respawn; `FORTRESS_GARRISON` placeholder).
+- **Config:** `config/combat.ts` (`COMBAT`: ronde, persentase terluka, `pvpSafeZones`; `SHIELD`) dan `config/camps.ts` (`CAMPS`: jumlah/level per zona, garnisun, hadiah, pulih, respawn).
 - **Rumus murni** di `formulas/combat.ts`: `resolveBattle`, `splitCasualties`, `lootableResources`, `computeLoot`, `isShielded`, `isPvpSafeZone`, `campGarrison`/`campReward`. `checkMarch` menerima `attackTarget` (`AttackTargetInfo`) dan `attackerZone`. Penempatan kamp memakai `pickCampSpawn` di `map/placement.ts`.
 - **Server:**
   - `march/battle.ts` (`resolveAttack`): serangan ke kamp, kota, atau titik yang ditempati.
@@ -154,6 +154,35 @@ Aliansi, chat, migrasi (Fase 7A):
 - **Endpoint dev:** `POST /api/dev/city/hq`.
 - **Client:** `alliance/AllianceScreen.tsx` (tab ke-4), `city/MigrationButton.tsx` (HUD kiri), dan warna/tag sekutu di `WorldScene` (`world.city.allyOutline`, `objectLabel.allyColor`, `march.allyPath` di manifest).
 
+Benteng, garnisun, bonus zona (Fase 7B):
+- **Config:** `config/fortress.ts` (`FORTRESS`: garnisun NPC per zona, `npcRecoverMs`, `npcReturnMs`, `garrisonCapacity`; `TERRITORY_BONUSES`). `FORTRESS_GARRISON` di `config/camps.ts` sudah dihapus.
+- **Rumus murni** di `formulas/fortress.ts`: `zoneBonuses`, `gatherBonusIn`, `fortressCaptured`, `splitLossesByOwner`, `subtractStacks`, `garrisonFits`, `unitCount`.
+- **Pengali bonus:**
+  - Produksi: `cityEconomy(levels, bonuses, productionMultiplier)`.
+  - Kumpul: `gatherRatePerHour/gatherDurationMs/gatheredAfter(..., multiplier)`.
+  - Kecepatan: `marchSpeedProfile(troops, bonuses, speedMultiplier)`.
+- **`checkMarch`:** jenis `garrison`, target `fortress`, `hasAlliance`, dan alasan `not_in_war_zone`, `no_alliance`, `not_own_fortress`, `garrison_full`.
+- **Skema:** `Fortress.npcGarrison/lastBattleAt/npcReturnsAt/capturedAt` dan `March.gatherMultiplier`. Jenis march `garrison` dan status `garrison` (`endsAt` = `GARRISON_ENDS_AT`, tidak pernah jatuh tempo).
+  - Garnisun dikenali lewat `targetKind = 'fortress'` + `targetId`, termasuk march serang yang merebut benteng (tetap `kind = 'attack'`).
+- **Server:**
+  - `world/fortress.ts`: `npcGarrisonAt`, `stationedGarrisons`, `garrisonUnitsIncludingOutbound`, `recallGarrisons`, `setFortressOwner`.
+  - `alliance/territory.ts`: `bonusesForPlayer`, `ownedZonesOfAlliance`, `settleCities`.
+  - `march/fortressBattle.ts`: pertempuran benteng, dipanggil dari `resolveAttack`.
+  - `arriveGarrison` dan recall garnisun ada di `march/engine.ts`.
+- **Aturan wajib (bonus):** sebelum kepemilikan benteng atau keanggotaan aliansi berubah, panggil `settleCities(tx, playerIds, at, timeScale)` untuk semua pemain terdampak. `setFortressOwner` sudah melakukannya, begitu juga join/accept/leave/kick/disband di `routes/alliance.ts`. `catchUpCity` membaca bonus produksi dari `bonusesForPlayer`.
+- **Rute aliansi:** helper `run(reply, playerId, work(tx, at, out))` menjalankan `catchUpWorld` lebih dulu. Keluar dan dikeluarkan memanggil `beforeLeaving` (settle + `recallGarrisons`). Bubar menjadikan benteng netral (`npc: 'later'`).
+- **API:**
+  - `GET /api/world` punya `fortresses[].owner/npcPresent/garrison/garrisonUnits/capacity` (garnisun hanya untuk aliansi pemilik) dan `territories`.
+  - `GET /api/alliance` punya `territories` dan `bonuses`.
+  - `CityState.territoryBonuses`.
+- **Laporan pertempuran** punya `fortress` (`zone`, `captured`, `previousOwner`) dan `owners` (korban per pemilik garnisun). Intai benteng punya `fortress.owner`.
+- **Endpoint dev:** `POST /api/dev/alliances` (aliansi bot, opsional benteng + garnisun) dan `POST /api/dev/fortress` (pemilik atau netral).
+- **Client:**
+  - Lapisan wilayah `WorldScene.drawTerritory` (depth 0,5, di bawah kabut) dan warna benteng menurut pemilik (`world.territory`, `world.fortressOwned` di manifest).
+  - Panel info benteng dan tombol Garnisun di `TileInfoPanel`.
+  - Mode garnisun dan "+15% bonus wilayah" di `SendMarchPanel`.
+  - Wilayah dan bonus di `AllianceScreen`, serta aliansi bot dan pemilik benteng di `DevPanel`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -162,7 +191,7 @@ Aliansi, chat, migrasi (Fase 7A):
 - [x] Fase 4 — Peta dunia isometrik & Kabut Abu
 - [x] Fase 5 — March & pengumpulan sumber daya
 - [x] Fase 6 — Pertempuran, Ash Walker, perisai
-- [ ] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa (7A selesai: aliansi, chat, kabut bersama, migrasi; 7B: benteng, garnisun, bonus zona)
+- [x] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
 - [ ] Fase 8 — Bot penguji & panel developer
 - [ ] Fase 9 — Event "Kemarahan Cincin Api"
 - [ ] Fase 10 — Rapikan, i18n, alat balancing

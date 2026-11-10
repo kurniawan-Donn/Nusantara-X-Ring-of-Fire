@@ -170,8 +170,10 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         id: fort.id,
         x: fort.x,
         y: fort.y,
-        label: `${t('world.fortress', { zone: t(`zones.${fort.zone}`) })}\n${t('world.npcGarrison')}`,
+        owner: fort.owner ? (fort.owner.isMine ? ('mine' as const) : ('other' as const)) : ('npc' as const),
+        label: `${t('world.fortress', { zone: t(`zones.${fort.zone}`) })}\n${fort.owner ? `[${fort.owner.tag}]` : t(fort.npcPresent ? 'world.npcGarrison' : 'world.npcAwayShort')}`,
       })),
+      territories: data.territories.map((tr) => ({ zone: tr.zone, isMine: tr.isMine })),
     };
   }, [data, world, fog, city, selected, clockOffsetMs, t]);
 

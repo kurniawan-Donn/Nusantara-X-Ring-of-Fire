@@ -89,10 +89,10 @@ export function toMarchView(m: MarchRecord): MarchView {
     target: { x: m.targetX, y: m.targetY },
     gather:
       m.kind === 'gather' && isResourceKey(m.gatherResource) && m.gatherLevel !== null
-        ? { resource: m.gatherResource, level: m.gatherLevel, amount: m.gatherAmount, startedAt: m.gatherStartedAt?.toISOString() ?? null }
+        ? { resource: m.gatherResource, level: m.gatherLevel, amount: m.gatherAmount, startedAt: m.gatherStartedAt?.toISOString() ?? null, multiplier: m.gatherMultiplier }
         : null,
     cargo: cargoOf(m),
-    attack: m.kind === 'attack' && m.targetKind ? { targetKind: m.targetKind, campLevel: m.targetKind === 'camp' ? m.gatherLevel : null } : null,
+    attack: (m.kind === 'attack' || m.kind === 'garrison') && m.targetKind ? { targetKind: m.targetKind, campLevel: m.targetKind === 'camp' ? m.gatherLevel : null } : null,
     wounded: m.wounded,
   };
 }

@@ -9,6 +9,10 @@ export const coversCity = (city: TilePoint, tile: TilePoint) =>
  * city, or a march at an occupied resource point. Same shape the server passes to checkMarch.
  */
 export function attackTargetAt(world: World, data: WorldResponse, tile: TilePoint): AttackTargetInfo | null {
+  const fort = data.fortresses.find((f) => f.x === tile.x && f.y === tile.y);
+  if (fort) {
+    return { kind: 'fortress', ownedByMyAlliance: fort.owner?.isMine ?? false, ownedByAlliance: fort.owner !== null, garrisonUnits: fort.garrisonUnits ?? 0 };
+  }
   if (data.camps.some((c) => c.x === tile.x && c.y === tile.y)) return { kind: 'camp' };
   const city = data.cities.find((c) => coversCity(c, tile));
   if (city) return { kind: 'city', mine: city.isMine, shielded: city.shielded, zone: city.zone, ally: city.isAlly };

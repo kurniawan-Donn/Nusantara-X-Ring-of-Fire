@@ -20,13 +20,14 @@ function terrainMultiplier(unitType: UnitType, terrain: TerrainKey, bonuses: Fac
  * Speed of a whole march per terrain: the slowest unit type present decides
  * (unit speed × that unit's terrain multiplier) × base tiles per minute.
  */
-export function marchSpeedProfile(troops: readonly UnitStack[], bonuses: FactionBonuses | null): SpeedProfile {
+/** `speedMultiplier`: territory bonus (Tambora +10%) for marches sent while it is owned. */
+export function marchSpeedProfile(troops: readonly UnitStack[], bonuses: FactionBonuses | null, speedMultiplier = 1): SpeedProfile {
   const types = [...new Set(troops.filter((t) => t.count > 0).map((t) => t.unitType))];
   return (terrain) => {
     if (types.length === 0) return 0;
     let slowest = Number.POSITIVE_INFINITY;
     for (const type of types) slowest = Math.min(slowest, UNITS[type].speed * terrainMultiplier(type, terrain, bonuses));
-    return slowest * MARCH.baseTilesPerMinute;
+    return slowest * MARCH.baseTilesPerMinute * speedMultiplier;
   };
 }
 

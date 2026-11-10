@@ -3,13 +3,15 @@ import { MARCH } from '../config/march';
 import { UNITS } from '../config/units';
 import type { ZoneKey } from '../config/zones';
 import { isPvpSafeZone } from './combat';
+import { garrisonFits, unitCount } from './fortress';
 import { mergeStacks, unitStats, type UnitStack } from './units';
 import { scaleDuration } from './time';
 
-export const MARCH_KINDS = ['gather', 'scout', 'attack'] as const;
+export const MARCH_KINDS = ['gather', 'scout', 'attack', 'garrison'] as const;
 export type MarchKind = (typeof MARCH_KINDS)[number];
 
-export const MARCH_STATUSES = ['outbound', 'gathering', 'returning'] as const;
+/** `garrison`: stationed at a fortress until recalled (or the owner leaves the alliance). */
+export const MARCH_STATUSES = ['outbound', 'gathering', 'returning', 'garrison'] as const;
 export type MarchStatus = (typeof MARCH_STATUSES)[number];
 
 const MS_PER_HOUR = 3_600_000;
@@ -20,21 +22,21 @@ export function carryCapacity(troops: readonly UnitStack[], bonuses: Pick<Factio
   return Math.floor(raw * (bonuses?.carryCapacityMultiplier ?? 1));
 }
 
-/** Gathering speed of one march at a resource point level, per game hour. */
-export function gatherRatePerHour(level: number): number {
-  return MARCH.gather.baseRatePerHour * MARCH.gather.rateGrowth ** (level - 1);
+/** Gathering speed of one march at a resource point level, per game hour (× territory bonus). */
+export function gatherRatePerHour(level: number, multiplier = 1): number {
+  return MARCH.gather.baseRatePerHour * MARCH.gather.rateGrowth ** (level - 1) * multiplier;
 }
 
 /** Real-time duration to gather `amount` at a point level (game time → TIME_SCALE). */
-export function gatherDurationMs(amount: number, level: number, timeScale: number): number {
+export function gatherDurationMs(amount: number, level: number, timeScale: number, multiplier = 1): number {
   if (amount <= 0) return 0;
-  return scaleDuration(Math.round((amount / gatherRatePerHour(level)) * MS_PER_HOUR), timeScale);
+  return scaleDuration(Math.round((amount / gatherRatePerHour(level, multiplier)) * MS_PER_HOUR), timeScale);
 }
 
 /** Whole units gathered after `elapsedRealMs`, never more than `cap` (the amount being gathered). */
-export function gatheredAfter(elapsedRealMs: number, level: number, timeScale: number, cap: number): number {
+export function gatheredAfter(elapsedRealMs: number, level: number, timeScale: number, cap: number, multiplier = 1): number {
   const gameHours = (Math.max(0, elapsedRealMs) * timeScale) / MS_PER_HOUR;
-  return Math.min(cap, Math.floor(gatherRatePerHour(level) * gameHours));
+  return Math.min(cap, Math.floor(gatherRatePerHour(level, multiplier) * gameHours));
 }
 
 /** Marches allowed at once for an HQ level (config table). */
@@ -66,6 +68,10 @@ export const MARCH_BLOCK_REASONS = [
   'pvp_safe_zone',
   'target_shielded',
   'same_alliance',
+  'not_in_war_zone',
+  'no_alliance',
+  'not_own_fortress',
+  'garrison_full',
 ] as const;
 export type MarchBlockReason = (typeof MARCH_BLOCK_REASONS)[number];
 
@@ -90,13 +96,24 @@ export interface MarchCheckInput {
   attackerZone?: ZoneKey;
   /** HQ level of the sender's city (march limit); default 1. */
   hqLevel?: number;
+  /** The sender is in an alliance (needed to attack or garrison a fortress). */
+  hasAlliance?: boolean;
 }
 
 /** What an attack march would hit at its target tile. */
 export type AttackTargetInfo =
   | { kind: 'camp' }
   | { kind: 'city'; mine: boolean; shielded: boolean; zone: ZoneKey; /** Owner is in my alliance. */ ally?: boolean }
-  | { kind: 'gather'; mine: boolean; zone: ZoneKey; ally?: boolean };
+  | { kind: 'gather'; mine: boolean; zone: ZoneKey; ally?: boolean }
+  | {
+      kind: 'fortress';
+      /** Owned by my alliance. */
+      ownedByMyAlliance: boolean;
+      /** Owned by some alliance (not NPC). */
+      ownedByAlliance: boolean;
+      /** Units of every garrison march already there (or on the way). */
+      garrisonUnits: number;
+    };
 
 export type MarchCheck = { ok: true; troops: UnitStack[]; carry: number } | { ok: false; reason: MarchBlockReason };
 
@@ -117,12 +134,24 @@ export function checkMarch(input: MarchCheckInput): MarchCheck {
     if (!input.node) return { ok: false, reason: 'invalid_target' };
     if (carry <= 0) return { ok: false, reason: 'no_capacity' };
   }
+  if (input.kind === 'garrison') {
+    if (troops.some((t) => !UNITS[t.unitType].combat)) return { ok: false, reason: 'scouts_not_allowed' };
+    if (!input.targetVisible) return { ok: false, reason: 'not_visible' };
+    const target = input.attackTarget;
+    if (!target || target.kind !== 'fortress' || !target.ownedByMyAlliance) return { ok: false, reason: 'not_own_fortress' };
+    if (!garrisonFits(target.garrisonUnits, unitCount(troops))) return { ok: false, reason: 'garrison_full' };
+  }
   if (input.kind === 'attack') {
     if (troops.some((t) => !UNITS[t.unitType].combat)) return { ok: false, reason: 'scouts_not_allowed' };
     if (!input.targetVisible) return { ok: false, reason: 'not_visible' };
     const target = input.attackTarget;
     if (!target) return { ok: false, reason: 'nothing_to_attack' };
-    if (target.kind !== 'camp') {
+    if (target.kind === 'fortress') {
+      // Only alliance members whose city is in a war zone may attack a fortress.
+      if (input.attackerZone === undefined || isPvpSafeZone(input.attackerZone)) return { ok: false, reason: 'not_in_war_zone' };
+      if (!input.hasAlliance) return { ok: false, reason: 'no_alliance' };
+      if (target.ownedByMyAlliance) return { ok: false, reason: 'same_alliance' };
+    } else if (target.kind !== 'camp') {
       if (target.mine) return { ok: false, reason: 'own_target' };
       if (target.ally) return { ok: false, reason: 'same_alliance' };
       if (isPvpSafeZone(target.zone) || (input.attackerZone !== undefined && isPvpSafeZone(input.attackerZone))) {

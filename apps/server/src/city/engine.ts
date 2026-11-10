@@ -21,6 +21,7 @@ import {
   type UnitType,
 } from '@nusantarax/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
+import { bonusesForPlayer } from '../alliance/territory';
 import { parseMarch, toMarchView } from '../march/store';
 
 /** The client inside an interactive transaction. */
@@ -124,6 +125,9 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   if (!city.resources) throw new Error(`city ${cityId} has no resources row`);
 
   const bonuses = bonusesOf(city.player.faction);
+  // Territory production bonus in force for the whole interval: every change of it settles the
+  // city first (settleCities), so the interval since lastUpdatedAt has one constant bonus.
+  const production = (await bonusesForPlayer(db, city.player.id)).production;
   const levels = levelsOf(city.buildings);
   const nowMs = now.getTime();
   const events: DueEvent[] = [];
@@ -185,7 +189,7 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   let at = city.resources.lastUpdatedAt.getTime();
   const settleTo = (target: number) => {
     if (target <= at) return;
-    const economy = cityEconomy(levels, bonuses);
+    const economy = cityEconomy(levels, bonuses, production);
     amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, target - at, timeScale);
     at = target;
   };
@@ -209,7 +213,8 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
   if (!isFactionKey(city.player.faction)) throw new Error(`city ${cityId} belongs to a player without faction`);
 
   const levels = levelsOf(city.buildings);
-  const economy = cityEconomy(levels, FACTIONS[city.player.faction].bonuses);
+  const territory = await bonusesForPlayer(db, city.player.id);
+  const economy = cityEconomy(levels, FACTIONS[city.player.faction].bonuses, territory.production);
   const upgrade = city.upgrade && isBuildingKey(city.upgrade.buildingKey) ? city.upgrade : null;
 
   const troops = city.troops
@@ -256,6 +261,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     incomingAttacks: await readIncomingAttacks(db, city.player.id),
     zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
     migrationUsed: city.player.migrationUsed,
+    territoryBonuses: territory,
     alliance: city.player.allianceMember
       ? { ...city.player.allianceMember.alliance, role: city.player.allianceMember.role === 'leader' ? 'leader' : 'member' }
       : null,

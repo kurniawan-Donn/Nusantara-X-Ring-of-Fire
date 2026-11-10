@@ -4,6 +4,8 @@ import {
   FACTION_KEYS,
   isRevealed,
   isShielded,
+  FORTRESS,
+  unitCount,
   RESOURCE_KEYS,
   ZONE_KEYS,
   type FactionKey,
@@ -18,10 +20,11 @@ import {
 import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { buildNotices, sendNotices } from '../march/notify';
-import { parseMarch } from '../march/store';
+import { parseMarch, parseStacks } from '../march/store';
 import { loadVisibleFog } from '../world/fog';
 import { catchUpWorld } from './cityMutation';
-import { alliedPlayerIds } from '../alliance/store';
+import { alliedPlayerIds, membershipOf } from '../alliance/store';
+import { npcGarrisonAt } from '../world/fortress';
 
 const isZone = (v: string): v is ZoneKey => (ZONE_KEYS as readonly string[]).includes(v);
 const isResource = (v: string): v is ResourceKey => (RESOURCE_KEYS as readonly string[]).includes(v);
@@ -72,15 +75,47 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
       prisma.march.findMany({ include: { player: { select: { username: true, faction: true, isBot: true } } } }),
       prisma.ashCamp.findMany(),
     ]);
+    const visible = (p: { x: number; y: number }) => isRevealed(fog, world, p.x, p.y);
     const allies = new Set(await alliedPlayerIds(prisma, player.id));
     allies.delete(player.id);
+    const myAllianceId = (await membershipOf(prisma, player.id))?.allianceId ?? null;
+    const ownerIds = [...new Set(fortresses.map((f) => f.ownerAllianceId).filter((id): id is string => id !== null))];
+    const ownerRows = await prisma.alliance.findMany({ where: { id: { in: ownerIds } }, select: { id: true, name: true, tag: true } });
+    const ownerById = new Map(ownerRows.map((a) => [a.id, a]));
+    const fortressViews: WorldResponse['fortresses'] = [];
+    for (const f of fortresses) {
+      if (!visible(f) || !isZone(f.zone)) continue;
+      const owner = f.ownerAllianceId ? ownerById.get(f.ownerAllianceId) : undefined;
+      const mineFort = f.ownerAllianceId !== null && f.ownerAllianceId === myAllianceId;
+      // The garrison is only shown to the owning alliance; others need a scout.
+      const garrison = mineFort
+        ? marchRows
+            .filter((r) => r.targetKind === 'fortress' && r.targetId === f.id && (r.status === 'garrison' || (r.kind === 'garrison' && r.status === 'outbound')))
+            .map((r) => ({ marchId: r.id, playerId: r.playerId, username: r.player.username, isMine: r.playerId === player.id, units: unitCount(parseStacks(r.troops)), status: r.status }))
+        : null;
+      fortressViews.push({
+        id: f.id,
+        x: f.x,
+        y: f.y,
+        zone: f.zone as ZoneKey,
+        ownerAllianceId: f.ownerAllianceId,
+        owner: owner ? { name: owner.name, tag: owner.tag, isMine: mineFort } : null,
+        npcPresent: npcGarrisonAt(f, at, deps.timeScale).length > 0,
+        garrison,
+        garrisonUnits: garrison ? garrison.reduce((sum, g) => sum + g.units, 0) : null,
+        capacity: FORTRESS.garrisonCapacity,
+      });
+    }
+    // Territory tint: every owned zone, visible or not (ownership is public).
+    const territories = fortresses
+      .filter((f) => f.ownerAllianceId && isZone(f.zone) && ownerById.has(f.ownerAllianceId))
+      .map((f) => ({ zone: f.zone as ZoneKey, allianceTag: ownerById.get(f.ownerAllianceId as string)!.tag, isMine: f.ownerAllianceId === myAllianceId }));
     // Who occupies each resource point (gather marches heading there or gathering).
     const occupants = new Map<string, NonNullable<WorldResourceNode['occupiedBy']>>();
     for (const row of marchRows) {
       if (row.kind !== 'gather' || !row.nodeId || (row.status !== 'outbound' && row.status !== 'gathering')) continue;
       occupants.set(row.nodeId, { username: row.player.username, isBot: row.player.isBot, isMine: row.playerId === player.id, isAlly: allies.has(row.playerId), gathering: row.status === 'gathering' });
     }
-    const visible = (p: { x: number; y: number }) => isRevealed(fog, world, p.x, p.y);
     const mine = cities.find((c) => c.player.id === player.id);
 
     // DESIGN-TODO (see TODO.md "Sebelum online"): other players' marches are sent with their full
@@ -133,9 +168,8 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
       resourceNodes: nodes
         .filter((n) => visible(n) && isResource(n.resource))
         .map((n) => ({ id: n.id, x: n.x, y: n.y, resource: n.resource as ResourceKey, level: n.level, amount: n.amount, maxAmount: n.maxAmount, occupiedBy: occupants.get(n.id) ?? null })),
-      fortresses: fortresses
-        .filter((f) => visible(f) && isZone(f.zone))
-        .map((f) => ({ id: f.id, x: f.x, y: f.y, zone: f.zone as ZoneKey, ownerAllianceId: f.ownerAllianceId })),
+      fortresses: fortressViews,
+      territories,
       camps: camps.filter((c) => visible(c) && isZone(c.zone)).map((c) => ({ id: c.id, x: c.x, y: c.y, zone: c.zone as ZoneKey, level: c.level })),
       marches,
     };

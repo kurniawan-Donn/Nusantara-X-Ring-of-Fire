@@ -261,7 +261,7 @@ function BattleBody({ data }: { data: BattleData }) {
   const name = (p: BattleParticipant) =>
     p.isNpc ? (
       <>
-        <span className="badge badge-npc">{t('labels.npc')}</span> {t('reports.battle.ashWalker')}
+        <span className="badge badge-npc">{t('labels.npc')}</span> {t(data.targetKind === 'fortress' ? 'reports.battle.fortressGarrison' : 'reports.battle.ashWalker')}
       </>
     ) : (
       <>
@@ -305,7 +305,44 @@ function BattleBody({ data }: { data: BattleData }) {
         {data.targetKind === 'camp' ? t('reports.battle.target.camp', { level: data.campLevel ?? 1 }) : t(`reports.battle.target.${data.targetKind}`)}
       </p>
       {army(t('reports.battle.attacker'), data.attacker, data.attackerArmy)}
+      {data.fortress && (
+        <p className={`battle-result ${data.fortress.captured ? 'battle-won' : ''}`}>
+          {t('world.fortress', { zone: t(`zones.${data.fortress.zone}`) })} ·{' '}
+          {data.fortress.previousOwner ? `[${data.fortress.previousOwner.tag}] ${data.fortress.previousOwner.name}` : t('labels.npc')} ·{' '}
+          <strong>{t(data.fortress.captured ? 'reports.battle.captured' : 'reports.battle.notCaptured')}</strong>
+        </p>
+      )}
       {army(t('reports.battle.defender'), data.defender, data.defenderArmy)}
+      {data.owners.length > 0 && (
+        <section className="panel-section">
+          <h3>{t('reports.battle.owners')}</h3>
+          <table className="battle-rounds">
+            <thead>
+              <tr>
+                <th>{t('alliance.table.name')}</th>
+                <th>{t('reports.battle.start')}</th>
+                <th>{t('reports.battle.wounded')}</th>
+                <th>{t('reports.battle.dead')}</th>
+                <th>{t('reports.battle.remaining')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.owners.map((o, i) => (
+                <tr key={i}>
+                  <th>{name(o)}</th>
+                  <td>{stacks(o.army.start)}</td>
+                  <td>
+                    {stacks(o.army.wounded)}
+                    {o.army.noBed.length > 0 && <span className="hud-muted"> ({t('reports.battle.noBed')}: {stacks(o.army.noBed)})</span>}
+                  </td>
+                  <td>{stacks(o.army.dead)}</td>
+                  <td>{stacks(o.army.remaining)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       <section className="panel-section">
         <h3>{t('reports.battle.rounds')}</h3>
         {data.rounds.length === 0 ? (

@@ -2,6 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import {
   addResources,
+  allianceNameKey,
+  buildTimeline,
+  devCreateAllianceRequestSchema,
+  devFortressRequestSchema,
+  findPath,
+  marchSpeedProfile,
+  normalizeTag,
   BUILDING_KEYS,
   BUILDINGS,
   devCreateOpponentRequestSchema,
@@ -30,7 +37,8 @@ import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
 import { loadOccupancy, putCityAt } from '../world/cities';
 import { revealCircle } from '../world/fog';
-import { createCityHandler, refused, type CityRouteDeps } from './cityMutation';
+import { GARRISON_ENDS_AT, setFortressOwner } from '../world/fortress';
+import { catchUpWorld, createCityHandler, refused, type CityRouteDeps } from './cityMutation';
 
 /** Radius revealed for me around a new test opponent's city (so it can be attacked right away). */
 const OPPONENT_REVEAL_RADIUS = 4;
@@ -159,6 +167,117 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
     if (created.revealed.length > 0) app.notifyFog(me.id, created.revealed);
     const opponent: DevOpponent = { username, faction, ...created.position, shieldUntil: null };
     return reply.code(201).send(opponent);
+  });
+
+  /**
+   * Bot alliance: N test opponents (isBot) with cities in `zone`, the first one leader, open to
+   * join. Optionally it holds the fortress of `fortressZone` with `garrison` stationed by the first
+   * member. Fog around the bot cities (and the fortress) opens for me.
+   */
+  app.post('/api/dev/alliances', async (request, reply) => {
+    const body = parseInput(devCreateAllianceRequestSchema, request.body, reply);
+    if (!body) return reply;
+    const me = await requirePlayer(prisma, request, reply);
+    if (!me) return reply;
+    let tag = body.tag ? normalizeTag(body.tag) : '';
+    if (!tag) {
+      do tag = `B${randomBytes(2).toString('hex').toUpperCase().slice(0, 3)}`;
+      while (await prisma.alliance.findUnique({ where: { tag } }));
+    } else if (await prisma.alliance.findUnique({ where: { tag } })) return reply.code(409).send({ error: 'alliance_blocked', reason: 'tag_taken' });
+    const name = body.name ?? `Bot ${tag}`;
+    if (await prisma.alliance.findUnique({ where: { nameKey: allianceNameKey(name) } })) return reply.code(409).send({ error: 'alliance_blocked', reason: 'name_taken' });
+    const passwordHash = await hashPassword(randomBytes(24).toString('hex'));
+    const at = deps.now();
+    const marchContext = { world, timeScale: deps.timeScale, rng: deps.rng };
+
+    const created = await prisma.$transaction(
+      async (tx) => {
+        await catchUpWorld(tx, at, marchContext, me.id);
+        const alliance = await tx.alliance.create({ data: { name, nameKey: allianceNameKey(name), tag, joinMode: 'open' } });
+        const members: (DevOpponent & { playerId: string; home: { x: number; y: number } })[] = [];
+        const revealed: { x: number; y: number }[] = [];
+        for (let i = 0; i < body.members; i++) {
+          let username = `${tag.toLowerCase()}_bot_${i + 1}`;
+          while (await tx.player.findUnique({ where: { usernameKey: usernameKey(username) }, select: { id: true } })) username = `${tag.toLowerCase()}_${randomBytes(2).toString('hex')}`;
+          const spot = findCitySpot(world, await loadOccupancy(tx), deps.rng, [body.zone]);
+          if (!spot) return null;
+          const faction = FACTION_KEYS[i % FACTION_KEYS.length] ?? 'ember_clan';
+          const bot = await tx.player.create({ data: { username, usernameKey: usernameKey(username), passwordHash, faction, isBot: true } });
+          const city = await tx.city.create({
+            data: {
+              playerId: bot.id,
+              zone: body.zone,
+              resources: { create: { ...body.resources, lastUpdatedAt: at } },
+              buildings: { create: BUILDING_KEYS.map((key) => ({ key, level: BUILDINGS[key].startingLevel })) },
+              troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
+            },
+          });
+          const position = await putCityAt(tx, city.id, spot, world);
+          await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: bot.id, role: i === 0 ? 'leader' : 'member' } });
+          revealed.push(...(await revealCircle(tx, me.id, spot, OPPONENT_REVEAL_RADIUS, world)));
+          members.push({ username, faction, ...position, shieldUntil: null, playerId: bot.id, home: spot });
+        }
+        const leader = members[0];
+        // Dev convenience: the bot alliance sees every fortress (to attack one right away).
+        if (leader) for (const f of await tx.fortress.findMany()) await revealCircle(tx, leader.playerId, f, OPPONENT_REVEAL_RADIUS, world);
+        if (body.fortressZone && leader) {
+          const fort = await tx.fortress.findUnique({ where: { zone: body.fortressZone } });
+          if (!fort) return null;
+          await setFortressOwner(tx, fort, alliance.id, at, marchContext);
+          revealed.push(...(await revealCircle(tx, me.id, fort, OPPONENT_REVEAL_RADIUS, world)));
+          const garrison = mergeStacks(body.garrison.filter((t) => t.count > 0));
+          if (garrison.length > 0) {
+            const leaderCity = await tx.city.findUniqueOrThrow({ where: { playerId: leader.playerId } });
+            const path = findPath(world, leader.home, fort, marchSpeedProfile(garrison, null)) ?? [leader.home, { x: fort.x, y: fort.y }];
+            const times = buildTimeline(world, path, marchSpeedProfile(garrison, null), deps.timeScale);
+            await tx.march.create({
+              data: {
+                playerId: leader.playerId,
+                cityId: leaderCity.id,
+                kind: 'garrison',
+                status: 'garrison',
+                troops: JSON.stringify(garrison),
+                path: JSON.stringify(path),
+                times: JSON.stringify(times.length === path.length ? times : path.map((_, j) => j * 1000)),
+                startsAt: at,
+                endsAt: GARRISON_ENDS_AT,
+                targetX: fort.x,
+                targetY: fort.y,
+                targetKind: 'fortress',
+                targetId: fort.id,
+                revealedIndex: Math.max(0, path.length - 1),
+              },
+            });
+          }
+        }
+        return { alliance: { id: alliance.id, name, tag }, members: members.map((m) => ({ username: m.username, faction: m.faction, x: m.x, y: m.y, zone: m.zone, shieldUntil: null })), revealed };
+      },
+      { timeout: 30_000 },
+    );
+    if (!created) return sendError(reply, 409, 'placement_failed');
+    if (created.revealed.length > 0) app.notifyFog(me.id, created.revealed);
+    return reply.code(201).send({ alliance: created.alliance, members: created.members });
+  });
+
+  /** Sets a fortress owner by alliance tag, or makes it neutral with the full NPC garrison at once (null). */
+  app.post('/api/dev/fortress', async (request, reply) => {
+    const body = parseInput(devFortressRequestSchema, request.body, reply);
+    if (!body) return reply;
+    const me = await requirePlayer(prisma, request, reply);
+    if (!me) return reply;
+    const at = deps.now();
+    const marchContext = { world, timeScale: deps.timeScale, rng: deps.rng };
+    const outcome = await prisma.$transaction(async (tx) => {
+      await catchUpWorld(tx, at, marchContext, me.id);
+      const fort = await tx.fortress.findUnique({ where: { zone: body.zone } });
+      if (!fort) return 'not_found' as const;
+      const alliance = body.allianceTag ? await tx.alliance.findUnique({ where: { tag: normalizeTag(body.allianceTag) } }) : null;
+      if (body.allianceTag && !alliance) return 'not_found' as const;
+      await setFortressOwner(tx, fort, alliance?.id ?? null, at, marchContext, { npc: 'now' });
+      return 'ok' as const;
+    });
+    if (outcome === 'not_found') return sendError(reply, 404, 'not_found');
+    return reply.send({ ok: true });
   });
 
   /** Sets (minutes of game time from now) or clears a shield — my city, or `username`'s city. */

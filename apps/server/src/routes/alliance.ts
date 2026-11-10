@@ -27,16 +27,22 @@ import {
   type JoinMode,
   type MyAllianceResponse,
   type UnitStack,
+  unitCount,
+  zoneBonuses,
   type ZoneKey,
 } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { allianceRoom, membershipOf } from '../alliance/store';
+import { memberIdsOf, ownedZonesOfAlliance, settleCities } from '../alliance/territory';
+import { MarchOutbox, type MarchContext } from '../march/common';
+import { buildNotices, sendNotices } from '../march/notify';
+import { recallGarrisons, setFortressOwner, stationedGarrisons } from '../world/fortress';
 import { requirePlayer } from '../auth/session';
 import { toStack, type Db } from '../city/engine';
 import { sendError, parseInput } from '../http';
 import { parseStacks } from '../march/store';
 import { playerRoom, setAllianceRoom } from '../socket';
-import { createCityHandler, refused, type CityRouteDeps } from './cityMutation';
+import { catchUpWorld, createCityHandler, refused, type CityRouteDeps } from './cityMutation';
 
 const idParams = z.object({ id: z.string().min(1).max(64) });
 const playerParams = z.object({ playerId: z.string().min(1).max(64) });
@@ -78,12 +84,33 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     for (const id of alsoPlayers) app.io?.to(playerRoom(id)).emit('alliance:changed', { reason });
   };
 
-  /** Runs a membership mutation in a transaction, then the post-commit step, then replies. */
-  async function run<T>(reply: FastifyReply, work: (tx: Db) => Promise<Outcome<T>>) {
-    const outcome = await prisma.$transaction((tx) => work(tx));
+  const marchContext: MarchContext = { world: deps.world, timeScale: deps.timeScale, rng: deps.rng };
+
+  /**
+   * Runs a membership mutation in a transaction — after the world-wide march catch-up, so battles
+   * and garrisons are current — then pushes notices, runs the post-commit step, and replies.
+   * `work` gets the instant of the change (bonus settling, garrison recalls use it).
+   */
+  async function run<T>(reply: FastifyReply, playerId: string, work: (tx: Db, at: Date, out: MarchOutbox) => Promise<Outcome<T>>) {
+    const at = deps.now();
+    const { outcome, notices } = await prisma.$transaction(async (tx) => {
+      const out = await catchUpWorld(tx, at, marchContext, playerId);
+      const result = await work(tx, at, out);
+      return { outcome: result, notices: await buildNotices(tx, out, at, deps.timeScale) };
+    });
+    sendNotices(app, notices);
     if (!outcome.ok) return reply.code(outcome.status).send(outcome.body);
     await outcome.after?.();
     return reply.send(outcome.value ?? { ok: true });
+  }
+
+  /**
+   * A player leaves the alliance (left / kicked): their city is settled with the old bonuses,
+   * and their garrisons head home. Must run before the membership row is deleted.
+   */
+  async function beforeLeaving(tx: Db, playerId: string, at: Date, out: MarchOutbox) {
+    await settleCities(tx, [playerId], at, deps.timeScale);
+    if ((await recallGarrisons(tx, { playerIds: [playerId] }, at)) > 0) out.incomingChanged.add(playerId);
   }
 
   // ---------- Founding ----------
@@ -172,6 +199,15 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
       },
     });
     const leader = membership.role === 'leader';
+    const forts = await prisma.fortress.findMany({ where: { ownerAllianceId: membership.allianceId }, orderBy: { zone: 'asc' } });
+    const territories = [];
+    for (const fort of forts) {
+      const zone = asZone(fort.zone);
+      if (!zone) continue;
+      const garrisons = await stationedGarrisons(prisma, fort.id);
+      territories.push({ zone, fortressId: fort.id, garrisonUnits: garrisons.reduce((sum, g) => sum + unitCount(g.troops), 0) });
+    }
+    const bonuses = zoneBonuses(await ownedZonesOfAlliance(prisma, membership.allianceId));
     const power = await powerOf(prisma, [...alliance.members.map((m) => m.playerId), ...(leader ? alliance.requests.map((r) => r.playerId) : [])]);
     const body: MyAllianceResponse = {
       alliance: {
@@ -202,6 +238,8 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
               createdAt: r.createdAt.toISOString(),
             }))
           : [],
+        territories,
+        bonuses,
       },
       myRequests: [],
     };
@@ -216,7 +254,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     if (!player) return reply;
     const params = parseInput(idParams, request.params, reply);
     if (!params) return reply;
-    return run<{ result: 'joined' | 'requested' }>(reply, async (tx) => {
+    return run<{ result: 'joined' | 'requested' }>(reply, player.id, async (tx, at) => {
       const alliance = await tx.alliance.findUnique({ where: { id: params.id }, include: { _count: { select: { members: true } } } });
       if (!alliance) return { ok: false, status: 404, body: { error: 'alliance_not_found' } };
       const [member, existing] = await Promise.all([
@@ -229,6 +267,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
         await tx.allianceJoinRequest.create({ data: { allianceId: alliance.id, playerId: player.id } });
         return { ok: true, value: { result: 'requested' as const }, after: async () => changed(alliance.id, 'requests') };
       }
+      await settleCities(tx, [player.id], at, deps.timeScale);
       await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: player.id, role: 'member' } });
       await tx.allianceJoinRequest.deleteMany({ where: { playerId: player.id } });
       return {
@@ -261,7 +300,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
       if (!player) return reply;
       const params = parseInput(idParams, request.params, reply);
       if (!params) return reply;
-      return run(reply, async (tx) => {
+      return run(reply, player.id, async (tx, at) => {
         const membership = await membershipOf(tx, player.id);
         const req = await tx.allianceJoinRequest.findUnique({ where: { id: params.id } });
         if (!req || !membership || req.allianceId !== membership.allianceId) {
@@ -284,6 +323,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
           if (check.reason === 'already_member') await tx.allianceJoinRequest.delete({ where: { id: req.id } });
           return { ok: false, ...blocked(check.reason) };
         }
+        await settleCities(tx, [req.playerId], at, deps.timeScale);
         await tx.allianceMember.create({ data: { allianceId: req.allianceId, playerId: req.playerId, role: 'member' } });
         await tx.allianceJoinRequest.deleteMany({ where: { playerId: req.playerId } });
         return {
@@ -305,7 +345,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     if (!player) return reply;
     const params = parseInput(playerParams, request.params, reply);
     if (!params) return reply;
-    return run(reply, async (tx) => {
+    return run(reply, player.id, async (tx, at, out) => {
       const membership = await membershipOf(tx, player.id);
       const target = await membershipOf(tx, params.playerId);
       const check = checkLeaderActionOn({
@@ -314,8 +354,8 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
         isSelf: params.playerId === player.id,
       });
       if (!check.ok || !membership) return { ok: false, ...blocked(check.ok ? 'not_member' : check.reason) };
+      await beforeLeaving(tx, params.playerId, at, out);
       await tx.allianceMember.delete({ where: { playerId: params.playerId } });
-      // DESIGN-TODO (Phase 7B): garrisons of a kicked member go home and zone bonuses are settled here.
       return {
         ok: true,
         value: { ok: true },
@@ -332,7 +372,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     if (!player) return reply;
     const body = parseInput(transferLeadershipRequestSchema, request.body, reply);
     if (!body) return reply;
-    return run(reply, async (tx) => {
+    return run(reply, player.id, async (tx) => {
       const membership = await membershipOf(tx, player.id);
       const target = await membershipOf(tx, body.playerId);
       const check = checkLeaderActionOn({
@@ -352,7 +392,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     if (!player) return reply;
     const body = parseInput(updateAllianceRequestSchema, request.body, reply);
     if (!body) return reply;
-    return run(reply, async (tx) => {
+    return run(reply, player.id, async (tx) => {
       const membership = await membershipOf(tx, player.id);
       const check = checkLeader(membership?.role ?? null);
       if (!check.ok || !membership) return { ok: false, ...blocked(check.ok ? 'not_member' : check.reason) };
@@ -361,12 +401,20 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
     });
   });
 
-  /** Disbands the alliance: every member is removed (cascade). */
-  async function disband(tx: Db, allianceId: string): Promise<string[]> {
-    const members = await tx.allianceMember.findMany({ where: { allianceId }, select: { playerId: true } });
-    // DESIGN-TODO (Phase 7B): garrisons go home and the alliance's fortresses turn neutral here.
+  /**
+   * Disbands the alliance: its fortresses turn neutral (NPC garrison back after
+   * FORTRESS.npcReturnMs), every garrison goes home, member cities are settled with the old
+   * bonuses, and every member is removed (cascade).
+   */
+  async function disband(tx: Db, allianceId: string, at: Date): Promise<string[]> {
+    const members = await memberIdsOf(tx, allianceId);
+    for (const fort of await tx.fortress.findMany({ where: { ownerAllianceId: allianceId } })) {
+      await setFortressOwner(tx, fort, null, at, marchContext, { npc: 'later' });
+    }
+    await settleCities(tx, members, at, deps.timeScale);
+    await recallGarrisons(tx, { playerIds: members }, at);
     await tx.alliance.delete({ where: { id: allianceId } });
-    return members.map((m) => m.playerId);
+    return members;
   }
 
   const afterDisband = (allianceId: string, members: string[]) => async () => {
@@ -377,17 +425,17 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
   app.post('/api/alliance/leave', async (request, reply) => {
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
-    return run(reply, async (tx) => {
+    return run(reply, player.id, async (tx, at, out) => {
       const membership = await membershipOf(tx, player.id);
       const count = membership ? await tx.allianceMember.count({ where: { allianceId: membership.allianceId } }) : 0;
       const check = checkLeave({ role: membership?.role ?? null, memberCount: count });
       if (!check.ok || !membership) return { ok: false, ...blocked(check.ok ? 'not_member' : check.reason) };
       if (check.disband) {
-        const members = await disband(tx, membership.allianceId);
+        const members = await disband(tx, membership.allianceId, at);
         return { ok: true, value: { ok: true }, after: afterDisband(membership.allianceId, members) };
       }
+      await beforeLeaving(tx, player.id, at, out);
       await tx.allianceMember.delete({ where: { playerId: player.id } });
-      // DESIGN-TODO (Phase 7B): garrisons of a leaving member go home and zone bonuses are settled here.
       return {
         ok: true,
         value: { ok: true },
@@ -402,11 +450,11 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
   app.post('/api/alliance/disband', async (request, reply) => {
     const player = await requirePlayer(prisma, request, reply);
     if (!player) return reply;
-    return run(reply, async (tx) => {
+    return run(reply, player.id, async (tx, at) => {
       const membership = await membershipOf(tx, player.id);
       const check = checkLeader(membership?.role ?? null);
       if (!check.ok || !membership) return { ok: false, ...blocked(check.ok ? 'not_member' : check.reason) };
-      const members = await disband(tx, membership.allianceId);
+      const members = await disband(tx, membership.allianceId, at);
       return { ok: true, value: { ok: true }, after: afterDisband(membership.allianceId, members) };
     });
   });

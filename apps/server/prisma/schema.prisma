@@ -197,8 +197,14 @@ model Fortress {
   zone            String  @unique
   x               Int
   y               Int
-  /// Owning alliance (Phase 7); null = NPC garrison.
+  /// Owning alliance (Phase 7); null = neutral (NPC garrison).
   ownerAllianceId String?
+  /// JSON UnitStack[]: damaged NPC garrison (null = full). Full again after FORTRESS.npcRecoverMs without a battle.
+  npcGarrison     String?
+  lastBattleAt    DateTime?
+  /// Neutral after an owner disbanded: the NPC garrison is back at this time (empty until then).
+  npcReturnsAt    DateTime?
+  capturedAt      DateTime?
 }
 
 /// Ash Fog per player: bit (y * width + x) set = revealed.
@@ -246,6 +252,8 @@ model March {
   gatherLevel     Int?
   /// Amount being gathered, fixed on arrival = min(carry, amount left at arrival).
   gatherAmount    Int?
+  /// Territory gathering bonus fixed on arrival (Phase 7).
+  gatherMultiplier Float    @default(1)
   gatherStartedAt DateTime?
   cargoFood       Int       @default(0)
   cargoObsidian   Int       @default(0)

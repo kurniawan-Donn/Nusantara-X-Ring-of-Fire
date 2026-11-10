@@ -80,6 +80,9 @@ export const myAllianceResponseSchema = z.object({
       members: z.array(allianceMemberSchema),
       /** Only filled for the leader. */
       requests: z.array(joinRequestSchema),
+      /** Fortresses held and the combined bonuses for every member. */
+      territories: z.array(z.object({ zone: z.enum(ZONE_KEYS), fortressId: z.string(), garrisonUnits: z.number().int() })),
+      bonuses: z.object({ gather: z.partialRecord(z.enum(ZONE_KEYS), z.number()), production: z.number(), marchSpeed: z.number() }),
     })
     .nullable(),
   /** Alliances I asked to join (when I am in none). */

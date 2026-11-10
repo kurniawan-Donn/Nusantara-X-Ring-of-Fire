@@ -13,7 +13,7 @@ const stack = z.object({ unitType: unitTypeSchema, tier: tierSchema, count: z.nu
 
 export const marchKindSchema = z.enum(MARCH_KINDS, { error: 'validation.march.kind' });
 export const marchStatusSchema = z.enum(MARCH_STATUSES);
-export const ATTACK_TARGET_KINDS = ['camp', 'city', 'gather'] as const;
+export const ATTACK_TARGET_KINDS = ['camp', 'city', 'gather', 'fortress'] as const;
 export const attackTargetKindSchema = z.enum(ATTACK_TARGET_KINDS);
 export type AttackTargetKind = z.infer<typeof attackTargetKindSchema>;
 
@@ -61,10 +61,12 @@ export const marchViewSchema = z.object({
       /** Amount being gathered: null until arrival, then min(carry, amount left at arrival). */
       amount: z.number().int().nullable(),
       startedAt: z.string().nullable(),
+      /** Territory gathering bonus fixed on arrival (1 = none). */
+      multiplier: z.number().default(1),
     })
     .nullable(),
   cargo: amounts,
-  /** Attack: what the march is heading for (null for other kinds). */
+  /** Attack / garrison: what the march is heading for (null for other kinds). */
   attack: z.object({ targetKind: attackTargetKindSchema, campLevel: z.number().int().nullable() }).nullable(),
   /** Wounded carried home after a battle (they enter the hospital on arrival). */
   wounded: z.array(stack),
@@ -136,8 +138,15 @@ export const scoutReportSchema = z.object({
   resourceNode: z.object({ resource: z.enum(RESOURCE_KEYS), level: z.number().int(), amount: z.number().int() }).nullable(),
   /** Ash Walker camp with its estimated garrison. */
   camp: z.object({ level: z.number().int(), garrison: z.array(stack) }).nullable().default(null),
-  /** NPC fortress garrison (estimate; placeholder numbers until Phase 7). Old reports have no garrison. */
-  fortress: z.object({ zone: z.enum(ZONE_KEYS), garrison: z.array(stack).default([]) }).nullable(),
+  /** Fortress garrison (estimate): NPC or the owning alliance's garrison marches. */
+  fortress: z
+    .object({
+      zone: z.enum(ZONE_KEYS),
+      garrison: z.array(stack).default([]),
+      /** Owning alliance, or null for the NPC garrison. */
+      owner: z.object({ name: z.string(), tag: z.string() }).nullable().default(null),
+    })
+    .nullable(),
 });
 
 const army = z.object({
@@ -168,9 +177,25 @@ export const battleReportSchema = z.object({
   loot: amounts,
   /** Camp reward (outside the carry limit), or null. */
   reward: amounts.nullable(),
+  /** Fortress battles: zone, previous owner, and whether it changed hands. */
+  fortress: z
+    .object({ zone: z.enum(ZONE_KEYS), captured: z.boolean(), previousOwner: z.object({ name: z.string(), tag: z.string() }).nullable() })
+    .nullable()
+    .default(null),
+  /** Fortress held by players: casualties of each garrison owner (defenderArmy is the sum). */
+  owners: z.array(participant.extend({ army })).default([]),
 });
 
-export const ATTACK_CANCEL_REASONS = ['target_gone', 'target_shielded', 'pvp_safe_zone', 'same_alliance'] as const;
+export const ATTACK_CANCEL_REASONS = [
+  'target_gone',
+  'target_shielded',
+  'pvp_safe_zone',
+  'same_alliance',
+  'not_in_war_zone',
+  'no_alliance',
+  'not_own_fortress',
+  'garrison_full',
+] as const;
 export const attackCancelledReportSchema = z.object({
   kind: z.literal('attack_cancelled'),
   target: tile,
@@ -196,6 +221,8 @@ export const reportDataSchema = z.discriminatedUnion('kind', [
   hospitalFullReportSchema,
 ]);
 export type ReportData = z.infer<typeof reportDataSchema>;
+/** What callers write (defaults such as `owners` may be left out). */
+export type ReportDataInput = z.input<typeof reportDataSchema>;
 
 export const reportSchema = z.object({
   id: z.string(),

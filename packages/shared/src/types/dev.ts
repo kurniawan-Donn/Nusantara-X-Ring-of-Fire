@@ -56,3 +56,26 @@ export const devHqLevelRequestSchema = z.object({
   level: z.number({ error: 'validation.dev.level' }).int('validation.dev.level').min(1, 'validation.dev.level').max(10, 'validation.dev.level'),
 });
 export type DevHqLevelRequest = z.infer<typeof devHqLevelRequestSchema>;
+
+/** Bot alliance with N test opponents; optionally holding a fortress with a garrison. */
+export const devCreateAllianceRequestSchema = z.object({
+  name: z.string().trim().min(3).max(20).optional(),
+  tag: z.string().trim().min(3).max(4).regex(/^[A-Za-z0-9]+$/).optional(),
+  members: z.number().int().min(1).max(20).default(3),
+  zone: zoneSchema,
+  troops: z.array(unitStackSchema).max(12).default([]),
+  resources: z.object({ food: amount, obsidian: amount, sulfur: amount, geothermal: amount }).default({ food: 0, obsidian: 0, sulfur: 0, geothermal: 0 }),
+  fortressZone: zoneSchema.optional(),
+  /** Garrison of the first member at that fortress. */
+  garrison: z.array(unitStackSchema).max(12).default([]),
+});
+export type DevCreateAllianceRequest = z.input<typeof devCreateAllianceRequestSchema>;
+
+export const devCreateAllianceResponseSchema = z.object({
+  alliance: z.object({ id: z.string(), name: z.string(), tag: z.string() }),
+  members: z.array(devOpponentSchema),
+});
+
+/** Set a fortress owner (alliance tag) or make it neutral again (null, full NPC garrison). */
+export const devFortressRequestSchema = z.object({ zone: zoneSchema, allianceTag: z.string().trim().min(3).max(4).nullable() });
+export type DevFortressRequest = z.infer<typeof devFortressRequestSchema>;

@@ -37,8 +37,18 @@ export type WorldResourceNode = z.infer<typeof worldResourceNodeSchema>;
 export const worldFortressSchema = pointSchema.extend({
   id: z.string(),
   zone: z.enum(ZONE_KEYS),
-  /** null = held by the NPC garrison (alliances arrive in Phase 7). */
+  /** null = neutral (NPC garrison, or empty while the NPC garrison is away). */
   ownerAllianceId: z.string().nullable(),
+  owner: z.object({ name: z.string(), tag: z.string(), isMine: z.boolean() }).nullable(),
+  /** Neutral and the NPC garrison is present right now. */
+  npcPresent: z.boolean(),
+  /** Garrison marches (only sent to members of the owning alliance; null otherwise). */
+  garrison: z
+    .array(z.object({ marchId: z.string(), playerId: z.string(), username: z.string(), isMine: z.boolean(), units: z.number().int(), status: z.string() }))
+    .nullable(),
+  /** Units in (or heading to) the garrison — only for the owning alliance, else null. */
+  garrisonUnits: z.number().int().nullable(),
+  capacity: z.number().int(),
 });
 export type WorldFortress = z.infer<typeof worldFortressSchema>;
 
@@ -67,6 +77,8 @@ export const worldResponseSchema = z.object({
   resourceNodes: z.array(worldResourceNodeSchema),
   fortresses: z.array(worldFortressSchema),
   camps: z.array(worldCampSchema),
+  /** Zones whose fortress an alliance holds (tinted on the map). */
+  territories: z.array(z.object({ zone: z.enum(ZONE_KEYS), allianceTag: z.string(), isMine: z.boolean() })),
   /** Marches whose path touches a tile revealed for this player (own marches always). */
   marches: z.array(worldMarchSchema),
 });

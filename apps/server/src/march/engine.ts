@@ -6,7 +6,10 @@ import {
   circleTiles,
   FACTIONS,
   findPath,
-  FORTRESS_GARRISON,
+  gatherBonusIn,
+  mergeStacks,
+  unitCount,
+  garrisonFits,
   isShielded,
   gatherDurationMs,
   gatheredAfter,
@@ -25,7 +28,7 @@ import {
   type AttackTargetInfo,
   type AttackTargetKind,
   type MarchBlockReason,
-  type ReportData,
+  type ReportDataInput,
   type UnitStack,
   type SendMarchRequest,
   type TilePoint,
@@ -33,12 +36,14 @@ import {
   type ZoneKey,
 } from '@nusantarax/shared';
 import { addTroops, catchUpCity, isUnitType, isTier, type Db } from '../city/engine';
-import { areAllies } from '../alliance/store';
+import { areAllies, membershipOf } from '../alliance/store';
+import { bonusesForPlayer } from '../alliance/territory';
+import { GARRISON_ENDS_AT, garrisonUnitsIncludingOutbound, npcGarrisonAt, stationedGarrisons } from '../world/fortress';
 import { addWounded } from '../city/military';
 import { clearShield } from '../city/shield';
 import { campGarrisonAt, respawnCamp } from '../world/camps';
 import { loadVisibleFog, revealArea } from '../world/fog';
-import { resolveAttack } from './battle';
+import { cancelMarch, resolveAttack } from './battle';
 import { bonusesOf, coversCity, createReport, drainNode, MarchOutbox, roundTile, startReturn, type MarchContext } from './common';
 import { cargoColumns, cargoOf, isResourceKey, parseMarch, type MarchRecord } from './store';
 
@@ -63,14 +68,14 @@ async function revealProgress(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
 }
 
 /** What a scout sees on the target tile (all numbers ±10%). */
-async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext): Promise<ReportData> {
+async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext): Promise<ReportDataInput> {
   const target = { x: m.targetX, y: m.targetY };
   const cities = await db.city.findMany({
     where: { x: { gte: target.x - 1, lte: target.x }, y: { gte: target.y - 1, lte: target.y } },
     include: { player: { select: { username: true, faction: true, isBot: true } } },
   });
   const city = cities.find((c) => coversCity(c, target) && c.player.faction !== null);
-  let cityInfo: Extract<ReportData, { kind: 'scout' }>['city'] = null;
+  let cityInfo: Extract<ReportDataInput, { kind: 'scout' }>['city'] = null;
   if (city) {
     await catchUpCity(db, city.id, at, ctx.timeScale);
     const [troops, resources] = await Promise.all([
@@ -96,7 +101,15 @@ async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext):
   const fort = await db.fortress.findFirst({ where: { x: target.x, y: target.y } });
   const camp = await db.ashCamp.findUnique({ where: { x_y: target } });
   const estimate = (stacks: readonly UnitStack[]) => stacks.map((s) => ({ ...s, count: scoutEstimate(s.count, ctx.rng) }));
-  const fortGarrison = fort && isZoneKey(fort.zone) ? (FORTRESS_GARRISON[fort.zone] ?? []) : [];
+  let fortGarrison: UnitStack[] = [];
+  let fortOwner: { name: string; tag: string } | null = null;
+  if (fort) {
+    if (fort.ownerAllianceId) {
+      fortGarrison = mergeStacks((await stationedGarrisons(db, fort.id)).flatMap((g) => g.troops));
+      const owner = await db.alliance.findUnique({ where: { id: fort.ownerAllianceId }, select: { name: true, tag: true } });
+      fortOwner = owner ? { name: owner.name, tag: owner.tag } : null;
+    } else fortGarrison = npcGarrisonAt(fort, at, ctx.timeScale);
+  }
   return {
     kind: 'scout',
     target,
@@ -105,14 +118,32 @@ async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext):
     city: cityInfo,
     resourceNode: node && isResourceKey(node.resource) ? { resource: node.resource, level: node.level, amount: scoutEstimate(node.amount, ctx.rng) } : null,
     camp: camp ? { level: camp.level, garrison: estimate(campGarrisonAt(camp, at, ctx.timeScale)) } : null,
-    fortress: fort && isZoneKey(fort.zone) ? { zone: fort.zone, garrison: estimate(fortGarrison) } : null,
+    fortress: fort && isZoneKey(fort.zone) ? { zone: fort.zone, garrison: estimate(fortGarrison), owner: fortOwner } : null,
   };
 }
 
 // ---------- Events ----------
 
+/**
+ * A garrison march reaches its fortress: it stays (status garrison) when the fortress still
+ * belongs to the sender's alliance and has room; otherwise it turns back with a short report.
+ */
+async function arriveGarrison(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
+  const fort = m.targetId ? await db.fortress.findUnique({ where: { id: m.targetId } }) : null;
+  const membership = await membershipOf(db, m.playerId);
+  if (!fort || !membership || fort.ownerAllianceId !== membership.allianceId) return cancelMarch(db, m, at, ctx, out, 'not_own_fortress');
+  const present = (await stationedGarrisons(db, fort.id)).reduce((sum, g) => sum + unitCount(g.troops), 0);
+  if (!garrisonFits(present, unitCount(m.troops))) return cancelMarch(db, m, at, ctx, out, 'garrison_full');
+  await db.march.update({
+    where: { id: m.id },
+    data: { status: 'garrison', endsAt: GARRISON_ENDS_AT, revealedIndex: Math.max(0, m.path.length - 1) },
+  });
+  out.complete(m.playerId, { kind: 'march', event: 'garrisoned', marchKind: 'garrison', target: { x: m.targetX, y: m.targetY } });
+}
+
 async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
   if (m.kind === 'attack') return resolveAttack(db, m, at, ctx, out);
+  if (m.kind === 'garrison') return arriveGarrison(db, m, at, ctx, out);
   const home = returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0);
   const target = { x: m.targetX, y: m.targetY };
 
@@ -133,6 +164,8 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
   const player = await db.player.findUniqueOrThrow({ where: { id: m.playerId }, select: { faction: true } });
   // Amount is fixed on ARRIVAL from what is left then (it may have changed since departure).
   const amount = Math.min(carryCapacity(m.troops, bonusesOf(player.faction)), node.amount);
+  // Territory gathering bonus by the point's zone, fixed for this gathering (GDD §11).
+  const multiplier = isZoneKey(node.zone) ? gatherBonusIn(await bonusesForPlayer(db, m.playerId), node.zone) : 1;
   await db.march.update({
     where: { id: m.id },
     data: {
@@ -141,7 +174,8 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
       gatherAmount: amount,
       gatherLevel: node.level,
       gatherResource: node.resource,
-      endsAt: new Date(at.getTime() + gatherDurationMs(amount, node.level, ctx.timeScale)),
+      gatherMultiplier: multiplier,
+      endsAt: new Date(at.getTime() + gatherDurationMs(amount, node.level, ctx.timeScale, multiplier)),
     },
   });
   out.complete(m.playerId, { kind: 'march', event: 'gathering', marchKind: 'gather', target });
@@ -239,6 +273,23 @@ interface ResolvedAttackTarget {
 
 /** What an attack sent to `target` would hit right now (camp, enemy city, or a march gathering there). */
 async function findAttackTarget(db: Db, playerId: string, target: TilePoint, at: Date, ctx: MarchContext): Promise<ResolvedAttackTarget | null> {
+  const fort = await db.fortress.findFirst({ where: { x: target.x, y: target.y } });
+  if (fort) {
+    const membership = await membershipOf(db, playerId);
+    const mine = membership !== null && fort.ownerAllianceId === membership.allianceId;
+    return {
+      info: {
+        kind: 'fortress',
+        ownedByMyAlliance: mine,
+        ownedByAlliance: fort.ownerAllianceId !== null,
+        garrisonUnits: mine ? await garrisonUnitsIncludingOutbound(db, fort.id) : 0,
+      },
+      targetKind: 'fortress',
+      targetId: fort.id,
+      targetPlayerId: null,
+      campLevel: null,
+    };
+  }
   const camp = await db.ashCamp.findUnique({ where: { x_y: target } });
   if (camp) return { info: { kind: 'camp' }, targetKind: 'camp', targetId: camp.id, targetPlayerId: null, campLevel: camp.level };
 
@@ -286,6 +337,9 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
   const target = request.target;
   const home = city.x !== null && city.y !== null ? { x: city.x, y: city.y } : null;
   const isAttack = request.kind === 'attack';
+  const needsTarget = isAttack || request.kind === 'garrison';
+  const territory = await bonusesForPlayer(db, playerId);
+  const membership = await membershipOf(db, playerId);
   // An attack on one's own city is explained as own_target rather than invalid_target.
   const targetValid =
     home !== null && inBounds(ctx.world, target.x, target.y) && isPassableAt(ctx.world, target.x, target.y) && (isAttack || !coversCity(city, target));
@@ -293,11 +347,12 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
   const fog = await loadVisibleFog(db, playerId, ctx.world);
   const node = request.kind === 'gather' && targetValid ? await db.resourceNode.findUnique({ where: { x_y: target } }) : null;
   const occupied = node ? (await db.march.count({ where: { nodeId: node.id, status: { in: ['outbound', 'gathering'] } } })) > 0 : false;
-  const attackTarget = isAttack && targetValid ? await findAttackTarget(db, playerId, target, at, ctx) : null;
+  const attackTarget = needsTarget && targetValid ? await findAttackTarget(db, playerId, target, at, ctx) : null;
   const available = city.troops
     .filter((t) => isUnitType(t.unitType) && isTier(t.tier))
     .map((t) => ({ unitType: t.unitType as UnitType, tier: t.tier as 1 | 2 | 3, count: t.count }));
-  const speed = marchSpeedProfile(request.troops, bonuses);
+  // Tambora's march speed bonus applies to marches sent while it is owned (not to those already out).
+  const speed = marchSpeedProfile(request.troops, bonuses, territory.marchSpeed);
   const path = targetValid && home && !coversCity(city, target) ? findPath(ctx.world, home, target, speed) : null;
 
   const check = checkMarch({
@@ -313,6 +368,7 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
     bonuses,
     attackTarget: attackTarget?.info ?? null,
     attackerZone: isZoneKey(city.zone) ? city.zone : undefined,
+    hasAlliance: membership !== null,
   });
   if (!check.ok || !path) return { ok: false, reason: check.ok ? 'no_path' : check.reason };
 
@@ -322,9 +378,12 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
       data: { count: { decrement: stack.count } },
     });
   }
-  if (attackTarget && attackTarget.targetKind !== 'camp' && city.shieldUntil) await clearShield(db, city.id);
+  // Attacking another player (city, gatherer, or a player-held fortress) drops my shield now.
+  const hitsPlayer =
+    isAttack && attackTarget && (attackTarget.targetKind === 'city' || attackTarget.targetKind === 'gather' || (attackTarget.info.kind === 'fortress' && attackTarget.info.ownedByAlliance));
+  if (hitsPlayer && city.shieldUntil) await clearShield(db, city.id);
 
-  const times = buildTimeline(ctx.world, path, marchSpeedProfile(check.troops, bonuses), ctx.timeScale);
+  const times = buildTimeline(ctx.world, path, marchSpeedProfile(check.troops, bonuses, territory.marchSpeed), ctx.timeScale);
   const march = await db.march.create({
     data: {
       playerId,
@@ -355,7 +414,7 @@ export type RecallOutcome =
 
 /**
  * Calls a march home now. Outbound: back along the path already travelled from where it is.
- * Gathering: with what it has gathered so far (taken from the point).
+ * Gathering: with what it has gathered so far (taken from the point). Garrison: home along its path.
  */
 export async function recallMarch(db: Db, playerId: string, marchId: string, now: Date, ctx: MarchContext): Promise<RecallOutcome> {
   const row = await db.march.findUnique({ where: { id: marchId } });
@@ -363,11 +422,15 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
   const m = parseMarch(row);
   if (m.status === 'returning') return { ok: false, error: 'already_returning' };
 
+  if (m.status === 'garrison') {
+    await startReturn(db, m, now, returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0), { recalled: true });
+    return { ok: true, targetPlayerId: null };
+  }
   if (m.status === 'outbound') {
     await startReturn(db, m, now, returnRoute(m.path, m.times, now.getTime() - m.startsAt.getTime()), { recalled: true, nodeId: null });
     return { ok: true, targetPlayerId: m.kind === 'attack' ? m.targetPlayerId : null };
   }
-  const gathered = gatheredAfter(now.getTime() - (m.gatherStartedAt ?? now).getTime(), m.gatherLevel ?? 1, ctx.timeScale, m.gatherAmount ?? 0);
+  const gathered = gatheredAfter(now.getTime() - (m.gatherStartedAt ?? now).getTime(), m.gatherLevel ?? 1, ctx.timeScale, m.gatherAmount ?? 0, m.gatherMultiplier);
   if (m.nodeId) await drainNode(db, m.nodeId, gathered, now, ctx);
   const home = returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0);
   await startReturn(db, m, now, home, {

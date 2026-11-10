@@ -94,6 +94,12 @@ export const cityStateSchema = z.object({
   zone: z.enum(ZONE_KEYS),
   /** The free migration to Sumbawa has been used. */
   migrationUsed: z.boolean(),
+  /** Territory bonuses of my alliance (all 1 / empty when it owns no fortress). */
+  territoryBonuses: z.object({
+    gather: z.partialRecord(z.enum(ZONE_KEYS), z.number()),
+    production: z.number(),
+    marchSpeed: z.number(),
+  }),
   /** My alliance (null when in none). */
   alliance: z.object({ id: z.string(), name: z.string(), tag: z.string(), role: z.enum(ALLIANCE_ROLES) }).nullable(),
   /** World speed; game time = real time × timeScale. */
@@ -145,8 +151,8 @@ export type CompletedItem =
   | { kind: 'training'; unitType: UnitType; tier: Tier; count: number }
   | { kind: 'healing'; items: UnitStack[] }
   /** This player's city or gathering march was attacked (defender side). */
-  | { kind: 'defended'; won: boolean; attacker: string; where: 'city' | 'gather' }
-  | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned' | 'battle_won' | 'battle_lost' | 'attack_cancelled'; marchKind: MarchKind; target: { x: number; y: number } };
+  | { kind: 'defended'; won: boolean; attacker: string; where: 'city' | 'gather' | 'fortress' }
+  | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned' | 'battle_won' | 'battle_lost' | 'attack_cancelled' | 'fortress_captured' | 'garrisoned'; marchKind: MarchKind; target: { x: number; y: number } };
 
 /** Payload of the `city:updated` socket event. */
 export interface CityUpdatedEvent {

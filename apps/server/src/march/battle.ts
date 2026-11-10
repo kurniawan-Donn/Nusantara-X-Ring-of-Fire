@@ -22,6 +22,7 @@ import {
   type BattleResult,
   type FactionKey,
   type ReportData,
+  type ReportDataInput,
   type ResourceAmounts,
   type UnitStack,
   type ZoneKey,
@@ -30,32 +31,34 @@ import { catchUpCity, toStack, type Db } from '../city/engine';
 import { areAllies } from '../alliance/store';
 import { addWounded } from '../city/military';
 import { campGarrisonAt, defeatCamp } from '../world/camps';
+import { resolveFortressAttack } from './fortressBattle';
 import { bonusesOf, coversCity, createReport, drainNode, startReturn, type MarchContext, type MarchOutbox } from './common';
 import { cargoFrom, cargoOf, cargoColumns, isResourceKey, parseMarch, type MarchRecord } from './store';
 
 type BattleReport = Extract<ReportData, { kind: 'battle' }>;
-type Army = BattleReport['attackerArmy'];
+export type Army = BattleReport['attackerArmy'];
+type AttackCancelReason = Extract<ReportDataInput, { kind: 'attack_cancelled' }>['reason'];
 
-const EMPTY: ResourceAmounts = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
-const NPC: BattleParticipant = { username: null, faction: null, isBot: false, isNpc: true };
+export const EMPTY: ResourceAmounts = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
+export const NPC: BattleParticipant = { username: null, faction: null, isBot: false, isNpc: true };
 const isZoneKey = (value: string): value is ZoneKey => (ZONE_KEYS as readonly string[]).includes(value);
 
-function modsOf(faction: string | null): BattleModifiers {
+export function modsOf(faction: string | null): BattleModifiers {
   return { vehicleAttackMultiplier: bonusesOf(faction)?.vehicleAttackMultiplier ?? 1 };
 }
 
-function participant(player: { username: string; faction: string | null; isBot: boolean }): BattleParticipant {
+export function participant(player: { username: string; faction: string | null; isBot: boolean }): BattleParticipant {
   return { username: player.username, faction: (player.faction as FactionKey | null) ?? null, isBot: player.isBot, isNpc: false };
 }
 
-function army(side: BattleResult['attacker'], split: { wounded: UnitStack[]; dead: UnitStack[] }, noBed: UnitStack[] = []): Army {
+export function army(side: BattleResult['attacker'], split: { wounded: UnitStack[]; dead: UnitStack[] }, noBed: UnitStack[] = []): Army {
   return { start: side.start, wounded: split.wounded, dead: split.dead, remaining: side.remaining, noBed };
 }
 
 const nonCombat = (stacks: readonly UnitStack[]) => stacks.filter((s) => s.count > 0 && !UNITS[s.unitType].combat);
 
 /** The attack march heads home with its survivors, its new wounded and its plunder. */
-async function returnAfterBattle(
+export async function returnAfterBattle(
   db: Db,
   m: MarchRecord,
   at: Date,
@@ -76,19 +79,19 @@ async function returnAfterBattle(
   });
 }
 
-/** No battle: the target is gone, shielded, or now in a safe zone. The march comes back. */
-async function cancelAttack(
+/** No battle (or no garrison post): the target is gone, shielded, in a safe zone… The march comes back. */
+export async function cancelMarch(
   db: Db,
   m: MarchRecord,
   at: Date,
   ctx: MarchContext,
   out: MarchOutbox,
-  reason: 'target_gone' | 'target_shielded' | 'pvp_safe_zone' | 'same_alliance',
+  reason: AttackCancelReason,
 ): Promise<void> {
   const target = { x: m.targetX, y: m.targetY };
   await createReport(db, m.playerId, { kind: 'attack_cancelled', target, zone: zoneAt(ctx.world, target.x, target.y), reason, troops: m.troops });
   await startReturn(db, m, at, returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0));
-  out.complete(m.playerId, { kind: 'march', event: 'attack_cancelled', marchKind: 'attack', target });
+  out.complete(m.playerId, { kind: 'march', event: 'attack_cancelled', marchKind: m.kind, target });
 }
 
 /**
@@ -97,6 +100,7 @@ async function cancelAttack(
  * defender's own earlier events (marches home, finished training) are already applied.
  */
 export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
+  if (m.targetKind === 'fortress') return resolveFortressAttack(db, m, at, ctx, out);
   const target = { x: m.targetX, y: m.targetY };
   const zone = zoneAt(ctx.world, target.x, target.y);
   const attackerCity = await db.city.findUniqueOrThrow({ where: { id: m.cityId }, include: { player: true } });
@@ -106,7 +110,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
 
   if (m.targetKind === 'camp') {
     const camp = await db.ashCamp.findUnique({ where: { x_y: target } });
-    if (!camp) return cancelAttack(db, m, at, ctx, out, 'target_gone');
+    if (!camp) return cancelMarch(db, m, at, ctx, out, 'target_gone');
     const result = resolveBattle(m.troops, campGarrisonAt(camp, at, ctx.timeScale), modsOf(attacker.faction));
     const attackerSplit = splitCasualties(result.attacker.losses, COMBAT.woundedShare.attackerPve);
     const won = result.winner === 'attacker';
@@ -140,11 +144,11 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     });
     const city = candidates.find((c) => coversCity(c, target) && c.playerId !== m.playerId);
     if (m.targetPlayerId) out.incomingChanged.add(m.targetPlayerId);
-    if (!city) return cancelAttack(db, m, at, ctx, out, 'target_gone');
+    if (!city) return cancelMarch(db, m, at, ctx, out, 'target_gone');
     const cityZone = isZoneKey(city.zone) ? city.zone : zone;
-    if (isPvpSafeZone(cityZone) || isPvpSafeZone(attackerZone)) return cancelAttack(db, m, at, ctx, out, 'pvp_safe_zone');
-    if (await areAllies(db, m.playerId, city.playerId)) return cancelAttack(db, m, at, ctx, out, 'same_alliance');
-    if (isShielded(city.shieldUntil, at)) return cancelAttack(db, m, at, ctx, out, 'target_shielded');
+    if (isPvpSafeZone(cityZone) || isPvpSafeZone(attackerZone)) return cancelMarch(db, m, at, ctx, out, 'pvp_safe_zone');
+    if (await areAllies(db, m.playerId, city.playerId)) return cancelMarch(db, m, at, ctx, out, 'same_alliance');
+    if (isShielded(city.shieldUntil, at)) return cancelMarch(db, m, at, ctx, out, 'target_shielded');
 
     // Defender = healthy troops in the city right now (training, wounded and marching units are not there).
     await catchUpCity(db, city.id, at, ctx.timeScale);
@@ -196,12 +200,12 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     ? await db.march.findFirst({ where: { nodeId: node.id, status: 'gathering' }, include: { player: true } })
     : null;
   // DESIGN-TODO: a gatherer still on its way (outbound) is not attacked; the attack is called off.
-  if (!node || !occupantRow || occupantRow.playerId === m.playerId) return cancelAttack(db, m, at, ctx, out, 'target_gone');
-  if (isPvpSafeZone(zone) || isPvpSafeZone(attackerZone)) return cancelAttack(db, m, at, ctx, out, 'pvp_safe_zone');
-  if (await areAllies(db, m.playerId, occupantRow.playerId)) return cancelAttack(db, m, at, ctx, out, 'same_alliance');
+  if (!node || !occupantRow || occupantRow.playerId === m.playerId) return cancelMarch(db, m, at, ctx, out, 'target_gone');
+  if (isPvpSafeZone(zone) || isPvpSafeZone(attackerZone)) return cancelMarch(db, m, at, ctx, out, 'pvp_safe_zone');
+  if (await areAllies(db, m.playerId, occupantRow.playerId)) return cancelMarch(db, m, at, ctx, out, 'same_alliance');
 
   const occupant = parseMarch(occupantRow);
-  const gathered = gatheredAfter(at.getTime() - (occupant.gatherStartedAt ?? at).getTime(), occupant.gatherLevel ?? 1, ctx.timeScale, occupant.gatherAmount ?? 0);
+  const gathered = gatheredAfter(at.getTime() - (occupant.gatherStartedAt ?? at).getTime(), occupant.gatherLevel ?? 1, ctx.timeScale, occupant.gatherAmount ?? 0, occupant.gatherMultiplier);
   const result = resolveBattle(m.troops, occupant.troops, modsOf(attacker.faction), modsOf(occupantRow.player.faction));
   const attackerSplit = splitCasualties(result.attacker.losses, COMBAT.woundedShare.attackerPvp);
   // DESIGN-TODO: a gatherer under attack uses the defender share (60%); its wounded travel home with it.
@@ -230,7 +234,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
   } else {
     // The gatherer keeps gathering with fewer troops: what it can carry may shrink.
     const amount = Math.max(gathered, Math.min(occupant.gatherAmount ?? 0, carryCapacity(occupantTroops, bonusesOf(occupantRow.player.faction))));
-    const ends = (occupant.gatherStartedAt ?? at).getTime() + gatherDurationMs(amount, occupant.gatherLevel ?? 1, ctx.timeScale);
+    const ends = (occupant.gatherStartedAt ?? at).getTime() + gatherDurationMs(amount, occupant.gatherLevel ?? 1, ctx.timeScale, occupant.gatherMultiplier);
     await db.march.update({
       where: { id: occupant.id },
       data: {

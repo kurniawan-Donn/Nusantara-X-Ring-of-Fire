@@ -86,6 +86,10 @@ export const assetManifest = {
       /** Outlines: my city, allied cities (Phase 7), everyone else. */
       city: { height: 22, ownOutline: 0xffffff, allyOutline: 0x5cc26b, allyOutlineWidth: 3, outline: 0x15130f },
       fortressBlock: { height: 26 },
+      /** Fortress held by my alliance / another alliance (Phase 7). */
+      fortressOwned: { ally: 0x3f9a4f, enemy: 0x8c2a2a },
+      /** Faint tint over zones held by an alliance (Phase 7). */
+      territory: { ally: 0x5cc26b, enemy: 0xe5645f, alpha: 0.14 },
       /** Ash Walker camp [NPC] (Phase 6): a low dark block. */
       camp: { color: 0x5a2a2a, height: 12, outline: 0xe0602a },
       /** Ring drawn around a shielded city. */

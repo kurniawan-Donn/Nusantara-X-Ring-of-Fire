@@ -1351,3 +1351,15 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Phase 7B: fortresses, territory ---------- */
+
+.badge-enemy {
+  background: var(--error);
+  color: #1b0f0e;
+}
+
+.bonus-tag {
+  color: var(--ok);
+  font-size: 0.85rem;
+}

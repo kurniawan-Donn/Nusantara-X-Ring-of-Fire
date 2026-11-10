@@ -7,6 +7,7 @@ import {
   tileDiamond,
   positionAt,
   tileToScreen,
+  zoneAt,
   type ScreenPoint,
   type TilePoint,
   type World,
@@ -79,6 +80,9 @@ export class WorldScene extends Phaser.Scene {
   private fog: Uint8Array | null = null;
   private chunks: Chunk[] = [];
   private objects!: Phaser.GameObjects.Graphics;
+  /** Faint tint over zones whose fortress an alliance holds (redrawn only when ownership changes). */
+  private territory!: Phaser.GameObjects.Graphics;
+  private territoryKey = '';
   private selection!: Phaser.GameObjects.Graphics;
   private labels: Phaser.GameObjects.Text[] = [];
   private nodeLabels: Phaser.GameObjects.Text[] = [];
@@ -102,6 +106,9 @@ export class WorldScene extends Phaser.Scene {
     this.labels = [];
     this.nodeLabels = [];
     this.objects = this.add.graphics().setDepth(2);
+    // Between terrain (0) and fog (1): fogged tiles stay dark.
+    this.territory = this.add.graphics().setDepth(0.5);
+    this.territoryKey = '';
     this.marchPaths = this.add.graphics().setDepth(2.5);
     this.marchIcons = new Map();
     this.marches = [];
@@ -179,6 +186,7 @@ export class WorldScene extends Phaser.Scene {
   private applyView(view: WorldViewModel): void {
     if (this.world !== view.world) this.setupWorld(view.world);
     this.applyFog(view.fog);
+    this.drawTerritory(view);
     this.drawObjects(view);
     this.drawMarches(view);
     this.drawSelection(view.selected);
@@ -427,6 +435,25 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- Objects ----------
 
+  private drawTerritory(view: WorldViewModel): void {
+    const key = view.territories.map((t) => '' + t.zone + ':' + t.isMine).sort().join('|');
+    if (key === this.territoryKey) return;
+    this.territoryKey = key;
+    const g = this.territory;
+    g.clear();
+    const world = view.world;
+    for (const territory of view.territories) {
+      g.fillStyle(territory.isMine ? style.territory.ally : style.territory.enemy, style.territory.alpha);
+      for (let y = 0; y < world.height; y++) {
+        for (let x = 0; x < world.width; x++) {
+          if (zoneAt(world, x, y) !== territory.zone || terrainAt(world, x, y) === 'sea') continue;
+          tracePolygon(g, tileDiamond(x, y, TW, TH));
+          g.fillPath();
+        }
+      }
+    }
+  }
+
   private drawObjects(view: WorldViewModel): void {
     const g = this.objects;
     g.clear();
@@ -496,8 +523,11 @@ export class WorldScene extends Phaser.Scene {
       this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, camp.label, labelStyle(style.objectLabel.nodeFontSize)).setOrigin(0.5, 1).setDepth(3));
     }
     for (const fort of view.fortresses) {
-      const topPoint = block(fort.x, fort.y, 1, style.fortress, style.fortressBlock.height, 0x15130f);
-      this.labels.push(this.add.text(topPoint.x, topPoint.y - 4, fort.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3));
+      const color = fort.owner === 'mine' ? style.fortressOwned.ally : fort.owner === 'other' ? style.fortressOwned.enemy : style.fortress;
+      const topPoint = block(fort.x, fort.y, 1, color, style.fortressBlock.height, 0x15130f);
+      const fortLabel = this.add.text(topPoint.x, topPoint.y - 4, fort.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3);
+      if (fort.owner === 'mine') fortLabel.setColor(style.objectLabel.allyColor);
+      this.labels.push(fortLabel);
     }
     // Draw farther cities first (painter's order).
     for (const city of [...view.cities].sort((a, b) => a.x + a.y - (b.x + b.y))) {

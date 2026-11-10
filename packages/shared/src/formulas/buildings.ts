@@ -81,11 +81,15 @@ export interface CityEconomy {
 }
 
 /** Totals for a city from its building levels and faction. */
-export function cityEconomy(levels: BuildingLevels, bonuses: FactionBonuses | null): CityEconomy {
+/**
+ * Production, capacity and protected amount of a city. `productionMultiplier` is the territory
+ * bonus of the player's alliance (Sumbawa Timur +5%), applied to every resource.
+ */
+export function cityEconomy(levels: BuildingLevels, bonuses: FactionBonuses | null, productionMultiplier = 1): CityEconomy {
   const rates: ResourceAmounts = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
   for (const key of BUILDING_KEYS) {
     const output = productionPerHour(key, levels[key], bonuses);
-    if (output) rates[output.resource] += output.perHour;
+    if (output) rates[output.resource] += output.perHour * productionMultiplier;
   }
   return {
     productionPerHour: rates,

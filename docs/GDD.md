@@ -412,12 +412,67 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
   - Panjang pesan maksimal 300 karakter, dan setiap pemain dibatasi 1 pesan per detik (`chat_rate_limited`).
 - Di peta, kota tampil dengan tag aliansi ("[TAG] nama"). Kota dan march sekutu diberi warna hijau, berbeda dari lawan.
 - Tolakan berbentuk `alliance_blocked` dengan alasan `hq_level`, `insufficient_resources`, `already_member`, `name_taken`, `tag_taken`, `not_member`, `not_leader`, `full`, `already_requested`, `leader_must_transfer`, `target_not_member`, atau `self`.
-- **Merebut Benteng Wilayah:** kalahkan garnisun (NPC atau aliansi lain). Jika penyerang menang dan tersisa pasukan, benteng menjadi milik aliansinya dan sisa pasukan menjadi garnisun.
-- Bonus zona untuk semua anggota aliansi pemilik:
-  - Sumbawa Barat: pengumpulan di zona +15%
-  - Sumbawa Timur: produksi kota +5%
-  - Kaldera Tambora: pengumpulan +15% dan kecepatan march +10%
-- Wilayah yang dikuasai diwarnai warna aliansi di peta.
+
+### Benteng Wilayah (Fase 7B)
+Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`. Semua angka masih angka balancing (`DESIGN-TODO`).
+
+**Garnisun NPC**
+- Kekuatan berbeda per benteng: Sumbawa Barat paling lemah (±310 unit T1 + sedikit T2), Sumbawa Timur sedang (T2), Tambora paling kuat (T2/T3).
+- Garnisun yang rusak **tetap rusak**, lalu pulih penuh setelah 30 menit tanpa diserang.
+- Korban NPC langsung hilang.
+
+**Siapa yang bisa menyerang**
+- Hanya pemain yang **kotanya di zona perang (Sumbawa)** dan **sudah beraliansi**. Alasan tolak: `not_in_war_zone` dan `no_alliance`.
+- Benteng milik aliansi sendiri tidak bisa diserang (`same_alliance`).
+- Syarat ini dicek lagi saat march tiba. Kalau tidak terpenuhi, march batal dan pulang.
+- Target benteng harus sudah terungkap.
+
+**Perebutan**
+- Benteng **direbut hanya kalau seluruh garnisun bertahan habis** dan penyerang masih punya sisa pasukan.
+- Menang lewat kekuatan setelah 6 ronde **tidak** merebut benteng, tetapi kerusakannya tetap berlaku. Untuk merebut, mungkin perlu beberapa serangan.
+- Saat direbut:
+  - Sisa pasukan penyerang menetap sebagai garnisun (march berstatus `garrison`).
+  - Terluka penyerang langsung masuk Rumah Sakit kotanya. Yang tidak dapat tempat tidur gugur dan dilaporkan lewat laporan "Rumah Sakit penuh" (`DESIGN-TODO`).
+- Persentase terluka penyerang: 70% melawan benteng NPC, 40% melawan benteng milik pemain.
+
+**March Garnisun**
+- Anggota aliansi pemilik bisa mengirim march jenis **Garnisun** untuk memperkuat benteng.
+  - Kapasitas total garnisun per benteng 3.000 unit (march yang masih di jalan ikut dihitung). Alasan tolak: `garrison_full`, `not_own_fortress`, `scouts_not_allowed`.
+  - March garnisun ikut dihitung dalam batas march per Markas.
+- Saat tiba, kalau benteng sudah bukan milik aliansinya atau sudah penuh, march pulang dengan laporan "March batal".
+- **Garnisun bisa dipanggil pulang** kapan saja dan pulang menyusuri jalurnya.
+- Benteng tanpa garnisun tetap milik aliansi, dan bisa direbut oleh siapa pun yang memenuhi syarat dan tiba dengan pasukan tempur.
+
+**Mempertahankan benteng aliansi**
+- Semua march garnisun digabung sebagai pihak bertahan.
+- Korban dibagi kembali ke setiap march garnisun per jenis + tier, secara proporsional terhadap kontribusinya (sisa terbesar, deterministik).
+- Terluka (60%) langsung masuk Rumah Sakit kota masing-masing pemilik lewat `addWounded`. Yang tidak dapat tempat tidur gugur dan tercatat di laporan.
+- **Laporan** dikirim ke penyerang dan ke setiap pemilik garnisun. Isinya status benteng direbut atau tidak, pemilik sebelumnya, dan tabel korban per pemilik.
+- Intai benteng menampilkan garnisun sungguhan (NPC atau gabungan garnisun pemain, ±10%) beserta pemiliknya.
+- Isi garnisun di peta hanya terlihat oleh aliansi pemilik. Pemilik benteng terlihat oleh semua pemain.
+
+**Keluar, dikeluarkan, dan bubar**
+- Kalau pemilik garnisun keluar atau dikeluarkan, garnisunnya **otomatis pulang**.
+- Kalau aliansi bubar:
+  - Semua garnisun anggota pulang.
+  - Benteng menjadi netral, dan garnisun NPC muncul lagi setelah 30 menit. Selama itu benteng kosong dan bisa direbut siapa saja yang memenuhi syarat.
+- Perisai penyerang hilang saat march serang ke benteng **milik pemain** dikirim. Menyerang benteng NPC tidak menghapus perisai.
+
+### Bonus zona (Fase 7B)
+- Bonus berlaku untuk semua anggota aliansi pemilik benteng zona itu:
+  - **Sumbawa Barat:** pengumpulan di titik sumber daya di Sumbawa Barat +15%.
+  - **Sumbawa Timur:** produksi kota +5% (semua sumber daya).
+  - **Kaldera Tambora:** pengumpulan di Tambora +15% dan kecepatan march +10%.
+- **Bonus kumpul** bergantung pada zona titik sumber daya, dan **ditetapkan saat march tiba** di titik (`March.gatherMultiplier`). Bonus itu tidak berubah selama march mengumpulkan.
+- **Bonus kecepatan** hanya berlaku untuk march yang **dikirim** saat zona sedang dikuasai. March yang sedang berjalan tidak dihitung ulang.
+- **Bonus produksi:** setiap kali kepemilikan benteng berubah, atau anggota masuk/keluar/dikeluarkan/aliansi bubar, kota semua pemain terdampak di-*catch-up* dulu sampai waktu kejadian dengan bonus lama (`settleCities`). Setelah itu bonus baru berlaku. Hasilnya tepat walaupun scheduler terlambat atau server sempat mati.
+- **Tampilan bonus:**
+  - Panel Aliansi menampilkan wilayah yang dikuasai (garnisun/kapasitas) dan bonus yang aktif.
+  - Panel kirim march menampilkan "+15% bonus wilayah" pada perkiraan waktu kumpul.
+  - Panel info benteng menampilkan bonus zonanya.
+- **Peta:**
+  - Zona yang dikuasai diberi warna tipis: hijau untuk aliansi sendiri, merah untuk aliansi lain. Lapisan ini ada di bawah kabut.
+  - Benteng diberi warna sesuai pemilik dan labelnya menampilkan tag aliansi.
 
 ---
 
@@ -454,6 +509,10 @@ Dimajukan dari Fase 8 ke Fase 6 (khusus development, semua 404 di mode lain), de
   - Opsi `reveal` membuka kabut di sekitar kota lawan untuk pembuatnya.
 - `POST /api/dev/shield`: atur (menit waktu game) atau hapus (`null`) perisai kota saya atau kota `username`.
 - `POST /api/dev/city/hq` (Fase 7): atur level Markas kota saya (1–10), untuk menguji syarat lv5/lv6 dengan cepat.
+- `POST /api/dev/alliances` (Fase 7B): buat aliansi bot berisi N lawan uji di zona tertentu, dengan pasukan dan sumber daya tertentu.
+  - Opsional langsung menguasai benteng (`fortressZone`) dengan garnisun milik anggota pertama.
+  - Kabut di sekitar semua benteng dibuka untuk ketua bot, supaya bot bisa langsung menyerang benteng.
+- `POST /api/dev/fortress` (Fase 7B): atur pemilik benteng berdasarkan tag aliansi, atau kembalikan ke netral dengan garnisun NPC penuh (`null`). Garnisun pemilik lama pulang dan bonus diselesaikan dengan aturan yang sama seperti perebutan.
 - `POST /api/dev/impersonate`: masuk sebagai akun **bot** tanpa password, untuk melihat sisi lawan (misalnya laporan pihak bertahan). Akun dengan `isBot=false` selalu ditolak (403 `not_a_bot`), juga di mode development.
 
 ---

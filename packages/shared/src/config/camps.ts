@@ -60,12 +60,3 @@ export const CAMPS = {
   ] as readonly ResourceAmounts[],
 } as const;
 
-/**
- * NPC fortress garrison per war zone, shown in scout reports only.
- * DESIGN-TODO: placeholder until fortress battles exist (Phase 7).
- */
-export const FORTRESS_GARRISON: Readonly<Partial<Record<ZoneKey, readonly GarrisonStack[]>>> = {
-  sumbawa_west: [s('infantry', 2, 150), s('vehicle', 2, 100), s('artillery', 2, 100)],
-  sumbawa_east: [s('infantry', 2, 180), s('vehicle', 2, 120), s('artillery', 2, 120)],
-  tambora: [s('infantry', 3, 150), s('vehicle', 3, 100), s('artillery', 3, 100)],
-};

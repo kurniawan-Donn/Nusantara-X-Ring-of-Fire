@@ -6,6 +6,7 @@ import {
   terrainAt,
   zoneAt,
   isPassableAt,
+  isFortressZone,
   type MarchKind,
   type TilePoint,
   type World,
@@ -113,9 +114,37 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
           {fortress && (
             <section className="panel-section">
               <h3>{t('world.fortress', { zone: t(`zones.${fortress.zone}`) })}</h3>
-              <p>
-                <span className="badge badge-npc">{t('labels.npc')}</span> {t('world.npcGarrisonLong')}
-              </p>
+              {fortress.owner ? (
+                <p>
+                  <span className={`badge ${fortress.owner.isMine ? 'badge-ally' : 'badge-enemy'}`}>[{fortress.owner.tag}]</span> {fortress.owner.name}
+                  {fortress.owner.isMine && <span className="hud-muted"> · {t('world.fortressMine')}</span>}
+                </p>
+              ) : (
+                <p>
+                  <span className="badge badge-npc">{t('labels.npc')}</span> {t(fortress.npcPresent ? 'world.npcGarrisonLong' : 'world.npcAway')}
+                </p>
+              )}
+              {isFortressZone(fortress.zone) && <p className="hud-muted small">{t(`territory.bonus.${fortress.zone}`)}</p>}
+              {fortress.garrison && (
+                <>
+                  <p className="hud-muted small">
+                    {t('world.garrisonUnits', { units: fmt.format(fortress.garrisonUnits ?? 0), capacity: fmt.format(fortress.capacity) })}
+                  </p>
+                  {fortress.garrison.length === 0 ? (
+                    <p className="hud-muted">{t('world.garrisonEmpty')}</p>
+                  ) : (
+                    <ul className="dev-list">
+                      {fortress.garrison.map((g) => (
+                        <li key={g.marchId}>
+                          {g.username}
+                          {g.isMine && <span className="hud-muted"> ({t('world.you')})</span>} · {fmt.format(g.units)}
+                          {g.status !== 'garrison' && <span className="hud-muted"> · {t('march.status.outbound')}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
             </section>
           )}
           {camp && (
@@ -136,13 +165,20 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
         const canScout = isPassableAt(world, tile.x, tile.y) && !mine;
         const target = revealed ? attackTargetAt(world, data, tile) : null;
         // Shown for every attackable kind; checkMarch in the send panel explains refusals (safe zone, shield…).
-        const canAttack = !!target && !(target.kind !== 'camp' && target.mine);
-        if (!canGather && !canScout && !canAttack) return null;
+        const canAttack =
+          !!target && (target.kind === 'camp' || (target.kind === 'fortress' ? !target.ownedByMyAlliance : !target.mine));
+        const canGarrison = target?.kind === 'fortress' && target.ownedByMyAlliance;
+        if (!canGather && !canScout && !canAttack && !canGarrison) return null;
         return (
           <div className="button-row tile-actions">
             {canAttack && (
               <button type="button" className="button button-danger" onClick={() => onSend('attack')}>
                 {t('march.action.attack')}
+              </button>
+            )}
+            {canGarrison && (
+              <button type="button" className="button button-primary" onClick={() => onSend('garrison')}>
+                {t('march.action.garrison')}
               </button>
             )}
             {canGather && !node?.occupiedBy && (

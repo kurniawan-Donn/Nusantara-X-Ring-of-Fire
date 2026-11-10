@@ -86,7 +86,14 @@ Disetujui di Fase 6 (dicatat di GDD §7, §9, §10, §13):
 - [ ] **Cache kabut gabungan per aliansi** kalau pemeriksaan visibilitas menjadi berat. Saat ini `loadVisibleFog` menggabungkan bitset semua anggota (≤ 20 × 1.280 byte) setiap kali dibaca. Ini dipanggil di `GET /api/world` dan setiap kali march dikirim.
 - [ ] Room Socket.IO aliansi disinkronkan saat koneksi dibuat dan saat keanggotaan berubah (`setAllianceRoom`). Kalau nanti ada beberapa proses server, perlu adapter Socket.IO (mis. Redis).
 - [ ] Badge tab Aliansi menghitung pesan dan perubahan sejak tab terakhir dibuka, dan hanya disimpan di client (hilang saat reload).
-- [ ] Bonus zona dan garnisun saat anggota keluar/dikeluarkan/aliansi bubar: dikerjakan di Fase 7B (penanda `DESIGN-TODO (Phase 7B)` di `routes/alliance.ts`).
+- [x] Bonus zona dan garnisun saat anggota keluar/dikeluarkan/aliansi bubar (Fase 7B: `settleCities` + `recallGarrisons`).
+- [ ] **Balancing:** garnisun NPC benteng, waktu pulih/kembali, kapasitas garnisun, dan bonus zona (`config/fortress.ts`, `DESIGN-TODO`).
+- [ ] **Konfirmasi:** saat benteng direbut, terluka penyerang langsung masuk Rumah Sakit kotanya (tidak menunggu garnisun pulang).
+- [ ] **Konfirmasi:** bonus kumpul ditetapkan saat march tiba di titik; bonus kecepatan hanya untuk march yang dikirim setelah zona dikuasai.
+- [ ] Perubahan kepemilikan benteng dan keanggotaan menjalankan `catchUpCity` untuk semua anggota terdampak di dalam transaksi yang sama. Aman untuk lokal (≤ 20 anggota); tinjau kalau aliansi atau jumlah benteng bertambah.
+- [ ] `catchUpCity` dan `readCityState` sekarang membaca keanggotaan + benteng milik aliansi di setiap panggilan (bonus produksi). Pertimbangkan cache kalau terasa berat.
+- [ ] March garnisun menyimpan `endsAt` = 9999-12-31 sebagai penanda "tidak pernah jatuh tempo". Kalau nanti ada query lintas waktu, ganti dengan kolom khusus.
+- [ ] Peta menggambar jalur march garnisun yang sedang menetap (garis putus-putus ke benteng). Pertimbangkan menyembunyikannya di Fase 10.
 
 ## Fase 8 — catatan untuk nanti
 

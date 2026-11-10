@@ -7,6 +7,8 @@ import {
   allianceSearchResponseSchema,
   checkCreateAlliance,
   FACTIONS,
+  FORTRESS,
+  isFortressZone,
   joinAllianceResponseSchema,
   myAllianceResponseSchema,
   type AllianceMessage,
@@ -306,7 +308,31 @@ function MyAlliance({ alliance, onChanged }: { alliance: Mine; onChanged: () => 
 
         <section className="panel-section">
           <h3>{t('alliance.territory.title')}</h3>
-          <p className="hud-muted">{t('alliance.territory.none')}</p>
+          {alliance.territories.length === 0 ? (
+            <p className="hud-muted">{t('alliance.territory.none')}</p>
+          ) : (
+            <>
+              <ul className="alliance-list">
+                {alliance.territories.map((tr) => (
+                  <li key={tr.fortressId}>
+                    <span>
+                      <strong>{t('world.fortress', { zone: t(`zones.${tr.zone}`) })}</strong>
+                      <span className="hud-muted"> · {t('alliance.territory.garrison', { units: fmt.format(tr.garrisonUnits), capacity: fmt.format(FORTRESS.garrisonCapacity) })}</span>
+                    </span>
+                    <span className="bonus-tag">{isFortressZone(tr.zone) ? t(`territory.bonus.${tr.zone}`) : ''}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="small">
+                {t('alliance.territory.active')}{' '}
+                {[
+                  ...Object.entries(alliance.bonuses.gather).map(([zone, m]) => t('alliance.territory.gatherIn', { pct: Math.round(((m ?? 1) - 1) * 100), zone: t(`zones.${zone}`) })),
+                  ...(alliance.bonuses.production > 1 ? [t('alliance.territory.production', { pct: Math.round((alliance.bonuses.production - 1) * 100) })] : []),
+                  ...(alliance.bonuses.marchSpeed > 1 ? [t('alliance.territory.marchSpeed', { pct: Math.round((alliance.bonuses.marchSpeed - 1) * 100) })] : []),
+                ].join(' · ')}
+              </p>
+            </>
+          )}
         </section>
 
         <section className="panel-section">

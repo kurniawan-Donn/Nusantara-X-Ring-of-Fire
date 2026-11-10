@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { devOpponentSchema, devOpponentsResponseSchema, ZONE_KEYS, type DevOpponent, type ZoneKey } from '@nusantarax/shared';
+import {
+  devCreateAllianceResponseSchema,
+  devOpponentSchema,
+  devOpponentsResponseSchema,
+  FORTRESS_ZONES,
+  ZONE_KEYS,
+  type DevOpponent,
+  type FortressZone,
+  type ZoneKey,
+} from '@nusantarax/shared';
 import { api } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { useAction } from '../city/panelParts';
@@ -30,6 +39,13 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
   const [shieldTarget, setShieldTarget] = useState('');
   const [minutes, setMinutes] = useState(20);
   const [hq, setHq] = useState(6);
+  const [botMembers, setBotMembers] = useState(3);
+  const [botTroops, setBotTroops] = useState(800);
+  const [botFortress, setBotFortress] = useState<FortressZone | ''>('');
+  const [botGarrison, setBotGarrison] = useState(300);
+  const [fortZone, setFortZone] = useState<FortressZone>('sumbawa_west');
+  const [fortTag, setFortTag] = useState('');
+  const num = (v: string, min = 0) => Math.max(min, Math.floor(Number(v)) || 0);
 
   const loadOpponents = useCallback(async () => {
     const response = await api('GET', '/api/dev/opponents', devOpponentsResponseSchema);
@@ -96,6 +112,83 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
           <input className="number-input" placeholder={t('dev.panel.y')} value={tile.y} onChange={(e) => setTile({ ...tile, y: e.target.value })} aria-label={t('dev.panel.y')} />
           <button type="button" className="button button-small" disabled={busy} onClick={() => void move({ x: Number(tile.x), y: Number(tile.y) })}>
             {t('dev.panel.toTile')}
+          </button>
+        </div>
+      </section>
+
+      <section className="panel-section">
+        <h3>{t('dev.panel.botAlliance')}</h3>
+        <div className="dev-row">
+          {zoneSelect(opZone, setOpZone)}
+          <label className="dev-field">
+            {t('dev.panel.members')}
+            <input type="number" className="number-input" min={1} max={20} value={botMembers} onChange={(e) => setBotMembers(Math.min(20, num(e.target.value, 1)))} />
+          </label>
+          <label className="dev-field">
+            {t('dev.panel.troopsT2')}
+            <input type="number" className="number-input" min={0} value={botTroops} onChange={(e) => setBotTroops(num(e.target.value))} />
+          </label>
+        </div>
+        <div className="dev-row">
+          <select className="select-input" value={botFortress} onChange={(e) => setBotFortress(e.target.value as FortressZone | '')} aria-label={t('dev.panel.holdFortress')}>
+            <option value="">{t('dev.panel.noFortress')}</option>
+            {FORTRESS_ZONES.map((z) => (
+              <option key={z} value={z}>
+                {t('world.fortress', { zone: t(`zones.${z}`) })}
+              </option>
+            ))}
+          </select>
+          <label className="dev-field">
+            {t('dev.panel.garrisonT2')}
+            <input type="number" className="number-input" min={0} value={botGarrison} onChange={(e) => setBotGarrison(num(e.target.value))} />
+          </label>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const created = await api('POST', '/api/dev/alliances', devCreateAllianceResponseSchema, {
+                  members: botMembers,
+                  zone: opZone,
+                  troops: botTroops > 0 ? [{ unitType: 'infantry', tier: 2, count: botTroops }] : [],
+                  resources: { food: 20_000, obsidian: 20_000, sulfur: 5_000, geothermal: 1_000 },
+                  ...(botFortress ? { fortressZone: botFortress, garrison: botGarrison > 0 ? [{ unitType: 'infantry', tier: 2, count: botGarrison }] : [] } : {}),
+                });
+                setMessage(t('dev.panel.botAllianceCreated', { tag: created.alliance.tag, count: created.members.length }));
+                await loadOpponents();
+              })
+            }
+          >
+            {t('dev.panel.createBotAlliance')}
+          </button>
+        </div>
+      </section>
+
+      <section className="panel-section">
+        <h3>{t('dev.panel.fortressOwner')}</h3>
+        <div className="dev-row">
+          <select className="select-input" value={fortZone} onChange={(e) => setFortZone(e.target.value as FortressZone)} aria-label={t('dev.panel.fortressOwner')}>
+            {FORTRESS_ZONES.map((z) => (
+              <option key={z} value={z}>
+                {t('world.fortress', { zone: t(`zones.${z}`) })}
+              </option>
+            ))}
+          </select>
+          <input className="text-input" style={{ width: 80 }} maxLength={4} placeholder={t('dev.panel.tagOrNeutral')} value={fortTag} onChange={(e) => setFortTag(e.target.value.toUpperCase())} />
+          <button
+            type="button"
+            className="button button-small"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await api('POST', '/api/dev/fortress', null, { zone: fortZone, allianceTag: fortTag.trim() ? fortTag.trim() : null });
+                setMessage(t('dev.panel.done'));
+                await refresh();
+              })
+            }
+          >
+            {t('dev.panel.setOwner')}
           </button>
         </div>
       </section>

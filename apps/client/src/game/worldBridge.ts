@@ -1,4 +1,4 @@
-import type { ResourceKey, TilePoint, World } from '@nusantarax/shared';
+import type { ResourceKey, TilePoint, World, ZoneKey } from '@nusantarax/shared';
 
 /** A march as the scene draws it: position comes from path + times + the corrected server clock. */
 export interface MarchViewModel {
@@ -26,7 +26,9 @@ export interface WorldViewModel {
   fog: Uint8Array;
   cities: Array<TilePoint & { id: string; color: number; isMine: boolean; isAlly: boolean; shielded: boolean; label: string }>;
   nodes: Array<TilePoint & { id: string; resource: ResourceKey; level: number; label: string }>;
-  fortresses: Array<TilePoint & { id: string; label: string }>;
+  fortresses: Array<TilePoint & { id: string; label: string; /** Held by my alliance, another one, or NPC. */ owner: 'mine' | 'other' | 'npc' }>;
+  /** Zones held by an alliance (tinted). */
+  territories: Array<{ zone: ZoneKey; isMine: boolean }>;
   /** Ash Walker camps [NPC]; label already includes the [NPC] tag and level. */
   camps: Array<TilePoint & { id: string; level: number; label: string }>;
   marches: MarchViewModel[];

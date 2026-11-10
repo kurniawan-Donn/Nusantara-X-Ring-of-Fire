@@ -10,6 +10,7 @@ import {
   isPassableAt,
   isRevealed,
   marchSpeedProfile,
+  zoneAt,
   maxMarches,
   UNITS,
   type MarchKind,
@@ -58,13 +59,13 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
   // A* on the 160 × 64 map takes a few ms; this panel only re-renders on input or new server data.
   const estimate = (() => {
     if (!home || troops.length === 0) return null;
-    const speed = marchSpeedProfile(troops, bonuses);
+    const speed = marchSpeedProfile(troops, bonuses, city?.territoryBonuses.marchSpeed ?? 1);
     const path = findPath(world, home, target, speed);
     if (!path) return { path: null, travelMs: 0 };
     return { path, travelMs: buildTimeline(world, path, speed, city?.timeScale ?? 1).at(-1) ?? 0 };
   })();
 
-  const attackTarget = kind === 'attack' ? attackTargetAt(world, data, target) : null;
+  const attackTarget = kind === 'attack' || kind === 'garrison' ? attackTargetAt(world, data, target) : null;
   const camp = data.camps.find((c) => c.x === target.x && c.y === target.y) ?? null;
   const targetCity = data.cities.find((c) => target.x - c.x >= 0 && target.x - c.x <= 1 && target.y - c.y >= 0 && target.y - c.y <= 1) ?? null;
   const ownCityTile = home && target.x - home.x >= 0 && target.x - home.x <= 1 && target.y - home.y >= 0 && target.y - home.y <= 1;
@@ -82,16 +83,22 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     attackTarget,
     attackerZone: myZone(world, data),
     hqLevel: city?.buildings.hq ?? 1,
+    hasAlliance: !!city?.alliance,
   });
   const carry = carryCapacity(troops, bonuses);
   const cargo = node ? Math.min(carry, node.amount) : 0;
-  const gatherMs = node ? gatherDurationMs(cargo, node.level, city?.timeScale ?? 1) : 0;
+  // Territory gathering bonus by the point's zone (fixed on arrival on the server).
+  const gatherBonus = node && city ? (city.territoryBonuses.gather[zoneAt(world, target.x, target.y)] ?? 1) : 1;
+  const gatherMs = node ? gatherDurationMs(cargo, node.level, city?.timeScale ?? 1, gatherBonus) : 0;
   const travelMs = estimate?.travelMs ?? 0;
 
   const set = (row: UnitStack, value: number) =>
     setSelected((prev) => ({ ...prev, [key(row)]: Math.max(0, Math.min(row.count, Math.floor(value) || 0)) }));
 
-  const attackLabel = camp
+  const fortress = data.fortresses.find((f) => f.x === target.x && f.y === target.y) ?? null;
+  const attackLabel = fortress
+    ? t('world.fortress', { zone: t(`zones.${fortress.zone}`) })
+    : camp
     ? t('march.target.camp', { level: camp.level })
     : targetCity
       ? t('march.target.city', { name: targetCity.username })
@@ -101,6 +108,8 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
       ? t('march.send.gatherTitle', { resource: t(`resources.${node.resource}`), level: node.level })
       : kind === 'attack'
         ? t('march.send.attackTitle', { target: attackLabel })
+        : kind === 'garrison'
+          ? t('march.send.garrisonTitle', { target: attackLabel })
         : t('march.send.scoutTitle', { x: target.x, y: target.y });
 
   return (
@@ -156,12 +165,21 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
                   <dt>{t('march.send.cargo')}</dt>
                   <dd>{t('march.send.cargoValue', { amount: fmt.format(cargo), resource: t(`resources.${node.resource}`), left: fmt.format(node.amount) })}</dd>
                   <dt>{t('march.send.gatherTime')}</dt>
-                  <dd>{formatClock(gatherMs)}</dd>
+                  <dd>
+                    {formatClock(gatherMs)}
+                    {gatherBonus > 1 && <span className="bonus-tag"> {t('march.send.gatherBonus', { pct: Math.round((gatherBonus - 1) * 100) })}</span>}
+                  </dd>
                 </>
               )}
             </>
           )}
-          {kind === 'attack' && (
+          {kind === 'garrison' && fortress && (
+            <>
+              <dt>{t('march.send.garrisonRoom')}</dt>
+              <dd>{fmt.format(Math.max(0, fortress.capacity - (fortress.garrisonUnits ?? 0)))}</dd>
+            </>
+          )}
+          {kind === 'attack' && !fortress && (
             <>
               <dt>{t('march.send.lootCapacity')}</dt>
               <dd>{fmt.format(carry)}</dd>

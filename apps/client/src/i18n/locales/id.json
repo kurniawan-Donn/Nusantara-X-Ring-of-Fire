@@ -391,7 +391,18 @@
       "none": "Belum ada lawan uji.",
       "done": "Selesai.",
       "hq": "Level Markas",
-      "setHq": "Atur"
+      "setHq": "Atur",
+      "botAlliance": "Aliansi bot",
+      "members": "Anggota",
+      "troopsT2": "Infanteri T2",
+      "holdFortress": "Kuasai benteng",
+      "noFortress": "Tanpa benteng",
+      "garrisonT2": "Garnisun Inf T2",
+      "createBotAlliance": "Buat aliansi bot",
+      "botAllianceCreated": "Aliansi [{{tag}}] dibuat dengan {{count}} anggota.",
+      "fortressOwner": "Pemilik benteng",
+      "tagOrNeutral": "Tag/kosong",
+      "setOwner": "Atur"
     }
   },
   "terrain": {
@@ -463,7 +474,13 @@
     "shielded": "Berperisai",
     "occupiedBy": "Ditempati {{name}}",
     "occupiedGathering": "sedang mengumpulkan",
-    "ally": "Sekutu"
+    "ally": "Sekutu",
+    "fortressMine": "aliansimu",
+    "npcAway": "Garnisun NPC sedang tidak ada. Siapa pun yang memenuhi syarat bisa merebutnya.",
+    "npcAwayShort": "[NPC] belum kembali",
+    "garrisonUnits": "Garnisun {{units}} / {{capacity}} unit",
+    "garrisonEmpty": "Belum ada garnisun.",
+    "you": "kamu"
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",
@@ -492,18 +509,21 @@
     "kind": {
       "gather": "Kumpul",
       "scout": "Intai",
-      "attack": "Serang"
+      "attack": "Serang",
+      "garrison": "Garnisun"
     },
     "status": {
       "outbound": "berangkat",
       "gathering": "mengumpulkan",
-      "returning": "kembali"
+      "returning": "kembali",
+      "garrison": "menjaga benteng"
     },
     "recall": "Panggil pulang",
     "action": {
       "gather": "Kumpul",
       "scout": "Intai",
-      "attack": "Serang"
+      "attack": "Serang",
+      "garrison": "Garnisun"
     },
     "event": {
       "gathering": "{{kind}} tiba di ({{x}}, {{y}}) dan mulai mengumpulkan",
@@ -511,7 +531,9 @@
       "returned": "March {{kind}} ke ({{x}}, {{y}}) sudah kembali ke kota",
       "battle_won": "Pertempuran di ({{x}}, {{y}}) dimenangkan! Pasukan pulang membawa hasil.",
       "battle_lost": "Pertempuran di ({{x}}, {{y}}) kalah. Sisa pasukan pulang.",
-      "attack_cancelled": "Serangan ke ({{x}}, {{y}}) batal. Pasukan pulang."
+      "attack_cancelled": "Serangan ke ({{x}}, {{y}}) batal. Pasukan pulang.",
+      "fortress_captured": "Benteng di ({{x}}, {{y}}) berhasil direbut! Sisa pasukan menjadi garnisun.",
+      "garrisoned": "Garnisun tiba di benteng ({{x}}, {{y}})."
     },
     "send": {
       "gatherTitle": "Kumpul {{resource}} Lv {{level}}",
@@ -529,11 +551,15 @@
       "submit": {
         "gather": "Kirim untuk kumpul",
         "scout": "Kirim pengintai",
-        "attack": "Kirim serangan"
+        "attack": "Kirim serangan",
+        "garrison": "Kirim garnisun"
       },
       "attackTitle": "Serang {{target}}",
       "lootCapacity": "Kapasitas jarahan",
-      "attackNote": "Pasukan terluka ikut pulang dan baru masuk Rumah Sakit saat tiba."
+      "attackNote": "Pasukan terluka ikut pulang dan baru masuk Rumah Sakit saat tiba.",
+      "garrisonTitle": "Perkuat garnisun {{target}}",
+      "garrisonRoom": "Sisa kapasitas garnisun",
+      "gatherBonus": "(+{{pct}}% bonus wilayah)"
     },
     "defended": {
       "city": {
@@ -543,6 +569,10 @@
       "gather": {
         "won": "March kumpulmu bertahan dari serangan {{attacker}}.",
         "lost": "March kumpulmu dikalahkan {{attacker}} dan kehilangan muatan."
+      },
+      "fortress": {
+        "won": "Garnisun benteng aliansimu bertahan dari serangan {{attacker}}!",
+        "lost": "Benteng aliansimu direbut oleh {{attacker}}."
       }
     },
     "target": {
@@ -550,7 +580,8 @@
       "city": "kota {{name}}",
       "gather": "march kumpul di ({{x}}, {{y}})"
     },
-    "wounded": "{{count}} terluka ikut pulang"
+    "wounded": "{{count}} terluka ikut pulang",
+    "stationed": "Menjaga"
   },
   "marchBlocked": {
     "invalid_target": "Petak tujuan tidak valid.",
@@ -567,7 +598,11 @@
     "own_target": "Tidak bisa menyerang milikmu sendiri.",
     "pvp_safe_zone": "Lombok adalah zona aman: tidak ada serangan antarpemain dari atau ke Lombok.",
     "target_shielded": "Kota ini dilindungi perisai.",
-    "same_alliance": "Tidak bisa menyerang sesama anggota aliansi."
+    "same_alliance": "Tidak bisa menyerang sesama anggota aliansi.",
+    "not_in_war_zone": "Kotamu harus berada di zona perang (Sumbawa) untuk menyerang benteng.",
+    "no_alliance": "Kamu harus beraliansi untuk menyerang benteng.",
+    "not_own_fortress": "Garnisun hanya bisa dikirim ke benteng milik aliansimu.",
+    "garrison_full": "Garnisun benteng sudah penuh."
   },
   "reports": {
     "title": "Laporan",
@@ -580,7 +615,7 @@
       "gather": "Laporan kumpul",
       "scout": "Laporan intai",
       "battle": "Laporan pertempuran",
-      "attack_cancelled": "Serangan batal",
+      "attack_cancelled": "March batal",
       "hospital_full": "Rumah Sakit penuh"
     },
     "gather": {
@@ -607,7 +642,8 @@
       "target": {
         "camp": "Kamp Ash Walker Lv {{level}}",
         "city": "Kota",
-        "gather": "March kumpul"
+        "gather": "March kumpul",
+        "fortress": "Benteng"
       },
       "rounds": "Ronde",
       "round": "Ronde {{n}}",
@@ -621,13 +657,21 @@
       "loot": "Jarahan",
       "reward": "Hadiah kamp",
       "none": "—",
-      "winner": "Pemenang: {{side}}"
+      "winner": "Pemenang: {{side}}",
+      "captured": "Benteng direbut!",
+      "notCaptured": "Benteng tidak direbut (garnisun belum habis)",
+      "owners": "Korban per pemilik garnisun",
+      "fortressGarrison": "Garnisun benteng"
     },
     "cancelled": {
       "target_gone": "Target sudah tidak ada saat pasukan tiba.",
       "target_shielded": "Target dilindungi perisai saat pasukan tiba.",
       "pvp_safe_zone": "Target atau kotamu berada di zona aman Lombok.",
-      "same_alliance": "Target sudah menjadi sekutu saat pasukan tiba."
+      "same_alliance": "Target sudah menjadi sekutu saat pasukan tiba.",
+      "not_in_war_zone": "Kotamu tidak lagi berada di zona perang.",
+      "no_alliance": "Kamu tidak lagi beraliansi.",
+      "not_own_fortress": "Benteng sudah bukan milik aliansimu saat pasukan tiba.",
+      "garrison_full": "Garnisun benteng sudah penuh saat pasukan tiba."
     },
     "hospitalFull": {
       "text": "Pasukan terluka yang pulang dari pertempuran ini gugur karena Rumah Sakit penuh."
@@ -676,7 +720,12 @@
     },
     "territory": {
       "title": "Wilayah dikuasai",
-      "none": "Belum ada benteng yang dikuasai."
+      "none": "Belum ada benteng yang dikuasai.",
+      "garrison": "garnisun {{units}}/{{capacity}}",
+      "active": "Bonus aktif untuk semua anggota:",
+      "gatherIn": "kumpul +{{pct}}% di {{zone}}",
+      "production": "produksi +{{pct}}%",
+      "marchSpeed": "kecepatan march +{{pct}}%"
     },
     "settings": {
       "title": "Pengaturan",
@@ -723,5 +772,12 @@
     "already_in_war_zone": "Kotamu sudah di zona perang.",
     "marches_active": "Tunggu semua march pulang dulu.",
     "incoming_attack": "Ada serangan menuju kotamu."
+  },
+  "territory": {
+    "bonus": {
+      "sumbawa_west": "Bonus: pengumpulan di Sumbawa Barat +15%",
+      "sumbawa_east": "Bonus: produksi kota +5%",
+      "tambora": "Bonus: pengumpulan di Tambora +15%, kecepatan march +10%"
+    }
   }
 }
