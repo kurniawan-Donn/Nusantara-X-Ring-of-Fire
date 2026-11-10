@@ -50,6 +50,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - `npm run db:migrate -w @nusantarax/server -- --name <nama>` — buat migrasi Prisma baru setelah mengubah `schema.prisma`
 - `npm run db:studio -w @nusantarax/server` — buka Prisma Studio
 - `npm run bots` — jalankan bot penguji (mulai fase 8)
+- `npm run balance` — simulasi balancing → `docs/BALANCING_REPORT.md`; `npm run balance:botrun -- --minutes 30` untuk bagian uji bot (fase 10B-1)
 - Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`.
 
 Catatan versi & lingkungan:
@@ -275,6 +276,26 @@ Stabilitas, tampilan, dokumentasi (Fase 10A):
 - **Letusan:** `pruneEruptions` (`world/eruption.ts`, dipanggil di kejadian *expire*) menghapus siklus `done` yang berakhir sebelum `lastUpdatedAt` kota tertua di radius dan `gatherStartedAt` pengumpul tertua di radius.
 - **Password:** `createPasswordHasher(options?)` (`auth/password.ts`) disuntikkan ke rute auth dan dev lewat `buildApp({ passwordHashOptions })`.
 
+Alat simulasi balancing (Fase 10B-1):
+- **`tools/balance`** (workspace `@nusantarax/balance`, tsx) hanya memakai rumus dan config dari `@nusantarax/shared`, tanpa server. **Tidak pernah mengubah angka game.**
+  - Modul simulasi murni di `src/sim/`:
+    - `economy.ts`: pemain "rajin" sampai Markas 10, varian kota saja dan kota + kumpul;
+    - `troops.ts`, `battle.ts` (komposisi, `byBudget`/`byPower`, `duelMatrix`, `dominant`);
+    - `camps.ts` (`minimumWin`, `campRow`), `gather.ts` (`GATHER_STAGES`, `gatherCycle`);
+    - `fortress.ts` (`siegeNpc`, `minimumCapture`), `material.ts` (A* di peta asli, `contestThreshold`).
+  - `analysis.ts` menjalankan semuanya sekali.
+  - `report.ts` menulis Markdown. Waktu selalu waktu game pada TIME_SCALE=1 dengan format "5 j 20 m" (`format.ts` → `hm`), dan nama unit, bangunan, serta faksi mengikuti locale id / GDD.
+  - `proposals.ts` berisi usulan: nilai sekarang dibaca dari config; dampak dihitung dengan uji "bagaimana jika" lewat parameter simulasi (`gatherRateMultiplier`, `garrisonScale`, …), bukan dengan mengubah config.
+- **`npm run balance`** → `docs/BALANCING_REPORT.md` (dibuat ulang, jangan diedit manual). Bagian h membaca `tools/balance/data/botrun.json`.
+- **`npm run balance:botrun -- --minutes 30`** (`src/botrun.ts`):
+  - perlu `npm run dev` dengan TIME_SCALE=10;
+  - menetralkan ketiga benteng lewat `POST /api/dev/fortress` (akun sekali pakai, password acak tidak disimpan);
+  - menjalankan 20 bot baru (`--credentials tools/balance/data/bots-10b.local.json`, aliansi "Uji Barat,Uji Timur", `--boost` saja);
+  - selama run membaca `apps/server/dev.db` **read-only** (`better-sqlite3` `readonly`, hanya SELECT) tiap 5 detik;
+  - analisis kepemilikan ada di `botrunData.ts` (`summarizeOwnership`).
+  - Berkas `tools/balance/data/*.local.*` di-ignore git.
+- **Bot:** opsi baru `--credentials FILE` (relatif ke folder tempat npm dijalankan). Berkas baru berarti akun bot baru.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -289,3 +310,5 @@ Stabilitas, tampilan, dokumentasi (Fase 10A):
 - [ ] Fase 10 — Rapikan, i18n, alat balancing
   - [x] Fase 10A — Stabilitas, tampilan, dokumentasi
   - [ ] Fase 10B — Balancing
+    - [x] Fase 10B-1 — Alat simulasi dan laporan balancing
+    - [ ] Fase 10B-2 — Menerapkan usulan balancing

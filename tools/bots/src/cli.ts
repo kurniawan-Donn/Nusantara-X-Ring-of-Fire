@@ -19,6 +19,8 @@ export interface BotOptions {
   boostRefill: boolean;
   seed: string;
   server: string;
+  /** Credentials file (null = tools/bots/.bots.local.json). A new file means brand-new bot accounts. */
+  credentials: string | null;
 }
 
 export const DEFAULT_ALLIANCE_NAMES = ['Bara Hitam', 'Lidah Api', 'Abu Merah', 'Kawah Sunyi', 'Lahar Biru', 'Tanah Retak'];
@@ -32,6 +34,7 @@ const DEFAULTS: BotOptions = {
   boost: false,
   boostRefill: false,
   seed: 'nusantara-bots',
+  credentials: null,
   server: 'http://127.0.0.1:3000',
 };
 
@@ -119,6 +122,9 @@ export function parseArgs(argv: readonly string[]): BotOptions {
       case '--seed':
         options.seed = value();
         break;
+      case '--credentials':
+        options.credentials = value();
+        break;
       case '--server':
         options.server = value().replace(/\/$/, '');
         break;
@@ -160,4 +166,5 @@ export const USAGE = `Usage: npm run bots -- [options]
   --boost              grant starting resources once (dev endpoint)
   --boost-refill       also top up resources every 5 minutes when low
   --seed TEXT          seed for the bots' random choices
-  --server URL         default http://127.0.0.1:3000`;
+  --server URL         default http://127.0.0.1:3000
+  --credentials FILE   saved accounts file (default tools/bots/.bots.local.json); a new file = new bots`;

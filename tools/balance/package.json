@@ -1,0 +1,21 @@
+{
+  "name": "@nusantarax/balance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Balancing simulations over the shared formulas and config (Phase 10B-1), no server needed.",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "botrun": "tsx src/botrun.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nusantarax/shared": "*",
+    "better-sqlite3": "^12.11.1"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "@types/better-sqlite3": "^9.6.0"
+  }
+}

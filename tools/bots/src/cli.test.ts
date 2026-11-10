@@ -10,6 +10,8 @@ describe('CLI', () => {
 
   it('boost and boost-refill are separate; peaceful; --opt=value form', () => {
     expect(parseArgs(['--boost-refill', '--peaceful', '--count=3'])).toMatchObject({ boost: false, boostRefill: true, peaceful: true, count: 3 });
+    expect(parseArgs(['--credentials', 'tools/balance/data/x.local.json']).credentials).toBe('tools/balance/data/x.local.json');
+    expect(parseArgs([]).credentials).toBeNull();
   });
 
   it('mix alone sets the count; count alone spreads the default mix; mismatch is an error', () => {

@@ -3,6 +3,7 @@ import { Bot } from './bot';
 import { allianceTag, CliError, parseArgs, strategyList, USAGE, type BotOptions } from './cli';
 import { GameClient } from './client';
 import { AllianceCoordinator } from './coordinator';
+import { resolve } from 'node:path';
 import { CREDENTIALS_FILE, loadCredentials, saveCredentials } from './credentials';
 import { Stats } from './stats';
 
@@ -63,20 +64,22 @@ async function main(): Promise<void> {
   });
 
   // Accounts: reuse saved credentials, register the rest (one at a time: password hashing is slow).
-  const saved = loadCredentials();
+  // --credentials: paths are relative to where npm was started (the repo root for "npm run bots").
+  const credentialsFile = options.credentials ? resolve(process.env.INIT_CWD ?? process.cwd(), options.credentials) : CREDENTIALS_FILE;
+  const saved = loadCredentials(credentialsFile);
   const started: Bot[] = [];
   for (const bot of bots) {
     try {
       await bot.start(saved[bot.slot], (c) => {
         saved[bot.slot] = c;
-        saveCredentials(saved);
+        saveCredentials(saved, credentialsFile);
       });
       started.push(bot);
     } catch (err) {
       log(`gagal memulai ${bot.slot}:`, err instanceof Error ? err.message : err);
     }
   }
-  log(`${started.length}/${bots.length} bot aktif · kredensial di ${CREDENTIALS_FILE}`);
+  log(`${started.length}/${bots.length} bot aktif · kredensial di ${credentialsFile}`);
 
   const controller = new AbortController();
   let stopping = false;

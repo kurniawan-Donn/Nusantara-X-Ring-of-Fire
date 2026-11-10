@@ -9,14 +9,17 @@
     "packages/shared",
     "apps/server",
     "apps/client",
-    "tools/bots"
+    "tools/bots",
+    "tools/balance"
   ],
   "scripts": {
     "dev": "concurrently -k -n server,client -c cyan,magenta \"npm run dev -w @nusantarax/server\" \"npm run dev -w @nusantarax/client\"",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
-    "bots": "npm run start -w @nusantarax/bots --"
+    "bots": "npm run start -w @nusantarax/bots --",
+    "balance": "npm run start -w @nusantarax/balance --",
+    "balance:botrun": "npm run botrun -w @nusantarax/balance --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

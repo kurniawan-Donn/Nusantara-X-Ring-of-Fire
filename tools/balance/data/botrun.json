@@ -1,0 +1,80 @@
+{
+  "ranAt": "2026-11-10T13:25:47.405Z",
+  "command": "npm run bots -- --count 20 --mix builder:6,gatherer:8,raider:6 --alliances \"Uji Barat,Uji Timur\" --boost --duration 30m --seed balance-10b --credentials tools/balance/data/bots-10b.local.json",
+  "timeScale": 10,
+  "realDurationMs": 1803659,
+  "exitCode": 0,
+  "ownership": {
+    "changes": 4,
+    "byZone": {
+      "sumbawa_west": 4,
+      "tambora": 0,
+      "sumbawa_east": 0
+    },
+    "holdings": [
+      {
+        "zone": "sumbawa_west",
+        "tag": "UB1",
+        "heldGameMs": 751190,
+        "open": false
+      },
+      {
+        "zone": "sumbawa_west",
+        "tag": "UT2",
+        "heldGameMs": 3154990,
+        "open": false
+      },
+      {
+        "zone": "sumbawa_west",
+        "tag": "UB1",
+        "heldGameMs": 650940,
+        "open": false
+      },
+      {
+        "zone": "sumbawa_west",
+        "tag": "UT2",
+        "heldGameMs": 8321570,
+        "open": true
+      }
+    ],
+    "averageHeldGameMs": 3219672.5,
+    "finalOwners": {
+      "sumbawa_west": "UT2",
+      "tambora": null,
+      "sumbawa_east": null
+    }
+  },
+  "hq": {
+    "bots": 20,
+    "average": 7.6,
+    "levels": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      9,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  "botSummary": [
+    "kejadian -",
+    "ringkasan akhir:",
+    "aksi    upgrade=503 train=125 gather=124 scout=59 gather_material=26 boost=20 join_alliance=18 chat=15 attack_fortress=14 migrate=9 heal=7 attack_material=5 found_alliance=2 scout_eruption=2 scout_fortress=2 attack_player=1",
+    "kejadian attack_cancelled=9 battle_lost=6 defended_fortress_won=5 fortress_captured=4 defended_fortress_lost=3 battle_won=1",
+    "benteng direbut: 4 · pertempuran menang 1, kalah 6"
+  ]
+}

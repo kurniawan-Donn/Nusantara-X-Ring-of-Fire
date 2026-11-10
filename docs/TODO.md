@@ -6,9 +6,16 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 
 Angka game hanya diubah di `packages/shared/src/config/`. Semua angka di bawah masih bertanda `DESIGN-TODO`.
 
+**Fase 10B-1 (2026-11-10):** alat simulasi `tools/balance` (`npm run balance` → [`docs/BALANCING_REPORT.md`](BALANCING_REPORT.md)), beserta 9 usulan perubahan angka yang **belum diterapkan**. Fase 10B berikutnya: memutuskan dan menerapkan usulan, lalu `npm run balance` dan uji bot lagi.
+
 **Perilaku yang terlihat saat uji bot:**
-- [ ] **Benteng terlalu sering berganti pemilik:** benteng berganti pemilik 16 kali dalam 30 menit saat uji bot dengan `--boost-refill` (Fase 8). Ulangi tanpa `--boost-refill`; jika masih terlalu sering, perkuat garnisun NPC dan/atau pertimbangkan perisai singkat setelah benteng direbut.
-- [ ] **Perebutan Material Letusan tidak terjadi:** Material Letusan sudah habis dikumpulkan sebelum raider tiba. Di Fase 9, ke-15 serangan bot ke pengumpul Material batal `target_gone`, karena pengumpul lawan selesai sebelum raider dari Sumbawa Barat sampai. Pilihan: isi Material lebih besar atau laju kumpul di Material lebih lambat, Material bertahan lebih lama, atau raider berjaga dekat kaldera saat tahap Material (perkiraan waktu selesai kumpul di data peta).
+- [ ] **Benteng terlalu sering berganti pemilik:** 16 kali dalam 30 menit dengan `--boost-refill` (Fase 8).
+  - Sudah diulang tanpa `--boost-refill` (Fase 10B-1, laporan bagian h): **4 kali** dalam 30 menit (5 j waktu game), semuanya di Sumbawa Barat, rata-rata dikuasai 54 m dan terpendek 11 m.
+  - Garnisun NPC Sumbawa Barat jatuh dengan satu serangan 281 unit campuran T2 (bagian f). Usulan: garnisun ×3; perisai setelah direbut sebagai prioritas rendah.
+- [ ] **Perebutan Material Letusan tidak terjadi:** Material habis dikumpulkan sebelum raider tiba. Di Fase 9, ke-15 serangan bot ke pengumpul Material batal `target_gone`.
+  - Laporan bagian g: bot pengumpul selesai dalam 11 m, sedangkan raider dari Sumbawa Barat butuh 17 m (median) dan dari Sumbawa Timur 11 m.
+  - Perebutan baru mungkin pada laju ≤ ~10.600/jam, setara titik level ≤ 5 (sekarang level 8).
+  - Usulan: Material level 4 dan jendela 30 menit.
 - [ ] **Raider menjarah kota bot yang lemah:** banyak `defended_city_lost` per menit. Sudah dibatasi power minimum 600 dan jeda 3 menit per target; tinjau lagi bersama angka pertempuran.
 
 **Angka yang perlu ditinjau:**

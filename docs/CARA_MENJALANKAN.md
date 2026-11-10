@@ -92,6 +92,7 @@ npm run bots -- --count 12 --mix builder:4,gatherer:5,raider:3 --alliances 2 --b
 | `--boost-refill` | Mengisi ulang sumber daya tiap 5 menit kalau ada yang di bawah 20.000. |
 | `--seed TEKS` | Benih pilihan acak bot (run bisa diulang). |
 | `--server URL` | Alamat server (bawaan `http://127.0.0.1:3000`). |
+| `--credentials FILE` | Berkas akun bot (bawaan `tools/bots/.bots.local.json`), relatif ke folder tempat `npm` dijalankan. Berkas baru = akun bot baru (misalnya untuk uji yang harus dimulai dari nol). |
 
 Contoh:
 
@@ -110,7 +111,29 @@ Setiap menit bot mencetak ringkasan: aksi per jenis, error per kode API, kejadia
 
 Bermain sendiri sambil bot berjalan: masuk dengan akunmu di browser seperti biasa. Kalau kotamu sudah di Sumbawa dan bot dijalankan tanpa `--peaceful`, raider bisa menyerangmu, dan banner "Serangan masuk" akan muncul.
 
-## 7. Reset database
+## 7. Laporan balancing
+
+```bash
+npm run balance
+```
+
+Perintah ini menjalankan simulasi atas rumus dan config game, tanpa server: progres ekonomi, pasukan, pertempuran, kamp, pengumpulan, benteng, dan Material Letusan. Hasilnya ditulis ke `docs/BALANCING_REPORT.md`, termasuk ringkasan temuan dan usulan perubahan angka (tidak ada yang diterapkan otomatis). Semua waktu di laporan adalah waktu game pada TIME_SCALE=1.
+
+Bagian h (uji bot) memakai data dari uji 30 menit:
+
+```bash
+npm run balance:botrun -- --minutes 30
+```
+
+Syaratnya `npm run dev` berjalan dengan `TIME_SCALE=10`. Script ini:
+- menetralkan ketiga benteng;
+- menjalankan 20 bot baru dengan `--boost` saja (akun dan aliansi terpisah dari bot biasa);
+- membaca `dev.db` read-only setiap 5 detik untuk mencatat pemilik benteng;
+- menulis `tools/balance/data/botrun.json`.
+
+Setelah itu jalankan `npm run balance` lagi. Jangan mengedit berkas selama 30 menit itu.
+
+## 8. Reset database
 
 Hentikan `npm run dev` (dan bot), lalu pilih salah satu:
 
@@ -124,7 +147,7 @@ atau hapus berkas `apps/server/dev.db`, `dev.db-wal`, dan `dev.db-shm`, lalu jal
 
 Saat start, server mengisi ulang benteng, titik sumber daya, dan kamp, serta menjadwalkan letusan pertama. **Hapus juga `tools/bots/.bots.local.json`** kalau database direset. Kalau tidak dihapus, bot akan mendaftar ulang sendiri saat login gagal, dan itu pun tidak apa-apa.
 
-## 8. Masalah umum
+## 9. Masalah umum
 
 **Port bentrok (`EADDRINUSE`).** Ada proses lain di port 3000 atau 5173, misalnya `npm run dev` lama yang masih berjalan.
 - Hentikan proses itu. Di Windows PowerShell: `Get-NetTCPConnection -LocalPort 3000 | Select OwningProcess`, lalu `Stop-Process -Id <pid>`.

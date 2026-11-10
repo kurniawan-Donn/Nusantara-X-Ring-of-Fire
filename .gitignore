@@ -26,3 +26,7 @@ apps/server/src/generated/
 
 # Test bot credentials (Phase 8)
 tools/bots/.bots.local.json
+
+# Balance bot run (Phase 10B-1): bot credentials and raw logs
+tools/balance/data/*.local.json
+tools/balance/data/*.local.log
