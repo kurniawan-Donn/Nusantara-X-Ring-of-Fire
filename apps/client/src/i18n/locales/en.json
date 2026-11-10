@@ -91,7 +91,8 @@
     "shield": "Shield: {{time}}",
     "incoming": {
       "title": "Incoming attack!",
-      "item": "{{name}} arrives in {{time}}"
+      "item": "{{name}} arrives in {{time}}",
+      "fortress": "{{fortress}} attacked by {{name}} in {{time}}"
     }
   },
   "labels": {
@@ -402,7 +403,25 @@
       "botAllianceCreated": "Alliance [{{tag}}] created with {{count}} members.",
       "fortressOwner": "Fortress owner",
       "tagOrNeutral": "Tag/empty",
-      "setOwner": "Set"
+      "setOwner": "Set",
+      "server": "City & server",
+      "finishTimers": "Finish all timers",
+      "eruption": "Trigger eruption",
+      "eruptionLater": "Available in Phase 9",
+      "campLevel": "Camp Lv",
+      "spawnCamp": "Spawn camp",
+      "campSpawned": "Camp spawned at ({{x}}, {{y}})."
+    },
+    "metrics": {
+      "requests": "Requests/min",
+      "tick": "Scheduler tick (1 min)",
+      "avgMax": "avg {{avg}} ms · max {{max}} ms",
+      "slow": "{{count}} slow ticks",
+      "catchUp": "Global catch-up (1 min)",
+      "runs": "{{count}}×",
+      "marches": "Active marches",
+      "players": "Players",
+      "playersValue": "{{players}} ({{bots}} bots)"
     }
   },
   "terrain": {

@@ -4,6 +4,7 @@ import type { PrismaClient } from '../generated/prisma/client';
 import { MarchOutbox, type MarchContext } from '../march/common';
 import { catchUpMarches, hasDueMarches, processRespawns, revealMoving } from '../march/engine';
 import { buildNotices, sendNotices } from '../march/notify';
+import { SLOW_TICK_MS, serverMetrics } from '../metrics';
 import { catchUpCity, readCityState } from './engine';
 
 export const SCHEDULER_INTERVAL_MS = 1000;
@@ -45,15 +46,21 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
   async function runOnce(): Promise<number> {
     if (running) return 0;
     running = true;
+    const started = performance.now();
     try {
       const now = options.now();
       const prisma = options.prisma;
       let completed = 0;
 
+      let phaseStart = performance.now();
       try {
         const notices = await prisma.$transaction(async (tx) => {
           const out = new MarchOutbox();
-          if (await hasDueMarches(tx, now)) await catchUpMarches(tx, now, marchContext, out);
+          if (await hasDueMarches(tx, now)) {
+            const t0 = performance.now();
+            await catchUpMarches(tx, now, marchContext, out);
+            serverMetrics.catchUp.record(performance.now() - t0);
+          }
           await revealMoving(tx, now, marchContext, out);
           return buildNotices(tx, out, now, options.timeScale);
         });
@@ -63,11 +70,18 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
         options.log.error({ err: error }, 'failed to process due march events');
       }
 
+      serverMetrics.phases.marches.record(performance.now() - phaseStart);
+
+      phaseStart = performance.now();
       try {
-        await prisma.$transaction((tx) => processRespawns(tx, now, marchContext));
+        if ((await prisma.nodeRespawn.count({ where: { dueAt: { lte: now } } })) > 0) {
+          await prisma.$transaction((tx) => processRespawns(tx, now, marchContext));
+        }
       } catch (error) {
         options.log.error({ err: error }, 'failed to respawn resource points / camps');
       }
+      serverMetrics.phases.respawns.record(performance.now() - phaseStart);
+      phaseStart = performance.now();
 
       const due = { where: { endsAt: { lte: now } }, select: { cityId: true } } as const;
       const [upgrades, trainings, healings] = await Promise.all([
@@ -76,22 +90,48 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
         prisma.healingQueue.findMany(due),
       ]);
       const cityIds = [...new Set([...upgrades, ...trainings, ...healings].map((row) => row.cityId))];
-      for (const cityId of cityIds) {
+      const settle = async (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0], cityId: string) => {
+        const caught = await catchUpCity(tx, cityId, now, options.timeScale);
+        return { caught, state: caught.completed.length > 0 ? await readCityState(tx, cityId, now, options.timeScale) : null };
+      };
+      const deliver = (results: Awaited<ReturnType<typeof settle>>[]) => {
+        for (const result of results) {
+          if (!result.state) continue;
+          completed += result.caught.completed.length;
+          options.notify(result.caught.playerId, { city: result.state, completed: result.caught.completed });
+        }
+      };
+      if (cityIds.length > 0) {
         try {
-          const result = await prisma.$transaction(async (tx) => {
-            const caught = await catchUpCity(tx, cityId, now, options.timeScale);
-            return { caught, state: caught.completed.length > 0 ? await readCityState(tx, cityId, now, options.timeScale) : null };
-          });
-          if (result.state) {
-            completed += result.caught.completed.length;
-            options.notify(result.caught.playerId, { city: result.state, completed: result.caught.completed });
-          }
+          // All due cities in ONE transaction (one commit per tick instead of one per city).
+          deliver(
+            await prisma.$transaction(async (tx) => {
+              const results = [];
+              for (const cityId of cityIds) results.push(await settle(tx, cityId));
+              return results;
+            }),
+          );
         } catch (error) {
-          options.log.error({ err: error, cityId }, 'failed to process due city events');
+          // One bad city must not block the others: retry them one by one.
+          options.log.error({ err: error }, 'batched city catch-up failed; retrying per city');
+          for (const cityId of cityIds) {
+            try {
+              deliver([await prisma.$transaction((tx) => settle(tx, cityId))]);
+            } catch (err) {
+              options.log.error({ err, cityId }, 'failed to process due city events');
+            }
+          }
         }
       }
+      serverMetrics.phases.cities.record(performance.now() - phaseStart);
       return completed;
     } finally {
+      const ms = performance.now() - started;
+      serverMetrics.tick.record(ms);
+      if (ms > SLOW_TICK_MS) {
+        serverMetrics.slowTicks++;
+        options.log.warn({ tickMs: Math.round(ms) }, `slow scheduler tick (> ${SLOW_TICK_MS} ms)`);
+      }
       running = false;
     }
   }

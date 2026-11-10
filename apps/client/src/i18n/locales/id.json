@@ -91,7 +91,8 @@
     "shield": "Perisai: {{time}}",
     "incoming": {
       "title": "Serangan masuk!",
-      "item": "{{name}} tiba dalam {{time}}"
+      "item": "{{name}} tiba dalam {{time}}",
+      "fortress": "{{fortress}} diserang {{name}} dalam {{time}}"
     }
   },
   "labels": {
@@ -402,7 +403,25 @@
       "botAllianceCreated": "Aliansi [{{tag}}] dibuat dengan {{count}} anggota.",
       "fortressOwner": "Pemilik benteng",
       "tagOrNeutral": "Tag/kosong",
-      "setOwner": "Atur"
+      "setOwner": "Atur",
+      "server": "Kota & server",
+      "finishTimers": "Selesaikan semua timer",
+      "eruption": "Picu letusan",
+      "eruptionLater": "Tersedia di Fase 9",
+      "campLevel": "Lv kamp",
+      "spawnCamp": "Munculkan kamp",
+      "campSpawned": "Kamp muncul di ({{x}}, {{y}})."
+    },
+    "metrics": {
+      "requests": "Request/menit",
+      "tick": "Tick scheduler (1 mnt)",
+      "avgMax": "rata-rata {{avg}} ms · maks {{max}} ms",
+      "slow": "{{count}} tick lambat",
+      "catchUp": "Catch-up global (1 mnt)",
+      "runs": "{{count}}×",
+      "marches": "March aktif",
+      "players": "Pemain",
+      "playersValue": "{{players}} ({{bots}} bot)"
     }
   },
   "terrain": {

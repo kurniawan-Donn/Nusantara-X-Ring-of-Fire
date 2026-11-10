@@ -4,6 +4,7 @@ import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { catchUpCity, readCityState, type Db } from '../city/engine';
 import { sendError } from '../http';
+import { serverMetrics } from '../metrics';
 import { MarchOutbox, type MarchContext } from '../march/common';
 import { catchUpMarches, hasDueMarches, revealMoving } from '../march/engine';
 import { buildNotices, sendNotices } from '../march/notify';
@@ -46,7 +47,11 @@ export type CityHandler = (
  */
 export async function catchUpWorld(tx: Db, at: Date, ctx: MarchContext, playerId: string): Promise<MarchOutbox> {
   const out = new MarchOutbox();
-  if (await hasDueMarches(tx, at)) await catchUpMarches(tx, at, ctx, out);
+  if (await hasDueMarches(tx, at)) {
+    const started = performance.now();
+    await catchUpMarches(tx, at, ctx, out);
+    serverMetrics.catchUp.record(performance.now() - started);
+  }
   await revealMoving(tx, at, ctx, out, playerId);
   return out;
 }

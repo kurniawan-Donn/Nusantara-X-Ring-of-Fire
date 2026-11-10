@@ -88,16 +88,30 @@ Disetujui di Fase 6 (dicatat di GDD §7, §9, §10, §13):
 - [ ] Badge tab Aliansi menghitung pesan dan perubahan sejak tab terakhir dibuka, dan hanya disimpan di client (hilang saat reload).
 - [x] Bonus zona dan garnisun saat anggota keluar/dikeluarkan/aliansi bubar (Fase 7B: `settleCities` + `recallGarrisons`).
 - [ ] **Balancing:** garnisun NPC benteng, waktu pulih/kembali, kapasitas garnisun, dan bonus zona (`config/fortress.ts`, `DESIGN-TODO`).
-- [ ] **Konfirmasi:** saat benteng direbut, terluka penyerang langsung masuk Rumah Sakit kotanya (tidak menunggu garnisun pulang).
-- [ ] **Konfirmasi:** bonus kumpul ditetapkan saat march tiba di titik; bonus kecepatan hanya untuk march yang dikirim setelah zona dikuasai.
+- [x] Saat benteng direbut, terluka penyerang langsung masuk Rumah Sakit kotanya (tidak menunggu garnisun pulang). ✅ Dikonfirmasi pengguna (2026-11-10).
+- [x] Bonus kumpul ditetapkan saat march tiba di titik; bonus kecepatan hanya untuk march yang dikirim setelah zona dikuasai. ✅ Dikonfirmasi pengguna (2026-11-10).
 - [ ] Perubahan kepemilikan benteng dan keanggotaan menjalankan `catchUpCity` untuk semua anggota terdampak di dalam transaksi yang sama. Aman untuk lokal (≤ 20 anggota); tinjau kalau aliansi atau jumlah benteng bertambah.
 - [ ] `catchUpCity` dan `readCityState` sekarang membaca keanggotaan + benteng milik aliansi di setiap panggilan (bonus produksi). Pertimbangkan cache kalau terasa berat.
 - [ ] March garnisun menyimpan `endsAt` = 9999-12-31 sebagai penanda "tidak pernah jatuh tempo". Kalau nanti ada query lintas waktu, ganti dengan kolom khusus.
-- [ ] Peta menggambar jalur march garnisun yang sedang menetap (garis putus-putus ke benteng). Pertimbangkan menyembunyikannya di Fase 10.
+- [x] Jalur march garnisun yang sudah menetap tidak lagi digambar (Fase 8).
 
-## Fase 8 — catatan untuk nanti
+## Fase 8 — catatan
 
-- [ ] **Notifikasi "serangan masuk" ke benteng aliansi** (saat ini hanya untuk kota).
+Hasil uji beban (2026-11-10): `npm run bots -- --count 20 --mix builder:6,gatherer:8,raider:6 --alliances 2 --boost --boost-refill --duration 30m`, TIME_SCALE=10.
+- **Run pertama** (tanpa optimasi SQLite) dihentikan di menit ke-13. Tick scheduler rata-rata ±50 ms, maks 837 ms, dengan 7 tick lambat. Penyebabnya journal SQLite bawaan (fsync setiap commit) dan satu transaksi per kota.
+- **Run kedua** (WAL + `synchronous=NORMAL` + satu transaksi per tick):
+  - Tick rata-rata 10–20 ms. Maks selama beban **193 ms**, dan **0 tick lambat** setelah server restart.
+  - Satu-satunya tick lambat (215 ms) terjadi di tick pertama setelah server start, saat memproses tumpukan event selama server mati.
+  - Request ±220/menit; catch-up global rata-rata 5–12 ms (maks 156 ms).
+  - Server sempat restart sekali di menit ke-5 karena `node --watch` bereaksi saat berkas `tools/bots` diedit selama run (10 error `network` di bot, pulih sendiri).
+- [ ] **Jangan mengedit berkas proyek saat uji beban berjalan:** di Windows, `node --watch` me-restart server juga untuk perubahan di luar graf modul server.
+
+- [ ] **Perilaku bot:** raider sering menjarah kota bot lain yang belum punya pasukan (banyak `defended_city_lost` per menit). Sudah dibatasi power minimum 600 dan jeda 3 menit per target; tinjau lagi kalau mengganggu pengujian.
+- [x] **Perilaku bot:** beberapa bot berebut titik kumpul yang sama (`march_blocked:occupied`) karena peta bot hanya dimuat ulang tiap 3 siklus. Gatherer sekarang memuat ulang peta tepat sebelum memilih titik; sisa tabrakan (dua bot di detik yang sama) masih mungkin dan tidak berbahaya.
+- [ ] **Log server:** Fastify mencatat setiap request (`logger: true`); dengan 20 bot itu ±300 request/menit dan baris `warn` tick lambat cepat tergeser. Pertimbangkan level log `warn` untuk request saat uji bot.
+- [ ] **Sebelum online:** SQLite WAL + `synchronous=NORMAL` bisa kehilangan transaksi terakhir saat listrik padam (tidak merusak file). Tinjau bersama rencana database.
+
+- [x] **Notifikasi "serangan masuk" ke benteng aliansi** untuk semua anggota aliansi pemilik (Fase 8).
 
 ## Fase 10 — Rapikan
 

@@ -13,6 +13,8 @@ Thumbs.db
 # SQLite databases
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 
 # Prisma generated client
 apps/server/src/generated/
@@ -21,3 +23,6 @@ apps/server/src/generated/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Test bot credentials (Phase 8)
+tools/bots/.bots.local.json

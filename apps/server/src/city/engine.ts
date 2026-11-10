@@ -272,8 +272,16 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
 
 /** Enemy attack marches still on their way to this player's city. */
 export async function readIncomingAttacks(db: Db, playerId: string): Promise<IncomingAttack[]> {
+  // Fortresses my alliance holds are mine to defend too (Phase 8).
+  const member = await db.allianceMember.findUnique({ where: { playerId }, select: { allianceId: true } });
+  const forts = member ? await db.fortress.findMany({ where: { ownerAllianceId: member.allianceId }, select: { id: true, zone: true } }) : [];
+  const fortZone = new Map(forts.map((f) => [f.id, f.zone]));
   const rows = await db.march.findMany({
-    where: { targetPlayerId: playerId, kind: 'attack', status: 'outbound' },
+    where: {
+      kind: 'attack',
+      status: 'outbound',
+      OR: [{ targetPlayerId: playerId }, ...(forts.length > 0 ? [{ targetKind: 'fortress', targetId: { in: forts.map((f) => f.id) } }] : [])],
+    },
     include: { player: { select: { username: true, faction: true, isBot: true } }, city: { select: { x: true, y: true } } },
     orderBy: [{ endsAt: 'asc' }, { id: 'asc' }],
   });
@@ -284,6 +292,10 @@ export async function readIncomingAttacks(db: Db, playerId: string): Promise<Inc
       attacker: { username: r.player.username, faction: r.player.faction as FactionKey, isBot: r.player.isBot },
       from: { x: r.city.x ?? 0, y: r.city.y ?? 0 },
       arrivesAt: r.endsAt.toISOString(),
+      target:
+        r.targetKind === 'fortress' && r.targetId && isZoneKey(fortZone.get(r.targetId) ?? '')
+          ? { kind: 'fortress' as const, zone: fortZone.get(r.targetId) as ZoneKey }
+          : { kind: 'city' as const },
     }));
 }
 

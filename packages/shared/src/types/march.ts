@@ -33,6 +33,10 @@ export const incomingAttackSchema = z.object({
   from: tile,
   /** ISO arrival time. */
   arrivesAt: z.string(),
+  /** My city, or a fortress my alliance holds (Phase 8). */
+  target: z
+    .discriminatedUnion('kind', [z.object({ kind: z.literal('city') }), z.object({ kind: z.literal('fortress'), zone: z.enum(ZONE_KEYS) })])
+    .default({ kind: 'city' }),
 });
 export type IncomingAttack = z.infer<typeof incomingAttackSchema>;
 

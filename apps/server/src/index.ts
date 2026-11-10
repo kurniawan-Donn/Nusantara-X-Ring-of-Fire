@@ -1,13 +1,14 @@
 import 'dotenv/config';
 import { buildApp } from './app';
 import { loadConfig } from './config';
-import { createPrisma } from './db';
+import { createPrisma, tuneSqlite } from './db';
 import { attachSocket } from './socket';
 import { syncWorld } from './world/sync';
 import { generateWorld } from '@nusantarax/shared';
 
 const config = loadConfig(process.env);
 const prisma = createPrisma(config.databaseUrl);
+await tuneSqlite(prisma);
 
 const app = await buildApp({
   prisma,

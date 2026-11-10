@@ -69,7 +69,8 @@ function IncomingAttacks({ city, serverNow, onFocus }: { city: CityState; server
       <strong>{t('hud.incoming.title')}</strong>
       {city.incomingAttacks.map((a) => (
         <button key={a.id} type="button" className="incoming-item" onClick={() => onFocus(a.from)}>
-          {t('hud.incoming.item', {
+          {t(a.target.kind === 'fortress' ? 'hud.incoming.fortress' : 'hud.incoming.item', {
+            fortress: a.target.kind === 'fortress' ? t('world.fortress', { zone: t('zones.' + a.target.zone) }) : '',
             name: a.attacker.isBot ? `${a.attacker.username} ${t('labels.bot')}` : a.attacker.username,
             time: formatClock(Date.parse(a.arrivesAt) - serverNow),
           })}

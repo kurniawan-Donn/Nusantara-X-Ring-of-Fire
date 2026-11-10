@@ -4,6 +4,7 @@ import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
 import { createUpgradeScheduler, type UpgradeScheduler } from './city/scheduler';
 import { pingDatabase } from './db';
+import { serverMetrics } from './metrics';
 import { sendError } from './http';
 import { registerAllianceRoutes } from './routes/alliance';
 import { registerAuthRoutes } from './routes/auth';
@@ -80,6 +81,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }),
   );
   app.addHook('onClose', async () => app.scheduler.stop());
+
+  app.addHook('onRequest', async (request) => {
+    if (request.url.startsWith('/api/')) serverMetrics.recordRequest();
+  });
 
   app.setErrorHandler((error: { statusCode?: number }, request, reply) => {
     const status = error.statusCode ?? 500;

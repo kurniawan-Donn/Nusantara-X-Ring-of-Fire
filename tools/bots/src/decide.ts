@@ -1,0 +1,236 @@
+import {
+  accrueResources,
+  armyPower,
+  BUILDING_KEYS,
+  campGarrison,
+  carryCapacity,
+  checkHealing,
+  checkMarch,
+  findPath,
+  isPassableAt,
+  isRevealed,
+  marchSpeedProfile,
+  type AttackTargetInfo,
+  type MarchKind,
+  checkTraining,
+  checkUpgrade,
+  isPvpSafeZone,
+  UNITS,
+  zoneAt,
+  type BuildingKey,
+  type CityState,
+  type FactionBonuses,
+  type ResourceAmounts,
+  type Rng,
+  type TilePoint,
+  type UnitStack,
+  type UnitType,
+  type World,
+  type WorldResponse,
+} from '@nusantarax/shared';
+import type { Strategy } from './cli';
+
+/**
+ * Pure decision helpers for the bots. Every action is checked with the same shared rules the
+ * server uses (checkUpgrade, checkTraining, checkHealing, checkMarch…) so bots do not flood the
+ * server with requests that would be refused anyway.
+ */
+
+/** Resources now, predicted from the last city snapshot (same formula as the browser client). */
+export function resourcesNow(city: CityState, nowMs: number, clockOffsetMs = 0): ResourceAmounts {
+  return accrueResources(city.resources, city.productionPerHour, city.capacity, nowMs + clockOffsetMs - Date.parse(city.resourcesAt), city.timeScale);
+}
+
+/** Upgrade priorities per strategy (first upgradable one wins; HQ caps the others). */
+export const UPGRADE_PRIORITY: Record<Strategy, BuildingKey[]> = {
+  builder: ['hq', 'warehouse', 'ash_farm', 'obsidian_mine', 'sulfur_refinery', 'barracks', 'field_hospital', 'geothermal_well'],
+  gatherer: ['hq', 'barracks', 'warehouse', 'ash_farm', 'obsidian_mine', 'field_hospital', 'sulfur_refinery', 'geothermal_well'],
+  raider: ['barracks', 'hq', 'field_hospital', 'warehouse', 'obsidian_mine', 'ash_farm', 'sulfur_refinery', 'geothermal_well'],
+};
+
+/** First building in the priority list that can be upgraded right now, or null. */
+export function chooseUpgrade(city: CityState, amounts: ResourceAmounts, priority: readonly BuildingKey[], only?: readonly BuildingKey[]): BuildingKey | null {
+  const input = { levels: city.buildings, queueBusy: city.queue !== null, amounts };
+  for (const key of priority) {
+    if (only && !only.includes(key)) continue;
+    if (checkUpgrade(input, key).ok) return key;
+  }
+  // Anything else that fits (keeps resources flowing when the favourites are blocked).
+  for (const key of BUILDING_KEYS) if (!(only && !only.includes(key)) && checkUpgrade(input, key).ok) return key;
+  return null;
+}
+
+/**
+ * A training batch: the given unit type at the best tier the barracks allows (T2 when affordable),
+ * as many as the batch limit and the resources allow (halving until affordable). Null if none.
+ */
+export function chooseTraining(city: CityState, amounts: ResourceAmounts, unitType: UnitType, maxCount = Infinity): UnitStack | null {
+  const input = { barracksLevel: city.buildings.barracks, queueBusy: city.trainingQueue !== null, amounts };
+  const tiers = ([2, 1] as const).filter((tier) => tier <= UNITS[unitType].maxTier);
+  for (const tier of tiers) {
+    const probe = checkTraining(input, { unitType, tier, count: 1 });
+    if (!probe.ok && probe.reason !== 'insufficient_resources') continue;
+    for (let count = Math.min(probe.batchLimit, maxCount); count >= 5; count = Math.floor(count / 2)) {
+      if (checkTraining(input, { unitType, tier, count }).ok) return { unitType, tier, count };
+    }
+  }
+  return null;
+}
+
+/** Wounded waiting for a bed → the largest affordable healing batch (all, then halves). */
+export function chooseHealing(city: CityState, amounts: ResourceAmounts): UnitStack[] | null {
+  if (city.healingQueue) return null;
+  const wounded = city.troops.filter((t) => t.wounded > 0).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.wounded }));
+  if (wounded.length === 0) return null;
+  const input = { wounded, queueBusy: false, amounts };
+  for (let share = 1; share >= 1 / 8; share /= 2) {
+    const request = wounded.map((w) => ({ ...w, count: Math.floor(w.count * share) })).filter((w) => w.count > 0);
+    if (request.length > 0 && checkHealing(input, request).ok) return request;
+  }
+  return null;
+}
+
+/** Healthy combat stacks in the city. */
+export function combatTroops(city: CityState): UnitStack[] {
+  return city.troops.filter((t) => t.count > 0 && UNITS[t.unitType].combat).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count }));
+}
+
+/** A share of every stack (at least 1 of each non-empty stack). */
+export function shareOf(stacks: readonly UnitStack[], share: number): UnitStack[] {
+  return stacks.map((s) => ({ ...s, count: Math.max(1, Math.floor(s.count * share)) })).filter((s) => s.count > 0);
+}
+
+const distance = (a: TilePoint, b: TilePoint) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * Nearest free resource point for gathering (not occupied, visible), and the troops to send:
+ * enough carry for what is left, at most `maxUnits` of the city's combat troops.
+ */
+export function chooseGather(
+  data: WorldResponse,
+  city: CityState,
+  bonuses: FactionBonuses | null,
+  maxUnits = 300,
+): { node: WorldResponse['resourceNodes'][number]; troops: UnitStack[] } | null {
+  const home = data.myCity;
+  if (!home) return null;
+  const busy = new Set(city.marches.filter((m) => m.kind === 'gather').map((m) => `${m.target.x},${m.target.y}`));
+  const nodes = data.resourceNodes.filter((n) => !n.occupiedBy && !busy.has(`${n.x},${n.y}`)).sort((a, b) => distance(a, home) - distance(b, home));
+  const node = nodes[0];
+  if (!node) return null;
+  const troops: UnitStack[] = [];
+  let left = maxUnits;
+  for (const stack of combatTroops(city).sort((a, b) => UNITS[b.unitType].carry - UNITS[a.unitType].carry)) {
+    if (left <= 0) break;
+    const take = Math.min(stack.count, left);
+    troops.push({ ...stack, count: take });
+    left -= take;
+    if (carryCapacity(troops, bonuses) >= node.amount) break;
+  }
+  return troops.length > 0 && carryCapacity(troops, bonuses) > 0 ? { node, troops } : null;
+}
+
+/**
+ * The strongest visible Ash Walker camp the bot can beat comfortably: garrison power at most
+ * `margin` × the power it would send. Prefers higher levels, then nearer camps.
+ */
+export function chooseCamp(data: WorldResponse, send: readonly UnitStack[], margin = 0.6): WorldResponse['camps'][number] | null {
+  const home = data.myCity;
+  if (!home) return null;
+  const power = armyPower(send);
+  const ok = data.camps.filter((c) => armyPower(campGarrison(c.level)) <= power * margin);
+  ok.sort((a, b) => b.level - a.level || distance(a, home) - distance(b, home));
+  return ok[0] ?? null;
+}
+
+export interface KnownPower {
+  power: number;
+  atMs: number;
+}
+
+/**
+ * A player city to raid in a war zone: not mine, not an ally, not shielded, not in Lombok, only
+ * bots when `peaceful`. With a fresh scout estimate (power ≤ 70% of what we send) → attack;
+ * without one → scout it first. Null when nothing qualifies.
+ */
+export function choosePlayerTarget(
+  world: World,
+  data: WorldResponse,
+  send: readonly UnitStack[],
+  known: ReadonlyMap<string, KnownPower>,
+  options: { peaceful: boolean; nowMs: number; freshMs: number; rng: Rng },
+): { action: 'attack' | 'scout'; target: TilePoint; username: string } | null {
+  const home = data.myCity;
+  if (!home || isPvpSafeZone(zoneAt(world, home.x, home.y))) return null;
+  const power = armyPower(send);
+  const candidates = data.cities
+    .filter((c) => !c.isMine && !c.isAlly && !c.shielded && !isPvpSafeZone(c.zone) && (!options.peaceful || c.isBot))
+    .sort((a, b) => distance(a, home) - distance(b, home))
+    .slice(0, 5);
+  for (const c of candidates) {
+    const estimate = known.get(`${c.x},${c.y}`);
+    if (estimate && options.nowMs - estimate.atMs <= options.freshMs) {
+      if (estimate.power <= power * 0.7) return { action: 'attack', target: { x: c.x, y: c.y }, username: c.username };
+      continue;
+    }
+    return { action: 'scout', target: { x: c.x, y: c.y }, username: c.username };
+  }
+  return null;
+}
+
+/** Fortress the alliance should take next: weakest zone first, skipping ones it already holds. */
+export function chooseFortressTarget(data: WorldResponse): WorldResponse['fortresses'][number] | null {
+  const order = ['sumbawa_west', 'sumbawa_east', 'tambora'];
+  const candidates = data.fortresses.filter((f) => !f.owner?.isMine).sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
+  return candidates[0] ?? null;
+}
+
+/** What stands on a tile for an attack/garrison, from the (fog-filtered) world data — same as the browser client. */
+export function attackTargetAt(world: World, data: WorldResponse, tile: TilePoint): AttackTargetInfo | null {
+  const fort = data.fortresses.find((f) => f.x === tile.x && f.y === tile.y);
+  if (fort) return { kind: 'fortress', ownedByMyAlliance: fort.owner?.isMine ?? false, ownedByAlliance: fort.owner !== null, garrisonUnits: fort.garrisonUnits ?? 0 };
+  if (data.camps.some((c) => c.x === tile.x && c.y === tile.y)) return { kind: 'camp' };
+  const city = data.cities.find((c) => tile.x - c.x >= 0 && tile.x - c.x <= 1 && tile.y - c.y >= 0 && tile.y - c.y <= 1);
+  if (city) return { kind: 'city', mine: city.isMine, shielded: city.shielded, zone: city.zone, ally: city.isAlly };
+  const node = data.resourceNodes.find((n) => n.x === tile.x && n.y === tile.y);
+  if (node?.occupiedBy) return { kind: 'gather', mine: node.occupiedBy.isMine, zone: zoneAt(world, tile.x, tile.y), ally: node.occupiedBy.isAlly };
+  return null;
+}
+
+/**
+ * Full client-side check of a march with the shared checkMarch (path included), so refused
+ * marches are not even sent. Returns the reason when it would be refused.
+ */
+export function precheckMarch(
+  world: World,
+  data: WorldResponse,
+  fog: Uint8Array,
+  city: CityState,
+  bonuses: FactionBonuses | null,
+  kind: MarchKind,
+  target: TilePoint,
+  troops: UnitStack[],
+): { ok: true } | { ok: false; reason: string } {
+  const home = data.myCity;
+  if (!home) return { ok: false, reason: 'no_city' };
+  const ownTile = target.x - home.x >= 0 && target.x - home.x <= 1 && target.y - home.y >= 0 && target.y - home.y <= 1;
+  const node = data.resourceNodes.find((n) => n.x === target.x && n.y === target.y) ?? null;
+  const speed = marchSpeedProfile(troops, bonuses, city.territoryBonuses.marchSpeed);
+  const path = !ownTile ? findPath(world, home, target, speed) : null;
+  const check = checkMarch({
+    kind,
+    available: combatTroops(city).concat(city.troops.filter((t) => t.count > 0 && !UNITS[t.unitType].combat).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count }))),
+    troops,
+    activeMarches: city.marches.length,
+    hqLevel: city.buildings.hq,
+    targetValid: isPassableAt(world, target.x, target.y) && (kind === 'attack' || !ownTile),
+    targetVisible: isRevealed(fog, world, target.x, target.y),
+    node: node ? { occupied: node.occupiedBy !== null } : null,
+    hasPath: path !== null,
+    bonuses,
+    attackTarget: kind === 'attack' || kind === 'garrison' ? attackTargetAt(world, data, target) : null,
+    attackerZone: city.zone,
+    hasAlliance: city.alliance !== null,
+  });
+  return check.ok ? { ok: true } : { ok: false, reason: check.reason };
+}

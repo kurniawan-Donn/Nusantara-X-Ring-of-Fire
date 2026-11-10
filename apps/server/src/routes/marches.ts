@@ -19,7 +19,7 @@ export function registerMarchRoutes(app: FastifyInstance, deps: CityRouteDeps): 
     return handle(request, reply, async ({ tx, playerId, at, march, touchIncoming }) => {
       const outcome = await sendMarch(tx, playerId, body, at, march);
       if (!outcome.ok) return refused(409, { error: 'march_blocked', reason: outcome.reason });
-      touchIncoming(outcome.targetPlayerId);
+      for (const id of outcome.notify) touchIncoming(id);
       return { ok: true };
     });
   });
@@ -31,7 +31,7 @@ export function registerMarchRoutes(app: FastifyInstance, deps: CityRouteDeps): 
     return handle(request, reply, async ({ tx, playerId, at, march, touchIncoming }) => {
       const outcome = await recallMarch(tx, playerId, params.id, at, march);
       if (!outcome.ok) return refused(outcome.error === 'march_not_found' ? 404 : 409, { error: outcome.error });
-      touchIncoming(outcome.targetPlayerId);
+      for (const id of outcome.notify) touchIncoming(id);
       return { ok: true };
     });
   });

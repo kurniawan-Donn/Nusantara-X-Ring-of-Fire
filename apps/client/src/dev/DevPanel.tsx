@@ -14,6 +14,7 @@ import { api } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
+import { DevServerTools } from './DevServerTools';
 
 const LAND_ZONES = ZONE_KEYS.filter((z) => z !== 'alas_strait');
 /** Defaults for a quick test opponent. */
@@ -98,6 +99,8 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
           ×
         </button>
       </header>
+
+      <DevServerTools />
 
       <section className="panel-section">
         <h3>{t('dev.panel.move')}</h3>

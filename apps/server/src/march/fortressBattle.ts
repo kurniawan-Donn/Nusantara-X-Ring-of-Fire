@@ -14,6 +14,7 @@ import {
   type ZoneKey,
 } from '@nusantarax/shared';
 import { membershipOf } from '../alliance/store';
+import { memberIdsOf } from '../alliance/territory';
 import { catchUpCity, type Db } from '../city/engine';
 import { addWounded } from '../city/military';
 import { GARRISON_ENDS_AT, npcGarrisonAt, setFortressOwner, stationedGarrisons } from '../world/fortress';
@@ -51,6 +52,8 @@ export async function resolveFortressAttack(db: Db, m: MarchRecord, at: Date, ct
   if (fort.ownerAllianceId === membership.allianceId) return cancelMarch(db, m, at, ctx, out, 'same_alliance');
 
   const zone = fort.zone;
+  // Members of the owning alliance had this attack in their incoming list: it is over now.
+  if (fort.ownerAllianceId) for (const id of await memberIdsOf(db, fort.ownerAllianceId)) out.incomingChanged.add(id);
   const previousOwner = fort.ownerAllianceId ? await db.alliance.findUnique({ where: { id: fort.ownerAllianceId }, select: { name: true, tag: true } }) : null;
   const playerHeld = fort.ownerAllianceId !== null;
   const garrisons = playerHeld ? await stationedGarrisons(db, fort.id) : [];

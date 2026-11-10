@@ -183,6 +183,32 @@ Benteng, garnisun, bonus zona (Fase 7B):
   - Mode garnisun dan "+15% bonus wilayah" di `SendMarchPanel`.
   - Wilayah dan bonus di `AllianceScreen`, serta aliansi bot dan pemilik benteng di `DevPanel`.
 
+Bot penguji & panel developer (Fase 8):
+- **`tools/bots`** (workspace `@nusantarax/bots`, dijalankan dengan tsx). Isinya:
+  - `cli.ts`: opsi dan `parseArgs`;
+  - `client.ts`: `GameClient`, fetch + cookie + `socket.io-client`;
+  - `decide.ts`: keputusan murni yang memakai `check*` dari shared, termasuk `precheckMarch` dengan `checkMarch` + A*;
+  - `bot.ts`: siklus 5–15 detik, satu aksi per siklus;
+  - `coordinator.ts`: rencana benteng per aliansi bot, di dalam proses;
+  - `messages.ts`: baris chat bot;
+  - `stats.ts`, `main.ts`.
+- Kredensial bot ada di `tools/bots/.bots.local.json` (git-ignored).
+- **Aturan:** bot hanya boleh memakai API publik + Socket.IO. Endpoint dev yang boleh dipakai bot hanya `POST /api/dev/mark-bot` (menandai akun sendiri) dan `POST /api/dev/resources` (`--boost`/`--boost-refill`).
+- **SQLite:** `tuneSqlite` (`db.ts`) dipanggil di `index.ts` saat start, menyalakan WAL + `synchronous=NORMAL` + `busy_timeout`. Berkas `dev.db-wal`/`-shm` ikut di-ignore.
+- **Scheduler:** semua antrean kota yang jatuh tempo diproses dalam **satu transaksi per tick**. Kalau gagal, diulang per kota. Respawn hanya membuka transaksi kalau ada baris yang jatuh tempo.
+- **Metrik server:** `apps/server/src/metrics.ts` (`serverMetrics`, satu per proses, `reset()` untuk test).
+  - Yang dicatat: request `/api/*` (hook `onRequest`), durasi `catchUpMarches` (di `catchUpWorld` dan scheduler), dan durasi tick scheduler (`warn` kalau > `SLOW_TICK_MS` = 200 ms).
+  - Dibuka lewat `GET /api/dev/metrics` (`devMetricsSchema`), termasuk `tickPhases` (march+kabut, respawn, kota) untuk menit terakhir.
+- **Serangan masuk ke benteng:**
+  - `IncomingAttack.target` = `{ kind: 'city' } | { kind: 'fortress', zone }`.
+  - `readIncomingAttacks` juga mengambil serangan ke benteng milik aliansi pemain.
+  - `sendMarch`/`recallMarch` mengembalikan `notify: string[]`, dihitung dari `incomingAudience`: pemilik kota, atau semua anggota aliansi pemilik benteng.
+- **Endpoint dev baru:** `POST /api/dev/mark-bot`, `POST /api/dev/city/finish`, `POST /api/dev/camps`, `GET /api/dev/metrics` (semua diuji 404 di `devtools.test.ts`).
+- **Client:**
+  - `dev/DevServerTools.tsx` di Panel Dev: selesaikan timer, munculkan kamp, tombol letusan nonaktif, dan metrik.
+  - Banner serangan masuk untuk benteng.
+  - March garnisun yang menetap digambar tanpa jalur.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -192,6 +218,6 @@ Benteng, garnisun, bonus zona (Fase 7B):
 - [x] Fase 5 — March & pengumpulan sumber daya
 - [x] Fase 6 — Pertempuran, Ash Walker, perisai
 - [x] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
-- [ ] Fase 8 — Bot penguji & panel developer
+- [x] Fase 8 — Bot penguji & panel developer
 - [ ] Fase 9 — Event "Kemarahan Cincin Api"
 - [ ] Fase 10 — Rapikan, i18n, alat balancing

@@ -498,7 +498,62 @@ Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`
 - Strategi: `builder` (fokus upgrade), `gatherer` (fokus kumpul), `raider` (menyerang kamp & pemain).
 - Bisa membentuk aliansi bot (misal "Bara Hitam", tampil dengan label [BOT]) agar perang aliansi bisa diuji seorang diri.
 
+### Bot penguji (Fase 8)
+- **Program terpisah** di `tools/bots`, dijalankan dengan `npm run bots -- [opsi]`.
+  - Bot memakai **REST API dan Socket.IO yang sama** seperti client browser (cookie sesi, `city:updated`, dan seterusnya).
+  - Bot **tidak** mengakses database dan **tidak** memakai endpoint dev untuk bermain. Pengecualiannya hanya `POST /api/dev/mark-bot` (menandai akun sendiri sebagai bot setelah daftar biasa) dan `POST /api/dev/resources` untuk `--boost`/`--boost-refill`.
+- **Akun:** dibuat lewat `POST /api/auth/register` biasa, lalu ditandai `isBot=true`.
+  - Username mengikuti pola `bot_<strategi>_<n>`.
+  - Kredensial disimpan di `tools/bots/.bots.local.json` (di-ignore git) dan dipakai ulang di run berikutnya. Kalau login gagal (misalnya DB direset), bot mendaftar ulang.
+- **Pengecekan sebelum aksi:** bot memakai fungsi dari `@nusantarax/shared` (`checkUpgrade`, `checkTraining`, `checkHealing`, `checkMarch` lengkap dengan jalur A*, `checkMigration`, `checkCreateAlliance`), supaya tidak membanjiri server dengan request yang pasti ditolak. Sumber daya diprediksi dengan `accrueResources`, sama seperti client.
+- **Siklus keputusan:** setiap bot berjalan dengan jeda acak 5–15 detik waktu nyata, dan **paling banyak satu aksi per siklus**. Pilihan acak memakai `createRng(seed)`, jadi bisa diulang dengan `--seed`.
+- **Prioritas yang sama untuk semua bot:**
+  1. Rawat pasukan terluka.
+  2. Migrasi ke Sumbawa saat Markas lv6. Sejak Markas lv6, bot tidak mengirim march baru sampai migrasi selesai.
+  3. Dirikan atau bergabung ke aliansi bot yang ditentukan.
+  4. Naikkan Markas sampai lv6.
+  5. Jalankan aksi strategi.
+- **Strategi:**
+  - **builder**: upgrade bangunan menurut prioritas, sesekali melatih Infanteri.
+  - **gatherer**: menjaga march kumpul tetap berjalan ke titik bebas terdekat, dengan kapasitas angkut secukupnya. Sesekali upgrade produksi atau melatih pasukan.
+  - **raider**:
+    - Melatih pasukan (termasuk ±10 pengintai) dan menyerang kamp Ash Walker yang garnisunnya ≤ 60% power yang dikirim.
+    - Di zona perang, mengintai kota pemain non-sekutu lalu menyerang yang kekuatannya (perkiraan intai, ≤ 3 menit) ≤ 70% power yang dikirim.
+- **Aliansi bot:** bot pertama tiap aliansi menjadi ketua, mendirikan aliansi di Markas lv5 dengan mode terbuka, lalu anggota lain bergabung. Tag dibuat dari inisial + nomor, misalnya "Bara Hitam" → `BH1`.
+  - **Koordinasi benteng** dilakukan di dalam proses bot, tanpa bantuan server:
+    - Target adalah benteng terlemah yang belum dikuasai (Sumbawa Barat → Sumbawa Timur → Tambora).
+    - Raider di zona perang dengan power ≥ 1.500 mengintai lalu menyerangnya. Kerusakan garnisun NPC tetap berlaku antar-serangan.
+    - Setelah benteng direbut, ±1/3 anggota mengirim march Garnisun.
+- **Chat bot:** pesan singkat di chat aliansi pada momen penting (aliansi berdiri, mulai menyerang benteng, benteng direbut, garnisun dikirim). Teksnya dari daftar di `tools/bots/src/messages.ts`, satu pesan per kejadian, dan mengikuti batas chat (≤ 300 karakter, 1 pesan/detik).
+- **Opsi CLI:**
+  - `--count`, `--mix builder:N,gatherer:N,raider:N`;
+  - `--alliances N|"Nama A,Nama B"`;
+  - `--duration 30m`;
+  - `--peaceful`: tidak menyerang pemain manusia, hanya NPC dan bot;
+  - `--boost`: sumber daya awal sekali, 100.000 Pangan/Obsidian, 50.000 Sulfur, 20.000 Geotermal;
+  - `--boost-refill`: isi ulang tiap 5 menit kalau ada sumber daya di bawah 20.000;
+  - `--seed`, `--server`.
+- **Log:** ringkasan di terminal setiap menit (jumlah aksi per jenis, error per kode API, pertempuran, benteng direbut, bot di zona perang, power total). Ctrl+C menghentikan bot dengan rapi dan mencetak ringkasan akhir.
+- **Metrik server** (khusus development): `GET /api/dev/metrics` berisi:
+  - request per menit;
+  - durasi catch-up global rata-rata/maksimum (menit terakhir dan sejak start);
+  - durasi tick scheduler (rata-rata/maksimum/terakhir dan jumlah tick lambat);
+  - jumlah march per status, jumlah pemain, dan jumlah bot.
+  - Server menulis log `warn` kalau satu tick scheduler lebih dari 200 ms.
+
+### Serangan masuk ke benteng (Fase 8)
+- Serangan yang menuju benteng milik aliansi muncul di daftar "Serangan masuk" **semua anggota** aliansi pemilik.
+- Banner menampilkan "Benteng X diserang [nama] dalam mm:ss".
+- Saat serangan dikirim, tiba, atau dipanggil pulang, semua anggota mendapat push.
+
 **Panel developer (hanya saat `NODE_ENV=development`):**
+Tambahan Fase 8:
+- "Selesaikan semua timer" (`POST /api/dev/city/finish`): hanya antrean bangunan, latihan, dan perawatan; march tidak, `DESIGN-TODO`.
+- "Munculkan kamp" di petak tertentu (`POST /api/dev/camps {x, y, level}`), dengan aturan petak dan jarak seperti kamp biasa.
+- Tombol "Picu letusan" (nonaktif sampai Fase 9).
+- Ringkasan metrik server, dimuat ulang tiap 5 detik.
+
+Rincian semua alat developer:
 tambah sumber daya, selesaikan semua timer, munculkan kamp, picu letusan, pindahkan kota, buat N bot.
 Sudah ada sejak Fase 3: `POST /api/dev/resources` (tambah sumber daya, boleh melebihi kapasitas) dan `POST /api/dev/wounded` (tambah pasukan terluka lewat aturan kapasitas Rumah Sakit). Di mode selain development endpoint ini tidak terdaftar (404).
 

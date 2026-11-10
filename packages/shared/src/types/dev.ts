@@ -79,3 +79,30 @@ export const devCreateAllianceResponseSchema = z.object({
 /** Set a fortress owner (alliance tag) or make it neutral again (null, full NPC garrison). */
 export const devFortressRequestSchema = z.object({ zone: zoneSchema, allianceTag: z.string().trim().min(3).max(4).nullable() });
 export type DevFortressRequest = z.infer<typeof devFortressRequestSchema>;
+
+/** Spawn an Ash Walker camp on a tile (same tile and spacing rules as seeded camps). */
+export const devSpawnCampRequestSchema = z.object({
+  x: coord,
+  y: coord,
+  level: z.number({ error: 'validation.dev.level' }).int('validation.dev.level').min(1, 'validation.dev.level').max(8, 'validation.dev.level'),
+});
+export type DevSpawnCampRequest = z.infer<typeof devSpawnCampRequestSchema>;
+
+const window = z.object({ count: z.number().int(), avgMs: z.number(), maxMs: z.number() });
+
+/** GET /api/dev/metrics (development only). */
+export const devMetricsSchema = z.object({
+  uptimeSec: z.number(),
+  requestsPerMinute: z.number().int(),
+  /** World-wide march catch-up runs that actually processed due events. */
+  catchUp: z.object({ lastMinute: window, total: window }),
+  /** Scheduler ticks. */
+  tick: z.object({ lastMinute: window, total: window, lastMs: z.number(), slowTicks: z.number().int() }),
+  /** Tick phases over the last minute. */
+  tickPhases: z.object({ marches: window, respawns: window, cities: window }),
+  marches: z.record(z.string(), z.number().int()),
+  activeMarches: z.number().int(),
+  bots: z.number().int(),
+  players: z.number().int(),
+});
+export type DevMetrics = z.infer<typeof devMetricsSchema>;

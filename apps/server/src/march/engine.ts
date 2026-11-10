@@ -37,7 +37,7 @@ import {
 } from '@nusantarax/shared';
 import { addTroops, catchUpCity, isUnitType, isTier, type Db } from '../city/engine';
 import { areAllies, membershipOf } from '../alliance/store';
-import { bonusesForPlayer } from '../alliance/territory';
+import { bonusesForPlayer, memberIdsOf } from '../alliance/territory';
 import { GARRISON_ENDS_AT, garrisonUnitsIncludingOutbound, npcGarrisonAt, stationedGarrisons } from '../world/fortress';
 import { addWounded } from '../city/military';
 import { clearShield } from '../city/shield';
@@ -224,6 +224,17 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
   out.complete(m.playerId, { kind: 'march', event: 'returned', marchKind: m.kind, target: { x: m.targetX, y: m.targetY } });
 }
 
+/**
+ * Who sees an attack in their "incoming" list: the owner of the target city, or every member of
+ * the alliance holding the target fortress.
+ */
+export async function incomingAudience(db: Db, m: { targetKind: string | null; targetId: string | null; targetPlayerId: string | null }): Promise<string[]> {
+  if (m.targetKind === 'city') return m.targetPlayerId ? [m.targetPlayerId] : [];
+  if (m.targetKind !== 'fortress' || !m.targetId) return [];
+  const fort = await db.fortress.findUnique({ where: { id: m.targetId }, select: { ownerAllianceId: true } });
+  return fort?.ownerAllianceId ? memberIdsOf(db, fort.ownerAllianceId) : [];
+}
+
 /** Quick indexed check: is any march event due (endsAt <= now)? */
 export async function hasDueMarches(db: Db, now: Date): Promise<boolean> {
   return (await db.march.findFirst({ where: { endsAt: { lte: now } }, select: { id: true } })) !== null;
@@ -260,7 +271,7 @@ export async function revealMoving(db: Db, now: Date, ctx: MarchContext, out: Ma
 // ---------- Player actions ----------
 
 export type SendOutcome =
-  | { ok: true; marchId: string; /** Owner of an attacked city (their incoming-attack list changed). */ targetPlayerId: string | null }
+  | { ok: true; marchId: string; /** Players whose incoming-attack list changed (city owner, or fortress-owning alliance). */ notify: string[] }
   | { ok: false; reason: MarchBlockReason };
 
 interface ResolvedAttackTarget {
@@ -405,11 +416,11 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
       targetPlayerId: attackTarget?.targetPlayerId ?? null,
     },
   });
-  return { ok: true, marchId: march.id, targetPlayerId: attackTarget?.targetPlayerId ?? null };
+  return { ok: true, marchId: march.id, notify: isAttack ? await incomingAudience(db, { targetKind: attackTarget?.targetKind ?? null, targetId: attackTarget?.targetId ?? null, targetPlayerId: attackTarget?.targetPlayerId ?? null }) : [] };
 }
 
 export type RecallOutcome =
-  | { ok: true; /** Owner of the city an attack was heading for (incoming list changed). */ targetPlayerId: string | null }
+  | { ok: true; /** Players whose incoming-attack list changed. */ notify: string[] }
   | { ok: false; error: 'march_not_found' | 'already_returning' };
 
 /**
@@ -424,11 +435,11 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
 
   if (m.status === 'garrison') {
     await startReturn(db, m, now, returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0), { recalled: true });
-    return { ok: true, targetPlayerId: null };
+    return { ok: true, notify: [] };
   }
   if (m.status === 'outbound') {
     await startReturn(db, m, now, returnRoute(m.path, m.times, now.getTime() - m.startsAt.getTime()), { recalled: true, nodeId: null });
-    return { ok: true, targetPlayerId: m.kind === 'attack' ? m.targetPlayerId : null };
+    return { ok: true, notify: m.kind === 'attack' ? await incomingAudience(db, m) : [] };
   }
   const gathered = gatheredAfter(now.getTime() - (m.gatherStartedAt ?? now).getTime(), m.gatherLevel ?? 1, ctx.timeScale, m.gatherAmount ?? 0, m.gatherMultiplier);
   if (m.nodeId) await drainNode(db, m.nodeId, gathered, now, ctx);
@@ -438,7 +449,7 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
     recalled: true,
     nodeId: null,
   });
-  return { ok: true, targetPlayerId: null };
+  return { ok: true, notify: [] };
 }
 
 // ---------- Resource point respawns ----------

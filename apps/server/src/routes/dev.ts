@@ -2,6 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import {
   addResources,
+  CAMPS,
+  campGarrison,
+  chebyshev,
+  devSpawnCampRequestSchema,
+  inBounds,
+  isValidCampSpot,
+  type DevMetrics,
   allianceNameKey,
   buildTimeline,
   devCreateAllianceRequestSchema,
@@ -31,7 +38,9 @@ import {
 } from '@nusantarax/shared';
 import { hashPassword } from '../auth/password';
 import { requirePlayer, setSessionCookie } from '../auth/session';
+import { catchUpCity } from '../city/engine';
 import { addWounded } from '../city/military';
+import { serverMetrics } from '../metrics';
 import { clearShield, setShield } from '../city/shield';
 import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
@@ -91,6 +100,88 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps): vo
       await putCityAt(tx, cityId, spot, world);
       return { ok: true };
     });
+  });
+
+  /**
+   * Marks MY OWN account as a test bot (isBot = true). Used once by tools/bots right after a normal
+   * registration; bots never call other dev endpoints to play (except resources with --boost).
+   */
+  app.post('/api/dev/mark-bot', async (request, reply) => {
+    const player = await requirePlayer(prisma, request, reply);
+    if (!player) return reply;
+    await prisma.player.update({ where: { id: player.id }, data: { isBot: true } });
+    return reply.send({ ok: true, isBot: true });
+  });
+
+  /**
+   * Finishes every timer of my city now (building upgrade, training, healing). Marches are left
+   * alone (they would jump across the map). DESIGN-TODO: queues only.
+   */
+  app.post('/api/dev/city/finish', (request, reply) =>
+    handle(request, reply, async ({ tx, cityId, at }) => {
+      const where = { cityId, endsAt: { gt: at } };
+      const updated =
+        (await tx.buildingUpgrade.updateMany({ where, data: { endsAt: at } })).count +
+        (await tx.trainingQueue.updateMany({ where, data: { endsAt: at } })).count +
+        (await tx.healingQueue.updateMany({ where, data: { endsAt: at } })).count;
+      const { completed } = await catchUpCity(tx, cityId, at, deps.timeScale);
+      return { ok: true, extra: { finished: updated, completed } };
+    }),
+  );
+
+  /** Spawns an Ash Walker camp on a tile: same tile rules and spacing as seeded camps. */
+  app.post('/api/dev/camps', async (request, reply) => {
+    const body = parseInput(devSpawnCampRequestSchema, request.body, reply);
+    if (!body) return reply;
+    const me = await requirePlayer(prisma, request, reply);
+    if (!me) return reply;
+    const tile = { x: body.x, y: body.y };
+    const outcome = await prisma.$transaction(async (tx) => {
+      if (!inBounds(world, tile.x, tile.y)) return null;
+      const zone = zoneAt(world, tile.x, tile.y);
+      if (!isValidCampSpot(world, tile, zone)) return null;
+      const [camps, nodes, cities] = await Promise.all([
+        tx.ashCamp.findMany({ select: { x: true, y: true } }),
+        tx.resourceNode.findMany({ select: { x: true, y: true } }),
+        tx.city.findMany({ where: { x: { not: null }, y: { not: null } }, select: { x: true, y: true } }),
+      ]);
+      if ([...camps, ...nodes].some((p) => chebyshev(p, tile) < CAMPS.minSpacing)) return null;
+      if (cities.some((c) => chebyshev({ x: c.x as number, y: c.y as number }, tile) < CAMPS.minDistanceToCity)) return null;
+      const camp = await tx.ashCamp.create({ data: { ...tile, zone, level: body.level, garrison: JSON.stringify(campGarrison(body.level)) } });
+      await revealCircle(tx, me.id, tile, 2, world);
+      return camp;
+    });
+    if (!outcome) return sendError(reply, 409, 'placement_failed');
+    return reply.code(201).send({ id: outcome.id, x: outcome.x, y: outcome.y, zone: outcome.zone, level: outcome.level });
+  });
+
+  /** Server metrics (requests, catch-up and scheduler tick durations, marches). */
+  app.get('/api/dev/metrics', async (request, reply) => {
+    const player = await requirePlayer(prisma, request, reply);
+    if (!player) return reply;
+    const [byStatus, bots, players] = await Promise.all([
+      prisma.march.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.player.count({ where: { isBot: true } }),
+      prisma.player.count(),
+    ]);
+    const marches: Record<string, number> = {};
+    for (const row of byStatus) marches[row.status] = row._count._all;
+    const body: DevMetrics = {
+      uptimeSec: Math.round((Date.now() - serverMetrics.startedAt) / 1000),
+      requestsPerMinute: serverMetrics.requestsPerMinute(),
+      catchUp: { lastMinute: serverMetrics.catchUp.lastMinute(), total: serverMetrics.catchUp.total() },
+      tick: { lastMinute: serverMetrics.tick.lastMinute(), total: serverMetrics.tick.total(), lastMs: Math.round(serverMetrics.tick.last * 10) / 10, slowTicks: serverMetrics.slowTicks },
+      tickPhases: {
+        marches: serverMetrics.phases.marches.lastMinute(),
+        respawns: serverMetrics.phases.respawns.lastMinute(),
+        cities: serverMetrics.phases.cities.lastMinute(),
+      },
+      marches,
+      activeMarches: Object.values(marches).reduce((a, b) => a + b, 0),
+      bots,
+      players,
+    };
+    return reply.send(body);
   });
 
   /** Sets my city's HQ level directly (an HQ upgrade in progress is cancelled without refund). */
