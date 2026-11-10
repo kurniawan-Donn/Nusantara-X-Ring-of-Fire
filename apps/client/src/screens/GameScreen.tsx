@@ -13,6 +13,7 @@ import { MigrationButton } from '../city/MigrationButton';
 import { socket } from '../net/socket';
 import { WorldView } from '../world/WorldView';
 import { ConnectionStatus } from '../ui/ConnectionStatus';
+import { HudLayout, HudSlot, isNarrowWindow, useCollapsed } from '../ui/HudLayout';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { DevPanel } from '../dev/DevPanel';
 import { FactionSelectScreen } from './FactionSelectScreen';
@@ -22,7 +23,9 @@ type Screen = GameView | 'reports' | 'alliance';
 export function GameScreen({ me }: { me: MeResponse }) {
   return (
     <CityProvider>
-      <GameScreenInner me={me} />
+      <HudLayout>
+        <GameScreenInner me={me} />
+      </HudLayout>
     </CityProvider>
   );
 }
@@ -32,6 +35,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const auth = useAuth();
   const { city: cityState } = useCity();
   const [changingFaction, setChangingFaction] = useState(false);
+  const [leftCollapsed, setLeftCollapsed] = useCollapsed('leftHud', isNarrowWindow());
   const [screen, setScreen] = useState<Screen>('city');
   // Reports cover the canvas; the scene underneath stays whatever was shown last.
   const [scene, setScene] = useState<GameView>('city');
@@ -78,11 +82,24 @@ function GameScreenInner({ me }: { me: MeResponse }) {
           }}
         />
       )}
-      {screen === 'reports' && <ReportsScreen onShowOnMap={showOnMap} />}
-      {screen === 'alliance' && <AllianceScreen />}
+      {screen === 'reports' && <ReportsScreen onShowOnMap={showOnMap} onClose={() => show(scene)} />}
+      {screen === 'alliance' && <AllianceScreen onClose={() => show(scene)} />}
 
-      <div className="hud hud-left">
-        <h1 className="hud-title">{t('app.title')}</h1>
+      <HudSlot name="left">
+      <div className="hud hud-left" data-collapsed={leftCollapsed ? 'true' : 'false'}>
+        <div className="hud-top-row">
+          <h1 className="hud-title">{t('app.title')}</h1>
+          <button
+            type="button"
+            className="icon-button hud-fold"
+            onClick={() => setLeftCollapsed(!leftCollapsed)}
+            aria-expanded={!leftCollapsed}
+            aria-label={t(leftCollapsed ? 'common.expand' : 'common.collapse')}
+            title={t(leftCollapsed ? 'common.expand' : 'common.collapse')}
+          >
+            {leftCollapsed ? '▸' : '▾'}
+          </button>
+        </div>
         <div className="view-switch" role="tablist" aria-label={t('world.viewSwitch')}>
           {(['city', 'world', 'reports', 'alliance'] as const).map((id) => (
             <button key={id} type="button" role="tab" className="tab" aria-selected={screen === id} onClick={() => show(id)}>
@@ -92,6 +109,8 @@ function GameScreenInner({ me }: { me: MeResponse }) {
             </button>
           ))}
         </div>
+        {!leftCollapsed && (
+        <>
         <div className="hud-row">
           <strong data-testid="player-name">{player.username}</strong>
           {player.isBot && <span className="badge badge-bot">{t('labels.bot')}</span>}
@@ -105,7 +124,6 @@ function GameScreenInner({ me }: { me: MeResponse }) {
           </div>
         )}
         {city && <div className="hud-row hud-muted">{t('hud.cityIn', { zone: t(`zones.${cityState?.zone ?? city.zone}`) })}</div>}
-        <ConnectionStatus />
         <LanguageSwitcher />
         <div className="button-row">
           {player.canChangeFaction && (
@@ -118,7 +136,11 @@ function GameScreenInner({ me }: { me: MeResponse }) {
             {t('hud.logout')}
           </button>
         </div>
+        </>
+        )}
+        <ConnectionStatus compact={leftCollapsed} />
       </div>
+      </HudSlot>
 
       {import.meta.env.DEV && <DevPanel onShowOnMap={showOnMap} />}
 

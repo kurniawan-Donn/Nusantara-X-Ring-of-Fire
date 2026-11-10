@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Drawer } from '../ui/Drawer';
 import {
   buildTimeline,
   carryCapacity,
@@ -120,17 +121,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
         : t('march.send.scoutTitle', { x: target.x, y: target.y });
 
   return (
-    <aside className="panel building-panel march-panel" aria-label={title}>
-      <header className="panel-header">
-        <div>
-          <h2>{title}</h2>
-          <p className="hud-muted">{t('world.coords', { x: target.x, y: target.y })}</p>
-        </div>
-        <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>
-          ×
-        </button>
-      </header>
-
+    <Drawer className="march-panel" title={title} subtitle={t('world.coords', { x: target.x, y: target.y })} onClose={onClose}>
       <section className="panel-section">
         <h3>{t('march.send.troops')}</h3>
         {available.length === 0 ? (
@@ -218,6 +209,6 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
         {busy ? t('common.loading') : t(`march.send.submit.${kind}`)}
       </button>
       <FormError messageKey={error} />
-    </aside>
+    </Drawer>
   );
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { armyPower, UNITS, type CityState } from '@nusantarax/shared';
 import { FormError } from '../ui/FormError';
+import { HudSlot, isNarrowWindow, useCollapsed } from '../ui/HudLayout';
 import { ResourceBar } from '../ui/ResourceBar';
 import { useCity } from './CityContext';
 import { CompletionToast } from './CompletionToast';
@@ -26,29 +27,54 @@ export function CityHud({
   /** Show a march on the map (switches to the map view when needed). */
   onFocusMarch: (tile: { x: number; y: number }) => void;
 }) {
+  const { t } = useTranslation();
   const { city, clockOffsetMs, loadError, lastCompleted, lastEruption } = useCity();
+  const [collapsed, setCollapsed] = useCollapsed('cityHud', isNarrowWindow());
   const serverNow = useServerNow(clockOffsetMs);
   const amounts = city ? predictResources(city, serverNow) : null;
 
   return (
     <>
-      {city && amounts && (
-        <div className="hud hud-top-right">
-          <ResourceBar city={city} amounts={amounts} />
-          <ArmySummary city={city} onOpen={() => onOpen({ key: 'barracks', tab: 'troops' })} />
-          <ShieldStatus city={city} serverNow={serverNow} />
-          <EruptionStatus city={city} serverNow={serverNow} onFocus={onFocusMarch} />
-          <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
-          <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
-          {import.meta.env.DEV && <DevResourcesButton />}
-        </div>
+      <HudSlot name="right">
+        {city && amounts && (
+          <div className="hud hud-top-right" data-collapsed={collapsed ? 'true' : 'false'}>
+            <div className="hud-top-row">
+              <ResourceBar city={city} amounts={amounts} />
+              <button
+                type="button"
+                className="icon-button hud-fold"
+                onClick={() => setCollapsed(!collapsed)}
+                aria-expanded={!collapsed}
+                aria-label={t(collapsed ? 'common.expand' : 'common.collapse')}
+                title={t(collapsed ? 'common.expand' : 'common.collapse')}
+              >
+                {collapsed ? '▸' : '▾'}
+              </button>
+            </div>
+            {/* Folded: resources plus anything that needs attention right now. */}
+            <EruptionStatus city={city} serverNow={serverNow} onFocus={onFocusMarch} />
+            {!collapsed && (
+              <>
+                <ArmySummary city={city} onOpen={() => onOpen({ key: 'barracks', tab: 'troops' })} />
+                <ShieldStatus city={city} serverNow={serverNow} />
+                <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
+                <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
+                {import.meta.env.DEV && <DevResourcesButton />}
+              </>
+            )}
+          </div>
+        )}
+        {!city && (
+          <div className="hud hud-top-right">
+            {loadError ? <FormError messageKey={loadError} /> : <p className="hud-muted">{t('common.loading')}</p>}
+          </div>
+        )}
+      </HudSlot>
+      {city && city.incomingAttacks.length > 0 && (
+        <HudSlot name="notices">
+          <IncomingAttacks city={city} serverNow={serverNow} onFocus={onFocusMarch} />
+        </HudSlot>
       )}
-      {!city && loadError && (
-        <div className="hud hud-top-right">
-          <FormError messageKey={loadError} />
-        </div>
-      )}
-      {city && city.incomingAttacks.length > 0 && <IncomingAttacks city={city} serverNow={serverNow} onFocus={onFocusMarch} />}
       <CompletionToast notice={lastCompleted} />
       <EruptionToast notice={lastEruption} />
     </>
@@ -68,7 +94,7 @@ function ShieldStatus({ city, serverNow }: { city: CityState; serverNow: number 
 function IncomingAttacks({ city, serverNow, onFocus }: { city: CityState; serverNow: number; onFocus: (tile: { x: number; y: number }) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="hud incoming-banner" role="alert">
+    <div className="hud incoming-banner" role="alert" data-testid="incoming-banner">
       <strong>{t('hud.incoming.title')}</strong>
       {city.incomingAttacks.map((a) => (
         <button key={a.id} type="button" className="incoming-item" onClick={() => onFocus(a.from)}>

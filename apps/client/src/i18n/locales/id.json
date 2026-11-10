@@ -8,7 +8,12 @@
     "confirm": "Ya, lanjutkan",
     "cancel": "Batal",
     "back": "Kembali",
-    "close": "Tutup"
+    "close": "Tutup",
+    "expand": "Buka",
+    "collapse": "Lipat",
+    "retry": "Coba lagi",
+    "backToGame": "Kembali ke permainan",
+    "closeHint": "Tutup (Esc)"
   },
   "auth": {
     "login": {

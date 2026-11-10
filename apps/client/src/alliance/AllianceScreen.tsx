@@ -21,11 +21,12 @@ import { useCity } from '../city/CityContext';
 import { useAction } from '../city/panelParts';
 import { socket } from '../net/socket';
 import { FormError } from '../ui/FormError';
+import { ScreenClose } from '../ui/ScreenClose';
 
 type Mine = NonNullable<MyAllianceResponse['alliance']>;
 
 /** Alliance tab: found / search / join when in none; members, requests, chat and settings otherwise. */
-export function AllianceScreen() {
+export function AllianceScreen({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { refresh } = useCity();
   const [data, setData] = useState<MyAllianceResponse | null>(null);
@@ -58,14 +59,22 @@ export function AllianceScreen() {
 
   return (
     <div className="screen screen-overlay reports-screen">
-      {data === null ? (
+      <ScreenClose onClose={onClose} />
+      {data === null && error ? (
+        <div className="alliance-loading">
+          <FormError messageKey={error} />
+          <button type="button" className="button button-small" onClick={() => void load()}>
+            {t('common.retry')}
+          </button>
+        </div>
+      ) : data === null ? (
         <p className="hud-muted alliance-loading">{t('common.loading')}</p>
       ) : data.alliance ? (
         <MyAlliance alliance={data.alliance} onChanged={reload} />
       ) : (
         <NoAlliance data={data} onChanged={reload} />
       )}
-      <FormError messageKey={error} />
+      {data !== null && <FormError messageKey={error} />}
     </div>
   );
 }

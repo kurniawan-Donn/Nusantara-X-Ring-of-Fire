@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BUILDINGS, CITY_GRID_SIZE, tileDiamond, type BuildingKey, type ScreenPoint } from '@nusantarax/shared';
 import { assetManifest } from '../../assets/manifest';
+import { hudInsets } from '../hudInsets';
 import { cityBridge, type CityViewModel } from '../cityBridge';
 
 export const CITY_SCENE_KEY = 'City';
@@ -89,12 +90,15 @@ export class CityScene extends Phaser.Scene {
     const fit = () => this.fitCamera();
     fit();
     this.scale.on(Phaser.Scale.Events.RESIZE, fit);
+    // Re-centre when the HUD columns change width (folded, drawer opened, window resized).
+    const offInsets = hudInsets.on(fit);
     // SHUTDOWN when switching scenes, DESTROY when the whole game is torn down (React unmount/HMR).
     let cleaned = false;
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
       unsubscribe();
+      offInsets();
       this.scale.off(Phaser.Scale.Events.RESIZE, fit);
     };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
@@ -115,14 +119,21 @@ export class CityScene extends Phaser.Scene {
     }
   }
 
-  /** Zoom so the whole grid (plus room for blocks and labels) fits the canvas. */
+  /**
+   * Zoom so the whole grid (plus room for blocks and labels) fits the part of the canvas the HUD
+   * columns leave free, and centre it there.
+   */
   private fitCamera(): void {
     const camera = this.cameras.main;
     const gridWidth = CITY_GRID_SIZE * isoTile.width;
     const gridHeight = CITY_GRID_SIZE * isoTile.height;
-    const zoom = Math.min(camera.width / (gridWidth + 48), camera.height / (gridHeight + 160));
-    camera.setZoom(Phaser.Math.Clamp(zoom, 0.35, 1.6));
-    camera.centerOn(0, gridHeight / 2 - 24);
+    const insets = hudInsets.get();
+    // Never squeeze the grid into less than half the canvas (narrow windows: HUD covers part of it).
+    const freeWidth = Math.max(camera.width / 2, camera.width - insets.left - insets.right);
+    const zoom = Phaser.Math.Clamp(Math.min(freeWidth / (gridWidth + 48), camera.height / (gridHeight + 160)), 0.35, 1.6);
+    camera.setZoom(zoom);
+    const shift = freeWidth < camera.width - insets.left - insets.right + 1 ? (insets.left - insets.right) / 2 : 0;
+    camera.centerOn(-shift / zoom, gridHeight / 2 - 24);
   }
 
   private drawCity(view: CityViewModel): void {

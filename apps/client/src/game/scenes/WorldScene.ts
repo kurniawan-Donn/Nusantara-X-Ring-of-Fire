@@ -16,6 +16,7 @@ import {
   type World,
 } from '@nusantarax/shared';
 import { assetManifest } from '../../assets/manifest';
+import { hudInsets } from '../hudInsets';
 import { worldBridge, type WorldViewModel } from '../worldBridge';
 
 export const WORLD_SCENE_KEY = 'World';
@@ -672,9 +673,13 @@ export class WorldScene extends Phaser.Scene {
     this.selection.strokePath();
   }
 
+  /** Puts a tile in the middle of the part of the screen the HUD columns leave free. */
   private centerOnTile(tile: TilePoint): void {
     const p = tileToScreen(tile.x, tile.y, TW, TH);
-    this.cameras.main.centerOn(p.x, p.y + TH / 2);
+    const camera = this.cameras.main;
+    const insets = hudInsets.get();
+    const shift = camera.width - insets.left - insets.right > camera.width / 2 ? (insets.left - insets.right) / 2 : 0;
+    camera.centerOn(p.x - shift / camera.zoom, p.y + TH / 2);
   }
 
   // ---------- Input ----------

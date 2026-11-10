@@ -1410,3 +1410,360 @@ body {
   color: var(--ok);
   font-size: 0.85rem;
 }
+
+/* ---------- Phase 10A: HUD layout (columns, slots, drawers) ---------- */
+
+:root {
+  --hud-gap: 12px;
+  --hud-left-w: 250px;
+  --hud-right-w: 420px;
+}
+
+@media (max-width: 1279px) {
+  :root {
+    --hud-left-w: 230px;
+    --hud-right-w: 370px;
+  }
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --hud-left-w: 210px;
+    --hud-right-w: 340px;
+  }
+}
+
+/* The layer never takes clicks itself; only the panels inside do. */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: var(--hud-gap);
+  padding: var(--hud-gap);
+  pointer-events: none;
+}
+
+.hud-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.hud-col-left {
+  flex: 0 0 auto;
+  width: var(--hud-left-w);
+}
+
+.hud-col-right {
+  flex: 0 1 auto;
+  width: var(--hud-right-w);
+}
+
+.hud-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.hud-slot > * {
+  pointer-events: auto;
+}
+
+.hud-slot:empty {
+  display: none;
+}
+
+.hud-spacer {
+  flex: 1 1 auto;
+}
+
+.hud-slot-left {
+  flex: 0 1 auto;
+  overflow-y: auto;
+}
+
+.hud-slot-leftBottom {
+  flex: 0 0 auto;
+  align-items: flex-start;
+}
+
+.hud-slot-notices {
+  flex: 0 0 auto;
+}
+
+/* The city HUD scrolls on its own; with a drawer open it gives up height first. */
+.hud-slot-right {
+  flex: 0 1 auto;
+  overflow-y: auto;
+}
+
+.hud-col-right:has(.hud-slot-drawers > *) .hud-slot-right {
+  max-height: 42%;
+}
+
+.hud-slot-drawers {
+  flex: 1 1 auto;
+}
+
+/* Everything in a slot flows in its column instead of being positioned on the screen. */
+.hud-slot .hud,
+.hud-slot .panel {
+  position: static;
+  transform: none;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+
+.hud-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-fold {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+}
+
+/* Drawers share the free height of the right column; each one scrolls. */
+.drawer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 140px;
+  padding: 12px 14px;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.drawer[data-collapsed='true'] {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.drawer-header {
+  flex: 0 0 auto;
+}
+
+.drawer-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding-right: 4px;
+}
+
+.drawer .panel-header h2 {
+  font-size: 17px;
+}
+
+/* Compact resources: two per row; amounts on the first line, cap and rate under it. */
+.hud-slot .resource-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  flex: 1 1 auto;
+}
+
+.hud-slot .resource {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-areas:
+    'dot name value'
+    '. cap rate';
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 0;
+}
+
+.hud-slot .resource-dot {
+  grid-area: dot;
+}
+
+.hud-slot .resource-name {
+  grid-area: name;
+}
+
+.hud-slot .resource strong {
+  grid-area: value;
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-slot .resource-cap {
+  grid-area: cap;
+}
+
+.hud-slot .resource-rate {
+  grid-area: rate;
+  justify-self: end;
+}
+
+.hud-slot .incoming-banner {
+  align-items: stretch;
+}
+
+/* Overlay screens (Reports, Alliance) leave the left column visible for navigation. */
+.screen-overlay {
+  padding-left: calc(var(--hud-left-w) + 2 * var(--hud-gap));
+}
+
+.screen-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: block;
+  margin: 0 0 12px auto;
+}
+
+.dev-panel-toggle {
+  padding: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Small windows: columns stack (left on top, folded by default), everything scrolls. */
+@media (max-width: 719px) {
+  .hud-layer {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .hud-col-left,
+  .hud-col-right {
+    width: 100%;
+  }
+
+  .hud-col-left {
+    max-height: 40vh;
+  }
+
+  /* Only as tall as its content (canvas stays clickable below); scrolls when longer. */
+  .hud-col-right {
+    flex: 0 1 auto;
+    max-height: 60vh;
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+
+  .hud-spacer {
+    display: none;
+  }
+
+  .hud-col-right:has(.hud-slot-drawers > *) .hud-slot-right {
+    max-height: none;
+  }
+
+  .drawer {
+    flex: 0 0 auto;
+    max-height: 70vh;
+  }
+
+  .screen-overlay {
+    padding-left: 16px;
+    padding-top: 120px;
+  }
+}
+
+.hud-slot-left {
+  overflow-x: hidden;
+}
+
+.hud-slot .view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.hud-slot .view-switch .tab {
+  flex: 1 1 auto;
+  padding: 4px 6px;
+}
+
+@media (max-width: 719px) {
+  .hud-col-left {
+    max-height: none;
+    flex: 0 0 auto;
+  }
+
+  .hud-slot-left {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .hud-slot-leftBottom {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .hud-slot .world-cursor {
+    display: none;
+  }
+
+  .hud-slot .world-bottom-left {
+    flex-direction: row;
+    padding: 4px 8px;
+  }
+
+  .hud-col-right {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+.hud-slot .world-cursor {
+  white-space: normal;
+}
+
+@media (max-width: 719px) {
+  .hud-slot-right,
+  .hud-col-right:has(.hud-slot-drawers > *) .hud-slot-right {
+    flex: 0 0 auto;
+    max-height: 38vh;
+  }
+
+  .hud-slot-drawers {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .drawer {
+    flex: 1 1 0;
+    min-height: 110px;
+    max-height: none;
+  }
+}
+
+.hud-slot .view-switch .tab {
+  padding: 4px 4px;
+  font-size: 13px;
+}
+
+.hud-slot .view-switch .tab-badge {
+  margin-left: 3px;
+}

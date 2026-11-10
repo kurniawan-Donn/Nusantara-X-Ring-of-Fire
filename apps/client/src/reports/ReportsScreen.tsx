@@ -12,9 +12,10 @@ import {
 import { api, ApiError } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { FormError } from '../ui/FormError';
+import { ScreenClose } from '../ui/ScreenClose';
 
 /** Gather and scout reports (newest first). Opening one marks it read. */
-export function ReportsScreen({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: number }) => void }) {
+export function ReportsScreen({ onShowOnMap, onClose }: { onShowOnMap: (tile: { x: number; y: number }) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const { refresh } = useCity();
   const [reports, setReports] = useState<Report[] | null>(null);
@@ -62,6 +63,7 @@ export function ReportsScreen({ onShowOnMap }: { onShowOnMap: (tile: { x: number
 
   return (
     <div className="screen screen-overlay reports-screen">
+      <ScreenClose onClose={onClose} />
       <div className="reports-layout">
         <section className="panel reports-list">
           <header className="panel-header">
@@ -70,7 +72,11 @@ export function ReportsScreen({ onShowOnMap }: { onShowOnMap: (tile: { x: number
               {t('reports.refresh')}
             </button>
           </header>
-          {reports === null ? (
+          {reports === null && error ? (
+            <button type="button" className="button button-small" onClick={() => { setError(undefined); void load(); }}>
+              {t('common.retry')}
+            </button>
+          ) : reports === null ? (
             <p className="hud-muted">{t('common.loading')}</p>
           ) : reports.length === 0 ? (
             <p className="hud-muted">{t('reports.empty')}</p>

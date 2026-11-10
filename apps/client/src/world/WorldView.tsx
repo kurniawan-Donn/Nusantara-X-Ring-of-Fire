@@ -22,6 +22,7 @@ import type { PanelTarget } from '../city/panelTarget';
 import { worldBridge, type CameraRect, type MarchViewModel, type WorldViewModel } from '../game/worldBridge';
 import { socket } from '../net/socket';
 import { FormError } from '../ui/FormError';
+import { HudSlot } from '../ui/HudLayout';
 import { MiniMap } from './MiniMap';
 import { SendMarchPanel } from './SendMarchPanel';
 import { TileInfoPanel } from './TileInfoPanel';
@@ -204,6 +205,8 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
     <>
       <CityHud onOpen={onOpenInCity} onFocusMarch={(tile) => worldBridge.centerOnTile.emit(tile)} />
 
+      <HudSlot name="leftBottom">
+      {data && world && fog && <MiniMap world={world} fog={fog} data={data} camera={camera} />}
       <div className="hud world-bottom-left">
         {data?.myCity && (
           <button
@@ -218,11 +221,12 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
           {cursorText ? <strong>{cursorText}</strong> : <span className="hud-muted">{t('world.cursorHint')}</span>}
         </div>
         <FormError messageKey={error ?? undefined} />
+        {!data && !error && <span className="hud-muted">{t('common.loading')}</span>}
       </div>
+      </HudSlot>
 
       {data && world && fog && (
         <>
-          <MiniMap world={world} fog={fog} data={data} camera={camera} />
           {sending ? (
             <SendMarchPanel
               key={`${sending.kind}:${sending.target.x},${sending.target.y}`}

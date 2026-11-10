@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Drawer } from '../ui/Drawer';
 import {
   FACTIONS,
   isRevealed,
@@ -42,17 +43,13 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
   const landmarks = world.landmarks.filter((l) => Math.hypot(l.x - tile.x, l.y - tile.y) <= l.radius);
 
   return (
-    <aside className="panel building-panel tile-panel" aria-label={t('world.tileInfo')}>
-      <header className="panel-header">
-        <div>
-          <h2>{t('world.coords', { x: tile.x, y: tile.y })}</h2>
-          <p className="hud-muted">{t(`zones.${zone}`)}</p>
-        </div>
-        <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>
-          ×
-        </button>
-      </header>
-
+    <Drawer
+      className="tile-panel"
+      label={t('world.tileInfo')}
+      title={t('world.coords', { x: tile.x, y: tile.y })}
+      subtitle={t(`zones.${zone}`)}
+      onClose={onClose}
+    >
       {!revealed ? (
         <p className="fog-note">{t('world.fogged')}</p>
       ) : (
@@ -199,6 +196,6 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
           </div>
         );
       })()}
-    </aside>
+    </Drawer>
   );
 }

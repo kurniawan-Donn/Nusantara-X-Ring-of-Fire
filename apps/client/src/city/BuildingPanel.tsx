@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Drawer } from '../ui/Drawer';
 import {
   BUILDINGS,
   checkUpgrade,
@@ -41,17 +42,12 @@ export function BuildingPanel({ buildingKey, tab, city, amounts, serverNow, onTa
   const active = tabs.includes(tab) ? tab : 'building';
 
   return (
-    <aside className="panel building-panel" aria-label={t(`buildings.${buildingKey}.name`)}>
-      <header className="panel-header">
-        <div>
-          <h2>{t(`buildings.${buildingKey}.name`)}</h2>
-          <p className="hud-muted">{level > 0 ? t('city.level', { level }) : t('city.notBuilt')}</p>
-        </div>
-        <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>
-          ×
-        </button>
-      </header>
-
+    <Drawer
+      className="building-panel"
+      title={t(`buildings.${buildingKey}.name`)}
+      subtitle={level > 0 ? t('city.level', { level }) : t('city.notBuilt')}
+      onClose={onClose}
+    >
       {tabs.length > 1 && (
         <div className="tabs" role="tablist">
           {tabs.map((id) => (
@@ -66,7 +62,7 @@ export function BuildingPanel({ buildingKey, tab, city, amounts, serverNow, onTa
       {active === 'train' && <TrainingTab city={city} amounts={amounts} serverNow={serverNow} />}
       {active === 'troops' && <TroopsTab city={city} />}
       {active === 'heal' && <HospitalTab city={city} amounts={amounts} serverNow={serverNow} />}
-    </aside>
+    </Drawer>
   );
 }
 

@@ -8,7 +8,12 @@
     "confirm": "Yes, continue",
     "cancel": "Cancel",
     "back": "Back",
-    "close": "Close"
+    "close": "Close",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "retry": "Try again",
+    "backToGame": "Back to the game",
+    "closeHint": "Close (Esc)"
   },
   "auth": {
     "login": {

@@ -14,6 +14,8 @@ import { api } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
+import { Drawer } from '../ui/Drawer';
+import { HudSlot } from '../ui/HudLayout';
 import { DevServerTools } from './DevServerTools';
 
 const LAND_ZONES = ZONE_KEYS.filter((z) => z !== 'alas_strait');
@@ -65,15 +67,16 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
     };
   }, [open]);
 
-  if (!open) {
-    return (
+  const toggle = (
+    <HudSlot name="leftBottom">
       <div className="hud dev-panel-toggle">
-        <button type="button" className="button button-small dev-button" onClick={() => setOpen(true)}>
+        <button type="button" className="button button-small dev-button" aria-pressed={open} onClick={() => setOpen(!open)}>
           {t('dev.panel.open')}
         </button>
       </div>
-    );
-  }
+    </HudSlot>
+  );
+  if (!open) return toggle;
 
   const move = (body: object) =>
     run(async () => {
@@ -92,14 +95,9 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
   );
 
   return (
-    <aside className="panel dev-panel" aria-label={t('dev.panel.title')}>
-      <header className="panel-header">
-        <h2>{t('dev.panel.title')}</h2>
-        <button type="button" className="icon-button" onClick={() => setOpen(false)} aria-label={t('common.close')}>
-          ×
-        </button>
-      </header>
-
+    <>
+    {toggle}
+    <Drawer className="dev-panel" title={t('dev.panel.title')} onClose={() => setOpen(false)}>
       <DevServerTools />
 
       <section className="panel-section">
@@ -321,6 +319,7 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
 
       {message && <p className="hud-muted small">{message}</p>}
       <FormError messageKey={error} />
-    </aside>
+    </Drawer>
+    </>
   );
 }
