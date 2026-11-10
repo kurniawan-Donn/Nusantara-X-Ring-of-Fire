@@ -1,7 +1,9 @@
 import { BUILDINGS, ECONOMY, ERUPTION, FACTION_KEYS, FORTRESS, MARCH, RESOURCE_KEYS, STARTING_RESOURCES, type ResourceKey } from '@nusantarax/shared';
 import { DUEL_BUDGET, DUEL_POWER, PLAYER_GARRISONS, SIEGE_BUDGETS, STAGE_PRODUCTION_LEVEL, type Analysis } from './analysis';
 import { BUILDING_NAME, FACTION_NAME, hm, n0, n1, n2, pct, RESOURCE_NAME, table, UNIT_CLASS, UNIT_NAME, ZONE_NAME } from './format';
-import { proposals } from './proposals';
+import { proposals, STATUS_10B1 } from './proposals';
+import { changesSection } from './changes';
+import type { Snapshot } from './snapshot';
 import { COMPOSITIONS } from './sim/battle';
 import type { EconomyResult, HqMilestone } from './sim/economy';
 import { GATHER_STAGES, TYPICAL_DISTANCE_TILES } from './sim/gather';
@@ -249,18 +251,39 @@ function sectionG(a: Analysis): string {
     '',
     table(['Pengumpul', 'Muatan', 'Waktu mengisi muatan', 'Lebih lama dari raider Sumbawa Barat (median)?', '… Sumbawa Timur?', 'Selesai sebelum Material hilang?'], gRows),
     '',
-    '**Kenapa perebutan tidak terjadi:**',
-    '- Raider baru bisa bereaksi setelah melihat pengumpul mulai bekerja. Ia tiba paling cepat setelah waktu tempuhnya, sementara pengumpul pergi begitu muatannya penuh.',
-    `- Bot pengumpul selesai dalam ${hm(m.gatherers[0]?.gatherMs ?? NaN)}, sebelum raider dari Sumbawa Barat tiba (median ${hm(west)}). Dari Sumbawa Timur (median ${hm(east)}) waktunya hampir sama, jadi raider hanya menang kalau berangkat seketika.`,
-    `- March besar memang butuh lebih lama, tapi muatannya tidak terisi penuh sebelum Material hilang (${hm(m.windowMs)}).`,
-    '- Titik Material juga baru terlihat setelah diintai, sehingga raider biasanya terlambat lebih jauh lagi.',
+    ...materialVerdict(m, west, east),
     '',
     `**Kapan perebutan menjadi mungkin:** syaratnya waktu mengisi muatan lebih lama dari waktu tempuh raider, yaitu laju kumpul ≤ muatan ÷ waktu tempuh = ${n0(m.gatherers[0]?.carry ?? 0)} ÷ ${hm(west)} ≈ **${n0(m.threshold.maxRatePerHour)}/jam**. Itu setara titik **level ≤ ${m.threshold.maxLevel}** (sekarang level ${ERUPTION.material.level}, ${n0(m.threshold.currentRate)}/jam). Jendela Material juga harus cukup untuk perjalanan raider ditambah satu muatan penuh.`,
   ].join('\n');
 }
 
+/** Whether a raid on Material gatherers can happen with the current numbers, and why. */
+function materialVerdict(m: Analysis['material'], west: number, east: number): string[] {
+  const bot = m.gatherers[0];
+  const big = m.gatherers[1];
+  if (!bot) return [];
+  const contested = bot.gatherMs > west && bot.gatherMs <= m.windowMs;
+  if (contested) {
+    return [
+      '**Perebutan mungkin:**',
+      `- Bot pengumpul butuh ${hm(bot.gatherMs)} untuk muatannya, lebih lama dari perjalanan raider Sumbawa Barat (${hm(west)}) maupun Sumbawa Timur (${hm(east)}). Raider yang berangkat begitu pengumpul mulai bekerja masih menemukannya di titik.`,
+      `- Muatan itu masih penuh sebelum Material hilang (${hm(m.windowMs)}).${big && big.gatherMs > m.windowMs ? ` March besar (${hm(big.gatherMs)}) tidak sempat penuh dan pulang membawa hasil sebagian saat Material hilang.` : ''}`,
+      '- Raider tetap butuh waktu untuk mengintai titik Material, jadi selisihnya harus cukup besar.',
+    ];
+  }
+  return [
+    '**Kenapa perebutan tidak terjadi:**',
+    '- Raider baru bisa bereaksi setelah melihat pengumpul mulai bekerja. Ia tiba paling cepat setelah waktu tempuhnya, sementara pengumpul pergi begitu muatannya penuh.',
+    bot.gatherMs <= west
+      ? `- Bot pengumpul selesai dalam ${hm(bot.gatherMs)}, sebelum raider dari Sumbawa Barat tiba (median ${hm(west)}).`
+      : `- Muatan bot pengumpul (${hm(bot.gatherMs)}) tidak penuh sebelum Material hilang (${hm(m.windowMs)}).`,
+    '- Titik Material juga baru terlihat setelah diintai, sehingga raider biasanya terlambat lebih jauh lagi.',
+  ];
+}
+
 function sectionH(a: Analysis): string {
   const b = a.botrun;
+  const p = a.botrunPrev && a.botrunPrev.ranAt !== a.botrun?.ranAt ? a.botrunPrev : null;
   if (!b) return ['## h. Uji bot tanpa --boost-refill', '', 'Belum dijalankan. Jalankan `npm run dev` dengan TIME_SCALE=10, lalu `npm run balance:botrun -- --minutes 30`, kemudian `npm run balance` lagi.'].join('\n');
   const gameMs = b.realDurationMs * b.timeScale;
   const holdRows = b.ownership.holdings.map((h) => [zoneName(h.zone), `[${h.tag}]`, hm(h.heldGameMs), h.open ? 'masih dikuasai saat run berakhir' : '']);
@@ -268,17 +291,26 @@ function sectionH(a: Analysis): string {
   return [
     '## h. Uji bot tanpa --boost-refill',
     '',
-    `Perintah: \`${b.command}\`. Sebelum run, ketiga benteng dibuat netral, dan bot memakai akun baru (berkas kredensial terpisah) serta aliansi baru. TIME_SCALE=${b.timeScale}: ${hm(b.realDurationMs)} nyata = **${hm(gameMs)} waktu game**. Pemilik benteng dibaca dari \`dev.db\` (read-only) setiap 5 detik. Kode keluar bot: ${b.exitCode}.`,
+    `Perintah: \`${b.command}\`. Sebelum run, ketiga benteng dibuat netral, dan bot memakai akun baru (berkas kredensial terpisah) serta aliansi baru. TIME_SCALE=${b.timeScale}: ${hm(b.realDurationMs)} nyata = **${hm(gameMs)} waktu game**. Pemilik benteng dibaca dari database server (read-only) setiap 5 detik. Kode keluar bot: ${b.exitCode}.`,
     '',
-    table(['Ukuran', 'Run ini (--boost saja)', 'Fase 8 (--boost --boost-refill)'], [
-      ['Pergantian pemilik benteng', String(b.ownership.changes), '16'],
-      ['Rata-rata lama benteng dikuasai', hm(b.ownership.averageHeldGameMs), '—'],
-      ['Markas rata-rata bot di akhir', `${n2(b.hq.average)} (${b.hq.bots} bot)`, '—'],
+    ...(b.note ? [`**Catatan run:** ${b.note}`, ''] : []),
+    table(['Ukuran', 'Run ini (--boost saja)', ...(p ? ['Fase 10B-1 (--boost saja, angka lama)'] : []), 'Fase 8 (--boost --boost-refill)'], [
+      ['Pergantian pemilik benteng', String(b.ownership.changes), ...(p ? [String(p.ownership.changes)] : []), '16'],
+      ['Rata-rata lama benteng dikuasai', hm(b.ownership.averageHeldGameMs), ...(p ? [hm(p.ownership.averageHeldGameMs)] : []), '—'],
+      ['Markas rata-rata bot di akhir', `${n2(b.hq.average)} (${b.hq.bots} bot)`, ...(p ? [`${n2(p.hq.average)} (${p.hq.bots} bot)`] : []), '—'],
+      ['Pertempuran di titik Material (penyerang menang)', b.material ? `${b.material.battles} (${b.material.attackerWins})` : 'tidak diukur', ...(p ? [p.material ? `${p.material.battles} (${p.material.attackerWins})` : 'tidak diukur'] : []), '—'],
+      ['Laporan kumpul titik lv' + ERUPTION.material.level + ' di area letusan (Material hilang)', b.material ? `${b.material.gathers} (${b.material.expired})` : 'tidak diukur', ...(p ? [p.material ? `${p.material.gathers} (${p.material.expired})` : 'tidak diukur'] : []), '—'],
     ]),
     '',
-    'Per benteng:',
+    'Pertempuran di titik Material dihitung dari laporan pertempuran pihak penyerang (dari database server, read-only) yang menyasar march pengumpul di dalam radius letusan selama run. Laporan kumpul titik level Material di area itu sebagian besar berasal dari Material (Tambora juga punya titik biasa lv8).',
     '',
-    table(['Benteng', 'Pergantian pemilik', 'Pemilik di akhir'], byZone),
+    'Pergantian pemilik per benteng:',
+    '',
+    table(['Benteng', 'Run ini', ...(p ? ['Fase 10B-1'] : []), ...(b.fortressAttacks ? ['Serangan ke benteng (berhasil merebut)'] : []), 'Pemilik di akhir'], byZone.map(([z, n, owner], i) => {
+      const key = Object.keys(b.ownership.byZone)[i] as string;
+      const f = b.fortressAttacks?.[key];
+      return [z as string, n as string, ...(p ? [String(p.ownership.byZone[key] ?? 0)] : []), ...(b.fortressAttacks ? [f ? `${f.attacks} (${f.captures})` : '0'] : []), owner as string];
+    })),
     '',
     holdRows.length ? table(['Benteng', 'Aliansi', 'Lama dikuasai', ''], holdRows) : 'Tidak ada benteng yang dikuasai aliansi selama run.',
     '',
@@ -300,14 +332,23 @@ function sectionH(a: Analysis): string {
   ].join('\n');
 }
 
+/** "Pangan 100% dari waktu tunggu" — share of all resource waits up to HQ 10, by bottleneck resource. */
+function bottleneckSummary(r: EconomyResult): string {
+  const waits: Partial<Record<ResourceKey, number>> = {};
+  for (const s of r.steps) if (s.bottleneck) waits[s.bottleneck] = (waits[s.bottleneck] ?? 0) + s.waitMs;
+  const entries = Object.entries(waits) as [ResourceKey, number][];
+  const total = entries.reduce((s, [, v]) => s + v, 0) || 1;
+  return entries
+    .sort((x, y) => y[1] - x[1])
+    .map(([res, v]) => `${RESOURCE_NAME[res]} ${pct(v / total)}`)
+    .join(', ') + ' dari seluruh waktu tunggu sampai Markas lv10';
+}
+
 function summary(a: Analysis): string {
   const c = a.economy.city;
   const g = a.economy.gather;
   const west = median(a.material.travel.sumbawa_west);
-  const npcWest = a.fortress.npc.find((f) => f.zone === 'sumbawa_west');
   const minRatio = Math.min(...a.camps.t1.map((r) => r.ratio));
-  const early = a.gather.find((x) => x.stage.key === 'early');
-  const earlyCycle = early ? early.cycles[early.stage.pointLevel - 1] : undefined;
   const t1 = a.training.filter((r) => r.combat && r.tier === 1);
   const t2 = a.training.filter((r) => r.combat && r.tier === 2);
   const ratioT2 = t2.reduce((s, r) => s + r.powerPer1000Resources, 0) / t2.length / (t1.reduce((s, r) => s + r.powerPer1000Resources, 0) / t1.length);
@@ -315,15 +356,15 @@ function summary(a: Analysis): string {
     '## Ringkasan temuan',
     '',
     `- **Markas lv5 (aliansi) dan lv6 (migrasi), waktu rilis (TIME_SCALE=1):** dengan kota saja, lv5 dicapai dalam **${hm(reached(c, 5))}** dan lv6 dalam **${hm(reached(c, 6))}**. Dengan kota + satu march kumpul, lv5 dalam **${hm(reached(g, 5))}** dan lv6 dalam **${hm(reached(g, 6))}**. Markas lv10: ${hm(reached(c, 10))} dengan kota saja, ${hm(reached(g, 10))} dengan kumpul (bagian a).`,
-    `- **Penghambat utama:** Obsidian di hampir semua tahap kota saja. Setelah Markas 3, lebih dari 90% waktu tahap dihabiskan menunggu sumber daya, bukan membangun. Karena itu bonus waktu bangun Orde Obsidian hampir tidak terasa: Markas lv10 dalam ${hm(reached(a.economy.factions.obsidian_order, 10))} vs ${hm(reached(c, 10))} tanpa faksi (bagian a).`,
-    `- **Kumpul jauh melampaui produksi kota:** satu march awal menghasilkan ${n0(earlyCycle?.perHour ?? 0)}/jam, sekitar ${n1((earlyCycle?.perHour ?? 0) / (early?.cityPerHour ?? 1))}× seluruh produksi kota di tahap itu (bagian e).`,
-    `- **Pasukan:** T2 memberi ${pct(ratioT2)} power per sumber daya dibanding T1. Pada biaya setara, komposisi T2 kalah dari T1 (bagian b–c).`,
-    `- **Komposisi dominan:** pada biaya setara ${a.duels.dominantBudget.length ? `**${a.duels.dominantBudget.map(compLabel).join(', ')}**` : 'tidak ada'}; pada power setara ${a.duels.dominantPower.length ? a.duels.dominantPower.map(compLabel).join(', ') : 'tidak ada'} (bagian c).`,
-    `- **PvE sangat menguntungkan:** hadiah kamp ${n1(minRatio)}× atau lebih dari biaya korban, bahkan dengan pasukan minimum (bagian d).`,
-    `- **Benteng Sumbawa Barat terlalu mudah:** garnisun NPC-nya (${n0(npcWest?.units ?? 0)} unit) jatuh dengan **${npcWest?.sieges[0]?.attacks ?? '—'} serangan** berisi ${n0(npcWest?.sieges[0]?.attackUnits ?? 0)} unit campuran T2 (bagian f).`,
-    `- **Material Letusan tidak diperebutkan:** bot pengumpul selesai dalam ${hm(a.material.gatherers[0]?.gatherMs ?? NaN)}, sedangkan raider Sumbawa Barat butuh ${hm(west)}. Perebutan baru mungkin pada laju ≤ ${n0(a.material.threshold.maxRatePerHour)}/jam, setara titik level ≤ ${a.material.threshold.maxLevel} (sekarang level ${ERUPTION.material.level}) (bagian g).`,
+    `- **Penghambat utama (kota saja):** ${bottleneckSummary(c)}. Lebih dari 90% waktu sebagian besar tahap dihabiskan menunggu sumber daya, bukan membangun, sehingga bonus waktu bangun Orde Obsidian hampir tidak terasa: Markas lv10 dalam ${hm(reached(a.economy.factions.obsidian_order, 10))} vs ${hm(reached(c, 10))} tanpa faksi (bagian a).`,
+    `- **Kumpul dibanding produksi kota:** ${a.gather.map((x) => `${x.stage.label.split(' (')[0]} ${n1((x.cycles[x.stage.pointLevel - 1]?.perHour ?? 0) / x.cityPerHour)}×`).join(', ')} (satu march khas ÷ seluruh produksi kota di tahap itu; bagian e).`,
+    `- **Pasukan:** T2 memberi ${pct(ratioT2)} power per sumber daya dibanding T1${ratioT2 < 0.9 ? ', sehingga pada biaya setara komposisi T2 kalah dari T1' : ''} (bagian b).`,
+    `- **Komposisi dominan:** pada biaya setara ${a.duels.dominantBudget.length ? `**${a.duels.dominantBudget.map(compLabel).join(', ')}**` : 'tidak ada'}; pada power setara ${a.duels.dominantPower.length ? `**${a.duels.dominantPower.map(compLabel).join(', ')}**` : 'tidak ada'} (bagian c).`,
+    `- **Kamp Ash Walker:** hadiah ÷ biaya korban pada pasukan minimum ${n1(minRatio)}–${n1(Math.max(...a.camps.t1.map((r) => r.ratio)))}× (bagian d).`,
+    `- **Benteng NPC:** dengan serangan 562 unit campuran T2, ${a.fortress.npc.map((f) => `${zoneName(f.zone)} ${Number.isFinite(f.sieges[1]?.attacks ?? NaN) ? f.sieges[1]?.attacks : 'tidak tembus'}`).join(', ')} serangan; dengan 1.127 unit, ${a.fortress.npc.map((f) => `${zoneName(f.zone)} ${f.sieges[2]?.attacks ?? '—'}`).join(', ')} (bagian f).`,
+    `- **Material Letusan:** bot pengumpul butuh ${hm(a.material.gatherers[0]?.gatherMs ?? NaN)} untuk muatannya; raider Sumbawa Barat ${hm(west)}, jendela ${hm(a.material.windowMs)}. ${(a.material.gatherers[0]?.gatherMs ?? 0) > west && (a.material.gatherers[0]?.gatherMs ?? 0) <= a.material.windowMs ? 'Perebutan mungkin.' : 'Perebutan tidak terjadi.'} (bagian g).`,
     a.botrun
-      ? `- **Uji bot tanpa --boost-refill:** ${a.botrun.ownership.changes} pergantian pemilik benteng dalam ${hm(a.botrun.realDurationMs * a.botrun.timeScale)} waktu game (Fase 8 dengan --boost-refill: 16). Rata-rata benteng dikuasai ${hm(a.botrun.ownership.averageHeldGameMs)}, dan Markas rata-rata bot ${n2(a.botrun.hq.average)} (bagian h).`
+      ? `- **Uji bot tanpa --boost-refill:** ${a.botrun.ownership.changes} pergantian pemilik benteng dalam ${hm(a.botrun.realDurationMs * a.botrun.timeScale)} waktu game (Fase 8 dengan --boost-refill: 16). Rata-rata benteng dikuasai ${hm(a.botrun.ownership.averageHeldGameMs)}, dan Markas rata-rata bot ${n2(a.botrun.hq.average)}.${a.botrun.material ? ` Pertempuran di titik Material: ${a.botrun.material.battles} (penyerang menang ${a.botrun.material.attackerWins}).` : ''} (bagian h).`
       : '- **Uji bot:** belum dijalankan (bagian h).',
   ];
   return lines.join('\n');
@@ -334,7 +375,18 @@ function proposalSection(a: Analysis): string {
   return [
     '## Usulan',
     '',
-    '**Belum ada yang diterapkan.** Nilai "sekarang" dibaca langsung dari config. Dampak yang berangka dihitung dengan simulasi yang sama (uji "bagaimana jika"), dan sisanya perlu diperiksa dengan `npm run balance` setelah angka diubah.',
+    '### Status usulan Fase 10B-1',
+    '',
+    table(
+      ['#', 'Usulan', 'Status', 'Keterangan'],
+      STATUS_10B1.map((s) => [String(s.number), s.title, s.status, s.detail || '—']),
+    ),
+    '',
+    '### Usulan berikutnya',
+    '',
+    list.length
+      ? '**Belum ada yang diterapkan.** Usulan ini muncul karena datanya masih menunjukkan masalah. Nilai "sekarang" dibaca dari config.'
+      : '**Tidak ada usulan angka baru:** semua pemeriksaan otomatis (perebutan Material, benteng Sumbawa Barat, nilai T2/T3, komposisi dominan, rasio hadiah kamp, rasio kumpul Awal, penghambat sumber daya) berada di target.',
     '',
     ...list.flatMap((p, i) => [
       `### ${i + 1}. ${p.title}`,
@@ -351,12 +403,13 @@ function proposalSection(a: Analysis): string {
   ].join('\n');
 }
 
-export function buildReport(a: Analysis, generatedAt: Date): string {
+export function buildReport(a: Analysis, generatedAt: Date, baseline: Snapshot | null = null): string {
   return [
     '# Laporan balancing — Nusantara X: Ring of Fire',
     '',
     `Dibuat oleh \`npm run balance\` (\`tools/balance\`) pada ${generatedAt.toISOString().slice(0, 10)} dari rumus dan config \`@nusantarax/shared\`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.`,
     '',
+    ...(baseline ? [changesSection(a, baseline), ''] : []),
     summary(a),
     '',
     sectionA(a),

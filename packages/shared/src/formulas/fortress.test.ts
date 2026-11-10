@@ -27,11 +27,12 @@ describe('zone bonuses (GDD §11)', () => {
   });
 
   it('gather multiplier speeds up gathering (rate, duration, progress)', () => {
-    expect(gatherRatePerHour(1, 1.15)).toBeCloseTo(6900);
-    expect(gatherDurationMs(6900, 1, 1, 1.15)).toBe(3_600_000);
+    // Phase 10B-2: base rate 2,500/h (was 6,000) → ×1.15 = 2,875/h.
+    expect(gatherRatePerHour(1, 1.15)).toBeCloseTo(2875);
+    expect(gatherDurationMs(2875, 1, 1, 1.15)).toBe(3_600_000);
     expect(gatheredAfter(3_600_000, 1, 1, 10_000, 1.15)).toBe(Math.floor(gatherRatePerHour(1, 1.15)));
-    expect(gatheredAfter(3_600_000, 1, 1, 10_000, 1.15)).toBeGreaterThan(6898);
-    expect(gatheredAfter(3_600_000, 1, 1, 10_000)).toBe(6000);
+    expect(gatheredAfter(3_600_000, 1, 1, 10_000, 1.15)).toBeGreaterThan(2873);
+    expect(gatheredAfter(3_600_000, 1, 1, 10_000)).toBe(2500);
   });
 
   it('production multiplier applies to every resource', () => {

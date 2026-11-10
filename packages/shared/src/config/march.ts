@@ -13,9 +13,11 @@ export const MARCH = {
   gather: {
     /**
      * Gathering speed per march = baseRatePerHour × rateGrowth^(pointLevel − 1) per game hour.
-     * DESIGN-TODO: replaces the GDD's 300/h (too slow next to carry capacities); balancing value.
+     * Phase 10B-2 (decided): 2,500/h, so one early march (100 T1 at a lv2 point) brings about
+     * 1.2× the city's whole production at that stage (was 6,000/h ≈ 2.5×; GDD first said 300/h).
+     * See docs/BALANCING_REPORT.md sections a and e.
      */
-    baseRatePerHour: 6000,
+    baseRatePerHour: 2500,
     rateGrowth: 1.15,
   },
   fogRevealRadius: {

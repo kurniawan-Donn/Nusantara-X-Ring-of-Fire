@@ -37,9 +37,11 @@ export interface Analysis {
     raiderLabel: string;
   };
   botrun: BotRunData | null;
+  /** The previous bot run (Phase 10B-1), for comparison in section h. */
+  botrunPrev: BotRunData | null;
 }
 
-export function analyse(botrun: BotRunData | null): Analysis {
+export function analyse(botrun: BotRunData | null, botrunPrev: BotRunData | null = null): Analysis {
   const factions = Object.fromEntries(FACTION_KEYS.map((k) => [k, simulateEconomy({ bonuses: FACTIONS[k].bonuses, withGather: false })])) as Record<FactionKey, EconomyResult>;
   const budget = duelMatrix('budget', DUEL_BUDGET);
   const power = duelMatrix('power', DUEL_POWER);
@@ -70,6 +72,7 @@ export function analyse(botrun: BotRunData | null): Analysis {
       raiderLabel: RAIDER.map((s) => `${s.count} ${s.unitType} T${s.tier}`).join(' + '),
     },
     botrun,
+    botrunPrev,
   };
 }
 

@@ -296,6 +296,18 @@ Alat simulasi balancing (Fase 10B-1):
   - Berkas `tools/balance/data/*.local.*` di-ignore git.
 - **Bot:** opsi baru `--credentials FILE` (relatif ke folder tempat npm dijalankan). Berkas baru berarti akun bot baru.
 
+Penerapan balancing (Fase 10B-2):
+- **Angka yang diputuskan** (semua di `packages/shared/src/config/`, dengan komentar "Phase 10B-2"):
+  - laju kumpul 2.500/jam (`march.ts`), Tambang Obsidian 650/jam (`buildings.ts`);
+  - Rover 25/35/10, pengali biaya T2 1,55 dan T3 2,6 (`units.ts`);
+  - garnisun NPC benteng ×3,5 / ×3 / ×4 (`fortress.ts`), hadiah kamp lv1–3 1.600 / 3.300 / 6.000 (`camps.ts`);
+  - jendela Material 30 menit, Material tetap level 8 (`eruption.ts`).
+- **Laporan:** `npm run balance` menulis bagian "Perubahan 10B-2" (`tools/balance/src/changes.ts`) dengan membandingkan `tools/balance/data/baseline-10b1.json` (snapshot angka lama, `snapshot.ts`). Snapshot baru: `npm run balance -- --write-baseline <file> "<label>"`. Laporan 10B-1 diarsipkan di `docs/BALANCING_REPORT_10B1.md`.
+  - Ringkasan dan usulan dihitung dari data. `STATUS_10B1` di `proposals.ts` mencatat nasib 9 usulan 10B-1; `proposals(a)` hanya memuat masalah yang masih tersisa.
+  - Bagian h membandingkan `botrun.json` dengan `botrun-10b1.json` dan menghitung pertempuran/kumpul di titik Material dari tabel `Report` (read-only).
+- **`balance:botrun`** menerima `--credentials`, `--alliances`, `--seed`, `--out`, `--note`, serta `--server` + `--db` untuk menguji di server kedua (port lain) yang memakai salinan database, tanpa menyentuh `dev.db`.
+- **Reset dunia dev:** `npm run db:reset-world -w @nusantarax/server -- --keep dony [--fresh] --yes` (`apps/server/scripts/reset-dev-world.mjs`). Server harus mati; tanpa `--yes` hanya simulasi; selalu membuat cadangan `dev.db.bak-*`. Lihat `docs/CARA_MENJALANKAN.md`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -307,8 +319,8 @@ Alat simulasi balancing (Fase 10B-1):
 - [x] Fase 7 — Aliansi, wilayah, pindah ke Sumbawa
 - [x] Fase 8 — Bot penguji & panel developer
 - [x] Fase 9 — Event "Kemarahan Cincin Api"
-- [ ] Fase 10 — Rapikan, i18n, alat balancing
+- [x] Fase 10 — Rapikan, i18n, alat balancing
   - [x] Fase 10A — Stabilitas, tampilan, dokumentasi
-  - [ ] Fase 10B — Balancing
+  - [x] Fase 10B — Balancing
     - [x] Fase 10B-1 — Alat simulasi dan laporan balancing
-    - [ ] Fase 10B-2 — Menerapkan usulan balancing
+    - [x] Fase 10B-2 — Menerapkan usulan balancing

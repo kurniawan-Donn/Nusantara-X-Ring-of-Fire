@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyse } from './analysis';
-import { proposals } from './proposals';
+import { proposals, STATUS_10B1 } from './proposals';
 import { buildReport } from './report';
 
 describe('balancing report', () => {
@@ -37,13 +37,18 @@ describe('balancing report', () => {
   });
 
   it('every proposal names its config, the current and proposed value, a reason and the impact', () => {
+    // Further proposals appear only while their problem is still in the data (may be none).
     const list = proposals(analysis);
-    expect(list.length).toBeGreaterThanOrEqual(5);
     for (const p of list) {
       expect(p.where).toMatch(/^config\//);
       for (const field of [p.current, p.proposed, p.reason, p.impact]) expect(field.length).toBeGreaterThan(3);
       expect(p.current).not.toBe(p.proposed);
     }
+  });
+
+  it('lists the status of all nine 10B-1 proposals', () => {
+    expect(STATUS_10B1.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(report).toContain('### Status usulan Fase 10B-1');
   });
 
   it('section h explains how to run the bot test when there is no data', () => {

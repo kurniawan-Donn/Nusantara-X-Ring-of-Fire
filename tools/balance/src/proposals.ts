@@ -1,13 +1,16 @@
 /**
- * The "Usulan" section: proposed number changes. NOTHING here is applied: current values are read
- * from the shared config, proposed values are only written into the report, and every impact is
- * either computed with a what-if run of the same simulations or stated as an expectation to check.
+ * The "Usulan" section. Two parts:
+ *   1. the status of the 10B-1 proposals (what Phase 10B-2 applied, and what it did not and why);
+ *   2. further proposals, each produced only while the data still shows its problem.
+ * NOTHING here is applied: current values are read from the shared config; impacts come from
+ * what-if runs of the same simulations (parameters, never config changes) or are expectations.
  */
-import { BUILDINGS, CAMPS, ERUPTION, FORTRESS, gatherRatePerHour, MARCH, RESOURCE_KEYS, TIER_RULES, UNITS } from '@nusantarax/shared';
+import { BUILDINGS, CAMPS, ERUPTION, gatherRatePerHour, MARCH, RESOURCE_KEYS, TIER_RULES, UNITS, type UnitType } from '@nusantarax/shared';
 import type { Analysis } from './analysis';
-import { hm, n0, n1, n2, pct } from './format';
+import { hm, n0, n1, n2, pct, RESOURCE_NAME, UNIT_NAME } from './format';
+import { COMPOSITIONS } from './sim/battle';
 import { simulateEconomy } from './sim/economy';
-import { siegeNpc } from './sim/fortress';
+import { gatherCycle } from './sim/gather';
 import { contestThreshold, median } from './sim/material';
 
 export interface Proposal {
@@ -20,161 +23,191 @@ export interface Proposal {
   impact: string;
 }
 
-const reached = (r: ReturnType<typeof simulateEconomy>, hq: number) => r.milestones.find((m) => m.hq === hq)?.reachedAtMs ?? NaN;
+export interface ProposalStatus {
+  number: number;
+  title: string;
+  status: 'diterapkan' | 'diterapkan (diubah)' | 'tidak diterapkan';
+  detail: string;
+}
 
+/** What became of the 10B-1 proposals (decided with the user in Phase 10B-2). */
+export const STATUS_10B1: readonly ProposalStatus[] = [
+  {
+    number: 1,
+    title: 'Material Letusan dikumpulkan lebih lambat (level 8 → 4)',
+    status: 'tidak diterapkan',
+    detail:
+      'Tujuannya (raider sempat tiba) tercapai lewat laju kumpul dasar baru (usulan 8). Laju Material = laju dasar × 1,15^(level−1), jadi dengan 2.500/jam level 8 sudah membuat muatan bot pengumpul butuh ~27 m (> raider ~17 m) dan masih penuh dalam jendela 30 menit. Level 4 akan butuh ~47 m, sehingga muatan tidak pernah penuh. Level tetap 8.',
+  },
+  { number: 2, title: 'Jendela Material Letusan 20 → 30 menit', status: 'diterapkan', detail: '`ERUPTION.materialMs` = 30 menit.' },
+  {
+    number: 3,
+    title: 'Garnisun NPC benteng diperkuat',
+    status: 'diterapkan (diubah)',
+    detail:
+      'Diperluas ke ketiga benteng dengan urutan kesulitan tetap: Sumbawa Barat ×3,5, Sumbawa Timur ×3, Tambora ×4. Dengan serangan campuran T2 562 unit: Barat 2 serangan, Timur 3, Tambora 8 (dengan serangan ~1.100 unit: 3 kali).',
+  },
+  {
+    number: 4,
+    title: 'Perisai singkat setelah benteng direbut',
+    status: 'tidak diterapkan',
+    detail: 'Aturan baru, ditunda: diuji ulang setelah garnisun NPC diperkuat (TODO.md, Fase 10B).',
+  },
+  { number: 5, title: 'Pengali biaya T2 1,8 → 1,55', status: 'diterapkan', detail: 'Ditambah T3 3,0 → 2,6 (target 85–90% power per sumber daya T1).' },
+  { number: 6, title: 'Biaya Rover Abu T1 20/30/10 → 25/35/10', status: 'diterapkan', detail: '' },
+  {
+    number: 7,
+    title: 'Hadiah kamp dikurangi',
+    status: 'diterapkan (diubah)',
+    detail:
+      'Hanya lv1–3: 1.600 / 3.300 / 6.000 (campuran sumber daya sama), sehingga hadiah ÷ biaya korban 2–4× pada pasukan minimum. Lv4–8 sudah 3–4× dan tidak diubah. Batas "≤ 1 jam kumpul Awal" tidak bisa dipenuhi lv2–3 bersamaan dengan rasio ≥ 2×; rasio diutamakan.',
+  },
+  {
+    number: 8,
+    title: 'Laju kumpul dasar diturunkan',
+    status: 'diterapkan (diubah)',
+    detail: 'Versi moderat: 2.500/jam (bukan 1.200), sehingga satu march Awal ≈ 1,2× produksi kota tahap itu (target 1,0–1,3×).',
+  },
+  { number: 9, title: 'Tambang Obsidian 500 → 650/jam', status: 'diterapkan', detail: '' },
+];
+
+const reached = (r: ReturnType<typeof simulateEconomy>, hq: number) => r.milestones.find((m) => m.hq === hq)?.reachedAtMs ?? NaN;
+const sum = (r: { food: number; obsidian: number; sulfur: number; geothermal: number } | undefined) => (r ? r.food + r.obsidian + r.sulfur + r.geothermal : 0);
+
+/** Further proposals: only those whose problem is still visible in the data. */
 export function proposals(a: Analysis): Proposal[] {
   const out: Proposal[] = [];
-
-  // ---- g. Eruption Material: gathering is faster than any raid. ----
-  const botGatherer = a.material.gatherers[0];
   const westMedian = median(a.material.travel.sumbawa_west);
-  const eastMedian = median(a.material.travel.sumbawa_east);
-  if (botGatherer) {
-    const t = contestThreshold(botGatherer.carry, westMedian);
-    // One level below the threshold: a margin for scouting and reaction time.
-    const level = Math.max(1, t.maxLevel - 1);
-    const newGatherMs = (botGatherer.carry / gatherRatePerHour(level)) * 3_600_000;
+
+  // Eruption Material: contest possible only if a load takes longer than the raider's trip and fits the window.
+  const bot = a.material.gatherers[0];
+  if (bot && (bot.gatherMs <= westMedian || bot.gatherMs > a.material.windowMs)) {
+    const t = contestThreshold(bot.carry, westMedian);
     out.push({
-      title: 'Material Letusan dikumpulkan lebih lambat',
+      title: 'Material Letusan: laju kumpul',
       where: 'config/eruption.ts → ERUPTION.material.level',
-      current: `level ${ERUPTION.material.level} (laju ${n0(gatherRatePerHour(ERUPTION.material.level))}/jam)`,
-      proposed: `level ${level} (laju ${n0(gatherRatePerHour(level))}/jam)`,
-      reason: `Muatan bot pengumpul (${n0(botGatherer.carry)}) selesai dalam ${hm(botGatherer.gatherMs)}, sedangkan raider dari Sumbawa Barat butuh ${hm(westMedian)} (median) dan dari Sumbawa Timur ${hm(eastMedian)}. Perebutan hanya mungkin bila laju kumpul ≤ ${n0(t.maxRatePerHour)}/jam (= muatan ÷ waktu tempuh raider), yaitu level ≤ ${t.maxLevel}. Diusulkan satu level di bawahnya sebagai margin untuk mengintai dan bereaksi.`,
-      impact: `Muatan yang sama butuh ${hm(newGatherMs)}: ${hm(newGatherMs - westMedian)} lebih lama dari perjalanan raider Sumbawa Barat dan ${hm(newGatherMs - eastMedian)} lebih lama dari Sumbawa Timur. Titik 60.000 lebih lama habis, sehingga lebih banyak pemain sempat datang. Butuh jendela yang lebih panjang (usulan berikutnya).`,
+      current: `level ${ERUPTION.material.level} (${n0(gatherRatePerHour(ERUPTION.material.level))}/jam; muatan bot ${hm(bot.gatherMs)})`,
+      proposed: `level ≤ ${t.maxLevel}`,
+      reason: `Raider Sumbawa Barat butuh ${hm(westMedian)}; jendela ${hm(a.material.windowMs)}.`,
+      impact: 'Muatan bot pengumpul butuh lebih lama dari perjalanan raider dan masih penuh dalam jendela.',
     });
   }
-  const windowMin = ERUPTION.materialMs / 60_000;
-  out.push({
-    title: 'Material Letusan bertahan lebih lama',
-    where: 'config/eruption.ts → ERUPTION.materialMs',
-    current: `${windowMin} menit`,
-    proposed: `${windowMin + 10} menit`,
-    reason: `Raider perlu ${hm(westMedian)} dari Sumbawa Barat untuk tiba, lalu masih harus bertarung dan memulai kumpul. Dengan jendela ${hm(a.material.windowMs)} dan laju lebih lambat (usulan di atas), pengumpul yang datang belakangan tidak sempat mengisi muatan sebelum Material hilang.`,
-    impact: 'Lebih banyak waktu untuk merebut dan mengumpulkan; tumpang tindih dengan letusan berikutnya tetap tidak ada (5 + 10 + 30 < 60 menit).',
-  });
 
-  // ---- f. NPC fortress garrisons fall to one attack. ----
+  // Fortresses: Sumbawa Barat should not fall to one mid-size attack.
   const west = a.fortress.npc.find((f) => f.zone === 'sumbawa_west');
-  if (west) {
-    const mid = west.sieges.find((s) => s.attackUnits > 500) ?? west.sieges[1];
-    const scale = 3;
-    const whatIf = mid ? siegeNpc('sumbawa_west', 'mix2', SIEGE_MID_BUDGET, scale) : null;
+  if (west && (west.sieges[1]?.attacks ?? 0) < 2) {
     out.push({
-      title: 'Garnisun NPC Benteng Sumbawa Barat diperkuat',
+      title: 'Garnisun NPC Sumbawa Barat',
       where: 'config/fortress.ts → FORTRESS.npcGarrison.sumbawa_west',
-      current: `${n0(west.units)} unit (power ${n0(west.power)})`,
-      proposed: `×${scale}: ${n0(west.units * scale)} unit (power ${n0(west.power * scale)})`,
-      reason: `Satu serangan ${n0(west.sieges[0]?.attackUnits ?? 0)} unit campuran T2 sudah merebutnya dalam ${west.sieges[0]?.attacks ?? '—'} serangan, padahal raider bot menyerang dengan power ≥ 1.500. Benteng termudah terlalu murah untuk direbut ulang berkali-kali.`,
-      impact: whatIf
-        ? `Serangan ${n0(whatIf.attackUnits)} unit campuran T2 butuh ${Number.isFinite(whatIf.attacks) ? whatIf.attacks : 'lebih dari 50'} serangan (sebelumnya ${mid?.attacks ?? '—'}); total korban ${n0(whatIf.lost)} unit.`
-        : 'Lebih banyak serangan yang dibutuhkan.',
-    });
-  }
-  const changes = a.botrun?.ownership.changes;
-  out.push({
-    title: 'Perisai singkat setelah benteng direbut (usulan desain)',
-    where: 'config/fortress.ts → (baru) FORTRESS.captureShieldMs',
-    current: 'tidak ada',
-    proposed: '10 menit waktu game',
-    reason:
-      changes !== undefined
-        ? `Uji bot tanpa --boost-refill: ${changes} pergantian pemilik dalam ${hm((a.botrun?.realDurationMs ?? 0) * (a.botrun?.timeScale ?? 1))} waktu game, rata-rata dikuasai ${hm(a.botrun?.ownership.averageHeldGameMs ?? 0)}, terpendek ${hm(Math.min(...(a.botrun?.ownership.holdings.map((h) => h.heldGameMs) ?? [0])))} (Fase 8 dengan --boost-refill: 16 kali). ${(changes ?? 0) <= 6 ? 'Tanpa isi ulang sumber daya pergantian sudah jauh lebih jarang, jadi perisai ini prioritas rendah: pertimbangkan setelah usulan garnisun NPC diterapkan dan diuji ulang.' : 'Pemilik baru hampir tidak sempat mengirim garnisun.'}`
-        : 'Fase 8: 16 pergantian pemilik dalam 30 menit dengan --boost-refill; pemilik baru hampir tidak sempat mengirim garnisun.',
-    impact: 'Pemilik baru sempat menempatkan garnisun sebelum serangan balasan, jadi kepemilikan terpendek tidak lagi beberapa menit. Ini aturan baru (bukan hanya angka), jadi perlu persetujuan desain dan test.',
-  });
-
-  // ---- b/c. T2 is worse value than T1. ----
-  const t1 = a.training.filter((r) => r.combat && r.tier === 1);
-  const t2 = a.training.filter((r) => r.combat && r.tier === 2);
-  const avg = (rows: typeof t1, f: (r: (typeof t1)[number]) => number) => rows.reduce((s, r) => s + f(r), 0) / rows.length;
-  const ratio = avg(t2, (r) => r.powerPer1000Resources) / avg(t1, (r) => r.powerPer1000Resources);
-  // Cost multiplier giving T2 about 95% of T1's power per resource (power scales with statMultiplier).
-  const base = (['infantry', 'vehicle', 'artillery'] as const).map((u) => RESOURCE_KEYS.reduce((s, r) => s + UNITS[u].cost[r], 0));
-  const targetM = (m: number) => base.reduce((s, b) => s + (TIER_RULES[2].statMultiplier * b) / (b * m + TIER_RULES[2].geothermalPerUnit), 0) / base.length;
-  let m = TIER_RULES[2].costMultiplier;
-  while (m > 1.2 && targetM(m) < 0.95) m = Math.round((m - 0.05) * 100) / 100;
-  out.push({
-    title: 'Biaya T2 diturunkan',
-    where: 'config/units.ts → TIER_RULES[2].costMultiplier',
-    current: `×${n2(TIER_RULES[2].costMultiplier)} (power per sumber daya T2 = ${pct(ratio)} dari T1)`,
-    proposed: `×${n2(m)} (≈ ${pct(targetM(m))} dari T1)`,
-    reason: `Pada biaya setara, komposisi T2 kalah dari T1 (menang: Penjaga T2 ${a.duels.winsBudget.infantry2 ?? 0}, Rover T2 ${a.duels.winsBudget.vehicle2 ?? 0}, Pelontar T2 ${a.duels.winsBudget.artillery2 ?? 0} dari 16; Rover T1 ${a.duels.winsBudget.vehicle1 ?? 0}). T2 juga butuh Barak lv4 dan Geotermal, jadi sedikit lebih mahal per power masih wajar, tapi tidak ${pct(1 - ratio)} lebih buruk.`,
-    impact: 'T2 menjadi pilihan nyata setelah Barak lv4; latihan T2 lebih murah dalam Pangan/Obsidian/Sulfur. Jalankan npm run balance lagi setelah diubah untuk memeriksa matriks bagian c.',
-  });
-
-  if (a.duels.dominantBudget.length > 0) {
-    const v = UNITS.vehicle.cost;
-    out.push({
-      title: 'Rover Abu T1 sedikit lebih mahal',
-      where: 'config/units.ts → UNITS.vehicle.cost',
-      current: `${v.food} / ${v.obsidian} / ${v.sulfur} (Pangan / Obsidian / Sulfur)`,
-      proposed: `${v.food + 5} / ${v.obsidian + 5} / ${v.sulfur} (+${pct(10 / (v.food + v.obsidian + v.sulfur))})`,
-      reason: `Pada biaya setara, Rover T1 menang di semua ${a.duels.winsBudget.vehicle1 ?? 0} duelnya, sebagai penyerang maupun bertahan (satu-satunya komposisi dominan). Pada power setara ${a.duels.dominantPower.length ? 'ada komposisi dominan lain' : 'tidak ada yang dominan'} dan Rover T1 menang ${a.duels.winsPower.vehicle1 ?? 0} kali, jadi masalahnya harga, bukan statistik.`,
-      impact: 'Rover tetap unggul atas Penjaga (segitiga keunggulan) tetapi tidak lagi menjadi pilihan terbaik terhadap semua komposisi. Periksa ulang matriks bagian c setelah diubah.',
+      current: `${n0(west.units)} unit`,
+      proposed: 'diperkuat sampai serangan 562 unit butuh 2 serangan',
+      reason: `Serangan 562 unit campuran T2 merebutnya dalam ${west.sieges[1]?.attacks} serangan.`,
+      impact: 'Benteng termudah tidak lagi direbut ulang dalam satu serangan.',
     });
   }
 
-  // ---- d. PvE is very profitable. ----
-  const ratios = a.camps.t1.map((c) => c.ratio).filter(Number.isFinite);
-  const minRatio = Math.min(...ratios);
-  const factor = Math.max(0.4, Math.round((2.5 / minRatio) * 10) / 10);
-  if (minRatio > 2.5) {
-    out.push({
-      title: 'Hadiah kamp Ash Walker dikurangi',
-      where: 'config/camps.ts → CAMPS.reward',
-      current: `lv1 ${n0(sumAmounts(CAMPS.reward[0]))} … lv8 ${n0(sumAmounts(CAMPS.reward[7]))} (total sumber daya)`,
-      proposed: `×${n1(factor)} di semua level`,
-      reason: `Dengan pasukan minimum (campuran T1), hadiah = ${n1(minRatio)}–${n1(Math.max(...ratios))}× biaya korban (gugur dihitung biaya latih, terluka biaya rawat); dengan pasukan 1,5× bahkan ${n1(Math.min(...a.camps.t1Safe.map((c) => c.ratio)))}–${n1(Math.max(...a.camps.t1Safe.map((c) => c.ratio)))}×. Kamp lv1 memberi ${n0(sumAmounts(CAMPS.reward[0]))} sumber daya, setara beberapa jam produksi kota awal.`,
-      impact: `Rasio hadiah/korban menjadi sekitar ${n1(minRatio * factor)}–${n1(Math.max(...ratios) * factor)}× pada pasukan minimum: PvE tetap menguntungkan tetapi tidak lagi menggantikan ekonomi kota.`,
-    });
-  }
-
-  // ---- a/e. Gathering outpaces the city. ----
-  // Search: the highest base rate at which one gathering march at most halves the time to HQ 6
-  // (gathering clearly helps, but the city still carries half the progress).
-  const cityHq6 = reached(a.economy.city, 6);
-  let proposedRate: number = MARCH.gather.baseRatePerHour;
-  let whatIfGather = a.economy.gather;
-  for (const rate of [5000, 4000, 3000, 2500, 2000, 1500, 1200, 1000, 800, 600]) {
-    const sim = simulateEconomy({ bonuses: null, withGather: true, gatherRateMultiplier: rate / MARCH.gather.baseRatePerHour });
-    proposedRate = rate;
-    whatIfGather = sim;
-    if (reached(sim, 6) >= cityHq6 / 2) break;
-  }
-  const early = a.gather.find((g) => g.stage.key === 'early');
-  const earlyCycle = early?.cycles[(early.stage.pointLevel ?? 1) - 1];
-  out.push({
-    title: 'Laju kumpul dasar diturunkan',
-    where: 'config/march.ts → MARCH.gather.baseRatePerHour',
-    current: `${n0(MARCH.gather.baseRatePerHour)}/jam`,
-    proposed: `${n0(proposedRate)}/jam`,
-    reason: `Satu march kumpul awal (100 Penjaga T1, titik lv2) menghasilkan ${n0(earlyCycle?.perHour ?? 0)}/jam, sedangkan seluruh produksi kota di tahap itu ${n0(early?.cityPerHour ?? 0)}/jam. Akibatnya Markas lv6 dicapai dalam ${hm(reached(a.economy.gather, 6))} dengan kumpul vs ${hm(reached(a.economy.city, 6))} tanpa kumpul, jadi bangunan produksi hampir tidak berarti.`,
-    impact: `Nilai usulan adalah laju tertinggi (dicari dengan simulasi bagian a) di mana satu march kumpul paling banyak memangkas separuh waktu ke Markas lv6. Dengan ${n0(proposedRate)}/jam (varian kota + kumpul): Markas lv5 ${hm(reached(whatIfGather, 5))} (sekarang ${hm(reached(a.economy.gather, 5))}), lv6 ${hm(reached(whatIfGather, 6))} (sekarang ${hm(reached(a.economy.gather, 6))}; kota saja ${hm(cityHq6)}), lv10 ${hm(reached(whatIfGather, 10))} (sekarang ${hm(reached(a.economy.gather, 10))}). Kumpul tetap penting tetapi tidak lagi menggantikan kota. GDD awalnya menulis 300/jam; nilai 6.000/jam berasal dari keputusan Fase 5 (DESIGN-TODO).`,
-  });
-
-  // ---- a. Obsidian is the bottleneck almost everywhere. ----
-  const waitBy = (r: typeof a.economy.city) => {
-    const total: Record<string, number> = {};
-    for (const s of r.steps) if (s.bottleneck) total[s.bottleneck] = (total[s.bottleneck] ?? 0) + s.waitMs;
-    return total;
+  // Tier value.
+  const value = (tier: number) => {
+    const rows = a.training.filter((r) => r.combat && r.tier === tier);
+    return rows.reduce((s, r) => s + r.powerPer1000Resources, 0) / rows.length;
   };
-  const city = waitBy(a.economy.city);
-  const allWait = Object.values(city).reduce((s, v) => s + v, 0);
-  const obsidianShare = (city.obsidian ?? 0) / (allWait || 1);
-  const mine = BUILDINGS.obsidian_mine.production?.basePerHour ?? 0;
-  out.push({
-    title: 'Tambang Obsidian berproduksi lebih banyak',
-    where: 'config/buildings.ts → BUILDINGS.obsidian_mine.production.basePerHour',
-    current: `${n0(mine)}/jam di lv1`,
-    proposed: `${n0(mine * 1.3)}/jam di lv1 (+30%)`,
-    reason: `Tanpa kumpul, ${pct(obsidianShare)} dari seluruh waktu tunggu sumber daya sampai Markas lv10 disebabkan Obsidian. Biaya bangunan memakai Obsidian sebanyak atau lebih dari Pangan, padahal Tambang Obsidian (${n0(mine)}/jam) lebih lambat dari Ladang Abu (${n0(BUILDINGS.ash_farm.production?.basePerHour ?? 0)}/jam).`,
-    impact: 'Waktu tunggu tersebar lebih merata antar sumber daya; Markas lv5–lv6 lebih cepat untuk pemain yang tidak mengumpulkan. Jalankan npm run balance lagi untuk angka barunya.',
-  });
+  const t2 = value(2) / value(1);
+  const t3 = value(3) / value(1);
+  if (t2 < 0.9 || t3 < 0.8) {
+    out.push({
+      title: 'Nilai T2/T3 per sumber daya',
+      where: 'config/units.ts → TIER_RULES[2|3].costMultiplier',
+      current: `T2 ×${n2(TIER_RULES[2].costMultiplier)} (${pct(t2)} dari T1), T3 ×${n2(TIER_RULES[3].costMultiplier)} (${pct(t3)})`,
+      proposed: 'turunkan pengali sampai T2 ≥ 90% dan T3 ≥ 85%',
+      reason: 'Tier lebih tinggi butuh Barak dan Geotermal; nilai per sumber daya yang jauh lebih rendah membuatnya tidak menarik.',
+      impact: 'Periksa ulang matriks bagian c.',
+    });
+  }
+
+  // Dominant compositions: make the dominant unit slightly more expensive.
+  const dominant = [...new Set([...a.duels.dominantBudget, ...a.duels.dominantPower])];
+  for (const key of dominant) {
+    const comp = COMPOSITIONS.find((c) => c.key === key);
+    const unit = comp?.parts[0]?.unitType as UnitType | undefined;
+    if (!comp || !unit) continue;
+    const cost = UNITS[unit].cost;
+    const total = RESOURCE_KEYS.reduce((s, r) => s + cost[r], 0);
+    out.push({
+      title: `${comp.label} masih dominan`,
+      where: `config/units.ts → UNITS.${unit}.cost`,
+      current: `${cost.food} / ${cost.obsidian} / ${cost.sulfur}`,
+      proposed: `+10% (${Math.round(total * 1.1)} total per unit), lalu periksa ulang`,
+      reason: `${comp.label} menang di semua duelnya (${a.duels.dominantBudget.includes(key) ? 'biaya setara' : 'power setara'}).`,
+      impact: `${UNIT_NAME[unit]} tetap kuat lewat segitiga keunggulan, tetapi tidak lagi pilihan terbaik terhadap semua komposisi.`,
+    });
+  }
+
+  // Camps: reward ÷ casualty cost with the minimum army should be 2–4×.
+  const off = a.camps.t1.filter((c) => Number.isFinite(c.ratio) && (c.ratio < 2 || c.ratio > 4));
+  if (off.length > 0) {
+    out.push({
+      title: 'Hadiah kamp di luar 2–4×',
+      where: 'config/camps.ts → CAMPS.reward',
+      current: off.map((c) => `lv${c.level} ${n0(c.reward)} (${n1(c.ratio)}×)`).join(', '),
+      proposed: off.map((c) => `lv${c.level} ≈ ${n0(Math.round((c.lossCost * 3) / 100) * 100)} (3×)`).join(', '),
+      reason: 'Rasio hadiah ÷ biaya korban pada pasukan minimum keluar dari kisaran 2–4×.',
+      impact: 'PvE tetap menguntungkan tanpa menggantikan ekonomi kota.',
+    });
+  }
+
+  // Gathering: an early march should bring 1.0–1.3× the city's production at that stage.
+  const early = a.gather.find((g) => g.stage.key === 'early');
+  const earlyCycle = early ? early.cycles[early.stage.pointLevel - 1] : undefined;
+  if (early && earlyCycle) {
+    const ratio = earlyCycle.perHour / early.cityPerHour;
+    if (ratio < 1 || ratio > 1.3) {
+      let rate: number = MARCH.gather.baseRatePerHour;
+      for (const r of [1500, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 5000, 6000]) {
+        const c = gatherCycle(early.stage.troops, early.stage.pointLevel, undefined, r / MARCH.gather.baseRatePerHour);
+        if (c.perHour / early.cityPerHour >= 1 && c.perHour / early.cityPerHour <= 1.3) {
+          rate = r;
+          break;
+        }
+      }
+      out.push({
+        title: 'Laju kumpul dasar',
+        where: 'config/march.ts → MARCH.gather.baseRatePerHour',
+        current: `${n0(MARCH.gather.baseRatePerHour)}/jam (march Awal ${n1(ratio)}× produksi kota)`,
+        proposed: `${n0(rate)}/jam`,
+        reason: 'Target: satu march Awal 1,0–1,3× produksi kota tahap itu.',
+        impact: `Markas lv6 (kota + kumpul): ${hm(reached(simulateEconomy({ bonuses: null, withGather: true, gatherRateMultiplier: rate / MARCH.gather.baseRatePerHour }), 6))}.`,
+      });
+    }
+  }
+
+  // Obsidian still the bottleneck of almost every wait (city only)?
+  const waits: Record<string, number> = {};
+  for (const s of a.economy.city.steps) if (s.bottleneck) waits[s.bottleneck] = (waits[s.bottleneck] ?? 0) + s.waitMs;
+  const all = Object.values(waits).reduce((s, v) => s + v, 0) || 1;
+  const [topResource, topWait] = Object.entries(waits).sort((x, y) => y[1] - x[1])[0] ?? ['', 0];
+  if (topResource && topWait / all > 0.8) {
+    const key = { food: 'ash_farm', obsidian: 'obsidian_mine', sulfur: 'sulfur_refinery', geothermal: 'geothermal_well' }[topResource] as keyof typeof BUILDINGS;
+    out.push({
+      title: `${RESOURCE_NAME[topResource as keyof typeof RESOURCE_NAME] ?? topResource} menjadi penghambat utama`,
+      where: `config/buildings.ts → BUILDINGS.${key}.production.basePerHour (atau biaya bangunan di config/buildings.ts)`,
+      current: `${n0(BUILDINGS[key].production?.basePerHour ?? 0)}/jam di lv1; ${pct(topWait / all)} waktu tunggu (kota saja)`,
+      proposed: 'naikkan produksi lagi, atau turunkan porsi sumber daya ini di biaya bangunan (keputusan desain)',
+      reason: `Tanpa kumpul, ${pct(topWait / all)} dari seluruh waktu tunggu sampai Markas lv10 disebabkan sumber daya ini.`,
+      impact: 'Waktu tunggu tersebar lebih merata; progres tanpa kumpul lebih cepat. Periksa dengan npm run balance.',
+    });
+  }
+
+  // Camp reward check against one hour of early gathering (information for the reader).
+  if (earlyCycle && sum(CAMPS.reward[0]) > earlyCycle.perHour * 1.2) {
+    out.push({
+      title: 'Hadiah kamp lv1 di atas 1 jam kumpul Awal',
+      where: 'config/camps.ts → CAMPS.reward[0]',
+      current: n0(sum(CAMPS.reward[0])),
+      proposed: `≤ ${n0(earlyCycle.perHour)}`,
+      reason: `Satu jam kumpul march Awal = ${n0(earlyCycle.perHour)}.`,
+      impact: 'Kamp kecil tidak lebih menguntungkan dari kumpul.',
+    });
+  }
 
   return out;
 }
-
-const SIEGE_MID_BUDGET = 60_000;
-const sumAmounts = (r: { food: number; obsidian: number; sulfur: number; geothermal: number } | undefined) => (r ? r.food + r.obsidian + r.sulfur + r.geothermal : 0);
-
-export { FORTRESS };

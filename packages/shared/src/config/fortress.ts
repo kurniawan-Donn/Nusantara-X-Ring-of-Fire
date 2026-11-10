@@ -10,13 +10,15 @@ export type FortressZone = (typeof FORTRESS_ZONES)[number];
 /** Territory Fortresses (GDD §11). DESIGN-TODO: every number is a balancing value. */
 export const FORTRESS = {
   /**
-   * NPC garrison per fortress: Sumbawa Barat weakest (a few attacks of a mid army),
-   * Sumbawa Timur medium, Tambora strongest.
+   * NPC garrison per fortress: Sumbawa Barat weakest, Sumbawa Timur medium, Tambora strongest.
+   * Phase 10B-2 (×3.5 / ×3 / ×4 of the 10B-1 garrisons): with attacks of 562 mixed T2 units,
+   * Sumbawa Barat falls in 2 attacks, Sumbawa Timur in 3, and Tambora needs ~1,100-unit attacks
+   * (3 of them; 8 of 562). Before, Sumbawa Barat fell to a single 281-unit attack.
    */
   npcGarrison: {
-    sumbawa_west: [s('infantry', 1, 120), s('vehicle', 1, 80), s('artillery', 1, 80), s('infantry', 2, 30)],
-    sumbawa_east: [s('infantry', 2, 150), s('vehicle', 2, 100), s('artillery', 2, 100)],
-    tambora: [s('infantry', 2, 150), s('vehicle', 2, 120), s('artillery', 2, 120), s('infantry', 3, 80), s('vehicle', 3, 50)],
+    sumbawa_west: [s('infantry', 1, 420), s('vehicle', 1, 280), s('artillery', 1, 280), s('infantry', 2, 105)],
+    sumbawa_east: [s('infantry', 2, 450), s('vehicle', 2, 300), s('artillery', 2, 300)],
+    tambora: [s('infantry', 2, 600), s('vehicle', 2, 480), s('artillery', 2, 480), s('infantry', 3, 320), s('vehicle', 3, 200)],
   } as Readonly<Record<FortressZone, readonly GarrisonStack[]>>,
   /** A damaged NPC garrison recovers fully after this long without a battle (game time). */
   npcRecoverMs: 30 * 60_000,

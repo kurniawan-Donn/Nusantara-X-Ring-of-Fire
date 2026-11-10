@@ -50,7 +50,8 @@ export const UNITS: Readonly<Record<UnitType, UnitConfig>> = {
     hp: 35,
     speed: 1.2,
     carry: 6,
-    cost: cost(20, 30, 10),
+    // Phase 10B-2: 25/35/10 (was 20/30/10) — at equal cost Rover T1 beat every composition.
+    cost: cost(25, 35, 10),
     trainSecondsPerUnit: 8,
     combat: true,
     maxTier: 3,
@@ -97,8 +98,9 @@ export interface TierRule {
 
 export const TIER_RULES: Readonly<Record<Tier, TierRule>> = {
   1: { statMultiplier: 1, costMultiplier: 1, geothermalPerUnit: 0, trainTimeMultiplier: 1.0, barracksLevel: 1 },
-  2: { statMultiplier: 1.6, costMultiplier: 1.8, geothermalPerUnit: 5, trainTimeMultiplier: 1.5, barracksLevel: 4 },
-  3: { statMultiplier: 2.5, costMultiplier: 3, geothermalPerUnit: 15, trainTimeMultiplier: 2.2, barracksLevel: 7 },
+  // Phase 10B-2: cost ×1.55 (was 1.8) and ×2.6 (was 3) — power per resource of T2 ≈ 97% and T3 ≈ 88% of T1.
+  2: { statMultiplier: 1.6, costMultiplier: 1.55, geothermalPerUnit: 5, trainTimeMultiplier: 1.5, barracksLevel: 4 },
+  3: { statMultiplier: 2.5, costMultiplier: 2.6, geothermalPerUnit: 15, trainTimeMultiplier: 2.2, barracksLevel: 7 },
 };
 
 /** Advantage triangle: Vehicle > Infantry > Artillery > Vehicle (+25% damage). */

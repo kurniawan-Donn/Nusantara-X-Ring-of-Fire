@@ -135,6 +135,38 @@ Setelah itu jalankan `npm run balance` lagi. Jangan mengedit berkas selama 30 me
 
 ## 8. Reset database
 
+### Reset dunia, akun tertentu tetap ada (Fase 10B-2)
+
+Untuk mulai bermain lagi dari dunia bersih tanpa akun uji dan bot lama, tetapi tanpa mendaftar ulang. Hentikan `npm run dev` dan bot dulu (skrip menolak jalan kalau server masih menjawab).
+
+```bash
+# Simulasi: hanya menampilkan apa yang akan dihapus
+npm run db:reset-world -w @nusantarax/server -- --keep dony
+```
+
+```bash
+# Akun dony tetap dengan kota, bangunan, sumber daya, dan pasukannya
+npm run db:reset-world -w @nusantarax/server -- --keep dony --yes
+```
+
+```bash
+# Akun dony tetap (username + password), tetapi mulai dari awal: pilih faksi lagi, kota baru
+npm run db:reset-world -w @nusantarax/server -- --keep dony --fresh --yes
+```
+
+Yang dilakukan skrip (`apps/server/scripts/reset-dev-world.mjs`, satu transaksi):
+- cadangan `apps/server/dev.db.bak-<waktu>` dibuat lebih dulu;
+- semua pemain selain `--keep` dihapus (bot dan akun uji, beserta kota, march, kabut, dan laporannya);
+- semua aliansi dihapus, dan ketiga benteng kembali netral dengan garnisun NPC penuh;
+- titik sumber daya, kamp Ash Walker, dan siklus letusan dihapus. Server mengisinya ulang dan menjadwalkan letusan baru saat start berikutnya;
+- march akun yang dipertahankan langsung selesai: pasukan (dan terlukanya) kembali ke kota, muatan hilang. Laporannya dikosongkan;
+- `--fresh` juga menghapus kota dan kabut akun itu, serta membuka lagi pilihan faksi dan migrasi gratis;
+- berkas kredensial bot (`tools/bots/.bots.local.json`, `tools/balance/data/bots-*.local.json`) dihapus, kecuali dengan `--keep-bot-files`.
+
+Opsi lain: `--keep a,b` untuk beberapa akun, `--db FILE` untuk berkas database lain. Ganti `TIME_SCALE` di `apps/server/.env` (mis. `TIME_SCALE=3`) sebelum `npm run dev`. Sesi login tetap berlaku.
+
+### Hapus semua data
+
 Hentikan `npm run dev` (dan bot), lalu pilih salah satu:
 
 ```bash

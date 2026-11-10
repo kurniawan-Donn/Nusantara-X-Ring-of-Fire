@@ -38,7 +38,8 @@ describe('eruption schedule', () => {
     const t = eruptionTimeline(T0, 1);
     expect(t.warningAt).toBe(T0 - 5 * MIN);
     expect(t.endsAt).toBe(T0 + 10 * MIN);
-    expect(t.materialEndsAt).toBe(T0 + 30 * MIN);
+    // Phase 10B-2: Eruption Material stays 30 min (was 20) → ends 10 + 30 min after the start.
+    expect(t.materialEndsAt).toBe(T0 + 40 * MIN);
     expect(nextEruptionStart(T0, 1)).toBe(T0 + 60 * MIN);
   });
 
@@ -46,7 +47,7 @@ describe('eruption schedule', () => {
     const t = eruptionTimeline(T0, 60);
     expect(t.startsAt - t.warningAt).toBe(5_000);
     expect(t.endsAt - t.startsAt).toBe(10_000);
-    expect(t.materialEndsAt - t.endsAt).toBe(20_000);
+    expect(t.materialEndsAt - t.endsAt).toBe(30_000); // 30 game minutes (Phase 10B-2)
     expect(nextEruptionStart(T0, 60) - T0).toBe(60_000);
   });
 

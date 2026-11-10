@@ -3,6 +3,7 @@ import {
   cityStateSchema,
   createRng,
   FORTRESS,
+  MARCH,
   generateWorld,
   myAllianceResponseSchema,
   reportsResponseSchema,
@@ -231,7 +232,8 @@ describe('garrisons and bonuses', () => {
     const gathering = (await getCity(me)).marches.find((m) => m.kind === 'gather')!;
     expect(gathering.gather).toMatchObject({ multiplier: 1.15 });
     const amount = gathering.gather!.amount!;
-    const expected = Math.round(((amount / (6000 * 1.15 ** (node.level - 1) * 1.15)) * 3_600_000) / TIME_SCALE);
+    // Rate from config (base × 1.15^(level−1)), × the Sumbawa Barat bonus 1.15. Was hard-coded 6,000/h before Phase 10B-2.
+    const expected = Math.round(((amount / (MARCH.gather.baseRatePerHour * MARCH.gather.rateGrowth ** (node.level - 1) * 1.15)) * 3_600_000) / TIME_SCALE);
     expect(Date.parse(gathering.endsAt) - Date.parse(g.endsAt)).toBeCloseTo(expected, -2);
 
     // Bring the gatherer home: the garrison already counts toward the march limit.

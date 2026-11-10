@@ -104,7 +104,8 @@ describe('training', () => {
     await setLevels({ barracks: 4 });
     const before = await getCity();
     const started = cityStateSchema.parse((await train('infantry', 2, 10)).json());
-    expect(before.resources.food - started.resources.food).toBeCloseTo(540, 6);
+    // 10 × T2 food 47 (30 × 1.55, rounded; Phase 10B-2: was 54 with ×1.8).
+    expect(before.resources.food - started.resources.food).toBeCloseTo(470, 6);
     expect(before.resources.geothermal - started.resources.geothermal).toBeCloseTo(50, 6);
     // T2 takes ×1.5: 10 × 9 s = 90 s → 9 s at TIME_SCALE 10.
     expect(Date.parse(started.trainingQueue!.endsAt) - clock.getTime()).toBe(9_000);

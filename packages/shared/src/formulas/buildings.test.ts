@@ -69,7 +69,8 @@ describe('productionPerHour', () => {
 
   it('applies the Ember Clan food bonus (+10%) to food only', () => {
     expect(productionPerHour('ash_farm', 1, ember)?.perHour).toBeCloseTo(660);
-    expect(productionPerHour('obsidian_mine', 1, ember)?.perHour).toBe(500);
+    // Phase 10B-2: Obsidian Mine 650/h at lv1 (was 500).
+    expect(productionPerHour('obsidian_mine', 1, ember)?.perHour).toBe(650);
   });
 
   it('is null for buildings that produce nothing', () => {
@@ -95,7 +96,8 @@ describe('warehouse', () => {
 describe('cityEconomy', () => {
   it('sums a starting city', () => {
     expect(cityEconomy(startingBuildingLevels(), null)).toEqual({
-      productionPerHour: { food: 600, obsidian: 500, sulfur: 0, geothermal: 0 },
+      // Phase 10B-2: Obsidian Mine 650/h at lv1 (was 500).
+      productionPerHour: { food: 600, obsidian: 650, sulfur: 0, geothermal: 0 },
       capacity: 10_000,
       protectedAmount: 2_000,
     });

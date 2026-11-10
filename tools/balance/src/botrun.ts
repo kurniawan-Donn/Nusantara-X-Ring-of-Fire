@@ -15,22 +15,26 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createWriteStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { FORTRESS_ZONES } from '@nusantarax/shared';
+import { ERUPTION, FORTRESS_ZONES, withinEruptionRadius } from '@nusantarax/shared';
 import { summarizeOwnership, type BotRunData, type OwnerSample } from './botrunData';
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const DATA_DIR = join(ROOT, 'tools', 'balance', 'data');
-const DB_FILE = join(ROOT, 'apps', 'server', 'dev.db');
-const CREDENTIALS = 'tools/balance/data/bots-10b.local.json';
-const ALLIANCES = 'Uji Barat,Uji Timur';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && process.argv[i + 1] ? (process.argv[i + 1] as string) : fallback;
 }
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const DATA_DIR = join(ROOT, 'tools', 'balance', 'data');
+// --db FILE: another server's database (e.g. a reset copy served on another port with --server).
+const DB_FILE = resolve(process.env.INIT_CWD ?? process.cwd(), arg('db', join(ROOT, 'apps', 'server', 'dev.db')));
+// Brand-new bots and alliances per run: pass new values for each phase (defaults = Phase 10B-1).
+const CREDENTIALS = arg('credentials', 'tools/balance/data/bots-10b.local.json');
+const ALLIANCES = arg('alliances', 'Uji Barat,Uji Timur');
+const OUT = arg('out', 'botrun.json');
+
 
 const minutes = Number(arg('minutes', '30'));
 const expectScale = Number(arg('scale', '10'));
@@ -83,7 +87,7 @@ async function main(): Promise<void> {
   const timer = setInterval(poll, POLL_MS);
 
   const log = createWriteStream(join(DATA_DIR, 'botrun.local.log'));
-  const args = ['--count', '20', '--mix', 'builder:6,gatherer:8,raider:6', '--alliances', ALLIANCES, '--boost', '--duration', `${minutes}m`, '--seed', 'balance-10b', '--credentials', CREDENTIALS];
+  const args = ['--count', '20', '--mix', 'builder:6,gatherer:8,raider:6', '--alliances', ALLIANCES, '--boost', '--duration', `${minutes}m`, '--seed', arg('seed', 'balance-10b'), '--credentials', CREDENTIALS, '--server', server];
   // The bots' own entry point, run directly (no shell, so arguments with spaces stay intact).
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts', ...args], { cwd: join(ROOT, 'tools', 'bots'), env: { ...process.env, INIT_CWD: ROOT } });
   child.stdout.pipe(log);
@@ -101,6 +105,34 @@ async function main(): Promise<void> {
         .prepare(`SELECT p.username AS username, b.level AS level FROM Player p JOIN City c ON c.playerId = p.id JOIN Building b ON b.cityId = c.id AND b.key = 'hq' WHERE p.username IN (${usernames.map(() => '?').join(',')})`)
         .all(...usernames) as { username: string; level: number }[])
     : [];
+  // Battles at Eruption Material points during the run: attacker reports on a gathering march inside the eruption radius.
+  // Stored as '2026-11-10T07:44:57.534+00:00': compare without the zone suffix.
+  const runStart = new Date(startedAt).toISOString().replace('Z', '');
+  const reports = db
+    .prepare("SELECT kind, data FROM Report WHERE createdAt >= ? AND kind IN ('battle', 'gather')")
+    .all(runStart) as { kind: string; data: string }[];
+  let materialBattles = 0;
+  let materialAttackerWins = 0;
+  let materialGathers = 0;
+  let materialExpired = 0;
+  const fortressAttacks: Record<string, { attacks: number; captures: number }> = Object.fromEntries(FORTRESS_ZONES.map((z) => [z, { attacks: 0, captures: 0 }]));
+  for (const r of reports) {
+    const d = JSON.parse(r.data) as { role?: string; targetKind?: string; winner?: string; target?: { x: number; y: number }; pointExpired?: boolean; level?: number; fortress?: { zone: string; captured: boolean } };
+    if (r.kind === 'battle' && d.role === 'attacker' && d.fortress) {
+      const f = (fortressAttacks[d.fortress.zone] ??= { attacks: 0, captures: 0 });
+      f.attacks++;
+      if (d.fortress.captured) f.captures++;
+    }
+    if (!d.target || !withinEruptionRadius(d.target.x, d.target.y)) continue;
+    if (r.kind === 'battle' && d.role === 'attacker' && d.targetKind === 'gather') {
+      materialBattles++;
+      if (d.winner === 'attacker') materialAttackerWins++;
+    }
+    if (r.kind === 'gather' && d.level === ERUPTION.material.level) {
+      materialGathers++;
+      if (d.pointExpired) materialExpired++;
+    }
+  }
   db.close();
 
   const bySummary = readFileSync(join(DATA_DIR, 'botrun.local.log'), 'utf8')
@@ -118,8 +150,11 @@ async function main(): Promise<void> {
     ownership: summarizeOwnership(samples, durationMs, expectScale),
     hq: { bots: hqRows.length, average: hqRows.length ? hqRows.reduce((s, r) => s + r.level, 0) / hqRows.length : 0, levels: hqRows.map((r) => r.level).sort((a, b) => a - b) },
     botSummary: bySummary,
+    fortressAttacks,
+    material: { battles: materialBattles, attackerWins: materialAttackerWins, gathers: materialGathers, expired: materialExpired },
+    ...(arg('note', '') ? { note: arg('note', '') } : {}),
   };
-  writeFileSync(join(DATA_DIR, 'botrun.json'), `${JSON.stringify(data, null, 2)}\n`);
+  writeFileSync(join(DATA_DIR, OUT), `${JSON.stringify(data, null, 2)}\n`);
   console.log(`[botrun] done: ${data.ownership.changes} owner changes, HQ average ${data.hq.average.toFixed(2)} → tools/balance/data/botrun.json`);
 }
 

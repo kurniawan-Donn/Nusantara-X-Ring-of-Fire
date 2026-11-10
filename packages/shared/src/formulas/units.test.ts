@@ -42,12 +42,14 @@ describe('unitStats', () => {
 });
 
 describe('training cost', () => {
-  it('T1 = GDD cost; T2 ×1.8 + 5 Geothermal; T3 ×3 + 15 Geothermal (per unit)', () => {
+  // Phase 10B-2: T2 ×1.55 (was 1.8), T3 ×2.6 (was 3), Rover T1 25/35/10 (was 20/30/10); rounded per resource.
+  it('T1 = GDD cost; T2 ×1.55 + 5 Geothermal; T3 ×2.6 + 15 Geothermal (per unit)', () => {
     expect(trainingCostPerUnit('infantry', 1)).toEqual({ food: 30, obsidian: 20, sulfur: 0, geothermal: 0 });
-    expect(trainingCostPerUnit('infantry', 2)).toEqual({ food: 54, obsidian: 36, sulfur: 0, geothermal: 5 });
-    expect(trainingCostPerUnit('infantry', 3)).toEqual({ food: 90, obsidian: 60, sulfur: 0, geothermal: 15 });
-    expect(trainingCostPerUnit('artillery', 2)).toEqual({ food: 36, obsidian: 27, sulfur: 45, geothermal: 5 });
-    expect(trainingCostPerUnit('vehicle', 2)).toEqual({ food: 36, obsidian: 54, sulfur: 18, geothermal: 5 });
+    expect(trainingCostPerUnit('vehicle', 1)).toEqual({ food: 25, obsidian: 35, sulfur: 10, geothermal: 0 });
+    expect(trainingCostPerUnit('infantry', 2)).toEqual({ food: 47, obsidian: 31, sulfur: 0, geothermal: 5 });
+    expect(trainingCostPerUnit('infantry', 3)).toEqual({ food: 78, obsidian: 52, sulfur: 0, geothermal: 15 });
+    expect(trainingCostPerUnit('artillery', 2)).toEqual({ food: 31, obsidian: 23, sulfur: 39, geothermal: 5 });
+    expect(trainingCostPerUnit('vehicle', 2)).toEqual({ food: 39, obsidian: 54, sulfur: 16, geothermal: 5 });
   });
 
   it('multiplies by the batch size', () => {
@@ -75,7 +77,8 @@ describe('healing', () => {
   it('costs 50% of the training cost, rounded up per stack', () => {
     expect(healingCost([{ unitType: 'infantry', tier: 1, count: 3 }])).toEqual({ food: 45, obsidian: 30, sulfur: 0, geothermal: 0 });
     expect(healingCost([{ unitType: 'artillery', tier: 1, count: 1 }])).toEqual({ food: 10, obsidian: 8, sulfur: 13, geothermal: 0 });
-    expect(healingCost([{ unitType: 'infantry', tier: 2, count: 1 }])).toEqual({ food: 27, obsidian: 18, sulfur: 0, geothermal: 3 });
+    // T2 infantry now costs 47/31/0/5 (Phase 10B-2) → half, rounded up.
+    expect(healingCost([{ unitType: 'infantry', tier: 2, count: 1 }])).toEqual({ food: 24, obsidian: 16, sulfur: 0, geothermal: 3 });
     expect(
       healingCost([
         { unitType: 'infantry', tier: 1, count: 3 },

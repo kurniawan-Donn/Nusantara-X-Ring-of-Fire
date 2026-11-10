@@ -37,6 +37,15 @@ export interface BotRunData {
   hq: { bots: number; average: number; levels: number[] };
   /** Final summary lines printed by the bots. */
   botSummary: string[];
+  /**
+   * Eruption Material during the run (Phase 10B-2): battles where an attack hit a gathering march
+   * inside the eruption radius, and gather reports from Material points (point level = Material level).
+   */
+  material?: { battles: number; attackerWins: number; gathers: number; expired: number };
+  /** Attacks on each fortress during the run (attacker battle reports) and how many captured it (Phase 10B-2). */
+  fortressAttacks?: Record<string, { attacks: number; captures: number }>;
+  /** Free text about the run setup (--note), shown in section h. */
+  note?: string;
 }
 
 export function summarizeOwnership(samples: readonly OwnerSample[], endMs: number, timeScale: number): OwnershipSummary {

@@ -51,7 +51,8 @@ describe('GET /api/city', () => {
     expect(city).toMatchObject({
       faction: 'krakatau_league',
       resources: { food: 2000, obsidian: 2000, sulfur: 500, geothermal: 0 },
-      productionPerHour: { food: 600, obsidian: 500, sulfur: 0, geothermal: 0 },
+      // Phase 10B-2: Obsidian Mine 650/h at lv1 (was 500).
+      productionPerHour: { food: 600, obsidian: 650, sulfur: 0, geothermal: 0 },
       capacity: 10_000,
       protectedAmount: 2_000,
       queue: null,
@@ -63,7 +64,8 @@ describe('GET /api/city', () => {
   it('produces lazily, TIME_SCALE times faster, and stops at warehouse capacity', async () => {
     await setup();
     advance(HOUR / TIME_SCALE); // one game hour
-    expect((await getCity()).resources).toMatchObject({ food: 2600, obsidian: 2500 });
+    // One game hour: +600 food, +650 obsidian (Phase 10B-2: was +500).
+    expect((await getCity()).resources).toMatchObject({ food: 2600, obsidian: 2650 });
 
     advance(20 * HOUR); // far beyond capacity
     expect((await getCity()).resources).toMatchObject({ food: 10_000, obsidian: 10_000, sulfur: 500 });

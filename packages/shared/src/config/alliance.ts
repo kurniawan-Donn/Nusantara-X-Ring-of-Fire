@@ -33,6 +33,7 @@ export type AllianceRole = (typeof ALLIANCE_ROLES)[number];
 export const MIGRATION = {
   hqLevel: 6,
   /** Destination zone (random valid tile, normal placement rules). */
+  // DESIGN-TODO: one zone holds ~50 cities; a crowded zone refuses with placement_failed (seen in the Phase 10B-2 bot run). Needs a fallback zone or looser spacing before many players.
   zone: 'sumbawa_west' as ZoneKey,
   /** Fog revealed around the new position. */
   revealRadius: 10,

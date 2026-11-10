@@ -80,7 +80,7 @@ Rumus awal:
 |---|---|---|---|---|
 | Markas Kaldera | `hq` | Batas level semua bangunan; buka fitur | 300 / 300 / 0 | 60 dtk |
 | Ladang Abu | `ash_farm` | Produksi Pangan: 600/jam | 50 / 80 / 0 | 20 dtk |
-| Tambang Obsidian | `obsidian_mine` | Produksi Obsidian: 500/jam | 80 / 50 / 0 | 20 dtk |
+| Tambang Obsidian | `obsidian_mine` | Produksi Obsidian: 650/jam (Fase 10B-2, sebelumnya 500) | 80 / 50 / 0 | 20 dtk |
 | Kilang Sulfur | `sulfur_refinery` | Produksi Sulfur: 250/jam (buka di Markas 2) | 100 / 100 / 0 | 30 dtk |
 | Sumur Geotermal | `geothermal_well` | Produksi Geotermal: 100/jam (buka di Markas 4) | 200 / 200 / 100 | 45 dtk |
 | Gudang | `warehouse` | Kapasitas 10.000 × 1.5^(n−1) per sumber daya; terlindung 20% | 100 / 100 / 0 | 25 dtk |
@@ -112,12 +112,13 @@ Statistik T1:
 | Unit | Kunci | Jenis | ATK | DEF | HP | Kecepatan | Angkut | Biaya (Pangan/Obsidian/Sulfur) | Waktu latih/unit |
 |---|---|---|---|---|---|---|---|---|---|
 | Penjaga Kaldera | `infantry` | Infanteri | 10 | 10 | 30 | 1.0 | 10 | 30 / 20 / 0 | 6 dtk |
-| Rover Abu | `vehicle` | Kendaraan | 14 | 8 | 35 | 1.2 | 6 | 20 / 30 / 10 | 8 dtk |
+| Rover Abu | `vehicle` | Kendaraan | 14 | 8 | 35 | 1.2 | 6 | 25 / 35 / 10 | 8 dtk |
 | Pelontar Sulfur | `artillery` | Artileri | 18 | 5 | 22 | 0.9 | 4 | 20 / 15 / 25 | 8 dtk |
 | Pengintai Abu | `scout` | Pengintai | 0 | 1 | 5 | 2.0 | 0 | 10 / 10 / 0 | 3 dtk |
 
-- T2: statistik ×1.6, biaya ×1.8 + Geotermal 5/unit, waktu latih ×1.5.
-- T3: statistik ×2.5, biaya ×3 + Geotermal 15/unit, waktu latih ×2.2.
+- T2: statistik ×1.6, biaya ×1.55 + Geotermal 5/unit, waktu latih ×1.5.
+- T3: statistik ×2.5, biaya ×2.6 + Geotermal 15/unit, waktu latih ×2.2.
+- **Diputuskan di Fase 10B-2:** biaya Rover naik dari 20/30/10 (pada biaya sama Rover T1 mengalahkan semua komposisi), biaya T2 turun dari ×1.8 dan T3 dari ×3 (nilai per sumber daya T2 85% dan T3 77% dari T1, sekarang 97% dan 87%). Hasil simulasi: tidak ada komposisi dominan di biaya sama maupun power sama (`docs/BALANCING_REPORT.md`).
 - "Statistik" = ATK, DEF, HP, dan kapasitas angkut. **Kecepatan tidak dikali tier** (march T3 tidak lebih cepat).
 - Biaya per unit T2/T3 dibulatkan ke bilangan bulat sebelum dikali jumlah. Pengali waktu latih per tier masih angka balancing (`DESIGN-TODO`).
 - Pengintai tidak ikut bertempur; jika dicegat, ia hilang. **Pengintai hanya ada di T1.**
@@ -216,11 +217,12 @@ Rumus ada di `packages/shared/src/formulas/combat.ts` (`resolveBattle`, `splitCa
   - Sumbawa Timur: 12 kamp, lv 3–6.
   - Tambora: 8 kamp, lv 5–8.
 - **Garnisun dan hadiah** per level ada di `config/camps.ts`.
+- **Hadiah (Fase 10B-2, diputuskan):** lv1 1.600, lv2 3.300, lv3 6.000 total sumber daya (sebelumnya jauh di bawah 2× biaya pasukan yang hilang). lv4–8 tidak berubah. Target: hadiah 2–4× nilai pasukan yang hilang untuk kemenangan minimum; batas "≤ 1 jam kumpul tahap awal" tidak bisa dipenuhi bersamaan untuk lv2–3, sehingga rasio yang diutamakan.
 - **Garnisun yang rusak tetap rusak**, lalu pulih penuh setelah 15 menit tanpa diserang.
 - **Kamp yang dikalahkan** hilang dan muncul lagi di petak valid acak di zona yang sama setelah 10 menit. Seeder tidak menggandakan kamp yang sedang menunggu muncul.
 - **Hadiah** dibawa pulang oleh march, di luar batas angkut.
 - Korban NPC tidak punya Rumah Sakit dan langsung hilang.
-- Semua angka kamp masih angka balancing (`DESIGN-TODO`).
+- Angka garnisun kamp masih angka balancing (`DESIGN-TODO`); hadiah lv1–3 diputuskan di Fase 10B-2.
 
 ---
 
@@ -322,7 +324,7 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
 - March yang tiba, selesai kumpul, atau pulang saat server mati **diproses tepat waktu** saat server menyala, termasuk kabut di sepanjang jalurnya.
 
 ### Kumpul
-- **Laju kumpul: 6.000/jam × 1,15^(levelTitik−1) per march** (waktu game). Angka ini menggantikan 300/jam di versi awal dan masih angka balancing (`DESIGN-TODO`).
+- **Laju kumpul: 2.500/jam × 1,15^(levelTitik−1) per march** (waktu game). **Diputuskan di Fase 10B-2** (sebelumnya 6.000/jam, versi awal 300/jam): pada tahap awal kumpul ≈ 1,2× produksi kota, tahap menengah ≈ 0,9×, tahap lanjut ≈ 0,5× (diamati saat bermain, lihat TODO.md).
 - **Muatan** = total kapasitas angkut pasukan (angkut per unit × tier, Maritim +10%).
 - **Jumlah yang dikumpulkan ditetapkan saat march tiba** = min(kapasitas angkut, sisa titik saat tiba). Kalau sisa titik berubah antara berangkat dan tiba, yang dipakai adalah sisa saat tiba.
 - **Satu titik hanya bisa dikumpulkan oleh satu march.** Kalau sudah ditempati (march menuju atau sedang mengumpulkan), kirim march ditolak dengan alasan `occupied`. Sejak Fase 6, titik yang ditempati di zona perang bisa diserang (lihat §7).
@@ -414,10 +416,14 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
 - Tolakan berbentuk `alliance_blocked` dengan alasan `hq_level`, `insufficient_resources`, `already_member`, `name_taken`, `tag_taken`, `not_member`, `not_leader`, `full`, `already_requested`, `leader_must_transfer`, `target_not_member`, atau `self`.
 
 ### Benteng Wilayah (Fase 7B)
-Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`. Semua angka masih angka balancing (`DESIGN-TODO`).
+Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`. Garnisun NPC diputuskan di Fase 10B-2; angka lain masih angka balancing (`DESIGN-TODO`).
 
 **Garnisun NPC**
-- Kekuatan berbeda per benteng: Sumbawa Barat paling lemah (±310 unit T1 + sedikit T2), Sumbawa Timur sedang (T2), Tambora paling kuat (T2/T3).
+- Kekuatan berbeda per benteng (Fase 10B-2: Sumbawa Barat ×3,5, Sumbawa Timur ×3, Tambora ×4 dari angka awal):
+  - Sumbawa Barat: 1.085 unit (420 Infanteri T1, 280 Rover T1, 280 Pelontar T1, 105 Infanteri T2);
+  - Sumbawa Timur: 1.050 unit T2 (450 / 300 / 300);
+  - Tambora: 2.080 unit (600 / 480 / 480 T2, 320 Infanteri T3, 200 Rover T3).
+  - Tujuannya: benteng tidak jatuh dalam satu serangan pasukan tahap menengah. Dengan 562 unit campuran T2 (60.000 sumber daya) dibutuhkan 2 / 3 / 8 serangan berturut-turut (sebelumnya 1 / 1 / 2).
 - Garnisun yang rusak **tetap rusak**, lalu pulih penuh setelah 30 menit tanpa diserang.
 - Korban NPC langsung hilang.
 
@@ -485,7 +491,7 @@ Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yan
   - interval 60 menit dari awal letusan ke awal letusan berikutnya;
   - peringatan 5 menit sebelum letusan;
   - letusan 10 menit;
-  - Material Letusan bertahan 20 menit setelah letusan berakhir.
+  - Material Letusan bertahan 30 menit setelah letusan berakhir (Fase 10B-2, sebelumnya 20 menit).
 - **Tahap dunia:** `idle` (tenang) → `warning` (peringatan) → `eruption` (letusan) → `aftermath` (Material Letusan) → `idle`.
 - **Disimpan di database:** satu baris `Eruption` per siklus, berisi waktu keempat tahap, tahap yang sudah diproses, jumlah menit korban, dan `nextDueAt`.
   - Siklus berikutnya dibuat saat letusan berakhir.
@@ -511,8 +517,9 @@ Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yan
 
 ### Setelah letusan: Material Letusan
 - **6 titik Material Letusan** muncul di petak valid dalam area (aturan petak titik sumber daya, jarak 3 dari titik/kamp lain, dan jauh dari kota).
-  - Isinya 60.000 Obsidian atau Geotermal (50:50), level 8. Angka ini `DESIGN-TODO` balancing.
-- **Titik hilang setelah 20 menit.** March yang sedang mengumpulkan saat itu pulang membawa hasil yang sudah terkumpul, dan laporan kumpulnya menandai "Material hilang". March yang masih di jalan pulang tanpa hasil.
+  - Isinya 60.000 Obsidian atau Geotermal (50:50), level 8. Jumlah titik dan isi masih `DESIGN-TODO` balancing.
+  - **Level 8 dipertahankan (diputuskan di Fase 10B-2).** Usulan 10B-1 menurunkannya ke level 4 agar pengumpul lebih lama di titik. Dengan laju dasar baru 2.500/jam, level 4 membuat satu kumpul ±47 menit, lebih lama dari jendela Material, sehingga hampir semua pengumpul pulang dengan hasil terpotong. Pada level 8 pengumpul butuh ±27 menit, cukup lama untuk didatangi raider dari Sumbawa (±11–17 menit) di jendela 30 menit.
+- **Titik hilang setelah 30 menit.** March yang sedang mengumpulkan saat itu pulang membawa hasil yang sudah terkumpul, dan laporan kumpulnya menandai "Material hilang". March yang masih di jalan pulang tanpa hasil.
 - **Aturan kumpul, ditempati, dan serangan** ke titik yang ditempati sama seperti titik biasa (Tambora zona perang).
 - **Tidak diganti:** Material yang habis tidak dijadwalkan muncul lagi, dan tidak dihitung dalam jumlah titik per zona.
 

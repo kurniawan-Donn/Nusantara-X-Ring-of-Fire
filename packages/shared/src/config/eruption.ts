@@ -16,8 +16,11 @@ export const ERUPTION = {
   warningMs: 5 * 60_000,
   /** Eruption stage. */
   eruptionMs: 10 * 60_000,
-  /** Eruption Material stays this long after the eruption ends. */
-  materialMs: 20 * 60_000,
+  /**
+   * Eruption Material stays this long after the eruption ends. Phase 10B-2: 30 min (was 20), so a
+   * raider from Sumbawa Barat (~17 min away) still finds gatherers and a full load still fits.
+   */
+  materialMs: 30 * 60_000,
   /** First eruption after the very first server start (no schedule in the database yet). */
   firstDelayMs: 60 * 60_000,
   /** Centre of the affected area: the Tambora caldera peak. */
@@ -33,7 +36,12 @@ export const ERUPTION = {
   /** Eruption Material: special resource points spawned in the area after the eruption. */
   material: {
     count: 6,
-    /** DESIGN-TODO: balancing values. Level drives gathering speed (like a lv8 point). */
+    /**
+     * Level drives gathering speed (like a lv8 point). Phase 10B-2: kept at 8. The lower base
+     * gathering rate (2,500/h) already makes a 3,000 load take ~27 min, longer than a raider's
+     * trip (~17 min) and inside the 30-min window; level 4 would take ~47 min (never full).
+     * DESIGN-TODO: count and amount are still balancing values.
+     */
     level: 8,
     amount: 60_000,
     weights: { obsidian: 50, geothermal: 50 } satisfies Partial<Record<ResourceKey, number>>,

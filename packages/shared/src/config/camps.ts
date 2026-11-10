@@ -47,11 +47,16 @@ export const CAMPS = {
     [s('infantry', 2, 120), s('vehicle', 2, 80), s('artillery', 2, 80), s('infantry', 3, 30)],
     [s('infantry', 3, 100), s('vehicle', 3, 70), s('artillery', 3, 70)],
   ] as readonly (readonly GarrisonStack[])[],
-  /** Reward by level (index 0 = level 1), carried home outside the carry limit. */
+  /**
+   * Reward by level (index 0 = level 1), carried home outside the carry limit.
+   * Phase 10B-2: lv1–3 lowered to 1,600 / 3,300 / 6,000 in total (was 4,000 / 6,500 / 11,200,
+   * same mix of resources) so reward ÷ casualty cost with the smallest winning army is 2–4×;
+   * lv4–8 were already in that range and are unchanged.
+   */
   reward: [
-    { food: 2000, obsidian: 1500, sulfur: 500, geothermal: 0 },
-    { food: 3000, obsidian: 2500, sulfur: 1000, geothermal: 0 },
-    { food: 5000, obsidian: 4000, sulfur: 2000, geothermal: 200 },
+    { food: 800, obsidian: 600, sulfur: 200, geothermal: 0 },
+    { food: 1520, obsidian: 1270, sulfur: 510, geothermal: 0 },
+    { food: 2680, obsidian: 2140, sulfur: 1070, geothermal: 110 },
     { food: 8000, obsidian: 6500, sulfur: 3000, geothermal: 400 },
     { food: 12000, obsidian: 10000, sulfur: 5000, geothermal: 800 },
     { food: 18000, obsidian: 15000, sulfur: 8000, geothermal: 1500 },

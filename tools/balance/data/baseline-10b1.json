@@ -1,0 +1,111 @@
+{
+  "label": "Fase 10B-1 (sebelum penerapan)",
+  "takenAt": "2026-11-10T13:47:41.224Z",
+  "hq": {
+    "city": {
+      "5": 21724443.78698225,
+      "6": 38146185.70778334,
+      "10": 152571835.68448317
+    },
+    "gather": {
+      "5": 6332637.195508456,
+      "6": 11837764.555988036,
+      "10": 47001376.24796294
+    }
+  },
+  "dominant": {
+    "budget": [
+      "vehicle1"
+    ],
+    "power": []
+  },
+  "tierValue": {
+    "t2": 0.8468747088961341,
+    "t3": 0.765034965034965
+  },
+  "camps": [
+    {
+      "level": 1,
+      "ratio": 10.78167115902965,
+      "reward": 4000
+    },
+    {
+      "level": 2,
+      "ratio": 5.138339920948616,
+      "reward": 6500
+    },
+    {
+      "level": 3,
+      "ratio": 4.48,
+      "reward": 11200
+    },
+    {
+      "level": 4,
+      "ratio": 3.8778162911611784,
+      "reward": 17900
+    },
+    {
+      "level": 5,
+      "ratio": 3.5682197407264793,
+      "reward": 27800
+    },
+    {
+      "level": 6,
+      "ratio": 3.4578146611341634,
+      "reward": 42500
+    },
+    {
+      "level": 7,
+      "ratio": 3.4654837815359025,
+      "reward": 62500
+    },
+    {
+      "level": 8,
+      "ratio": 4.001637033331818,
+      "reward": 88000
+    }
+  ],
+  "gather": [
+    {
+      "stage": "early",
+      "perHour": 4726.028206511679,
+      "cityPerHour": 1885
+    },
+    {
+      "stage": "mid",
+      "perHour": 6593.480907082639,
+      "cityPerHour": 3185.6499999999996
+    },
+    {
+      "stage": "late",
+      "perHour": 9680.071566341067,
+      "cityPerHour": 6998.873050000001
+    }
+  ],
+  "fortress": [
+    {
+      "zone": "sumbawa_west",
+      "attacks562": 1,
+      "attacks1127": 1
+    },
+    {
+      "zone": "sumbawa_east",
+      "attacks562": 1,
+      "attacks1127": 1
+    },
+    {
+      "zone": "tambora",
+      "attacks562": 2,
+      "attacks1127": 1
+    }
+  ],
+  "material": {
+    "gathererMs": [
+      676687,
+      1876678
+    ],
+    "raiderWestMs": 1014836.5,
+    "raiderEastMs": 635809,
+    "windowMs": 1200000
+  }
+}

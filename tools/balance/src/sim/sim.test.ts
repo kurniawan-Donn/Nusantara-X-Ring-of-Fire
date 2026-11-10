@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campGarrison, ECONOMY, resolveBattle } from '@nusantarax/shared';
+import { campGarrison, ECONOMY, gatherRatePerHour, resolveBattle } from '@nusantarax/shared';
 import { hm, table } from '../format';
 import { summarizeOwnership } from '../botrunData';
 import { byBudget, byPower, COMPOSITIONS, dominant, duelMatrix } from './battle';
@@ -103,7 +103,9 @@ describe('Eruption Material (section g)', () => {
   it('the contest threshold is carry / raider travel', () => {
     const t = contestThreshold(3000, 30 * 60_000);
     expect(t.maxRatePerHour).toBeCloseTo(6000, 6);
-    expect(t.maxLevel).toBe(1);
+    // The highest point level whose gathering rate (from config) is at most 6,000/h.
+    const levels = [1, 2, 3, 4, 5, 6, 7, 8].filter((lv) => gatherRatePerHour(lv) <= 6000);
+    expect(t.maxLevel).toBe(levels.length ? Math.max(...levels) : 0);
   });
 });
 

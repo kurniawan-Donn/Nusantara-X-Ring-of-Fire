@@ -13,21 +13,22 @@ describe('carryCapacity', () => {
 });
 
 describe('gathering', () => {
-  it('rate = 6,000/h × 1.15^(level − 1)', () => {
-    expect(gatherRatePerHour(1)).toBe(6000);
-    expect(gatherRatePerHour(2)).toBeCloseTo(6900);
-    expect(gatherRatePerHour(5)).toBeCloseTo(6000 * 1.15 ** 4);
+  // Phase 10B-2: base rate 2,500/h (was 6,000).
+  it('rate = 2,500/h × 1.15^(level − 1)', () => {
+    expect(gatherRatePerHour(1)).toBe(2500);
+    expect(gatherRatePerHour(2)).toBeCloseTo(2875);
+    expect(gatherRatePerHour(5)).toBeCloseTo(2500 * 1.15 ** 4);
   });
 
   it('duration for an amount, through TIME_SCALE', () => {
-    expect(gatherDurationMs(6000, 1, 1)).toBe(3_600_000);
-    expect(gatherDurationMs(6000, 1, 10)).toBe(360_000);
+    expect(gatherDurationMs(2500, 1, 1)).toBe(3_600_000);
+    expect(gatherDurationMs(2500, 1, 10)).toBe(360_000);
     expect(gatherDurationMs(0, 1, 1)).toBe(0);
   });
 
   it('gathered so far grows with game time and stops at the cap', () => {
-    expect(gatheredAfter(1_800_000, 1, 1, 10_000)).toBe(3000);
-    expect(gatheredAfter(180_000, 1, 10, 10_000)).toBe(3000);
+    expect(gatheredAfter(1_800_000, 1, 1, 10_000)).toBe(1250);
+    expect(gatheredAfter(180_000, 1, 10, 10_000)).toBe(1250);
     expect(gatheredAfter(10 * 3_600_000, 1, 1, 1234)).toBe(1234);
     expect(gatheredAfter(-5, 1, 1, 100)).toBe(0);
   });

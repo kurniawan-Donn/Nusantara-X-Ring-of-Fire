@@ -4,28 +4,33 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 
 ## Fase 10B (balancing)
 
-Angka game hanya diubah di `packages/shared/src/config/`. Semua angka di bawah masih bertanda `DESIGN-TODO`.
+Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`docs/BALANCING_REPORT.md`](BALANCING_REPORT.md) (`npm run balance`); laporan sebelum penerapan: [`docs/BALANCING_REPORT_10B1.md`](BALANCING_REPORT_10B1.md).
 
-**Fase 10B-1 (2026-11-10):** alat simulasi `tools/balance` (`npm run balance` → [`docs/BALANCING_REPORT.md`](BALANCING_REPORT.md)), beserta 9 usulan perubahan angka yang **belum diterapkan**. Fase 10B berikutnya: memutuskan dan menerapkan usulan, lalu `npm run balance` dan uji bot lagi.
+**Fase 10B-2 (2026-11-10):** usulan 10B-1 diterapkan kecuali #1 (Material tetap level 8) dan #4 (perisai setelah direbut). Rinciannya di bagian "Perubahan 10B-2" dan "Status usulan Fase 10B-1" laporan.
 
-**Perilaku yang terlihat saat uji bot:**
-- [ ] **Benteng terlalu sering berganti pemilik:** 16 kali dalam 30 menit dengan `--boost-refill` (Fase 8).
-  - Sudah diulang tanpa `--boost-refill` (Fase 10B-1, laporan bagian h): **4 kali** dalam 30 menit (5 j waktu game), semuanya di Sumbawa Barat, rata-rata dikuasai 54 m dan terpendek 11 m.
-  - Garnisun NPC Sumbawa Barat jatuh dengan satu serangan 281 unit campuran T2 (bagian f). Usulan: garnisun ×3; perisai setelah direbut sebagai prioritas rendah.
-- [ ] **Perebutan Material Letusan tidak terjadi:** Material habis dikumpulkan sebelum raider tiba. Di Fase 9, ke-15 serangan bot ke pengumpul Material batal `target_gone`.
-  - Laporan bagian g: bot pengumpul selesai dalam 11 m, sedangkan raider dari Sumbawa Barat butuh 17 m (median) dan dari Sumbawa Timur 11 m.
-  - Perebutan baru mungkin pada laju ≤ ~10.600/jam, setara titik level ≤ 5 (sekarang level 8).
-  - Usulan: Material level 4 dan jendela 30 menit.
+**Untuk diamati saat bermain:**
+- [ ] Rasio kumpul tahap Lanjut 0,5x produksi kota. Amati saat bermain apakah pengumpulan di zona perang masih terasa sepadan.
+- [ ] **Pangan sekarang menjadi penghambat utama:** dengan kota saja, 100% waktu tunggu sampai Markas lv10 (laporan, usulan berikutnya #1). Belum diubah; putuskan setelah bermain di TIME_SCALE=3 (produksi Ladang Abu atau porsi Pangan di biaya bangunan).
+- [ ] **Perisai singkat setelah benteng direbut** (usulan 10B-1 #4, tidak diterapkan): uji ulang. Di uji bot 10B-2, Sumbawa Barat masih berganti pemilik 3 kali (dikuasai 27 m – 1 j 48 m) dengan 30 serangan.
+- [ ] **Raider tidak pernah menang di titik Material:** 5 pertempuran, penyerang menang 0. Bisa karena pilihan pasukan raider bot, bukan angka game. Amati saat bermain.
+
+**Hasil uji bot 10B-2** (20 bot, `--boost` saja, 30 menit nyata = 5 j waktu game, dunia bersih; laporan bagian h):
+- Pergantian pemilik: Sumbawa Barat 3 (30 serangan, 3 berhasil), Tambora 0 (11 serangan), Sumbawa Timur 0 (tidak diserang). Sebelumnya (10B-1): 4, semuanya Sumbawa Barat.
+- Material Letusan: 36 laporan kumpul titik lv8 di area letusan (4 terpotong karena Material hilang), 5 pertempuran di titik Material (10B-1: tidak terjadi, semua serangan batal `target_gone`).
+- Markas rata-rata 8,35 (10B-1: 7,6): builder dan raider 9–10, gatherer 6 (satu aksi per siklus dipakai untuk kumpul).
+- Run pertama langsung di `dev.db` tidak terpakai: Sumbawa Barat sudah penuh oleh 47 kota bot lama, sehingga semua migrasi ditolak `placement_failed`. Uji bot berikutnya sebaiknya memakai dunia bersih (`db:reset-world` pada salinan, server kedua dengan `--server`/`--db`).
+
+**Masih dari 10B-1:**
 - [ ] **Raider menjarah kota bot yang lemah:** banyak `defended_city_lost` per menit. Sudah dibatasi power minimum 600 dan jeda 3 menit per target; tinjau lagi bersama angka pertempuran.
+- [ ] **Kapasitas zona migrasi:** migrasi selalu ke Sumbawa Barat. Dengan ±50 kota zona itu penuh (`placement_failed`). Perlu cadangan zona atau aturan jarak yang lebih longgar sebelum ada banyak pemain (`DESIGN-TODO`).
 
-**Angka yang perlu ditinjau:**
+**Angka yang masih perlu ditinjau:**
 - [ ] Pengali waktu latih per tier (T2 ×1,5, T3 ×2,2) — `config/units.ts`.
 - [ ] Jumlah, isi, dan bobot titik sumber daya per zona — `config/world.ts` (`resourceNodes`).
-- [ ] Laju kumpul 6.000/jam × 1,15^(level−1) — `config/march.ts`.
 - [ ] Kecepatan dasar 4 petak/menit, radius kabut jalur 3 / intai 6 — `config/march.ts`.
-- [ ] Garnisun, hadiah, dan jumlah kamp Ash Walker per zona — `config/camps.ts`.
-- [ ] Garnisun NPC benteng, waktu pulih/kembali, kapasitas garnisun, dan bonus zona — `config/fortress.ts`.
-- [ ] Material Letusan (6 titik, 60.000, level 8, Obsidian/Geotermal 50:50), korban 2%/menit, produksi −50% — `config/eruption.ts`.
+- [ ] Garnisun dan jumlah kamp Ash Walker per zona, hadiah lv4–8 — `config/camps.ts`.
+- [ ] Waktu pulih/kembali garnisun NPC, kapasitas garnisun, dan bonus zona — `config/fortress.ts`.
+- [ ] Jumlah dan isi Material Letusan (6 titik, 60.000, Obsidian/Geotermal 50:50), korban 2%/menit, produksi −50% — `config/eruption.ts`.
 
 **Keputusan desain yang perlu dikonfirmasi:**
 - [ ] Pengumpul yang diserang memakai persentase terluka pihak bertahan (60%). Pengumpul yang masih berangkat tidak bisa diserang (serangan batal).
@@ -80,6 +85,15 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Pemeliharaan dependensi:** Prisma dikunci di 7.x (jangan naik ke 8 sebelum stabil). TypeScript dikunci di 6.0.x sampai typescript-eslint mendukung TypeScript 7.
 
 ## Selesai
+
+**Fase 10B-2 (2026-11-10):**
+- [x] Laju kumpul 2.500/jam, Tambang Obsidian 650/jam, Rover 25/35/10, biaya T2 ×1,55 dan T3 ×2,6, garnisun NPC benteng ×3,5 / ×3 / ×4, hadiah kamp lv1–3 1.600 / 3.300 / 6.000, jendela Material 30 menit; Material tetap level 8 (alasan di GDD).
+- [x] Tidak ada komposisi dominan lagi (sebelumnya Rover T1 pada biaya sama). T2 97% dan T3 87% power per sumber daya dibanding T1.
+- [x] Perebutan Material terjadi di uji bot (5 pertempuran); Sumbawa Barat butuh ±10 serangan per perebutan.
+- [x] Skrip reset dunia dev yang mempertahankan akun tertentu (`npm run db:reset-world`).
+
+**Fase 10B-1 (2026-11-10):**
+- [x] Alat simulasi `tools/balance` dan laporan balancing dengan 9 usulan.
 
 **Fase 10A (2026-11-10):**
 - [x] HUD dan panel tidak lagi menumpuk: kolom kiri (navigasi, pemain) dan kolom kanan (peringatan, HUD kota, laci) dengan slot tetap. Semua panel samping menjadi laci dengan tombol lipat dan tutup, dan bisa digulir. Di bawah 720 px kolom bertumpuk. Kamera kota dan peta memperhitungkan lebar HUD.

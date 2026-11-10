@@ -64,7 +64,8 @@ export const BUILDINGS: Readonly<Record<BuildingKey, BuildingConfig>> = {
     key: 'obsidian_mine',
     baseCost: cost(80, 50, 0),
     baseDurationSec: 20,
-    production: { resource: 'obsidian', basePerHour: 500 },
+    // Phase 10B-2: 650 (was 500) — Obsidian was the bottleneck of nearly every upgrade.
+    production: { resource: 'obsidian', basePerHour: 650 },
     requiredHqLevel: 1,
     startingLevel: 1,
     slot: { col: 3, row: 8, size: 1 },
