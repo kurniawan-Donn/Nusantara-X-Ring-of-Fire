@@ -1,0 +1,16 @@
+{
+  "name": "@nusantarax/release",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Release helper: npm run release -- <patch|minor|major> and the release notes used by the GitHub release workflow.",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "notes": "tsx src/notes.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

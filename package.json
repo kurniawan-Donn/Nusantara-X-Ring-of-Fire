@@ -11,7 +11,8 @@
     "apps/server",
     "apps/client",
     "tools/bots",
-    "tools/balance"
+    "tools/balance",
+    "tools/release"
   ],
   "scripts": {
     "dev": "concurrently -k -n server,client -c cyan,magenta \"npm run dev -w @nusantarax/server\" \"npm run dev -w @nusantarax/client\"",
@@ -20,7 +21,9 @@
     "lint": "eslint .",
     "bots": "npm run start -w @nusantarax/bots --",
     "balance": "npm run start -w @nusantarax/balance --",
-    "balance:botrun": "npm run botrun -w @nusantarax/balance --"
+    "balance:botrun": "npm run botrun -w @nusantarax/balance --",
+    "release": "npm run start -w @nusantarax/release --",
+    "release:notes": "npm run notes -w @nusantarax/release --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
