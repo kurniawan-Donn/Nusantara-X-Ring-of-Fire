@@ -1,6 +1,8 @@
 node_modules/
 dist/
+build/
 coverage/
+*.tsbuildinfo
 *.log
 .DS_Store
 Thumbs.db
@@ -15,6 +17,8 @@ Thumbs.db
 *.db-journal
 *.db-wal
 *.db-shm
+# Backups made by npm run db:reset-world
+*.db.bak-*
 
 # Prisma generated client
 apps/server/src/generated/
@@ -28,5 +32,8 @@ apps/server/src/generated/
 tools/bots/.bots.local.json
 
 # Balance bot run (Phase 10B-1): bot credentials and raw logs
-tools/balance/data/*.local.json
-tools/balance/data/*.local.log
+tools/balance/data/*.local.*
+
+# Keys and certificates
+*.pem
+*.key
