@@ -1,6 +1,6 @@
 {
   "name": "@nusantarax/release",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Release helper: npm run release -- <patch|minor|major> and the release notes used by the GitHub release workflow.",

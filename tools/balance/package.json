@@ -1,6 +1,6 @@
 {
   "name": "@nusantarax/balance",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Balancing simulations over the shared formulas and config (Phase 10B-1), no server needed.",

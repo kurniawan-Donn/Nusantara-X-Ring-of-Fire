@@ -1,6 +1,6 @@
 {
   "name": "@nusantarax/bots",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Test bots that play through the public REST API and Socket.IO (Phase 8).",
