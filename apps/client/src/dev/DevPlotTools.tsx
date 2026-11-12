@@ -59,11 +59,15 @@ export function DevPlotTools({ city, busy, run, onDone, onFilled }: { city: City
           disabled={busy || level === 0}
           title={t('dev.panel.plotLevel')}
           onClick={() =>
-            // Every active plot at this level (FPS checks with a full city, Phase 11A-2).
+            // A full, valid test city (FPS checks): the HQ first rises to this level (never lowered),
+            // then every plot open at that HQ level gets the level.
             void run(async () => {
-              for (const p of ACTIVE_PLOTS) await api('POST', '/api/dev/city/building', null, { plotId: p.id, level });
+              const hqLevel = Math.max(hq, level);
+              if (hqLevel !== hq) await api('POST', '/api/dev/city/building', null, { plotId: 'hq', level: hqLevel });
+              const plots = ACTIVE_PLOTS.filter((p) => p.buildingType !== 'hq' && isPlotOpen(p, hqLevel));
+              for (const p of plots) await api('POST', '/api/dev/city/building', null, { plotId: p.id, level });
               await refresh();
-              onFilled(ACTIVE_PLOTS.length);
+              onFilled(plots.length);
             })
           }
         >

@@ -19,7 +19,7 @@ Dokumen acuan untuk semua gambar kota (Fase 11A-2) dan untuk script render Blend
 | Skala dunia | 1 petak = **1 unit Blender (BU)** |
 | Resolusi file | Semua file **2×**, ditampilkan dengan skala 0,5. Tetap tajam sampai zoom 1,5×. |
 | Zoom kota | 0,6–1,5× |
-| Mipmap | Semua tekstur kota memakai mipmap trilinear, diaktifkan per tekstur di `BootScene`. Phaser 4 hanya membuat mipmap untuk tekstur yang **lebar dan tingginya pangkat dua**, jadi semua kanvas berukuran pangkat dua. |
+| Mipmap | Semua tekstur kota memakai mipmap trilinear dan wrap `CLAMP_TO_EDGE`, diaktifkan per tekstur di `BootScene`. Phaser 4 hanya membuat mipmap untuk tekstur yang **lebar dan tingginya pangkat dua**, jadi semua kanvas berukuran pangkat dua. |
 
 ## 2. Sprite plot (bangunan, reruntuhan, penanda, alas tanah)
 
@@ -70,6 +70,15 @@ Ikon dipakai di label dan lencana. **Jangan memakai emoji**, karena tampilannya 
 | Isi | Tanah per distrik, cincin Tembok (petak 0 dan 23), jalan keliling (1 dan 22), jalan utara-selatan (kolom 10–13), jalan gerbang barat (baris 10–12), dan tanah tandus di luar tembok. |
 
 Garis grid **tidak** digambar di latar. Garis grid digambar scene dan hanya muncul di mode bangun atau saat ada plot terpilih.
+
+**Aturan sambungan potongan latar** (perbaikan Fase 11A-2; dulu terlihat garis tipis di sambungan):
+- **Render latar sekali utuh (4096×2048), lalu potong.** Jangan render potongan secara terpisah, karena cahaya, noise, dan bayangan bisa berbeda di tepinya.
+- Potongan **bersebelahan persis**: tanpa celah, tanpa tumpang tindih, ukuran tetap 2048×1024.
+- **Tepi potongan harus penuh dan opaque** (alpha 255), tanpa transparansi atau bingkai di pinggir.
+- **Engine memaksa `CLAMP_TO_EDGE`** pada semua tekstur kota (`game/textureMipmaps.ts`).
+  - Phaser memberi tekstur pangkat dua mode `REPEAT`. Dengan filter linear dan mipmap, piksel tepi satu potongan tercampur dengan tepi seberangnya, dan itulah sumber garis tadi.
+  - Jangan mengubah wrap kembali ke `REPEAT` untuk tekstur kota.
+- Setelah mengganti latar, cek sambungan (vertikal di tengah dan horizontal) di zoom **0,6, 1,0, dan 1,5**.
 
 ## 5. Cahaya, bayangan, kedalaman
 

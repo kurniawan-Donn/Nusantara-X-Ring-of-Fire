@@ -22,6 +22,10 @@ interface TextureUnits {
  * chunks, redrawn often) never pay for mipmap regeneration. Phaser only builds mipmaps for
  * power-of-two textures, which is why every city file has a power-of-two size (ASSET_SPEC.md).
  * Mirrors WebGLRenderer.setTextureFilter, with LINEAR_MIPMAP_LINEAR as the min filter.
+ *
+ * Wrapping is forced to CLAMP_TO_EDGE: Phaser gives every power-of-two texture REPEAT, and with
+ * linear filtering + mipmaps the edge texels of a background piece then blend with the opposite
+ * edge, which drew thin lines along the seams between pieces (Phase 11A-2 fix).
  * Returns how many textures got mipmaps.
  */
 export function enableMipmaps(game: Phaser.Game, keys: readonly string[]): number {
@@ -37,7 +41,7 @@ export function enableMipmaps(game: Phaser.Game, keys: readonly string[]): numbe
     const texture = source?.glTexture;
     if (!texture || !isPowerOfTwo(texture.width) || !isPowerOfTwo(texture.height)) continue;
     units.bind(texture, 0);
-    texture.update(texture.pixels, texture.width, texture.height, texture.flipY, texture.wrapS, texture.wrapT, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, texture.format);
+    texture.update(texture.pixels, texture.width, texture.height, texture.flipY, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, texture.format);
     done++;
   }
   if (previous) units.bind(previous, 0);
