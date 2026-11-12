@@ -11,7 +11,7 @@
  * --skip-checks skips step 2 (only for re-running after the checks just passed); --dry-run stops
  * after the checks and prints what would change.
  */
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type StdioOptions } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bumpVersion, isBumpKind, isoDate, releaseChangelog, tagFor, unreleasedNotes } from './changelog';
@@ -28,8 +28,13 @@ function fail(message: string): never {
 }
 
 function run(command: string, args: string[], options: { capture?: boolean } = {}): string {
-  // shell: true so that npm (npm.cmd on Windows) resolves; arguments here never contain user text.
-  const result = spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', shell: process.platform === 'win32', stdio: options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
+  // npm is npm.cmd on Windows and needs a shell there; its arguments here are fixed tokens. Everything
+  // else (git, with messages containing spaces) runs without a shell so arguments stay intact.
+  const shell = process.platform === 'win32' && command === 'npm';
+  const stdio: StdioOptions = options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit';
+  const result = shell
+    ? spawnSync([command, ...args].join(' '), { cwd: ROOT, encoding: 'utf8', shell: true, stdio })
+    : spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', stdio });
   if (result.status !== 0) fail(`${command} ${args.join(' ')} failed${options.capture ? `: ${result.stderr.trim()}` : ''}`);
   return options.capture ? result.stdout.trim() : '';
 }
