@@ -157,6 +157,13 @@ body {
   font-size: 14px;
 }
 
+.game-version {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
 /* ---------- Buttons ---------- */
 
 .button {

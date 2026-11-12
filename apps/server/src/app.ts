@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { generateWorld, type CityUpdatedEvent, type EruptionChangedEvent, type HealthResponse, type IncomingAttack, type Rng, type TilePoint, type World } from '@nusantarax/shared';
+import { GAME_VERSION } from './version';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
 import { createPasswordHasher, type PasswordHashOptions } from './auth/password';
@@ -116,6 +117,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       db: dbOk ? 'ok' : 'error',
       timeScale: deps.timeScale,
       serverTime: new Date().toISOString(),
+      version: GAME_VERSION,
     };
     return reply.code(dbOk ? 200 : 503).send(body);
   });

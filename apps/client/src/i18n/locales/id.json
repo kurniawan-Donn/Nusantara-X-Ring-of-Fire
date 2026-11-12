@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Nusantara X: Ring of Fire",
-    "tagline": "Bangkit dari abu Cincin Api."
+    "tagline": "Bangkit dari abu Cincin Api.",
+    "version": "Versi {{version}}"
   },
   "common": {
     "loading": "Memuat…",

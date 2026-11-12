@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "Nusantara X: Ring of Fire",
-    "tagline": "Rise from the ashes of the Ring of Fire."
+    "tagline": "Rise from the ashes of the Ring of Fire.",
+    "version": "Version {{version}}"
   },
   "common": {
     "loading": "Loading…",

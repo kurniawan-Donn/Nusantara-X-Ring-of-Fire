@@ -8,6 +8,8 @@ export const healthResponseSchema = z.object({
   timeScale: z.number().positive(),
   /** Server clock as ISO-8601 string. */
   serverTime: z.string(),
+  /** Game version (root package.json), e.g. "1.0.0". */
+  version: z.string(),
 });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;

@@ -21,6 +21,7 @@ import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 import { NoticeToast } from '../ui/NoticeToast';
 import { DevPanel } from '../dev/DevPanel';
 import { FactionSelectScreen } from './FactionSelectScreen';
+import { GameVersion } from '../ui/GameVersion';
 
 type Screen = GameView | 'reports' | 'alliance';
 
@@ -166,6 +167,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
         </>
         )}
         <ConnectionStatus compact={leftCollapsed} />
+        {!leftCollapsed && <GameVersion />}
       </div>
       </HudSlot>
 

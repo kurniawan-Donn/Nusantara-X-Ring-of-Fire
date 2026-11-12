@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { VALIDATION_PARAMS } from '../i18n';
 import { FormError } from '../ui/FormError';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
+import { GameVersion } from '../ui/GameVersion';
 
 type Mode = 'login' | 'register';
 type FieldErrors = Partial<Record<'username' | 'password', string>>;
@@ -125,6 +126,7 @@ export function AuthScreen() {
 
         <div className="auth-footer">
           <LanguageSwitcher />
+          <GameVersion />
         </div>
       </div>
     </div>
