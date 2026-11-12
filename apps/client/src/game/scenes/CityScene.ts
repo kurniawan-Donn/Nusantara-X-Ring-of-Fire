@@ -1,212 +1,461 @@
 import Phaser from 'phaser';
-import { CITY_LAYOUT, tileDiamond, type ScreenPoint } from '@nusantarax/shared';
-import { assetManifest } from '../../assets/manifest';
+import { CITY_LAYOUT, plotById, tileToScreen, type BuildingKey, type FutureBuildingKey } from '@nusantarax/shared';
+import { buildingSprite, cityAssets, type IconAsset, type SpriteAsset } from '../../assets/manifest';
+import { cityBridge, type CityPlotView, type CityViewModel } from '../cityBridge';
+import { centerOnFree, clampView, defaultZoom, isDrag, panBy, viewRect, zoomAt, type CameraView, type Rect } from '../cityCamera';
+import {
+  backgroundRect,
+  artHeight,
+  CITY_TILE,
+  isVisible,
+  labelMode,
+  plotAtPoint,
+  plotCenter,
+  plotDepth,
+  plotHitPolygon,
+  spriteRect,
+  type Point,
+} from '../cityGeometry';
 import { hudInsets } from '../hudInsets';
-import { cityBridge, type CityViewModel } from '../cityBridge';
 
 export const CITY_SCENE_KEY = 'City';
 
-const { isoTile, buildings: buildingColors, buildingBlock, emptySlot, lockedSlot, ruinSlot, highlight, label } =
-  assetManifest.placeholders;
-const GRID = CITY_LAYOUT.size;
+const ASSETS = cityAssets;
+const CAM = ASSETS.camera;
+const LABEL = ASSETS.label;
+const BOUNDS = backgroundRect(ASSETS.background);
+const DEPTH = { background: 0, grid: 1, plots: 10, label: 100, progress: 101 } as const;
+/** Approximate line height of label text in screen px (icon alignment). */
+const LINE_HEIGHT = LABEL.fontSize + 4;
 
-type PlotView = CityViewModel['plots'][number];
-
-type Quad = [ScreenPoint, ScreenPoint, ScreenPoint, ScreenPoint];
-
-/** Footprint diamond (top, right, bottom, left) of a plot, shrunk toward its centre. */
-function footprint(plot: PlotView): Quad {
-  const { tileX: col, tileY: row, size } = plot;
-  const { width, height } = isoTile;
-  const quad: Quad = [
-    tileDiamond(col, row, width, height)[0],
-    tileDiamond(col + size - 1, row, width, height)[1],
-    tileDiamond(col + size - 1, row + size - 1, width, height)[2],
-    tileDiamond(col, row + size - 1, width, height)[3],
-  ];
-  const cx = (quad[1].x + quad[3].x) / 2;
-  const cy = (quad[0].y + quad[2].y) / 2;
-  const t = buildingBlock.inset;
-  return quad.map((p) => ({ x: p.x + (cx - p.x) * t, y: p.y + (cy - p.y) * t })) as Quad;
+/** Shows `asset` on an image: texture, anchor as origin, 2× file at half size. */
+function place(img: Phaser.GameObjects.Image, asset: SpriteAsset | IconAsset): Phaser.GameObjects.Image {
+  return img
+    .setTexture(asset.key)
+    .setOrigin(asset.anchor.x / asset.canvas.w, asset.anchor.y / asset.canvas.h)
+    .setScale(1 / asset.resolution);
 }
 
-function shade(color: number, factor: number): number {
-  const r = Math.round(((color >> 16) & 0xff) * factor);
-  const g = Math.round(((color >> 8) & 0xff) * factor);
-  const b = Math.round((color & 0xff) * factor);
-  return (r << 16) | (g << 8) | b;
-}
+/** Camera kept while switching between the city and the map. */
+let sessionView: CameraView | null = null;
 
-function up(p: ScreenPoint, h: number): ScreenPoint {
-  return { x: p.x, y: p.y - h };
-}
-
-function tracePath(g: Phaser.GameObjects.Graphics, points: readonly ScreenPoint[]): void {
-  const [first, ...rest] = points;
-  if (!first) return;
-  g.beginPath();
-  g.moveTo(first.x, first.y);
-  for (const p of rest) g.lineTo(p.x, p.y);
-  g.closePath();
-}
-
-/** Filled closed polygon using the current fill style. */
-function fillPoly(g: Phaser.GameObjects.Graphics, points: readonly ScreenPoint[]): void {
-  tracePath(g, points);
-  g.fillPath();
-}
-
-/** Closed outline using the current line style. */
-function strokePoly(g: Phaser.GameObjects.Graphics, points: readonly ScreenPoint[]): void {
-  tracePath(g, points);
-  g.strokePath();
+interface PlotObjects {
+  view: CityPlotView;
+  center: Point;
+  /** World rect for culling (the plot's sprite canvas). */
+  bounds: Rect;
+  polygon: Point[];
+  container: Phaser.GameObjects.Container;
+  ground: Phaser.GameObjects.Image;
+  marker: Phaser.GameObjects.Image;
+  highlight: Phaser.GameObjects.Image;
+  pulse: Phaser.GameObjects.Image;
+  sprite: Phaser.GameObjects.Image;
+  overlay: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+  icon: Phaser.GameObjects.Image;
+  /** World px of the art above the plot centre (label position, click area). */
+  height: number;
+  /** Fields that change what is drawn; equal signature = nothing to update. */
+  signature: string;
+  onScreen: boolean;
 }
 
 /**
- * City view (Phase 11A-1): 24×24 ground grid, one placeholder per plot (block, empty, locked or
- * ruin), click to select a plot. The final city art comes in Phase 11A-2.
+ * City view (Phase 11A-2): 24×24 background, one container per plot (ground pad, status marker,
+ * hover/selected ring, building or ruin, scaffolding) sorted back to front by the anchor's y, and
+ * labels on top. Labels are Phaser texts rendered at devicePixelRatio and scaled by 1 / zoom, so
+ * they keep their screen size; they are re-rendered only when their text changes. Drag pans,
+ * the wheel zooms towards the cursor, the camera stays inside the background (cityCamera.ts).
+ * All art comes from `cityAssets` in the manifest.
  */
 export class CityScene extends Phaser.Scene {
-  private ground!: Phaser.GameObjects.Graphics;
-  private blocks!: Phaser.GameObjects.Graphics;
-  private texts: Phaser.GameObjects.Text[] = [];
-  /** Hit areas, back-to-front. */
-  private hitAreas: Array<{ plotId: string; polygon: Phaser.Geom.Polygon }> = [];
+  private plots = new Map<string, PlotObjects>();
+  private view: CameraView = { cx: 0, cy: 368, zoom: 1 };
+  private grid!: Phaser.GameObjects.Graphics;
+  private progress!: Phaser.GameObjects.Graphics;
+  private selected: string | null = null;
+  private hovered: string | null = null;
+  private buildMode = false;
+  private buildTween: Phaser.Tweens.Tween | null = null;
+  private cameraTween: Phaser.Tweens.Tween | null = null;
+  private press: { x: number; y: number; lastX: number; lastY: number; dragging: boolean } | null = null;
+  private lastHoverEmit = { plotId: '', x: 0, y: 0 };
 
   constructor() {
     super(CITY_SCENE_KEY);
   }
 
   create(): void {
-    this.ground = this.add.graphics();
-    this.blocks = this.add.graphics();
-    this.drawGround();
+    this.plots = new Map();
+    this.selected = null;
+    this.hovered = null;
+    this.buildTween = null;
+    this.cameraTween = null;
+    this.press = null;
 
-    const unsubscribe = cityBridge.onView((view) => this.drawCity(view));
+    for (const piece of ASSETS.background.pieces) {
+      this.add
+        .image(BOUNDS.x + piece.x / ASSETS.background.resolution, BOUNDS.y + piece.y / ASSETS.background.resolution, piece.key)
+        .setOrigin(0)
+        .setScale(1 / ASSETS.background.resolution)
+        .setDepth(DEPTH.background);
+    }
+    this.grid = this.add.graphics().setDepth(DEPTH.grid).setAlpha(0);
+    this.drawGrid();
+    this.progress = this.add.graphics().setDepth(DEPTH.progress);
 
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
-      const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-      cityBridge.select(this.hitTest(p.x, p.y));
-    });
-    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
-      const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-      this.input.setDefaultCursor(this.hitTest(p.x, p.y) ? 'pointer' : 'default');
-    });
+    const offView = cityBridge.onView((view) => this.applyView(view));
+    const offFocusPlot = cityBridge.focusPlot.on((plotId) => this.focusPlot(plotId));
+    const offFocusHq = cityBridge.focusHq.on(() => this.animateTo(this.homeView()));
+    this.bindInput();
 
-    const fit = () => this.fitCamera();
-    fit();
-    this.scale.on(Phaser.Scale.Events.RESIZE, fit);
-    // Re-centre when the HUD columns change width (folded, drawer opened, window resized).
-    const offInsets = hudInsets.on(fit);
+    this.setCamera(sessionView ?? this.homeView());
+    const onResize = () => this.setCamera(this.view);
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    const progressTimer = this.time.addEvent({ delay: 250, loop: true, callback: () => this.drawProgress() });
+
     // SHUTDOWN when switching scenes, DESTROY when the whole game is torn down (React unmount/HMR).
     let cleaned = false;
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
-      unsubscribe();
-      offInsets();
-      this.scale.off(Phaser.Scale.Events.RESIZE, fit);
+      offView();
+      offFocusPlot();
+      offFocusHq();
+      progressTimer.remove();
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+      cityBridge.hover.emit(null);
     };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
     this.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
   }
 
-  private drawGround(): void {
-    const { width, height, fillColors, strokeColor, strokeAlpha } = isoTile;
-    const g = this.ground;
-    for (let row = 0; row < GRID; row++) {
-      for (let col = 0; col < GRID; col++) {
-        const [top, right, bottom, left] = tileDiamond(col, row, width, height);
-        g.fillStyle(fillColors[(col + row) % fillColors.length] ?? fillColors[0], 1);
-        g.lineStyle(1, strokeColor, strokeAlpha);
-        fillPoly(g, [top, right, bottom, left]);
-        strokePoly(g, [top, right, bottom, left]);
+  // ------------------------------------------------------------------ camera
+
+  private viewport() {
+    return { w: this.scale.width, h: this.scale.height };
+  }
+
+  /** HQ in the middle of the free part of the canvas, at the default zoom for its width. */
+  private homeView(): CameraView {
+    const insets = hudInsets.get();
+    const viewport = this.viewport();
+    const hq = plotById('hq');
+    const target = hq ? plotCenter(hq) : { x: 0, y: 0 };
+    const zoom = defaultZoom(viewport.w - insets.left - insets.right, CAM);
+    return centerOnFree(target, zoom, viewport, insets, BOUNDS);
+  }
+
+  private setCamera(next: CameraView): void {
+    const zoomChanged = next.zoom !== this.view.zoom;
+    this.view = clampView(next, this.viewport(), BOUNDS);
+    sessionView = this.view;
+    const camera = this.cameras.main;
+    camera.setZoom(this.view.zoom);
+    camera.centerOn(this.view.cx, this.view.cy);
+    if (zoomChanged) {
+      for (const o of this.plots.values()) this.layoutLabel(o);
+      this.drawProgress();
+    }
+    this.cull();
+  }
+
+  /** Smooth camera move (summary clicks, "Ke Markas"). */
+  private animateTo(target: CameraView): void {
+    this.cameraTween?.stop();
+    const from = { ...this.view };
+    const goal = clampView(target, this.viewport(), BOUNDS);
+    const state = { t: 0 };
+    this.cameraTween = this.tweens.add({
+      targets: state,
+      t: 1,
+      duration: CAM.panMs,
+      ease: 'Sine.easeInOut',
+      onUpdate: () =>
+        this.setCamera({
+          cx: from.cx + (goal.cx - from.cx) * state.t,
+          cy: from.cy + (goal.cy - from.cy) * state.t,
+          zoom: from.zoom + (goal.zoom - from.zoom) * state.t,
+        }),
+    });
+  }
+
+  private focusPlot(plotId: string): void {
+    const o = this.plots.get(plotId);
+    if (!o) return;
+    this.animateTo(centerOnFree(o.center, this.view.zoom, this.viewport(), hudInsets.get(), BOUNDS));
+    o.pulse.setVisible(true).setAlpha(1);
+    this.tweens.add({ targets: o.pulse, alpha: 0, duration: ASSETS.focusPulseMs, ease: 'Quad.easeIn', onComplete: () => o.pulse.setVisible(false) });
+  }
+
+  /** Hides the plots that are off screen (containers and labels). */
+  private cull(): void {
+    const rect = viewRect(this.view, this.viewport());
+    const margin = CAM.cullMargin / this.view.zoom;
+    for (const o of this.plots.values()) {
+      const onScreen = isVisible(o.bounds, rect, margin);
+      if (onScreen === o.onScreen) continue;
+      o.onScreen = onScreen;
+      o.container.setVisible(onScreen);
+      this.layoutLabel(o);
+    }
+  }
+
+  // ------------------------------------------------------------------ input
+
+  private bindInput(): void {
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
+      this.cameraTween?.stop();
+      this.press = { x: p.x, y: p.y, lastX: p.x, lastY: p.y, dragging: false };
+    });
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
+      const press = this.press;
+      if (press && p.isDown) {
+        if (!press.dragging && isDrag(p.x - press.x, p.y - press.y, CAM.dragThreshold)) {
+          press.dragging = true;
+          this.setHovered(null, p);
+          this.input.setDefaultCursor('grabbing');
+        }
+        if (press.dragging) this.setCamera(panBy(this.view, p.x - press.lastX, p.y - press.lastY, this.viewport(), BOUNDS));
+        press.lastX = p.x;
+        press.lastY = p.y;
+        return;
+      }
+      this.setHovered(this.hitTest(p)?.view.plotId ?? null, p);
+    });
+    const release = (p: Phaser.Input.Pointer, click: boolean) => {
+      const press = this.press;
+      this.press = null;
+      this.input.setDefaultCursor('default');
+      if (!press || press.dragging || !click) return;
+      // Clicking empty ground clears the selection.
+      cityBridge.select(this.hitTest(p)?.view.plotId ?? null);
+    };
+    this.input.on(Phaser.Input.Events.POINTER_UP, (p: Phaser.Input.Pointer) => release(p, true));
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (p: Phaser.Input.Pointer) => release(p, false));
+    this.input.on(Phaser.Input.Events.GAME_OUT, () => this.setHovered(null, null));
+    this.input.on(Phaser.Input.Events.POINTER_WHEEL, (p: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
+      this.cameraTween?.stop();
+      // One wheel notch ≈ 100 deltaY; trackpads send many small deltas.
+      const factor = CAM.wheelFactor ** (-dy / 100);
+      this.setCamera(zoomAt(this.view, this.viewport(), { x: p.x, y: p.y }, factor, CAM, BOUNDS));
+    });
+  }
+
+  private hitTest(p: Phaser.Input.Pointer): PlotObjects | null {
+    const world = this.cameras.main.getWorldPoint(p.x, p.y);
+    return plotAtPoint({ x: world.x, y: world.y }, [...this.plots.values()].filter((o) => o.onScreen));
+  }
+
+  private setHovered(plotId: string | null, p: Phaser.Input.Pointer | null): void {
+    if (plotId !== this.hovered) {
+      const previous = this.hovered ? this.plots.get(this.hovered) : undefined;
+      this.hovered = plotId;
+      if (previous) this.refreshHighlight(previous);
+      const current = plotId ? this.plots.get(plotId) : undefined;
+      if (current) this.refreshHighlight(current);
+      this.input.setDefaultCursor(plotId ? 'pointer' : 'default');
+    }
+    const event = p?.event as MouseEvent | undefined;
+    if (!plotId || !event) {
+      if (this.lastHoverEmit.plotId !== '') cityBridge.hover.emit(null);
+      this.lastHoverEmit = { plotId: '', x: 0, y: 0 };
+      return;
+    }
+    // The DOM tooltip follows the pointer; skip tiny moves.
+    const last = this.lastHoverEmit;
+    if (last.plotId === plotId && Math.abs(last.x - event.clientX) + Math.abs(last.y - event.clientY) < 4) return;
+    this.lastHoverEmit = { plotId, x: event.clientX, y: event.clientY };
+    cityBridge.hover.emit({ plotId, clientX: event.clientX, clientY: event.clientY });
+  }
+
+  // ------------------------------------------------------------------ view model
+
+  private applyView(model: CityViewModel): void {
+    const buildModeChanged = model.buildMode !== this.buildMode;
+    const previousSelected = this.selected;
+    this.buildMode = model.buildMode;
+    this.selected = model.selected;
+    for (const view of model.plots) {
+      let o = this.plots.get(view.plotId);
+      if (!o) {
+        o = this.createPlot(view);
+        this.plots.set(view.plotId, o);
+      }
+      const signature = JSON.stringify(view) + (this.buildMode ? 'B' : '');
+      if (signature !== o.signature) {
+        o.view = view;
+        o.signature = signature;
+        this.updatePlot(o);
       }
     }
+    for (const id of [previousSelected, model.selected]) {
+      const o = id ? this.plots.get(id) : undefined;
+      if (o) {
+        this.refreshHighlight(o);
+        this.layoutLabel(o);
+      }
+    }
+    this.grid.setAlpha(this.buildMode || this.selected ? ASSETS.grid.alpha : 0);
+    if (buildModeChanged || this.buildTween === null) this.restartBuildTween();
+    this.cull();
+    this.drawProgress();
+  }
+
+  private createPlot(view: CityPlotView): PlotObjects {
+    const center = plotCenter(view);
+    // Every image is placed with its asset's anchor on the container origin (the plot centre).
+    const image = (asset: SpriteAsset) => place(this.add.image(0, 0, asset.key), asset);
+    const ground = image(ASSETS.ground[view.district][view.size]);
+    const marker = image(ASSETS.markers.empty[view.size]).setVisible(false);
+    const highlight = image(ASSETS.markers.hover[view.size]).setVisible(false);
+    const pulse = image(ASSETS.markers.selected[view.size]).setVisible(false);
+    const sprite = image(ASSETS.markers.empty[view.size]).setVisible(false);
+    const overlay = image(ASSETS.markers.construction[view.size]).setVisible(false);
+    const container = this.add.container(center.x, center.y, [ground, marker, highlight, pulse, sprite, overlay]).setDepth(plotDepth(center, DEPTH.plots));
+    const label = this.add
+      .text(center.x, center.y, '', {
+        fontFamily: LABEL.fontFamily,
+        fontSize: `${LABEL.fontSize}px`,
+        color: LABEL.color,
+        stroke: LABEL.stroke,
+        strokeThickness: LABEL.strokeThickness,
+        align: 'center',
+        resolution: window.devicePixelRatio || 1,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.label);
+    const icon = place(this.add.image(0, 0, ASSETS.icons.buildable.key), ASSETS.icons.buildable).setVisible(false).setDepth(DEPTH.label);
+    return {
+      view,
+      center,
+      bounds: spriteRect(ASSETS.markers.empty[view.size], center),
+      polygon: plotHitPolygon(view, 0),
+      height: (view.size * CITY_TILE.h) / 2,
+      container,
+      ground,
+      marker,
+      highlight,
+      pulse,
+      sprite,
+      overlay,
+      label,
+      icon,
+      signature: '',
+      onScreen: true,
+    };
+  }
+
+  private updatePlot(o: PlotObjects): void {
+    const v = o.view;
+    const markers = ASSETS.markers;
+    // Status marker on the ground.
+    const markerKind = v.status === 'empty' ? (this.buildMode && v.buildable ? 'buildable' : 'empty') : v.status === 'locked' ? 'locked' : null;
+    o.marker.setVisible(markerKind !== null).setAlpha(1);
+    if (markerKind) place(o.marker, markers[markerKind][v.size]);
+    // Building, ruin, or nothing (a new building under construction shows only its scaffolding).
+    const hasBuilding = (v.status === 'built' || (v.status === 'constructing' && v.level > 0)) && v.type !== null;
+    const art = hasBuilding
+      ? buildingSprite(v.type as BuildingKey, Math.max(1, v.level))
+      : v.status === 'ruin' && v.type
+        ? ASSETS.ruins[v.type as FutureBuildingKey]
+        : null;
+    if (art) place(o.sprite, art);
+    o.sprite.setVisible(art !== null);
+    const scaffold = v.status === 'constructing' || v.upgrading;
+    o.overlay.setVisible(scaffold);
+    // Label and clicks follow the tallest visible art (or the footprint).
+    o.height = Math.max((v.size * CITY_TILE.h) / 2, art ? artHeight(art) : 0, scaffold ? artHeight(ASSETS.markers.construction[v.size]) : 0);
+    o.polygon = plotHitPolygon(v, o.height);
+    // Icon texture (shown by layoutLabel).
+    if (v.icon) place(o.icon, ASSETS.icons[v.icon]);
+    this.refreshHighlight(o);
+    this.layoutLabel(o);
+  }
+
+  private refreshHighlight(o: PlotObjects): void {
+    const kind = this.selected === o.view.plotId ? 'selected' : this.hovered === o.view.plotId ? 'hover' : null;
+    o.highlight.setVisible(kind !== null);
+    if (kind) place(o.highlight, ASSETS.markers[kind][o.view.size]);
+    this.layoutLabel(o);
   }
 
   /**
-   * Zoom so the whole grid (plus room for blocks and labels) fits the part of the canvas the HUD
-   * columns leave free, and centre it there.
+   * Label text, scale and position for the current zoom. Text is only re-rendered when it
+   * changes (setText compares); the scale keeps a constant screen size.
    */
-  private fitCamera(): void {
-    const camera = this.cameras.main;
-    const gridWidth = GRID * isoTile.width;
-    const gridHeight = GRID * isoTile.height;
-    const insets = hudInsets.get();
-    // Never squeeze the grid into less than half the canvas (narrow windows: HUD covers part of it).
-    const freeWidth = Math.max(camera.width / 2, camera.width - insets.left - insets.right);
-    const zoom = Phaser.Math.Clamp(Math.min(freeWidth / (gridWidth + 48), camera.height / (gridHeight + 160)), 0.25, 1.5);
-    camera.setZoom(zoom);
-    const shift = freeWidth < camera.width - insets.left - insets.right + 1 ? (insets.left - insets.right) / 2 : 0;
-    camera.centerOn(-shift / zoom, gridHeight / 2 - 24);
+  private layoutLabel(o: PlotObjects): void {
+    const v = o.view;
+    const zoom = this.view.zoom;
+    const focused = this.selected === v.plotId || this.hovered === v.plotId;
+    const mode = labelMode(zoom, v.status === 'ruin' ? CAM.ruinNameMinZoom : CAM.nameMinZoom, focused);
+    const text = mode === 'name' ? (v.detail ? `${v.name}\n${v.detail}` : v.name) : v.badge;
+    if (o.label.text !== text) o.label.setText(text);
+    o.label.setFontSize(`${mode === 'name' ? LABEL.fontSize : LABEL.badgeFontSize}px`);
+    const scale = 1 / zoom;
+    const top = o.center.y - o.height - LABEL.gap * scale;
+    const showLabel = o.onScreen && text !== '';
+    o.label.setScale(scale).setPosition(o.center.x, top).setVisible(showLabel);
+
+    const showIcon = o.onScreen && v.icon !== null;
+    o.icon.setVisible(showIcon);
+    if (!showIcon) return;
+    const iconScale = (LABEL.iconSize / ASSETS.icons.locked.canvas.w) * scale;
+    const halfIcon = (LABEL.iconSize / 2 + 2) * scale;
+    if (!showLabel) {
+      o.icon.setScale(iconScale).setPosition(o.center.x, top - halfIcon);
+      return;
+    }
+    // Next to the last line (status line, or the badge).
+    o.icon.setScale(iconScale).setPosition(o.center.x - o.label.displayWidth / 2 - halfIcon, top - (LINE_HEIGHT / 2) * scale);
   }
 
-  private drawCity(view: CityViewModel): void {
-    const g = this.blocks;
+  private restartBuildTween(): void {
+    this.buildTween?.stop();
+    this.buildTween = null;
+    const targets = [...this.plots.values()].filter((o) => o.view.buildable).map((o) => o.marker);
+    for (const marker of targets) marker.setAlpha(1);
+    if (!this.buildMode || targets.length === 0) return;
+    const pulse = ASSETS.buildablePulse;
+    this.buildTween = this.tweens.add({ targets, alpha: { from: pulse.max, to: pulse.min }, duration: pulse.periodMs / 2, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  // ------------------------------------------------------------------ drawing
+
+  /** Tile edges of the whole grid, drawn once; only its alpha changes. */
+  private drawGrid(): void {
+    const g = this.grid;
+    const n = CITY_LAYOUT.size;
+    g.lineStyle(1, ASSETS.grid.color, 1);
+    for (let i = 0; i <= n; i++) {
+      const a = tileToScreen(i, 0, CITY_TILE.w, CITY_TILE.h);
+      const b = tileToScreen(i, n, CITY_TILE.w, CITY_TILE.h);
+      const c = tileToScreen(0, i, CITY_TILE.w, CITY_TILE.h);
+      const d = tileToScreen(n, i, CITY_TILE.w, CITY_TILE.h);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+      g.lineBetween(c.x, c.y, d.x, d.y);
+    }
+  }
+
+  /** Progress bars of plots under construction (at most one with the single build queue). */
+  private drawProgress(): void {
+    const g = this.progress;
     g.clear();
-    for (const text of this.texts) text.destroy();
-    this.texts = [];
-    this.hitAreas = [];
-
-    // Painter's order: farther plots (smaller col+row) first.
-    const ordered = [...view.plots].sort((a, b) => a.tileX + a.tileY - (b.tileX + b.tileY));
-
-    for (const building of ordered) {
-      const [top, right, bottom, left] = footprint(building);
-      const size = building.size;
-      const selected = view.selected === building.plotId;
-      let blockHeight = 0;
-
-      if (building.status === 'built') {
-        const color = building.type && building.type in buildingColors ? buildingColors[building.type as keyof typeof buildingColors] : ruinSlot.fill;
-        blockHeight = (buildingBlock.baseHeight + buildingBlock.heightPerLevel * (building.level - 1)) * size;
-        const h = blockHeight;
-        g.fillStyle(shade(color, 0.72), 1);
-        fillPoly(g, [up(left, h), up(bottom, h), bottom, left]);
-        g.fillStyle(shade(color, 0.52), 1);
-        fillPoly(g, [up(bottom, h), up(right, h), right, bottom]);
-        g.fillStyle(color, 1);
-        fillPoly(g, [up(top, h), up(right, h), up(bottom, h), up(left, h)]);
-        g.lineStyle(1, shade(color, 0.35), 1);
-        strokePoly(g, [up(top, h), up(right, h), right, bottom, left, up(left, h)]);
-      } else {
-        const style = building.status === 'ruin' ? ruinSlot : building.status === 'locked' ? lockedSlot : emptySlot;
-        g.fillStyle(style.fill, style.fillAlpha);
-        fillPoly(g, [top, right, bottom, left]);
-        g.lineStyle(1, style.stroke, style.strokeAlpha);
-        strokePoly(g, [top, right, bottom, left]);
-      }
-
-      // Selection / in-progress outline around the whole silhouette.
-      const silhouette = [up(top, blockHeight), up(right, blockHeight), right, bottom, left, up(left, blockHeight)];
-      if (building.upgrading || selected) {
-        g.lineStyle(selected ? 2.5 : 2, selected ? highlight.selected : highlight.upgrading, 1);
-        strokePoly(g, silhouette);
-      }
-      this.hitAreas.push({ plotId: building.plotId, polygon: new Phaser.Geom.Polygon(silhouette) });
-
-      const text = this.add
-        .text(top.x, up(top, blockHeight).y - 4, building.label, {
-          fontFamily: 'system-ui, "Segoe UI", sans-serif',
-          fontSize: `${label.fontSize}px`,
-          color: building.status === 'locked' || building.status === 'ruin' ? label.lockedColor : label.color,
-          stroke: label.stroke,
-          strokeThickness: 3,
-          align: 'center',
-        })
-        .setOrigin(0.5, 1)
-        .setDepth(10);
-      this.texts.push(text);
+    const style = ASSETS.progress;
+    const scale = 1 / this.view.zoom;
+    const now = Date.now();
+    for (const o of this.plots.values()) {
+      const p = o.view.progress;
+      if (!p || !o.onScreen) continue;
+      const share = Math.min(1, Math.max(0, (now - p.startsAt) / Math.max(1, p.endsAt - p.startsAt)));
+      const w = style.width * scale;
+      const h = style.height * scale;
+      const x = o.center.x - w / 2;
+      const y = o.label.y + 3 * scale;
+      g.fillStyle(style.back, 0.85).fillRect(x, y, w, h);
+      g.fillStyle(style.fill, 1).fillRect(x, y, w * share, h);
+      g.lineStyle(1 * scale, style.border, 0.8).strokeRect(x, y, w, h);
     }
-  }
-
-  /** Front-most plot under a world point, or null. */
-  private hitTest(x: number, y: number): string | null {
-    for (let i = this.hitAreas.length - 1; i >= 0; i--) {
-      const area = this.hitAreas[i];
-      if (area && Phaser.Geom.Polygon.Contains(area.polygon, x, y)) return area.plotId;
-    }
-    return null;
   }
 }

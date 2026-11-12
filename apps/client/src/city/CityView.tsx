@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CITY_PLOTS, isPlotOpen, levelOf, plotHqLevel } from '@nusantarax/shared';
-import { cityBridge, type CityViewModel } from '../game/cityBridge';
+import { cityBridge, type CityHover, type CityViewModel } from '../game/cityBridge';
 import { BuildingPanel } from './BuildingPanel';
 import { useCity } from './CityContext';
 import { CityHud } from './CityHud';
+import { CitySummary } from './CitySummary';
+import { CityToolbar } from './CityToolbar';
+import { plotViews } from './plotViews';
 import { predictResources, useServerNow } from './hooks';
 import type { PanelTarget } from './panelTarget';
-import { PlotList } from './PlotList';
-import { plotName, ruinVersion } from './plots';
+import { PlotTooltip } from './PlotTooltip';
 
-/** City view over the City scene: shared HUD, the plot panel, and the temporary plot list. */
+/** City view over the City scene (Phase 11A-2): HUD, city summary, toolbar, tooltip and the plot panel. */
 export function CityView({
   initialPanel = null,
   onFocusMarch,
@@ -22,61 +23,39 @@ export function CityView({
   const { t } = useTranslation();
   const { city, clockOffsetMs } = useCity();
   const [panel, setPanel] = useState<PanelTarget | null>(initialPanel);
-  const [listOpen, setListOpen] = useState(false);
-  const serverNow = useServerNow(clockOffsetMs);
+  const [buildMode, setBuildMode] = useState(false);
+  const [hover, setHover] = useState<CityHover | null>(null);
+  const serverNow = useServerNow(clockOffsetMs, 1000);
 
-  // Canvas clicks select plots (or clear the selection).
+  // Canvas clicks select plots; clicking empty ground clears the selection.
   useEffect(() => cityBridge.onSelect((plotId) => setPanel(plotId ? { plotId, tab: 'building' } : null)), []);
+  useEffect(() => cityBridge.hover.on(setHover), []);
+  // A panel opened from elsewhere (queue list, map) brings its plot into view.
+  useEffect(() => {
+    if (initialPanel) cityBridge.focusPlot.emit(initialPanel.plotId);
+  }, [initialPanel]);
 
-  // Translate everything the scene draws, then hand it over.
-  const view = useMemo<CityViewModel | null>(() => {
-    if (!city) return null;
-    const hq = levelOf(city.buildings, 'hq');
-    return {
-      selected: panel?.plotId ?? null,
-      plots: CITY_PLOTS.filter((p) => !p.hidden).map((plot) => {
-        const building = city.buildings.find((b) => b.plotId === plot.id);
-        const level = building?.level ?? 0;
-        const version = ruinVersion(plot);
-        const upgrading = city.queue?.plotId === plot.id;
-        const status = version ? 'ruin' : level > 0 ? 'built' : isPlotOpen(plot, hq) ? 'empty' : 'locked';
-        const busyMark =
-          (plot.buildingType === 'barracks' && city.trainingQueue) || (plot.buildingType === 'field_hospital' && city.healingQueue) ? ' ⚙' : '';
-        const second =
-          status === 'ruin'
-            ? t('city.ruinShort', { version })
-            : status === 'built'
-              ? t('city.levelShort', { level }) + (upgrading ? ' ↑' : '') + busyMark
-              : status === 'locked'
-                ? t('city.lockedShort', { level: plotHqLevel(plot) ?? 0 })
-                : upgrading
-                  ? t('city.buildingShort')
-                  : t('city.emptyShort');
-        return {
-          plotId: plot.id,
-          type: plot.buildingType,
-          tileX: plot.tileX,
-          tileY: plot.tileY,
-          size: plot.size,
-          level,
-          status,
-          upgrading,
-          label: `${plotName(t, plot)}\n${second}`,
-        };
-      }),
-    };
-  }, [city, panel?.plotId, t]);
-
+  // Translate everything the scene draws, then hand it over (the scene only redraws what changed).
+  const view = useMemo<CityViewModel | null>(
+    () => (city ? { plots: plotViews(city, t, serverNow, clockOffsetMs), selected: panel?.plotId ?? null, buildMode } : null),
+    [city, t, serverNow, clockOffsetMs, panel?.plotId, buildMode],
+  );
   useEffect(() => {
     if (view) cityBridge.setView(view);
   }, [view]);
 
   const amounts = city ? predictResources(city, serverNow) : null;
+  const open = (target: PanelTarget) => {
+    setPanel(target);
+    cityBridge.focusPlot.emit(target.plotId);
+  };
 
   return (
     <>
-      <CityHud onOpen={setPanel} onFocusMarch={onFocusMarch} onPlotList={() => setListOpen(!listOpen)} />
-      {city && listOpen && <PlotList city={city} selected={panel?.plotId ?? null} onSelect={(plotId) => setPanel({ plotId, tab: 'building' })} onClose={() => setListOpen(false)} />}
+      <CityHud onOpen={open} onFocusMarch={onFocusMarch} />
+      <CityToolbar buildMode={buildMode} onBuildMode={setBuildMode} />
+      {city && <CitySummary city={city} />}
+      {city && hover && <PlotTooltip city={city} hover={hover} />}
       {city && amounts && panel && (
         <BuildingPanel
           key={panel.plotId}

@@ -12,7 +12,7 @@ const ACTIVE_PLOTS = CITY_PLOTS.filter((p) => plotHqLevel(p) !== null && p.build
  * Panel Dev (Phase 11A-1): plot status of my city, and set the level of the instance on any plot
  * (level 0 removes it; unlock and HQ rules are not checked).
  */
-export function DevPlotTools({ city, busy, run, onDone }: { city: CityState; busy: boolean; run: (fn: () => Promise<unknown>) => Promise<boolean>; onDone: () => void }) {
+export function DevPlotTools({ city, busy, run, onDone, onFilled }: { city: CityState; busy: boolean; run: (fn: () => Promise<unknown>) => Promise<boolean>; onDone: () => void; onFilled: (count: number) => void }) {
   const { t } = useTranslation();
   const { refresh } = useCity();
   const [plotId, setPlotId] = useState(ACTIVE_PLOTS[0]?.id ?? 'hq');
@@ -52,6 +52,22 @@ export function DevPlotTools({ city, busy, run, onDone }: { city: CityState; bus
           }
         >
           {level === 0 ? t('dev.panel.removeInstance') : t('dev.panel.setPlotLevel')}
+        </button>
+        <button
+          type="button"
+          className="button button-small"
+          disabled={busy || level === 0}
+          title={t('dev.panel.plotLevel')}
+          onClick={() =>
+            // Every active plot at this level (FPS checks with a full city, Phase 11A-2).
+            void run(async () => {
+              for (const p of ACTIVE_PLOTS) await api('POST', '/api/dev/city/building', null, { plotId: p.id, level });
+              await refresh();
+              onFilled(ACTIVE_PLOTS.length);
+            })
+          }
+        >
+          {t('dev.panel.fillPlots')}
         </button>
       </div>
       <ul className="dev-plot-status small">

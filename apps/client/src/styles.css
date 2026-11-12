@@ -1785,32 +1785,80 @@ body {
   background: rgba(70, 52, 10, 0.94);
 }
 
-/* Plot list (Phase 11A-1, temporary until the new city view of 11A-2). */
-.plot-rows,
+/* City view (Phase 11A-2). */
 .dev-plot-status {
   list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  columns: 2;
+}
+.city-toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.city-summary {
+  padding: 6px 8px;
+}
+.city-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.city-summary-header h3 {
   margin: 0;
+  font-size: 0.85rem;
+}
+.city-summary-rows {
+  list-style: none;
+  margin: 4px 0 0;
   padding: 0;
 }
-.plot-row {
+.city-summary-row {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 3px 6px;
+  padding: 2px 4px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: 0.82rem;
   text-align: left;
   cursor: pointer;
 }
-.plot-row:hover,
-.plot-row[aria-current='true'] {
+.city-summary-row:hover {
   background: rgba(255, 255, 255, 0.08);
 }
-.dev-plot-status {
-  columns: 2;
-  margin-top: 6px;
+.city-summary-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.city-summary-ready {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7fd36b;
+  box-shadow: 0 0 4px #7fd36b;
+}
+.city-summary-count small {
+  margin-left: 4px;
+}
+.plot-tooltip {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 240px;
+  padding: 6px 8px;
+  border: 1px solid rgba(216, 203, 176, 0.35);
+  border-radius: 6px;
+  background: rgba(21, 19, 15, 0.94);
+  color: #f3ead8;
+  font-size: 0.8rem;
+  pointer-events: none;
 }

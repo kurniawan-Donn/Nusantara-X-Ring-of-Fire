@@ -7,7 +7,10 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 **Fase 11A-1 (2026-11-12):** plot kota 24×24 dan bangunan produksi ganda (data, server, migrasi, balancing). Rincian di GDD §5 dan laporan balancing bagian "Kota v1.1".
 
 **Lanjutan v1.1:**
-- [ ] **11A-2 — tampilan kota baru:** kota 24×24 sekarang digambar dengan placeholder lama dan kamera yang memuat seluruh area, sehingga label kecil di jendela 1280 px. Tambahkan geser dan zoom (sampai 1,5×), lalu hapus panel "Daftar plot" sementara (`city/PlotList.tsx`, kunci `city.plotList.*`).
+**Fase 11A-2 (2026-11-12):** tampilan kota baru (kamera geser/zoom, label terbaca, status plot, ringkasan kota, aset berbasis file). Rincian di GDD §5 "Tampilan kota" dan `docs/ASSET_SPEC.md`.
+
+- [ ] **Label berdekatan di zoom 0,8–1,0:** dengan kota penuh, label plot utara (Tambang, Gudang, Markas) kadang saling menutup sebagian, karena jarak vertikal antarplot hanya 48 px × zoom. Reruntuhan sudah hanya berupa ikon di bawah zoom 1,2. Kalau masih mengganggu: sembunyikan baris kedua untuk plot tanpa fokus, atau geser label yang bertabrakan.
+- [ ] **Ringkasan kota dengan alat dev:** level per plot yang diatur Panel Dev bisa membuat "dibangun" lebih besar dari "terbuka" (misalnya 4/2 setelah Markas diturunkan). Hanya terjadi lewat alat dev.
 - [ ] 11B antrean kedua dan item percepatan, 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
 - [ ] **Satu antrean, lebih banyak upgrade:** total waktu bangun bangunan produksi tetap ±v1.0, tetapi jumlah upgrade yang harus diklik 2–5× lebih banyak sampai antrean kedua (11B). Amati saat bermain.
 - [ ] **Balik modal di sekitar penambahan plot** (8 dari 40 level instans < 0,75× v1.0, misalnya Kilang Sulfur lv8 ×0,61): sengaja tidak diratakan (keputusan 2026-11-12). Amati apakah upgrade itu terasa terlalu murah.
@@ -90,8 +93,10 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Gaya visual Kabut Abu:** abu-abu kecokelatan bertekstur (gumpalan abu/asap halus, sedikit bergerak), bukan warna gelap polos. Tepinya lembut di batas petak terungkap. Kabut tetap berupa lapisan terpisah per chunk.
 - [ ] **Ikon titik sumber daya:** lebih besar dan berbeda bentuk per jenis (mis. Pangan = petak ladang, Obsidian = kristal hitam, Sulfur = gundukan kuning, Geotermal = lubang uap), ditambah penanda level yang terbaca di zoom sedang.
 - [ ] **Partikel abu letusan** dan **ikon Material Letusan** (bintang) masih placeholder dari manifest.
-- [ ] **Resolusi render kota (alur Blender):** kota bisa di-zoom sampai 1,5× (11A-2), jadi sprite bangunan dan latar kota dirender sekitar **2× ukuran dasar** (petak 64×32 → 128×64 per petak) agar tetap tajam, lalu diskalakan turun di Phaser. Plot 2×2 dan Markas 3×3 menentukan ukuran kanvas render per bangunan.
-- [ ] Reruntuhan plot masa depan (`ruinSlot` di manifest) dan bangunan baru v1.1–v1.5 butuh sprite sendiri.
+- [x] **Resolusi render kota:** ditetapkan di `docs/ASSET_SPEC.md` (Fase 11A-2): file 2×, kanvas 512×512 untuk plot 2×2 dan 3×3, jangkar (256, 384), latar 4096×2048 dalam 4 potongan, kamera Blender ortografik 60°/45°.
+- [ ] **11A-3 — prototipe alur aset:** render 1–2 model lewat script Blender sesuai ASSET_SPEC, lalu ganti placeholder hanya dengan mengganti file. Reruntuhan dan bangunan v1.1–v1.5 butuh sprite sendiri.
+- [ ] **Cara menyimpan aset final (putuskan di fase prototipe aset):** agar riwayat git tidak membengkak, misalnya **Git LFS** untuk `apps/client/public/assets/**` (PNG final bisa beberapa MB per versi) dan file sumber **`.blend` di luar repository utama** (repo aset terpisah atau penyimpanan cloud), dengan script render yang menulis langsung ke folder `public/assets`. Placeholder sekarang ±0,7 MB, masih aman di git biasa. Perhatikan juga CI: `actions/checkout` perlu `lfs: true` kalau LFS dipakai.
+- [ ] **Atlas tekstur kota:** 63 tekstur 512×512 dengan mipmap ≈ 60 MB memori GPU. Kalau aset final bertambah, kemas ke atlas 2048×2048 (padding antar frame agar mipmap tidak bocor).
 
 ## Setelah MVP
 
@@ -113,6 +118,13 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Pemeliharaan dependensi:** Prisma dikunci di 7.x (jangan naik ke 8 sebelum stabil). TypeScript dikunci di 6.0.x sampai typescript-eslint mendukung TypeScript 7.
 
 ## Selesai
+
+**Fase 11A-2 (2026-11-12):**
+- [x] Scene kota 24×24: kamera geser/zoom ke kursor (0,6–1,5×), dibatasi tepi latar, "Ke Markas", ambang drag 6 px. Fungsi murni kamera dan geometri diuji (`cityCamera.ts`, `cityGeometry.ts`).
+- [x] Label tajam (devicePixelRatio, ukuran layar tetap), lencana di bawah zoom 0,8, ikon status berupa sprite. Catatan "label kecil" 11A-1 selesai.
+- [x] Lima status plot dengan tooltip dan panel sesuai status, hover/terpilih, mode bangun, ringkasan kota. Panel "Daftar plot" dihapus.
+- [x] Aset kota berbasis file lewat manifest (2×, pangkat dua, mipmap per tekstur kota saja), placeholder PNG dari script, `docs/ASSET_SPEC.md`. Uji penggantian file (Ladang Abu lv7–10) berhasil tanpa perubahan kode.
+- Hasil FPS (pane browser aplikasi, Chromium, dpr 1, kota penuh level 10; rata-rata / minimum per detik / frame terlama): kota 1280×800 geser 60,2 / 60 / 17 ms dan zoom 60,2 / 60 / 17 ms; kota 1000×800 geser dan zoom 60,2 / 60 / 17 ms. Peta dunia sebelum perubahan: 1280 geser 60,2 / 60 / 17 ms dan zoom 59,4 / 56 / 50 ms; 1000 geser dan zoom 60,2 / 60 / 17 ms. Peta dunia sesudah: 1280 geser 60,2 / 60 / 17 ms dan zoom 60,2 / 59 / 17 ms; 1000 geser dan zoom 60,2 / 60 / 17 ms.
 
 **Fase 11A-1 (2026-11-12):**
 - [x] Tata letak kota 24×24 dengan 30 plot bertipe (Markas 3×3, plot 2×2), distrik, reruntuhan bangunan v1.1–v1.5, cincin Tembok kosong, validasi saat test dan start.

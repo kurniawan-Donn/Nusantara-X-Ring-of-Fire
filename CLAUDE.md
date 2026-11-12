@@ -336,6 +336,23 @@ Plot kota dan bangunan produksi ganda (Fase 11A-1):
 - **Client:** panel per plot (`PanelTarget = { plotId, tab }`, `city/plots.ts`: `firstPlot`, `plotName`, `ruinVersion`), `CityScene` 24×24 dengan placeholder (gaya `ruinSlot` di manifest), panel sementara `city/PlotList.tsx` (dihapus di 11A-2), `dev/DevPlotTools.tsx`.
 - **Bot:** `chooseUpgrade` mengembalikan `BuildAction` (`build` plot kosong dulu, lalu instans terendah); `buildActionPath`.
 
+Tampilan kota baru (Fase 11A-2):
+- **Manifest kota** (`apps/client/src/assets/manifest.ts` → `cityAssets`, satu-satunya tempat path aset; test menolak path lain):
+  - `background` (4 potongan 2048×1024 2×, `origin`);
+  - `ground[district][2|3]`, `buildings[key]` = `LevelVariant[]` (`LEVEL_BANDS` 1–3/4–6/7–10), `ruins[futureKey]`, `markers[kind][2|3]`, `icons[kind]`;
+  - `label`, `camera` (zoom 0,6–1,5, `nameMinZoom` 0,8, `ruinNameMinZoom` 1,2, zoom default), `grid`, `progress`.
+  - `SpriteAsset` = `{ key, url, footprint, canvas 512×512, anchor (256,384), height, resolution: 2 }`. `height` (px 2× dari jangkar ke puncak gambar) menentukan posisi label dan area klik. `buildingSprite(key, level)`, `citySprites()`, `cityImageAssets()`.
+  - Kunci tekstur berawalan `cityart.` (bukan `city.`, yang merupakan namespace i18n).
+- **Spesifikasi gambar dan kamera Blender:** `docs/ASSET_SPEC.md`. File di `apps/client/public/assets/city/**`. Placeholder dibuat `npm run assets:placeholders -w @nusantarax/client` (`apps/client/scripts/make-city-placeholders.ts`, encoder PNG + rasterizer sendiri, tanpa dependensi).
+- **Mipmap per tekstur:** `game/textureMipmaps.ts` (`enableMipmaps`) dipanggil di `BootScene` hanya untuk `cityImageAssets()`. Config game tidak memakai `mipmapFilter` global, jadi tekstur peta dunia dan kabut tidak terpengaruh. Phaser hanya me-mipmap tekstur pangkat dua.
+- **Fungsi murni (diuji di `apps/client/test/`):** `game/cityCamera.ts` (`clampView`, `zoomAt`, `panBy`, `defaultZoom`, `centerOnFree`, `viewRect`, `isDrag`) dan `game/cityGeometry.ts` (`plotCenter`, `plotDiamond`, `spriteRect`, `backgroundRect`, `artHeight`, `plotHitPolygon`, `plotAtPoint`, `isVisible`, `labelMode`, `plotDepth`). Test aset (`cityAssets.test.ts`) memeriksa ukuran PNG, format, dan tinggi gambar.
+- **Scene** `game/scenes/CityScene.ts`:
+  - satu container per plot (alas, penanda, highlight, pulse, bangunan/reruntuhan, perancah) dengan depth menurut y jangkar;
+  - label Phaser `Text` (resolution = devicePixelRatio, `setScale(1/zoom)`, teks hanya di-set saat berubah) dan ikon sprite di depth 100;
+  - culling per plot; bilah progres digambar ulang tiap 250 ms; kamera disimpan antar scene (`sessionView`).
+- **Bridge** `game/cityBridge.ts`: `CityViewModel { plots: CityPlotView[], selected, buildMode }`, `hover` (scene → React, untuk tooltip DOM), `focusPlot`, `focusHq` (React → scene). View model dibuat `city/plotViews.ts` (`plotViews`, `citySummary`). Scene memakai signature per plot, jadi hanya plot yang berubah yang digambar ulang.
+- **React:** `city/CityToolbar.tsx` (slot `leftBottom`: Ke Markas, Mode bangun), `city/CitySummary.tsx` (slot `right`), `city/PlotTooltip.tsx` (portal ke body), panel per status di `BuildingPanel`. Panel Dev: "Isi semua plot" (`DevPlotTools`).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -355,4 +372,4 @@ Plot kota dan bangunan produksi ganda (Fase 11A-1):
 - [x] **v1.0.0** — rilis pertama (MVP), repository GitHub private, CI dan rilis otomatis
 - [ ] **v1.1** — Kota lebih dalam
   - [x] Fase 11A-1 — Plot kota 24×24 dan bangunan produksi ganda (data, server, balancing)
-  - [ ] Fase 11A-2 — Tampilan kota baru
+  - [x] Fase 11A-2 — Tampilan kota baru (kamera, label, status plot, aset berbasis file)

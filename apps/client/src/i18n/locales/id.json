@@ -280,8 +280,8 @@
     "levelShort": "Lv {{level}}",
     "notBuilt": "Belum dibangun",
     "emptyShort": "+ Bangun",
-    "buildingShort": "⏳ Dibangun",
-    "lockedShort": "🔒 Markas {{level}}",
+    "buildingShort": "Dibangun",
+    "lockedShort": "Markas {{level}}",
     "now": "Sekarang",
     "next": "Lv {{level}}",
     "build": "Bangun",
@@ -318,7 +318,7 @@
     "instanceName": "{{name}} #{{n}}",
     "reserve": "Lahan cadangan",
     "ruin": "Reruntuhan: hadir di v{{version}}",
-    "ruinShort": "🏚 v{{version}}",
+    "ruinShort": "v{{version}}",
     "district": {
       "center": "Pusat",
       "north": "Utara (lereng)",
@@ -326,10 +326,26 @@
       "south": "Selatan (tanah subur)",
       "west": "Barat (gerbang)"
     },
-    "plotList": {
-      "title": "Daftar plot",
-      "hint": "Sementara, sampai tampilan kota baru",
-      "open": "Daftar plot"
+    "constructingShort": "Lv {{level}} · {{time}}",
+    "busyShort": "sibuk",
+    "toolbar": {
+      "toHq": "Ke Markas",
+      "buildMode": "Mode bangun",
+      "buildModeOn": "Mode bangun: aktif",
+      "buildModeHint": "Sorot semua plot kosong yang siap dibangun"
+    },
+    "summary": {
+      "title": "Ringkasan kota",
+      "count": "{{built}}/{{open}}",
+      "max": "· maks {{max}}",
+      "ready": "Ada plot siap dibangun",
+      "tooltip": "Dibangun {{built}} · terbuka {{open}} · maksimum {{max}}. Klik untuk melihat plot berikutnya."
+    },
+    "tooltip": {
+      "ruin": "Reruntuhan. Dapat dibangun kembali di v{{version}}.",
+      "locked": "Butuh Markas level {{level}}.",
+      "empty": "Kosong, siap dibangun.",
+      "constructing": "Sedang dibangun ke Lv {{level}}."
     }
   },
   "upgradeBlocked": {
@@ -482,7 +498,9 @@
       "plot": "Plot",
       "plotLevel": "Level instans",
       "setPlotLevel": "Atur level",
-      "removeInstance": "Kosongkan plot"
+      "removeInstance": "Kosongkan plot",
+      "fillPlots": "Isi semua plot",
+      "fillPlotsDone": "{{count}} plot diisi."
     },
     "metrics": {
       "requests": "Request/menit",

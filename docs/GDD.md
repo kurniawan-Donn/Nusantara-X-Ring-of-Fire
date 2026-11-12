@@ -194,6 +194,48 @@ Server memindahkan setiap kota lama saat start (`syncCityLayout`, `City.layoutVe
 
 Uji pada salinan `dev.db` (33 kota, termasuk `dony`): semua kota dalam 0,99–1,10×, tanpa kompensasi (`npm run db:check-layout -w @nusantarax/server -- --db <salinan>`).
 
+### Tampilan kota (Fase 11A-2)
+
+Kota digambar sebagai scene 24×24 yang dijelajahi langsung. Spesifikasi gambar ada di `docs/ASSET_SPEC.md`, dan semua gambar dimuat lewat manifest.
+
+**Kamera:**
+- Dibuka **berpusat di Markas**, di tengah area yang tidak tertutup kolom HUD.
+- **Zoom default** = lebar canvas bebas ÷ 640, dibatasi 0,8–1,0: **1,0×** di layar 1280 px, **0,8×** di ±1000 px.
+- **Geser** dengan drag (ambang 6 px, jadi geseran tidak memilih plot). **Zoom** dengan scroll ke arah kursor, rentang **0,6–1,5×**.
+- Kamera **dibatasi tepi latar**, juga saat zoom berubah. Kalau tampilan lebih lebar dari latar, kamera dikunci di tengah.
+- Tombol **"Ke Markas"** di kiri bawah. Posisi kamera disimpan saat berpindah ke peta dan kembali.
+
+**Label:**
+- Nama + level/status di atas setiap plot, dengan ukuran layar tetap di semua zoom.
+- Di bawah zoom **0,8** nama diganti **lencana** (angka level + ikon status).
+- Reruntuhan hanya menampilkan ikon di bawah zoom **1,2**.
+- Plot yang di-hover atau dipilih selalu menampilkan nama.
+- Ikon status berupa sprite (terkunci, sedang dibangun, bisa dibangun, reruntuhan), bukan emoji.
+
+**Status plot:**
+
+| Status | Tampilan | Tooltip | Panel saat diklik |
+|---|---|---|---|
+| Kosong, siap dibangun | Patok dan garis putus-putus | "Kosong, siap dibangun." | Bangun: biaya, waktu, syarat |
+| Terkunci | Tanah gelap + ikon gembok | "Butuh Markas level N." | Syarat Markas |
+| Reruntuhan (versi mendatang) | Puing + ikon reruntuhan | "Reruntuhan. Dapat dibangun kembali di v1.x." | Deskripsi |
+| Sedang dibangun / di-upgrade | Perancah, bilah progres, sisa waktu di label | "Sedang dibangun ke Lv N." | Progres dan batal |
+| Bangunan | Gambar sesuai rentang level (1–3, 4–6, 7–10) | Level | Info, nomor instans ("Ladang Abu #3"), upgrade |
+
+- **Hover** memberi cincin terang, **terpilih** memberi cincin putih. Tooltip juga menampilkan distrik.
+- **Klik tanah kosong** menutup pilihan.
+- **Garis grid** hanya tampil samar di mode bangun atau saat ada plot terpilih.
+- **Mode bangun** (tombol di kiri bawah) menyorot hijau, berdenyut, semua plot kosong yang siap dibangun.
+
+**Ringkasan kota** (kolom kanan, bisa dilipat):
+- satu baris per jenis bangunan dengan format **"dibangun/terbuka"**, misalnya "3/5";
+- teks kecil "· maks N" hanya kalau masih ada plot yang belum terbuka;
+- angka maksimum di tooltip;
+- titik hijau kalau ada plot terbuka yang masih kosong.
+- Klik satu jenis **hanya memindahkan kamera** ke instans berikutnya (berputar) dengan sorotan singkat, tanpa membuka panel.
+
+Panel "Daftar plot" sementara (Fase 11A-1) sudah dihapus.
+
 ---
 
 ## 6. Pasukan
@@ -736,7 +778,7 @@ Dimajukan dari Fase 8 ke Fase 6 (khusus development, semua 404 di mode lain), de
 
 1. Masuk / Daftar
 2. Pilih faksi (3 kartu)
-3. Kota (isometrik) + bilah sumber daya + antrean
+3. Kota (isometrik 24×24, geser dan zoom; lihat §5 "Tampilan kota") + bilah sumber daya + antrean + ringkasan kota
 4. Panel bangunan (info, biaya, tombol upgrade)
 5. Panel Barak & Rumah Sakit
 6. Peta dunia (isometrik, geser & zoom, info petak)

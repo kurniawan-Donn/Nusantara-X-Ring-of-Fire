@@ -216,7 +216,7 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
         </div>
       </section>
 
-      {city && <DevPlotTools city={city} busy={busy} run={run} onDone={() => setMessage(t('dev.panel.done'))} />}
+      {city && <DevPlotTools city={city} busy={busy} run={run} onDone={() => setMessage(t('dev.panel.done'))} onFilled={(count) => setMessage(t('dev.panel.fillPlotsDone', { count }))} />}
 
       <section className="panel-section">
         <h3>{t('dev.panel.opponents')}</h3>

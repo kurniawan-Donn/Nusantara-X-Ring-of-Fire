@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "assets:placeholders": "tsx scripts/make-city-placeholders.ts"
   },
   "dependencies": {
     "@nusantarax/shared": "*",

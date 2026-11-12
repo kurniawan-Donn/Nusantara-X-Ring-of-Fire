@@ -22,12 +22,9 @@ const DEV_RESOURCE_GRANT = 10_000;
  */
 export function CityHud({
   onOpen,
-  onPlotList,
   onFocusMarch,
 }: {
   onOpen: (target: PanelTarget) => void;
-  /** City view only: toggles the plot list (Phase 11A-1). */
-  onPlotList?: () => void;
   /** Show a march on the map (switches to the map view when needed). */
   onFocusMarch: (tile: { x: number; y: number }) => void;
 }) {
@@ -62,11 +59,6 @@ export function CityHud({
                 <ArmySummary city={city} onOpen={() => onOpen({ plotId: firstPlot('barracks'), tab: 'troops' })} />
                 <ShieldStatus city={city} serverNow={serverNow} />
                 <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
-                {onPlotList && (
-                  <button type="button" className="button button-small" onClick={onPlotList}>
-                    {t('city.plotList.open')}
-                  </button>
-                )}
                 <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
                 {import.meta.env.DEV && <DevResourcesButton />}
               </>

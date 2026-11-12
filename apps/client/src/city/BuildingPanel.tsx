@@ -7,7 +7,10 @@ import {
   ECONOMY,
   FACTIONS,
   hospitalCapacity,
+  isPlotOpen,
+  levelOf,
   plotById,
+  plotHqLevel,
   productionPerHour,
   protectedAmount,
   trainingBatchLimit,
@@ -67,8 +70,20 @@ export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, on
         </div>
       )}
 
-      {active === 'building' && !buildingKey && plot?.buildingType && <p className="building-description">{t(`buildings.${plot.buildingType}.description`)}</p>}
-      {active === 'building' && buildingKey && (
+      {active === 'building' && !buildingKey && plot?.buildingType && (
+        <>
+          <p className="building-description">{t(`buildings.${plot.buildingType}.description`)}</p>
+          <p className="hud-muted">{t('city.tooltip.ruin', { version })}</p>
+        </>
+      )}
+      {active === 'building' && buildingKey && plot && !building && !isPlotOpen(plot, levelOf(city.buildings, 'hq')) && (
+        // Locked plot: only its requirement (Phase 11A-2).
+        <>
+          <p className="building-description">{t(`buildings.${buildingKey}.description`)}</p>
+          <p className="blocked-reason">{t('upgradeBlocked.locked', { level: plotHqLevel(plot) ?? 0 })}</p>
+        </>
+      )}
+      {active === 'building' && buildingKey && plot && (building || isPlotOpen(plot, levelOf(city.buildings, 'hq'))) && (
         <UpgradeTab plotId={plotId} buildingKey={buildingKey} building={building} city={city} amounts={amounts} serverNow={serverNow} />
       )}
       {active === 'train' && <TrainingTab city={city} amounts={amounts} serverNow={serverNow} />}

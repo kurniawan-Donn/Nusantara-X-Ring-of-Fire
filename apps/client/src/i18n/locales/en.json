@@ -280,8 +280,8 @@
     "levelShort": "Lv {{level}}",
     "notBuilt": "Not built yet",
     "emptyShort": "+ Build",
-    "buildingShort": "⏳ Building",
-    "lockedShort": "🔒 HQ {{level}}",
+    "buildingShort": "Building",
+    "lockedShort": "HQ {{level}}",
     "now": "Now",
     "next": "Lv {{level}}",
     "build": "Build",
@@ -318,7 +318,7 @@
     "instanceName": "{{name}} #{{n}}",
     "reserve": "Reserve land",
     "ruin": "Ruins: coming in v{{version}}",
-    "ruinShort": "🏚 v{{version}}",
+    "ruinShort": "v{{version}}",
     "district": {
       "center": "Centre",
       "north": "North (slopes)",
@@ -326,10 +326,26 @@
       "south": "South (fertile ash)",
       "west": "West (gate)"
     },
-    "plotList": {
-      "title": "Plot list",
-      "hint": "Temporary, until the new city view",
-      "open": "Plot list"
+    "constructingShort": "Lv {{level}} · {{time}}",
+    "busyShort": "busy",
+    "toolbar": {
+      "toHq": "To HQ",
+      "buildMode": "Build mode",
+      "buildModeOn": "Build mode: on",
+      "buildModeHint": "Highlight every empty plot that can be built"
+    },
+    "summary": {
+      "title": "City summary",
+      "count": "{{built}}/{{open}}",
+      "max": "· max {{max}}",
+      "ready": "A plot is ready to build",
+      "tooltip": "Built {{built}} · open {{open}} · maximum {{max}}. Click to see the next plot."
+    },
+    "tooltip": {
+      "ruin": "Ruins. Can be rebuilt in v{{version}}.",
+      "locked": "Needs HQ level {{level}}.",
+      "empty": "Empty, ready to build.",
+      "constructing": "Being built to Lv {{level}}."
     }
   },
   "upgradeBlocked": {
@@ -482,7 +498,9 @@
       "plot": "Plot",
       "plotLevel": "Instance level",
       "setPlotLevel": "Set level",
-      "removeInstance": "Empty the plot"
+      "removeInstance": "Empty the plot",
+      "fillPlots": "Fill every plot",
+      "fillPlotsDone": "{{count}} plots filled."
     },
     "metrics": {
       "requests": "Requests/min",

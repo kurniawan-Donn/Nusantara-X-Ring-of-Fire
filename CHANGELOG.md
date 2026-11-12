@@ -10,15 +10,25 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Kota baru berukuran 24×24 petak dengan 30 plot bertipe di lima distrik (Pusat, Utara, Timur, Selatan, Barat). Markas 3×3 di tengah, dan cincin tepi dikosongkan untuk Tembok v1.2.
 - Bangunan produksi ganda: hingga 5 Ladang Abu, 4 Tambang Obsidian, 4 Kilang Sulfur, dan 3 Sumur Geotermal. Plotnya terbuka berpasangan seiring level Markas.
 - Plot bangunan versi berikutnya tampil sebagai reruntuhan dengan nama dan keterangan: Pondok Penyintas, Pasar Bara, Kandang Kavaleri, Lapangan Panah, Menara Pengintai, Pusat Riset, Kedutaan, Balai Pahlawan.
-- Panel "Daftar plot" sementara di HUD kota, sampai tampilan kota baru selesai.
+- Tampilan kota baru yang bisa dijelajahi:
+  - geser dengan drag dan zoom ke arah kursor (0,6–1,5×), dibatasi tepi kota;
+  - tombol "Ke Markas";
+  - kota dibuka berpusat di Markas (zoom 1,0 di layar 1280 px, 0,8 di ±1000 px).
+- Status plot yang jelas: kosong, terkunci, reruntuhan, sedang dibangun (perancah, bilah progres, sisa waktu), dan bangunan. Ada juga tooltip, cincin hover dan terpilih, serta panel sesuai status.
+- Label nama dan level tetap terbaca di semua zoom. Saat zoom jauh, label berganti lencana level dengan ikon status.
+- "Mode bangun" untuk menyorot semua plot kosong yang siap dibangun.
+- Ringkasan kota di HUD per jenis bangunan ("dibangun/terbuka", plus "maks N" kalau masih ada plot yang belum terbuka). Klik satu jenis untuk melihat plot berikutnya.
+- Gambar bangunan berbeda per rentang level (1–3, 4–6, 7–10), plus alas tanah per distrik, reruntuhan, dan latar kota (masih placeholder).
 - Laporan "Kompensasi pembaruan kota" untuk kota yang produksinya turun setelah pembaruan.
-- Panel Dev: status plot dan atur level per plot.
+- Panel Dev: status plot, atur level per plot, dan "Isi semua plot".
 
 ### Diubah
 - Barak lama kini menempati plot Barak Tombak di distrik barat.
 - Kota lama dipindah otomatis ke tata letak baru saat server start. Bangunan lama menempati plot #1, plot tambahan yang sudah terbuka langsung diisi, dan produksi per sumber daya tetap 0,99–1,10× dari sebelumnya.
 - Kota baru mulai dengan Ladang Abu #1 dan Tambang Obsidian #1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun.
 - Bot penguji memilih antara membangun plot baru dan menaikkan bangunan yang ada, dengan Ladang Abu lebih dulu.
+- Gambar kota kini dimuat dari file PNG sesuai `docs/ASSET_SPEC.md`, sehingga aset final cukup mengganti file. Tekstur kota memakai mipmap agar halus saat zoom jauh; peta dunia tidak terpengaruh.
+- Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Balancing
 - Produksi, biaya, dan waktu bangun bangunan produksi kini per instans dari tabel. Jika semua plot yang terbuka dibangun sampai level Markas, total produksi tetap 0,93–1,10× dan total investasi 0,91–1,13× dari v1.0.
