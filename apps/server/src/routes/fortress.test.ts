@@ -18,6 +18,8 @@ import { npcGarrisonAt } from '../world/fortress';
 import { revealCircle } from '../world/fog';
 import { syncWorld } from '../world/sync';
 import { createTestContext, registerPlayer, sessionCookieFrom, TEST_JWT_SECRET, type TestContext } from '../test/context';
+import { setBuilding } from '../test/buildings';
+import { PRODUCTION_TABLES } from '@nusantarax/shared';
 
 const world = generateWorld();
 const T0 = new Date('2026-11-09T10:00:00.000Z');
@@ -118,7 +120,7 @@ beforeEach(async () => {
   await syncWorld({ prisma: ctx.prisma, world, rng: createRng(1) });
   me = await newPlayer('ketua');
   await setTroops(me.cityId, [inf(3000, 2), { unitType: 'vehicle', tier: 2, count: 800 }, { unitType: 'scout', tier: 1, count: 3 }]);
-  await ctx.prisma.building.update({ where: { cityId_key: { cityId: me.cityId, key: 'field_hospital' } }, data: { level: 3 } });
+  await setBuilding(ctx.prisma, me.cityId, 'field_hospital', 3);
 });
 afterEach(async () => {
   await ctx.close();
@@ -255,9 +257,11 @@ describe('garrisons and bonuses', () => {
 
   it('production bonus (Sumbawa Timur +5%) starts exactly when the fortress changes hands', async () => {
     await found(me, 'Garda', 'GRD');
+    // Phase 11A-1: the bonus applies on top of the per-instance tables (two farms here).
+    await setBuilding(ctx.prisma, me.cityId, 'ash_farm', 3, 2);
     const c0 = await getCity(me);
     const perHour = c0.productionPerHour.food;
-    expect(perHour).toBeGreaterThan(0);
+    expect(perHour).toBe(c0.buildings.filter((b) => b.key === 'ash_farm').reduce((s, b) => s + (PRODUCTION_TABLES.ash_farm[b.level - 1]?.perHour ?? 0), 0));
     const hour = 3_600_000 / TIME_SCALE;
     later(hour);
     await req('POST', '/api/dev/fortress', me.cookie, { zone: 'sumbawa_east', allianceTag: 'GRD' });
@@ -277,7 +281,7 @@ describe('defending an alliance fortress', () => {
     await arrive(me, 'attack', fort, [inf(1500, 2), { unitType: 'vehicle', tier: 2, count: 400 }]);
     const ally = await newPlayer('sekutu');
     await setTroops(ally.cityId, [inf(600, 2)]);
-    await ctx.prisma.building.update({ where: { cityId_key: { cityId: ally.cityId, key: 'field_hospital' } }, data: { level: 3 } });
+    await setBuilding(ctx.prisma, ally.cityId, 'field_hospital', 3);
     await req('POST', `/api/alliances/${(await fortress()).ownerAllianceId}/join`, ally.cookie);
     await seeFortress(ally);
     await arrive(ally, 'garrison', fort, [inf(600, 2)]);

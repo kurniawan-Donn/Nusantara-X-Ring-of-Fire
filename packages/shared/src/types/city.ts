@@ -22,7 +22,18 @@ export const buildingKeySchema = z.enum(BUILDING_KEYS, { error: 'validation.buil
 // Unit schemas live in ./units (shared with ./march without a circular import).
 export { tierSchema, unitStackSchema, unitTypeSchema };
 
+/** One building instance on a plot (Phase 11A-1). Level 0 = being constructed. */
+export const buildingInstanceSchema = z.object({
+  id: z.string(),
+  plotId: z.string(),
+  key: buildingKeySchema,
+  level: z.number().int().min(0),
+});
+export type BuildingInstance = z.infer<typeof buildingInstanceSchema>;
+
 export const buildQueueSchema = z.object({
+  buildingId: z.string(),
+  plotId: z.string(),
   buildingKey: buildingKeySchema,
   toLevel: z.number().int(),
   /** ISO-8601 */
@@ -65,7 +76,8 @@ export type HealingQueueView = z.infer<typeof healingQueueSchema>;
 export const cityStateSchema = z.object({
   cityId: z.string(),
   faction: factionSchema,
-  buildings: z.record(buildingKeySchema, z.number().int().min(0)),
+  /** Every building instance (one per built plot, plus one at level 0 per plot under construction). */
+  buildings: z.array(buildingInstanceSchema),
   /** Exact (fractional) amounts at `resourcesAt`; show Math.floor(). */
   resources: amountsSchema,
   /** ISO-8601 time the amounts refer to. */
@@ -128,6 +140,11 @@ export const upgradeBlockedSchema = z.object({
 
 // ---- Requests ----
 
+/** POST /api/city/plots/:plotId/build */
+export const plotParamsSchema = z.object({ plotId: z.string().min(1).max(40) });
+/** POST /api/city/buildings/:buildingId/upgrade */
+export const buildingParamsSchema = z.object({ buildingId: z.string().min(1).max(40) });
+
 export const trainRequestSchema = unitStackSchema;
 export type TrainRequest = z.infer<typeof trainRequestSchema>;
 
@@ -159,7 +176,7 @@ export const devWoundedResponseSchema = z.object({
 
 /** Something a queue finished. */
 export type CompletedItem =
-  | { kind: 'building'; buildingKey: BuildingKey; level: number }
+  | { kind: 'building'; buildingKey: BuildingKey; plotId: string; level: number }
   | { kind: 'training'; unitType: UnitType; tier: Tier; count: number }
   | { kind: 'healing'; items: UnitStack[] }
   /** This player's city or gathering march was attacked (defender side). */

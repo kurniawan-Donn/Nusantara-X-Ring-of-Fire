@@ -13,7 +13,10 @@ import {
   type AttackTargetInfo,
   type MarchKind,
   checkTraining,
+  checkBuild,
   checkUpgrade,
+  levelOf,
+  plotsOfType,
   isPvpSafeZone,
   isInEruptionArea,
   pathTouchesEruptionArea,
@@ -45,22 +48,51 @@ export function resourcesNow(city: CityState, nowMs: number, clockOffsetMs = 0):
   return accrueResources(city.resources, city.productionPerHour, city.capacity, nowMs + clockOffsetMs - Date.parse(city.resourcesAt), city.timeScale);
 }
 
-/** Upgrade priorities per strategy (first upgradable one wins; HQ caps the others). */
+/**
+ * Upgrade priorities per strategy (first possible action wins; HQ caps the others). Phase 11A-1:
+ * Ash Farm comes early for every strategy because Food is the main bottleneck.
+ */
 export const UPGRADE_PRIORITY: Record<Strategy, BuildingKey[]> = {
-  builder: ['hq', 'warehouse', 'ash_farm', 'obsidian_mine', 'sulfur_refinery', 'barracks', 'field_hospital', 'geothermal_well'],
-  gatherer: ['hq', 'barracks', 'warehouse', 'ash_farm', 'obsidian_mine', 'field_hospital', 'sulfur_refinery', 'geothermal_well'],
-  raider: ['barracks', 'hq', 'field_hospital', 'warehouse', 'obsidian_mine', 'ash_farm', 'sulfur_refinery', 'geothermal_well'],
+  builder: ['hq', 'ash_farm', 'warehouse', 'obsidian_mine', 'sulfur_refinery', 'barracks', 'field_hospital', 'geothermal_well'],
+  gatherer: ['hq', 'ash_farm', 'barracks', 'warehouse', 'obsidian_mine', 'field_hospital', 'sulfur_refinery', 'geothermal_well'],
+  raider: ['barracks', 'hq', 'ash_farm', 'field_hospital', 'warehouse', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well'],
 };
 
-/** First building in the priority list that can be upgraded right now, or null. */
-export function chooseUpgrade(city: CityState, amounts: ResourceAmounts, priority: readonly BuildingKey[], only?: readonly BuildingKey[]): BuildingKey | null {
-  const input = { levels: city.buildings, queueBusy: city.queue !== null, amounts };
+/** A build queue action: construct an empty plot, or raise one instance. */
+export type BuildAction = { kind: 'build'; key: BuildingKey; plotId: string } | { kind: 'upgrade'; key: BuildingKey; buildingId: string };
+
+/** REST path of a build action. */
+export function buildActionPath(action: BuildAction): string {
+  return action.kind === 'build' ? `/api/city/plots/${action.plotId}/build` : `/api/city/buildings/${action.buildingId}/upgrade`;
+}
+
+/**
+ * Best action for one building type: an empty open plot first (a new instance at level 1 is the
+ * cheapest production gain), then the lowest instance that may be raised.
+ */
+function actionFor(city: CityState, amounts: ResourceAmounts, key: BuildingKey): BuildAction | null {
+  const input = { buildings: city.buildings, queueBusy: city.queue !== null, amounts };
+  for (const plot of plotsOfType(key)) {
+    if (checkBuild(input, plot.id).ok) return { kind: 'build', key, plotId: plot.id };
+  }
+  const instances = city.buildings.filter((b) => b.key === key && b.level > 0).sort((a, b) => a.level - b.level);
+  for (const b of instances) if (checkUpgrade(input, b.id).ok) return { kind: 'upgrade', key, buildingId: b.id };
+  return null;
+}
+
+/** First possible action in the priority list, or null. */
+export function chooseUpgrade(city: CityState, amounts: ResourceAmounts, priority: readonly BuildingKey[], only?: readonly BuildingKey[]): BuildAction | null {
   for (const key of priority) {
     if (only && !only.includes(key)) continue;
-    if (checkUpgrade(input, key).ok) return key;
+    const action = actionFor(city, amounts, key);
+    if (action) return action;
   }
   // Anything else that fits (keeps resources flowing when the favourites are blocked).
-  for (const key of BUILDING_KEYS) if (!(only && !only.includes(key)) && checkUpgrade(input, key).ok) return key;
+  for (const key of BUILDING_KEYS) {
+    if (only && !only.includes(key)) continue;
+    const action = actionFor(city, amounts, key);
+    if (action) return action;
+  }
   return null;
 }
 
@@ -69,7 +101,7 @@ export function chooseUpgrade(city: CityState, amounts: ResourceAmounts, priorit
  * as many as the batch limit and the resources allow (halving until affordable). Null if none.
  */
 export function chooseTraining(city: CityState, amounts: ResourceAmounts, unitType: UnitType, maxCount = Infinity): UnitStack | null {
-  const input = { barracksLevel: city.buildings.barracks, queueBusy: city.trainingQueue !== null, amounts };
+  const input = { barracksLevel: levelOf(city.buildings, 'barracks'), queueBusy: city.trainingQueue !== null, amounts };
   const tiers = ([2, 1] as const).filter((tier) => tier <= UNITS[unitType].maxTier);
   for (const tier of tiers) {
     const probe = checkTraining(input, { unitType, tier, count: 1 });
@@ -259,7 +291,7 @@ export function precheckMarch(
     available: combatTroops(city).concat(city.troops.filter((t) => t.count > 0 && !UNITS[t.unitType].combat).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count }))),
     troops,
     activeMarches: city.marches.length,
-    hqLevel: city.buildings.hq,
+    hqLevel: levelOf(city.buildings, 'hq'),
     targetValid: isPassableAt(world, target.x, target.y) && (kind === 'attack' || !ownTile),
     targetVisible: isRevealed(fog, world, target.x, target.y),
     node: node ? { occupied: node.occupiedBy !== null } : null,

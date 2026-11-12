@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { checkMigration, COMBAT, MIGRATION, scaleDuration, SHIELD } from '@nusantarax/shared';
+import { checkMigration, COMBAT, levelOf, MIGRATION, scaleDuration, SHIELD } from '@nusantarax/shared';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useCity } from './CityContext';
@@ -21,7 +21,7 @@ export function MigrationButton() {
   if (!city || city.migrationUsed || !COMBAT.pvpSafeZones.includes(city.zone)) return null;
 
   const check = checkMigration({
-    hqLevel: city.buildings.hq,
+    hqLevel: levelOf(city.buildings, 'hq'),
     used: city.migrationUsed,
     zone: city.zone,
     activeMarches: city.marches.length,

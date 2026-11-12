@@ -1,7 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  BUILDING_KEYS,
-  BUILDINGS,
   chooseFactionRequestSchema,
   updateLanguageRequestSchema,
   STARTING_RESOURCES,
@@ -9,6 +7,7 @@ import {
   type Rng,
   type World,
 } from '@nusantarax/shared';
+import { newCityLayout } from '../city/layout';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { parseInput, sendError } from '../http';
@@ -59,9 +58,7 @@ export function registerMeRoutes(app: FastifyInstance, deps: MeRouteDeps): void 
             playerId: current.id,
             zone: STARTING_ZONE,
             resources: { create: { ...STARTING_RESOURCES, lastUpdatedAt: now() } },
-            buildings: {
-              create: BUILDING_KEYS.map((key) => ({ key, level: BUILDINGS[key].startingLevel })),
-            },
+            ...newCityLayout(),
           },
         });
         if (!(await placeCity(tx, city.id, world, rng))) {

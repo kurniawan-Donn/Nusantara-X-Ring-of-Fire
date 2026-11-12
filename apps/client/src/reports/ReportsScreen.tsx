@@ -7,6 +7,7 @@ import {
   type BattleParticipant,
   type Report,
   type ResourceAmounts,
+  type ResourceKey,
   type UnitStack,
 } from '@nusantarax/shared';
 import { api, ApiError } from '../api/client';
@@ -95,7 +96,11 @@ export function ReportsScreen({ onShowOnMap, onClose }: { onShowOnMap: (tile: { 
                         <> · {t(report.data.winner === report.data.role ? 'reports.battle.won' : 'reports.battle.lost')}</>
                       )}
                     </strong>
-                    <span>{t('world.coords', report.data.target)} · {t(`zones.${report.data.zone}`)}</span>
+                    {'target' in report.data && (
+                      <span>
+                        {t('world.coords', report.data.target)} · {t(`zones.${report.data.zone}`)}
+                      </span>
+                    )}
                     <span className="hud-muted small">{dateFmt.format(new Date(report.createdAt))}</span>
                   </button>
                 </li>
@@ -114,12 +119,19 @@ export function ReportsScreen({ onShowOnMap, onClose }: { onShowOnMap: (tile: { 
                 <div>
                   <h2>{t(`reports.kind.${opened.data.kind}`)}</h2>
                   <p className="hud-muted">
-                    {t('world.coords', opened.data.target)} · {t(`zones.${opened.data.zone}`)} · {dateFmt.format(new Date(opened.createdAt))}
+                    {'target' in opened.data && (
+                      <>
+                        {t('world.coords', opened.data.target)} · {t(`zones.${opened.data.zone}`)} ·{' '}
+                      </>
+                    )}
+                    {dateFmt.format(new Date(opened.createdAt))}
                   </p>
                 </div>
-                <button type="button" className="button button-small" onClick={() => onShowOnMap(opened.data.target)}>
-                  {t('reports.showOnMap')}
-                </button>
+                {'target' in opened.data && (
+                  <button type="button" className="button button-small" onClick={() => 'target' in opened.data && onShowOnMap(opened.data.target)}>
+                    {t('reports.showOnMap')}
+                  </button>
+                )}
               </header>
               <ReportBody report={opened} />
             </>
@@ -145,6 +157,22 @@ function ReportBody({ report }: { report: Report }) {
         <dd>{t(`reports.cancelled.${data.reason}`)}</dd>
         <dt>{t('reports.troops')}</dt>
         <dd>{stacks(data.troops)}</dd>
+      </dl>
+    );
+  }
+  if (data.kind === 'city_compensation') {
+    const amounts = (a: Record<ResourceKey, number>) =>
+      RESOURCE_KEYS.filter((r) => a[r] > 0)
+        .map((r) => `${fmt.format(Math.round(a[r]))} ${t(`resources.${r}`)}`)
+        .join(', ');
+    return (
+      <dl className="info-list">
+        <dt />
+        <dd>{t('reports.compensation.text', { hours: data.hours })}</dd>
+        <dt>{t('reports.compensation.shortfall')}</dt>
+        <dd>{amounts(data.shortfallPerHour)}</dd>
+        <dt>{t('reports.compensation.paid')}</dt>
+        <dd>{amounts(data.compensation)}</dd>
       </dl>
     );
   }

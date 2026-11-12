@@ -165,6 +165,24 @@ Yang dilakukan skrip (`apps/server/scripts/reset-dev-world.mjs`, satu transaksi)
 
 Opsi lain: `--keep a,b` untuk beberapa akun, `--db FILE` untuk berkas database lain. Ganti `TIME_SCALE` di `apps/server/.env` (mis. `TIME_SCALE=3`) sebelum `npm run dev`. Sesi login tetap berlaku.
 
+### Pembaruan kota v1.1 (Fase 11A-1)
+
+Saat `npm run dev` pertama kali setelah pembaruan, migrasi `city_plots` diterapkan ke `dev.db` dan server memindahkan semua kota lama ke tata letak plot 24×24 (log `cities moved onto the plot layout`). Untuk melihat hasilnya lebih dulu tanpa menyentuh `dev.db`, uji pada salinan (server harus mati agar salinan konsisten):
+
+```bash
+# Dari folder apps/server: salin database beserta berkas WAL-nya (nama ketiganya ikut diganti),
+# lalu terapkan migrasi ke salinan. Berkas *.db di-ignore git.
+mkdir -p ../../tmp-db
+cp dev.db ../../tmp-db/copy.db
+cp dev.db-wal ../../tmp-db/copy.db-wal 2>/dev/null
+cp dev.db-shm ../../tmp-db/copy.db-shm 2>/dev/null
+DATABASE_URL="file:../../tmp-db/copy.db" npx prisma migrate deploy
+# Produksi per kota sebelum/sesudah dan kompensasi (menolak berkas bernama dev.db)
+npm run db:check-layout -- --db ../../tmp-db/copy.db
+```
+
+Kota yang produksinya tetap kurang dari 0,99× mendapat kompensasi sekali dan laporan "Kompensasi pembaruan kota".
+
 ### Hapus semua data
 
 Hentikan `npm run dev` (dan bot), lalu pilih salah satu:

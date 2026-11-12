@@ -12,6 +12,8 @@ import {
 import { buildApp } from '../app';
 import { addWounded } from '../city/military';
 import { createTestContext, registerPlayer, TEST_JWT_SECRET, type TestContext } from '../test/context';
+import { setBuilding } from '../test/buildings';
+import { levelIn } from '../test/buildings';
 
 const T0 = new Date('2026-11-09T10:00:00.000Z');
 const TIME_SCALE = 10;
@@ -47,7 +49,7 @@ async function getCity(): Promise<CityState> {
 /** Test setup shortcut: set building levels directly (real players go through upgrades). */
 async function setLevels(levels: Partial<Record<'hq' | 'barracks' | 'field_hospital', number>>) {
   for (const [key, level] of Object.entries(levels)) {
-    await ctx.prisma.building.update({ where: { cityId_key: { cityId, key } }, data: { level } });
+    await setBuilding(ctx.prisma, cityId, key as 'hq' | 'barracks' | 'field_hospital', level);
   }
 }
 
@@ -124,7 +126,8 @@ describe('training', () => {
     expect((await train('infantry', 1, 50)).statusCode).toBe(200);
     expect((await train('infantry', 1, 1)).json()).toEqual({ error: 'training_blocked', reason: 'queue_busy' });
 
-    const upgraded = cityStateSchema.parse((await post('/api/city/buildings/barracks/upgrade')).json());
+    const barracksId = (await getCity()).buildings.find((b) => b.key === 'barracks')?.id;
+    const upgraded = cityStateSchema.parse((await post(`/api/city/buildings/${barracksId}/upgrade`)).json());
     expect(upgraded.queue).toMatchObject({ buildingKey: 'barracks', toLevel: 2 });
     expect(upgraded.trainingQueue).toMatchObject({ count: 50 });
 
@@ -134,7 +137,7 @@ describe('training', () => {
     advance(barracksMs);
     await ctx.app.scheduler.runOnce();
     const mid = await getCity();
-    expect(mid.buildings.barracks).toBe(2);
+    expect(levelIn(mid.buildings, 'barracks')).toBe(2);
     expect(mid.trainingQueue).toMatchObject({ count: 50 });
 
     advance(30_000 - barracksMs);

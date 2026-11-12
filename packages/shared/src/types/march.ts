@@ -235,6 +235,18 @@ export const eruptionLossReportSchema = z.object({
   noBed: z.array(stack).default([]),
 });
 
+/** One-off resources for a city whose production fell after the v1.1 plot migration (Phase 11A-1). */
+export const cityCompensationReportSchema = z.object({
+  kind: z.literal('city_compensation'),
+  /** Hourly production before / after the migration (faction bonus included). */
+  before: amounts,
+  after: amounts,
+  shortfallPerHour: amounts,
+  /** Game hours of shortfall paid. */
+  hours: z.number(),
+  compensation: amounts,
+});
+
 export const reportDataSchema = z.discriminatedUnion('kind', [
   gatherReportSchema,
   scoutReportSchema,
@@ -242,6 +254,7 @@ export const reportDataSchema = z.discriminatedUnion('kind', [
   attackCancelledReportSchema,
   hospitalFullReportSchema,
   eruptionLossReportSchema,
+  cityCompensationReportSchema,
 ]);
 export type ReportData = z.infer<typeof reportDataSchema>;
 /** What callers write (defaults such as `owners` may be left out). */

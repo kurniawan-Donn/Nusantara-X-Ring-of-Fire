@@ -69,9 +69,11 @@ Aturan:
 
 ## 5. Bangunan
 
-Semua bangunan level 1–10. Tidak ada bangunan yang boleh melebihi level Markas. **Satu antrean pembangunan** di MVP.
+Semua bangunan level 1–10. Tidak ada bangunan yang boleh melebihi level Markas. **Satu antrean pembangunan** (antrean kedua menyusul di Fase 11B).
 
-Rumus awal:
+> **Sejak v1.1 (Fase 11A-1):** bangunan produksi (Ladang, Tambang, Kilang, Sumur) bisa dibangun beberapa kali di plotnya masing-masing, dan angkanya per instans diambil dari tabel (lihat "Tata letak kota dan plot" dan "Bangunan produksi ganda" di bawah). Rumus dan tabel di bawah ini tetap berlaku untuk Markas, Gudang, Barak, dan Rumah Sakit, dan menjadi acuan v1.0 untuk bangunan produksi.
+
+Rumus awal (v1.0):
 - Biaya level `n` = `biayaDasar × 1.6^(n−1)` (dibulatkan ke 10 terdekat)
 - Waktu level `n` = `waktuDasar × 1.45^(n−1)` detik (sebelum bonus faksi & TIME_SCALE)
 - Produksi level `n` = `produksiDasar × 1.3^(n−1)` per jam
@@ -96,7 +98,101 @@ Antrean & batal: satu antrean pembangunan. Upgrade yang dibatalkan mengembalikan
 Fitur yang terbuka oleh Markas:
 - Lv 2: Kilang Sulfur · Lv 4: Sumur Geotermal · Lv 5: Aliansi · Lv 6: Migrasi ke Sumbawa
 
-Tata letak kota: grid isometrik 12×12 dengan slot bangunan tetap (posisi ditentukan di config). Pemain tidak memindah bangunan di MVP.
+### Tata letak kota dan plot (Fase 11A-1)
+
+Config: `packages/shared/src/config/cityLayout.ts` (`CITY_LAYOUT`, divalidasi `validateCityLayout` di test dan saat server start).
+
+- **Area 24×24 petak** (petak 64×32). Markas 3×3 di tengah (petak 10–12); semua plot lain 2×2. Pemain tidak memindah bangunan.
+- **Cincin tepi** (petak 0 dan 23) dikosongkan untuk **Tembok v1.2**, begitu juga jalan keliling di dalamnya (petak 1 dan 22). Semua plot berada di petak 2–21, dan antarplot selalu ada jarak minimal 1 petak (jalan).
+- Setiap plot punya `id`, `buildingType`, `tileX`, `tileY`, `size`, `district`, `unlock` (`{ hqLevel }` untuk plot aktif, `{ version }` untuk bangunan versi berikutnya yang tampil sebagai **reruntuhan**), dan `instanceIndex` (#1, #2, … per jenis, makin kecil makin dekat ke Markas).
+- **Distrik** (utara = kanan atas layar, arah Tambora):
+
+| Distrik | Isi |
+|---|---|
+| Pusat | Markas, Gudang, Pondok Penyintas (11C), Pasar Bara (11D), Pusat Riset (v1.3), Kedutaan (v1.4) |
+| Utara (lereng) | Tambang Obsidian ×4, Kilang Sulfur ×4 |
+| Timur (celah uap) | Sumur Geotermal ×3 |
+| Selatan (tanah abu subur dan aliran air) | Ladang Abu ×5 |
+| Barat (gerbang) | Barak Tombak (tempat Barak v1.1), Kandang Kavaleri (v1.2), Lapangan Panah (v1.2), Rumah Sakit Lapangan, Menara Pengintai (v1.2), Balai Pahlawan (v1.5) |
+
+`DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan ditetapkan di peta 11A-1, belum dibahas di desain.
+
+Ditambah **dua plot cadangan** yang tersembunyi dan tanpa tipe. Jalan utara dan selatan (kolom 10–13) serta jalan gerbang barat (baris 10–12) dibiarkan kosong.
+
+```
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+ 0  # # # # # # # # # # # # # # # # # # # # # # # #
+ 1  # . . . . . . . . . . . . . . . . . . . . . . #
+ 2  # . E E . o4o4 . o3o3. . . . s3s3. s4s4. ? ? . #
+ 3  # . E E . o4o4 . o3o3. . . . s3s3. s4s4. ? ? . #
+ 4  # . . . . . . . . . . . . . . . . . . . . . . #
+ 5  # . C C . o2o2 . o1o1. . . . s1s1. s2s2. . . . #
+ 6  # . C C . o2o2 . o1o1. K K . s1s1. s2s2. . . . #
+ 7  # . . . . . . . . . . K K . . . . . . . . . . #
+ 8  # . B B . . . W W . . . . . R R . . . . . . . #
+ 9  # . B B . . . W W . . . . . R R . . . . . . . #
+10  # . . . . . . . . . H H H . . . . g1g1. g3g3. #
+11  # . . . . . . . . . H H H . . . . g1g1. g3g3. #
+12  # . . . . . . . . . H H H . . . . . . . . . . #
+13  # . + + . . . P P . . . . . M M . g2g2. . . . #
+14  # . + + . . . P P . . . . . M M . g2g2. . . . #
+15  # . . . . . . . . . . . . . . . . . . . . . . #
+16  # . A A . . . . . . . . . . . . . . . . . . . #
+17  # . A A . . . . f1f1. . . . f2f2. f5f5. . . . #
+18  # . . . . . . . f1f1. . . . f2f2. f5f5. . . . #
+19  # . T T . . . . . . . . . . . . . . . . . . . #
+20  # . T T . ? ? . f3f3. . . . f4f4. . . . . . . #
+21  # . . . . ? ? . f3f3. . . . f4f4. . . . . . . #
+22  # . . . . . . . . . . . . . . . . . . . . . . #
+23  # # # # # # # # # # # # # # # # # # # # # # # #
+```
+(H Markas, W Gudang, P Pondok, M Pasar, R Riset, K Kedutaan, o Tambang, s Kilang, g Sumur, f Ladang, B Barak Tombak, C Kandang Kavaleri, A Lapangan Panah, + Rumah Sakit, T Menara Pengintai, E Balai Pahlawan, ? cadangan, # Tembok.)
+
+**Plot terbuka menurut level Markas** (jadwal berpasangan, disetujui 2026-11-12):
+
+| Jenis | Plot dan Markas yang membukanya |
+|---|---|
+| Ladang Abu | #1 #2 Markas 1, #3 Markas 3, #4 Markas 5, #5 Markas 7 |
+| Tambang Obsidian | #1 #2 Markas 1, #3 Markas 5, #4 Markas 8 |
+| Kilang Sulfur | #1 #2 Markas 2, #3 Markas 6, #4 Markas 8 |
+| Sumur Geotermal | #1 #2 Markas 4, #3 Markas 9 |
+| Gudang, Barak, Rumah Sakit | Markas 1 (satu plot) |
+
+Setiap jenis dibuka **berpasangan**: lompatan 1 → 2 instans di antara dua level Markas berturut-turut tidak bisa sekaligus menjaga total produksi ±10% dari v1.0 dan membuat produksi per instans naik setiap level.
+
+**Kota baru** mulai dengan Markas, Gudang, Ladang Abu #1, dan Tambang Obsidian #1 di level 1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun (nanti dipandu quest 11E).
+
+**Bangun dan tingkatkan:**
+- **Bangun di plot** (`POST /api/city/plots/:plotId/build`): plot kosong, terbuka menurut Markas, bukan reruntuhan, dan antrean bebas. Instans dibuat di level 0 bersama antreannya lalu menjadi level 1 saat selesai. Batal = plot kosong lagi (refund 50%).
+- **Tingkatkan** (`POST /api/city/buildings/:buildingId/upgrade`): per instans, level ≤ Markas, satu antrean.
+- Tolakan `upgrade_blocked` dengan alasan tambahan `plot_unavailable` (reruntuhan/cadangan), `plot_occupied`, dan `not_found`. Plot yang belum terbuka memakai `locked`.
+
+**Barak v1.1 → v1.2 (usulan):** di v1.1 plot Barak Tombak ditempati Barak biasa (`convertsTo: { version: '1.2', type: 'spear_barracks' }`). Saat v1.2, migrasi data mengganti kuncinya menjadi `spear_barracks` dengan level dan antrean latihan tetap. Kandang Kavaleri dan Lapangan Panah terbuka dari level 0. Konversi pasukan lama ditentukan di desain v1.2 (usulan awal: Infanteri → Tombak, Kendaraan → Kavaleri, Artileri → Pemanah, tier tetap).
+
+### Bangunan produksi ganda (Fase 11A-1)
+
+- Angka per level per instans ada di `config/productionTables.ts`: produksi/jam, biaya, dan waktu bangun. Semua instans memakai tabel yang sama, jadi instans #2 dan seterusnya sama biayanya dengan #1. Tabel dibuat oleh `npm run balance -- --production-tables` dari acuan v1.0 yang dibekukan (`LEGACY_V1_PRODUCTION` di `config/economy.ts`), jangan diedit manual.
+- Produksi kota = jumlah semua instans. Bonus tetap berlaku di atas tabel: Pangan Penjaga Bara +10% per instans, waktu bangun Orde Obsidian −10%, dan bonus produksi zona Sumbawa Timur +5%.
+- **Jalur standar:** pada Markas level L, semua plot produksi yang terbuka dibangun sampai level L. Syarat tabel (diperiksa `checkProductionTables` di test):
+  1. total produksi per sumber daya 0,9–1,1× v1.0 (satu bangunan level L) untuk L = 1..10;
+  2. biaya kumulatif per sumber daya dan total waktu bangun kumulatif 0,9–1,25× v1.0;
+  3. produksi, biaya, dan waktu per level naik monoton;
+  4. biaya Markas dan bangunan non-produksi tidak berubah.
+- Produksi di bawah 1,0× hanya muncul di level tepat sebelum plot ketiga suatu jenis terbuka (×0,93): Ladang di Markas 2, Tambang di Markas 4, Kilang di Markas 5, Sumur di Markas 8.
+- Waktu balik modal per instans dilaporkan di `docs/BALANCING_REPORT.md`. Yang menyimpang jauh (< 0,75× v1.0) ada di sekitar level penambahan plot; ditandai saja, tidak diratakan.
+
+### Migrasi kota v1.0 (Fase 11A-1)
+
+Server memindahkan setiap kota lama saat start (`syncCityLayout`, `City.layoutVersion`), satu transaksi per kota:
+1. Produksi diselesaikan sampai waktu migrasi dengan **rumus v1.0** (`LEGACY_V1_PRODUCTION`). Tabel baru baru berlaku setelahnya.
+2. Bangunan lama menempati plot #1 jenisnya (Barak di plot Barak Tombak), dengan level dan antrean berjalan dipertahankan.
+3. Plot tambahan yang sudah terbuka menurut Markas diisi dengan level yang sama.
+4. Selama total produksi suatu sumber daya > 1,10× sebelumnya, instans dengan nomor terbesar diturunkan satu level (sampai 0 = plot kosong) sebelum menyentuh nomor sebelumnya. #1 tidak pernah diturunkan.
+5. Kalau hasilnya tidak masuk rentang 0,99–1,10× (satu level melompati rentang, atau semua plot di level lama tetap kurang), dicari menyeluruh: #1 tetap di level lama, plot lain tidak naik menurut nomor; dulu dengan level ≤ level lama, lalu ≤ level Markas. Kalau tetap tidak ada, dipilih total terbesar yang tidak melebihi 1,10×.
+6. Kekurangan yang tersisa (< 0,99×) dibayar **sekali** sebagai sumber daya = kekurangan per jam × 24 jam waktu game, dicatat di log server, dan pemain mendapat laporan **"Kompensasi pembaruan kota"** (`city_compensation`).
+7. Produksi tidak pernah melebihi 1,10× sebelumnya.
+
+Uji pada salinan `dev.db` (33 kota, termasuk `dony`): semua kota dalam 0,99–1,10×, tanpa kompensasi (`npm run db:check-layout -w @nusantarax/server -- --db <salinan>`).
 
 ---
 
@@ -665,6 +761,19 @@ Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`
 
 ---
 
-## 15. Di luar MVP (jangan dikerjakan dulu)
+## 15. Roadmap setelah MVP
 
-Hero, riset/teknologi, gacha, toko & monetisasi, event harian, kapal perang, rally aliansi, perubahan peta permanen, Flores dan pulau lain, versi mobile, server ganda, konsumsi Pangan oleh pasukan.
+Urutan versi (diperbarui di Fase 11A-1):
+
+| Versi | Fokus | Isi utama |
+|---|---|---|
+| **v1.1** | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas (11C), Pasar Bara (11D), quest bertahap dan misi harian (11E) |
+| v1.2 | Militer baru | Kavaleri, Pemanah, Tombak dengan segitiga baru; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai menggantikan unit Pengintai; Tembok |
+| v1.3 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
+| v1.4 | Aliansi lanjutan + Kedutaan | Rally, bantuan aliansi, teknologi aliansi, boss "Titan Abu", Kedutaan |
+| v1.5 | Hero | Balai Pahlawan, koleksi hero, level, skill, pemimpin march |
+| v1.6 | Event & peringkat | Event berkala, papan peringkat, hadiah |
+
+Rincian v1.2 yang sudah dirancang ada di `docs/TODO.md`.
+
+**Belum direncanakan (jangan dikerjakan dulu):** gacha, toko & monetisasi, kapal perang, perubahan peta permanen, Flores dan pulau lain, versi mobile, server ganda, konsumsi Pangan oleh pasukan.

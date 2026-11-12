@@ -323,6 +323,19 @@ Rilis & CI (v1.0.0):
   - `.github/workflows/release.yml`: tag `v*.*.*` → CI → cek tag = versi → catatan dari CHANGELOG → `gh release create` (`GITHUB_TOKEN`, `contents: write`). Tag dengan akhiran ditandai pre-release.
 - `.gitignore` juga mengabaikan `*.db.bak-*` (cadangan `db:reset-world`) dan `tools/balance/data/*.local.*`.
 
+Plot kota dan bangunan produksi ganda (Fase 11A-1):
+- **Tata letak:** `config/cityLayout.ts` (`CITY_LAYOUT`: 24×24, cincin Tembok, 30 plot; `CITY_PLOTS`, `plotById`, `plotsOfType`, `isPlotOpen`, `plotHqLevel`, `openPlotCount`, `startingBuildings`, `validateCityLayout`, `cityLayoutAscii`). Plot punya `buildingType` (`BuildingKey` atau `FUTURE_BUILDING_KEYS` = reruntuhan, `null` = cadangan tersembunyi), `unlock` `{ hqLevel } | { version }`, `instanceIndex`, `district`. `CITY_GRID_SIZE` dan `BuildingConfig.slot`/`requiredHqLevel`/`startingLevel` sudah dihapus.
+- **Tabel produksi:** `config/productionTables.ts` (`PRODUCTION_TABLES`, **dibuat** oleh `npm run balance -- --production-tables`, solver di `tools/balance/src/sim/cityTables.ts`; jangan diedit manual). Acuan v1.0 beku: `LEGACY_V1_PRODUCTION` (`config/economy.ts`) + `formulas/legacy.ts`. Syarat diperiksa `checkProductionTables` (`formulas/productionTables.ts`, juga `standardPath`, `paybackTable`). `BUILDINGS` produksi tidak punya `baseCost`/`baseDurationSec` lagi (`PRODUCTION_BUILDING_KEYS`, `isProductionBuilding`).
+- **Rumus per instans:** `upgradeCost`, `upgradeDurationMs`, `productionPerHour` (satu instans), `cityEconomy(buildings[], bonuses, productionMultiplier, legacy?)` menjumlah semua instans; `levelOf(buildings, key)` = level tertinggi jenis itu (Markas, Gudang, Barak, Rumah Sakit: levelnya). `checkBuild(input, plotId)` dan `checkUpgrade(input, buildingId)` dengan `input = { buildings, queueBusy, amounts }`.
+- **Skema:** `Building.plotId` (unik `[cityId, plotId]`; plot kosong = tidak ada baris; level 0 = sedang dibangun), `BuildingUpgrade.buildingId` (relasi, cascade), `City.layoutVersion`. Migrasi `city_plots`.
+- **`CityState.buildings`** = array `BuildingInstance { id, plotId, key, level }`; `queue` punya `buildingId` dan `plotId`; `CompletedItem` bangunan punya `plotId`.
+- **Endpoint:** `POST /api/city/plots/:plotId/build`, `POST /api/city/buildings/:buildingId/upgrade` (rute lama per kunci dihapus). Batal antrean menghapus baris level 0. Dev: `POST /api/dev/city/building {plotId, level}` (level 0 = kosongkan plot).
+- **Migrasi kota lama (aturan wajib):** kota dengan `layoutVersion < CITY_LAYOUT.version` berproduksi dengan rumus v1.0 (`isLegacyCity` di `catchUpCity`/`readCityState`). `syncCityLayout` (`city/layout.ts`) dipanggil di `index.ts` **sebelum** `syncWorld` dan scheduler: per kota `catchUpCity` (rumus lama) → `planCityMigration` (`formulas/cityMigration.ts`) → isi plot → kompensasi sekali + laporan `city_compensation` → `layoutVersion`. Kota baru dibuat lewat `newCityLayout()`. Menaikkan `CITY_LAYOUT.version` berarti menulis ulang alur migrasi ini.
+- **Cek salinan DB:** `npm run db:check-layout -w @nusantarax/server -- --db <salinan.db> [--json out]` (menolak `dev.db`; jalankan `prisma migrate deploy` ke salinan dulu).
+- **Test:** helper `src/test/buildings.ts` (`setBuilding`, `plotOf`, `levelIn`).
+- **Client:** panel per plot (`PanelTarget = { plotId, tab }`, `city/plots.ts`: `firstPlot`, `plotName`, `ruinVersion`), `CityScene` 24×24 dengan placeholder (gaya `ruinSlot` di manifest), panel sementara `city/PlotList.tsx` (dihapus di 11A-2), `dev/DevPlotTools.tsx`.
+- **Bot:** `chooseUpgrade` mengembalikan `BuildAction` (`build` plot kosong dulu, lalu instans terendah); `buildActionPath`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -340,3 +353,6 @@ Rilis & CI (v1.0.0):
     - [x] Fase 10B-1 — Alat simulasi dan laporan balancing
     - [x] Fase 10B-2 — Menerapkan usulan balancing
 - [x] **v1.0.0** — rilis pertama (MVP), repository GitHub private, CI dan rilis otomatis
+- [ ] **v1.1** — Kota lebih dalam
+  - [x] Fase 11A-1 — Plot kota 24×24 dan bangunan produksi ganda (data, server, balancing)
+  - [ ] Fase 11A-2 — Tampilan kota baru

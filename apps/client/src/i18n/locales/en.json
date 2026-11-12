@@ -237,6 +237,42 @@
     "field_hospital": {
       "name": "Field Hospital",
       "description": "Treats wounded troops (from Phase 3)."
+    },
+    "survivor_lodge": {
+      "name": "Survivor Lodge",
+      "description": "Home of the Survivors assigned to city buildings. Coming in a later v1.1 update."
+    },
+    "ember_market": {
+      "name": "Ember Market",
+      "description": "Trade resources. Coming in a later v1.1 update."
+    },
+    "spear_barracks": {
+      "name": "Spear Barracks",
+      "description": "Trains spear troops. The current Barracks becomes the Spear Barracks in v1.2."
+    },
+    "cavalry_stable": {
+      "name": "Cavalry Stable",
+      "description": "Trains riders on mutated beasts. Coming in v1.2."
+    },
+    "archery_range": {
+      "name": "Archery Range",
+      "description": "Trains archers with obsidian arrows. Coming in v1.2."
+    },
+    "scout_tower": {
+      "name": "Scout Tower",
+      "description": "Sends scouts, warns of attacks and sees further through the Ash Fog. Coming in v1.2."
+    },
+    "research_center": {
+      "name": "Research Center",
+      "description": "Unlocks economy, military and defence research. Coming in v1.3."
+    },
+    "embassy": {
+      "name": "Embassy",
+      "description": "Hub of alliance help and cooperation. Coming in v1.4."
+    },
+    "hero_hall": {
+      "name": "Hero Hall",
+      "description": "Home of the heroes who lead marches. Coming in v1.5."
     }
   },
   "city": {
@@ -278,14 +314,33 @@
       "trainingBatch": "Training batch size",
       "woundedCapacity": "Wounded capacity"
     },
-    "free": "Free"
+    "free": "Free",
+    "instanceName": "{{name}} #{{n}}",
+    "reserve": "Reserve land",
+    "ruin": "Ruins: coming in v{{version}}",
+    "ruinShort": "🏚 v{{version}}",
+    "district": {
+      "center": "Centre",
+      "north": "North (slopes)",
+      "east": "East (steam vents)",
+      "south": "South (fertile ash)",
+      "west": "West (gate)"
+    },
+    "plotList": {
+      "title": "Plot list",
+      "hint": "Temporary, until the new city view",
+      "open": "Plot list"
+    }
   },
   "upgradeBlocked": {
     "max_level": "Already at max level.",
     "locked": "Requires HQ level {{level}}.",
     "exceeds_hq": "Upgrade the HQ to level {{level}} first.",
     "queue_busy": "The build queue is busy.",
-    "insufficient_resources": "Not enough resources yet."
+    "insufficient_resources": "Not enough resources yet.",
+    "plot_unavailable": "This plot cannot be built yet.",
+    "plot_occupied": "This plot is already taken.",
+    "not_found": "Building or plot not found."
   },
   "panel": {
     "tabs": {
@@ -422,7 +477,12 @@
       "skipWarning": "Skip warning",
       "eruptionWarned": "Eruption warning started.",
       "eruptionStarted": "Eruption started.",
-      "eruptionStage": "Eruption: {{stage}} · {{time}}"
+      "eruptionStage": "Eruption: {{stage}} · {{time}}",
+      "plots": "City plots",
+      "plot": "Plot",
+      "plotLevel": "Instance level",
+      "setPlotLevel": "Set level",
+      "removeInstance": "Empty the plot"
     },
     "metrics": {
       "requests": "Requests/min",
@@ -652,7 +712,8 @@
       "battle": "Battle report",
       "attack_cancelled": "March called off",
       "hospital_full": "Hospital full",
-      "eruption_loss": "Eruption losses"
+      "eruption_loss": "Eruption losses",
+      "city_compensation": "City update compensation"
     },
     "gather": {
       "point": "Point",
@@ -715,6 +776,11 @@
       "march": "Your {{kind}} march was in the Tambora eruption area. Lost troops became wounded and enter the hospital when it gets home.",
       "garrison": "Your fortress garrison was in the Tambora eruption area. Lost troops went straight to the hospital.",
       "lost": "Became wounded"
+    },
+    "compensation": {
+      "text": "Your city moved to the v1.1 plot layout. Production dropped slightly, so the shortfall is paid once for {{hours}} hours.",
+      "shortfall": "Shortfall per hour",
+      "paid": "Received"
     }
   },
   "alliance": {

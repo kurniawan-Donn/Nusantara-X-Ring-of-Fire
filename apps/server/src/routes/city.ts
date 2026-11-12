@@ -1,28 +1,30 @@
 import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
 import {
   addResources,
-  buildingKeySchema,
+  buildingParamsSchema,
   cancelRefund,
+  checkBuild,
   checkHealing,
   checkTraining,
   checkUpgrade,
   FACTIONS,
   healingDurationMs,
   healRequestSchema,
+  levelOf,
+  plotParamsSchema,
   subtractResources,
   trainingDurationMs,
   trainRequestSchema,
   upgradeDurationMs,
   type ResourceAmounts,
+  type UpgradeCheck,
 } from '@nusantarax/shared';
+import type { CityState } from '@nusantarax/shared';
 import type { Db } from '../city/engine';
 import { parseInput } from '../http';
 import { createCityHandler, refused, type CityRouteDeps } from './cityMutation';
 
 export type { CityRouteDeps } from './cityMutation';
-
-const upgradeParamsSchema = z.object({ key: buildingKeySchema });
 
 type Paid = { paidFood: number; paidObsidian: number; paidSulfur: number; paidGeothermal: number };
 
@@ -48,26 +50,46 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
 
   // ---------- Buildings ----------
 
-  /** Intent only: the client names the building; cost, level and timer are decided here. */
-  app.post('/api/city/buildings/:key/upgrade', async (request, reply) => {
-    const params = parseInput(upgradeParamsSchema, request.params, reply);
+  /** Pays and queues an allowed check for one building instance. */
+  async function enqueue(tx: Db, cityId: string, at: Date, state: CityState, buildingId: string, check: UpgradeCheck & { ok: true }) {
+    const durationMs = upgradeDurationMs(check.key, check.targetLevel, FACTIONS[state.faction].bonuses, timeScale);
+    await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
+    await tx.buildingUpgrade.create({
+      data: {
+        cityId,
+        buildingId,
+        toLevel: check.targetLevel,
+        startsAt: at,
+        endsAt: new Date(at.getTime() + durationMs),
+        ...paidColumns(check.cost),
+      },
+    });
+  }
+
+  /**
+   * Intent only: construct the building of an empty plot (level 0 → 1). The instance row is
+   * created at level 0 with its queue item and reaches level 1 when the timer ends.
+   */
+  app.post('/api/city/plots/:plotId/build', async (request, reply) => {
+    const params = parseInput(plotParamsSchema, request.params, reply);
     if (!params) return reply;
     return handle(request, reply, async ({ tx, cityId, at, state }) => {
-      const check = checkUpgrade({ levels: state.buildings, queueBusy: state.queue !== null, amounts: state.resources }, params.key);
+      const check = checkBuild({ buildings: state.buildings, queueBusy: state.queue !== null, amounts: state.resources }, params.plotId);
       if (!check.ok) return refused(409, { error: 'upgrade_blocked', reason: check.reason });
+      const building = await tx.building.create({ data: { cityId, plotId: params.plotId, key: check.key, level: 0 } });
+      await enqueue(tx, cityId, at, state, building.id, check);
+      return { ok: true };
+    });
+  });
 
-      const durationMs = upgradeDurationMs(params.key, check.targetLevel, FACTIONS[state.faction].bonuses, timeScale);
-      await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
-      await tx.buildingUpgrade.create({
-        data: {
-          cityId,
-          buildingKey: params.key,
-          toLevel: check.targetLevel,
-          startsAt: at,
-          endsAt: new Date(at.getTime() + durationMs),
-          ...paidColumns(check.cost),
-        },
-      });
+  /** Intent only: raise one building instance a level; cost, level and timer are decided here. */
+  app.post('/api/city/buildings/:buildingId/upgrade', async (request, reply) => {
+    const params = parseInput(buildingParamsSchema, request.params, reply);
+    if (!params) return reply;
+    return handle(request, reply, async ({ tx, cityId, at, state }) => {
+      const check = checkUpgrade({ buildings: state.buildings, queueBusy: state.queue !== null, amounts: state.resources }, params.buildingId);
+      if (!check.ok) return refused(409, { error: 'upgrade_blocked', reason: check.reason });
+      await enqueue(tx, cityId, at, state, params.buildingId, check);
       return { ok: true };
     });
   });
@@ -80,6 +102,8 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
       const removed = upgrade ? await tx.buildingUpgrade.deleteMany({ where: { id: upgrade.id } }) : { count: 0 };
       if (!upgrade || removed.count !== 1) return refused(409, { error: 'queue_empty' });
       await refund(tx, cityId, paidAmounts(upgrade));
+      // A plot under construction becomes empty again.
+      await tx.building.deleteMany({ where: { id: upgrade.buildingId, level: 0 } });
       return { ok: true };
     }),
   );
@@ -92,7 +116,7 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
     if (!body) return reply;
     return handle(request, reply, async ({ tx, cityId, at, state }) => {
       const check = checkTraining(
-        { barracksLevel: state.buildings.barracks, queueBusy: state.trainingQueue !== null, amounts: state.resources },
+        { barracksLevel: levelOf(state.buildings, 'barracks'), queueBusy: state.trainingQueue !== null, amounts: state.resources },
         body,
       );
       if (!check.ok) return refused(409, { error: 'training_blocked', reason: check.reason });

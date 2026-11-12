@@ -1,5 +1,6 @@
 import {
   isTierAllowed,
+  openPlotCount,
   productionPerHour,
   RESOURCE_KEYS,
   TIERS,
@@ -63,12 +64,15 @@ export function trainingRows(count = TRAIN_COUNT): TrainingRow[] {
   return rows;
 }
 
-/** City production per game hour with every production building at `level` (no faction bonus). */
+/**
+ * City production per game hour on the standard path at HQ `level`: every production plot open at
+ * that HQ level built up to `level` (Phase 11A-1; no faction bonus).
+ */
 export function productionAtLevel(level: number): ResourceAmounts {
   const rates: ResourceAmounts = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
   for (const key of ['ash_farm', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well'] as const) {
     const out = productionPerHour(key, level, null);
-    if (out) rates[out.resource] += out.perHour;
+    if (out) rates[out.resource] += out.perHour * openPlotCount(key, level);
   }
   return rates;
 }

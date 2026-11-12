@@ -1,7 +1,10 @@
 import {
   accrueResources,
   BUILDING_KEYS,
+  CITY_LAYOUT,
+  CITY_PLOTS,
   cityEconomy,
+  levelOf,
   FACTION_KEYS,
   FACTIONS,
   hospitalCapacity,
@@ -10,8 +13,8 @@ import {
   withinEruptionRadius,
   ZONE_KEYS,
   type ZoneKey,
+  type BuildingInstance,
   type BuildingKey,
-  type BuildingLevels,
   type CityState,
   type CompletedItem,
   type FactionBonuses,
@@ -71,7 +74,7 @@ function loadCity(db: Db, cityId: string) {
     include: {
       resources: true,
       buildings: true,
-      upgrade: true,
+      upgrade: { include: { building: true } },
       troops: true,
       trainingQueue: true,
       healingQueue: { include: { items: true } },
@@ -87,11 +90,19 @@ function loadCity(db: Db, cityId: string) {
   });
 }
 
-export function levelsOf(buildings: { key: string; level: number }[]): BuildingLevels {
-  const levels = {} as BuildingLevels;
-  for (const key of BUILDING_KEYS) levels[key] = 0;
-  for (const building of buildings) if (isBuildingKey(building.key)) levels[building.key] = building.level;
-  return levels;
+const PLOT_ORDER = new Map(CITY_PLOTS.map((p, i) => [p.id, i]));
+
+/** Stored building rows as instances (unknown keys dropped), in layout order. */
+export function instancesOf(buildings: { id: string; plotId: string; key: string; level: number }[]): BuildingInstance[] {
+  return buildings
+    .filter((b): b is typeof b & { key: BuildingKey } => isBuildingKey(b.key))
+    .map((b) => ({ id: b.id, plotId: b.plotId, key: b.key, level: b.level }))
+    .sort((a, b) => (PLOT_ORDER.get(a.plotId) ?? 999) - (PLOT_ORDER.get(b.plotId) ?? 999));
+}
+
+/** A v1.0 city whose buildings have not been moved onto the plot layout yet (syncCityLayout). */
+export function isLegacyCity(city: { layoutVersion: number }): boolean {
+  return city.layoutVersion < CITY_LAYOUT.version;
 }
 
 function amountsOf(row: ResourceAmounts): ResourceAmounts {
@@ -131,26 +142,25 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   // Territory production bonus in force for the whole interval: every change of it settles the
   // city first (settleCities), so the interval since lastUpdatedAt has one constant bonus.
   const production = (await bonusesForPlayer(db, city.player.id)).production;
-  const levels = levelsOf(city.buildings);
+  const buildings = instancesOf(city.buildings);
+  // v1.0 city not migrated yet: production follows the frozen v1.0 formulas (Phase 11A-1).
+  const legacy = isLegacyCity(city);
   const nowMs = now.getTime();
   const events: DueEvent[] = [];
 
   const upgrade = city.upgrade;
-  if (upgrade && upgrade.endsAt.getTime() <= nowMs && isBuildingKey(upgrade.buildingKey)) {
-    const buildingKey = upgrade.buildingKey;
+  if (upgrade && upgrade.endsAt.getTime() <= nowMs && isBuildingKey(upgrade.building.key)) {
+    const buildingKey = upgrade.building.key;
+    const instance = buildings.find((b) => b.id === upgrade.buildingId);
     events.push({
       at: upgrade.endsAt.getTime(),
       order: 0,
       apply: async () => {
         const removed = await db.buildingUpgrade.deleteMany({ where: { id: upgrade.id } });
         if (removed.count !== 1) return null;
-        await db.building.upsert({
-          where: { cityId_key: { cityId, key: buildingKey } },
-          create: { cityId, key: buildingKey, level: upgrade.toLevel },
-          update: { level: upgrade.toLevel },
-        });
-        levels[buildingKey] = upgrade.toLevel;
-        return { kind: 'building', buildingKey, level: upgrade.toLevel };
+        await db.building.update({ where: { id: upgrade.buildingId }, data: { level: upgrade.toLevel } });
+        if (instance) instance.level = upgrade.toLevel;
+        return { kind: 'building', buildingKey, plotId: upgrade.building.plotId, level: upgrade.toLevel };
       },
     });
   }
@@ -196,7 +206,7 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   const settleTo = (target: number) => {
     if (target <= at) return;
     for (const segment of productionSegments(at, target, windows)) {
-      const economy = cityEconomy(levels, bonuses, production * segment.multiplier);
+      const economy = cityEconomy(buildings, bonuses, production * segment.multiplier, legacy);
       amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, segment.to - segment.from, timeScale);
     }
     at = target;
@@ -220,10 +230,10 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
   if (!city.resources) throw new Error(`city ${cityId} has no resources row`);
   if (!isFactionKey(city.player.faction)) throw new Error(`city ${cityId} belongs to a player without faction`);
 
-  const levels = levelsOf(city.buildings);
+  const buildings = instancesOf(city.buildings);
   const territory = await bonusesForPlayer(db, city.player.id);
-  const economy = cityEconomy(levels, FACTIONS[city.player.faction].bonuses, territory.production);
-  const upgrade = city.upgrade && isBuildingKey(city.upgrade.buildingKey) ? city.upgrade : null;
+  const economy = cityEconomy(buildings, FACTIONS[city.player.faction].bonuses, territory.production, isLegacyCity(city));
+  const upgrade = city.upgrade && isBuildingKey(city.upgrade.building.key) ? city.upgrade : null;
 
   const troops = city.troops
     .filter((row) => (row.count > 0 || row.wounded > 0) && isUnitType(row.unitType) && isTier(row.tier))
@@ -240,7 +250,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
   return {
     cityId: city.id,
     faction: city.player.faction,
-    buildings: levels,
+    buildings,
     resources: amountsOf(city.resources),
     resourcesAt: city.resources.lastUpdatedAt.toISOString(),
     productionPerHour: economy.productionPerHour,
@@ -248,7 +258,9 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     protectedAmount: economy.protectedAmount,
     queue: upgrade
       ? {
-          buildingKey: upgrade.buildingKey as BuildingKey,
+          buildingId: upgrade.buildingId,
+          plotId: upgrade.building.plotId,
+          buildingKey: upgrade.building.key as BuildingKey,
           toLevel: upgrade.toLevel,
           startsAt: upgrade.startsAt.toISOString(),
           endsAt: upgrade.endsAt.toISOString(),
@@ -262,7 +274,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     healingQueue: healing
       ? { items: healingItems, startsAt: healing.startsAt.toISOString(), endsAt: healing.endsAt.toISOString() }
       : null,
-    hospital: { capacity: hospitalCapacity(levels.field_hospital), used: woundedWaiting + beingHealed },
+    hospital: { capacity: hospitalCapacity(levelOf(buildings, 'field_hospital')), used: woundedWaiting + beingHealed },
     marches: await Promise.all(
       (await db.march.findMany({ where: { cityId }, orderBy: { createdAt: 'asc' } })).map(async (row) => {
         const m = parseMarch(row);

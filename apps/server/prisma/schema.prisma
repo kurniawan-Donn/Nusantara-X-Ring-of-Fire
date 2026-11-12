@@ -53,6 +53,9 @@ model City {
   zone      String
   /// Shield end (Phase 6): a shielded city cannot be attacked or plundered.
   shieldUntil DateTime?
+  /// CITY_LAYOUT.version the buildings follow (Phase 11A-1). 0 = v1.0 city not moved onto plots yet:
+  /// production is settled with LEGACY_V1_PRODUCTION until syncCityLayout migrates it.
+  layoutVersion Int @default(0)
   createdAt DateTime @default(now())
 
   resources Resources?
@@ -87,12 +90,15 @@ model Building {
   id     String @id @default(cuid())
   cityId String
   city   City   @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  /// BuildingKey.
+  /// Plot id from CITY_LAYOUT (Phase 11A-1): one instance per plot. Empty plots have no row.
+  plotId String
+  /// BuildingKey; always the building type of the plot.
   key    String
-  /// 0 = not built yet.
+  /// 0 = being constructed (its queue item exists).
   level  Int
+  upgrades BuildingUpgrade[]
 
-  @@unique([cityId, key])
+  @@unique([cityId, plotId])
 }
 
 model BuildingUpgrade {
@@ -100,7 +106,9 @@ model BuildingUpgrade {
   /// Unique: enforces the single build queue.
   cityId         String   @unique
   city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  buildingKey    String
+  /// The instance being built or upgraded (Phase 11A-1).
+  buildingId     String
+  building       Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   toLevel        Int
   startsAt       DateTime
   endsAt         DateTime

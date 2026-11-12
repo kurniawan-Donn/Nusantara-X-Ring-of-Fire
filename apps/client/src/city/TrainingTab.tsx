@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  levelOf,
   checkTraining,
   isTierAllowed,
   RESOURCE_KEYS,
@@ -45,7 +46,7 @@ export function TrainingTab({ city, amounts, serverNow }: Props) {
   const [count, setCount] = useState(10);
 
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 });
-  const barracksLevel = city.buildings.barracks;
+  const barracksLevel = levelOf(city.buildings, 'barracks');
   const effectiveTier: Tier = isTierAllowed(unitType, tier) ? tier : 1;
   const request = { unitType, tier: effectiveTier, count };
   const check = checkTraining({ barracksLevel, queueBusy: city.trainingQueue !== null, amounts }, request);

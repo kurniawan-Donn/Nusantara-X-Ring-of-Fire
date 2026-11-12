@@ -110,3 +110,12 @@ export type DevMetrics = z.infer<typeof devMetricsSchema>;
 /** Start an eruption now: warning stage first, or straight to the eruption with `skipWarning`. */
 export const devEruptionRequestSchema = z.object({ skipWarning: z.boolean().default(false) });
 export type DevEruptionRequest = z.input<typeof devEruptionRequestSchema>;
+
+/**
+ * POST /api/dev/city/building (Phase 11A-1): set the level of the instance on a plot of my city.
+ * Level 0 removes the instance (empty plot). A running upgrade of that instance is dropped.
+ */
+export const devPlotLevelRequestSchema = z.object({
+  plotId: z.string().min(1).max(40),
+  level: z.number().int().min(0).max(10),
+});

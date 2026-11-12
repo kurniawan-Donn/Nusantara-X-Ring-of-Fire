@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { checkMigration, findCitySpot, MIGRATION, ZONE_KEYS, type ZoneKey } from '@nusantarax/shared';
+import { checkMigration, findCitySpot, MIGRATION, ZONE_KEYS, levelOf, type ZoneKey } from '@nusantarax/shared';
 import { grantNewcomerShield } from '../city/shield';
 import { loadOccupancy, putCityAt } from '../world/cities';
 import { revealCircle } from '../world/fog';
@@ -20,7 +20,7 @@ export function registerMigrationRoutes(app: FastifyInstance, deps: CityRouteDep
       const player = await tx.player.findUniqueOrThrow({ where: { id: playerId }, select: { migrationUsed: true } });
       const city = await tx.city.findUniqueOrThrow({ where: { id: cityId }, select: { zone: true } });
       const check = checkMigration({
-        hqLevel: state.buildings.hq,
+        hqLevel: levelOf(state.buildings, 'hq'),
         used: player.migrationUsed,
         zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
         activeMarches: state.marches.length,

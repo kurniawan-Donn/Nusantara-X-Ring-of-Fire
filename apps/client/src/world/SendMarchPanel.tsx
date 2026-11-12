@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Drawer } from '../ui/Drawer';
 import {
+  levelOf,
   buildTimeline,
   carryCapacity,
   checkMarch,
@@ -86,7 +87,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     bonuses,
     attackTarget,
     attackerZone: myZone(world, data),
-    hqLevel: city?.buildings.hq ?? 1,
+    hqLevel: city ? levelOf(city.buildings, 'hq') : 1,
     hasAlliance: !!city?.alliance,
   });
   const carry = carryCapacity(troops, bonuses);
@@ -193,7 +194,7 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
       {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
       {eruptionRisk && <p className="march-warning" role="alert">{t(`eruption.sendWarning.${eruptionRisk}`)}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
-        <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: maxMarches(city?.buildings.hq ?? 1) })}</p>
+        <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: maxMarches(city ? levelOf(city.buildings, 'hq') : 1) })}</p>
       )}
       <button
         type="button"

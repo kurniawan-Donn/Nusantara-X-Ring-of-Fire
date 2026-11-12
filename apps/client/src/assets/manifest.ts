@@ -47,6 +47,8 @@ export const assetManifest = {
     },
     emptySlot: { fill: 0x8f8572, fillAlpha: 0.22, stroke: 0xd8cbb0, strokeAlpha: 0.7 },
     lockedSlot: { fill: 0x1c1915, fillAlpha: 0.6, stroke: 0x5a5040, strokeAlpha: 0.8 },
+    /** Plot of a building from a later version (Phase 11A-1): rubble placeholder. */
+    ruinSlot: { fill: 0x3a332a, fillAlpha: 0.75, stroke: 0x6e604c, strokeAlpha: 0.9 },
     highlight: { selected: 0xffffff, upgrading: 0xe0702a },
     label: { color: '#f3ead8', lockedColor: '#a99c86', stroke: '#15130f', fontSize: 11 },
 

@@ -38,11 +38,12 @@ Dokumen acuan lengkap ada di repository: `CLAUDE.md`, `docs/GDD.md`, `docs/TODO.
 
 | Versi | Fokus | Isi utama (rancangan awal) |
 |---|---|---|
-| **v1.1** | Kota lebih dalam | Sistem Penyintas (pekerja yang ditugaskan ke bangunan), bangunan baru (misalnya Tembok, Menara Pengawas, Kedutaan, Pasar untuk tukar sumber daya), antrean bangun kedua, item percepatan, quest bertahap dan misi harian |
-| v1.2 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
-| v1.3 | Aliansi lanjutan | Rally, bantuan aliansi, teknologi aliansi, boss "Titan Abu" |
-| v1.4 | Hero | Koleksi hero, level, skill, pemimpin march |
-| v1.5 | Event & peringkat | Event berkala, papan peringkat, hadiah |
+| **v1.1** | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A, 11A-1 selesai), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas (11C), Pasar Bara (11D), quest bertahap dan misi harian (11E) |
+| v1.2 | Militer baru | Kavaleri, Pemanah, Tombak; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai menggantikan unit Pengintai; Tembok |
+| v1.3 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
+| v1.4 | Aliansi lanjutan + Kedutaan | Rally, bantuan aliansi, teknologi aliansi, boss "Titan Abu", Kedutaan |
+| v1.5 | Hero | Balai Pahlawan, koleksi hero, level, skill, pemimpin march |
+| v1.6 | Event & peringkat | Event berkala, papan peringkat, hadiah |
 
 ## 5. Arah visual (disepakati)
 

@@ -16,6 +16,7 @@ import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
 import { Drawer } from '../ui/Drawer';
 import { HudSlot } from '../ui/HudLayout';
+import { DevPlotTools } from './DevPlotTools';
 import { DevServerTools } from './DevServerTools';
 
 const LAND_ZONES = ZONE_KEYS.filter((z) => z !== 'alas_strait');
@@ -29,7 +30,7 @@ const DEFAULT_OPPONENT = { troops: 30, resources: 20_000 };
  */
 export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: number }) => void }) {
   const { t } = useTranslation();
-  const { refresh } = useCity();
+  const { city, refresh } = useCity();
   const { busy, error, run } = useAction();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -214,6 +215,8 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
           </button>
         </div>
       </section>
+
+      {city && <DevPlotTools city={city} busy={busy} run={run} onDone={() => setMessage(t('dev.panel.done'))} />}
 
       <section className="panel-section">
         <h3>{t('dev.panel.opponents')}</h3>

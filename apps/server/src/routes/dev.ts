@@ -19,8 +19,6 @@ import {
   findPath,
   marchSpeedProfile,
   normalizeTag,
-  BUILDING_KEYS,
-  BUILDINGS,
   devCreateOpponentRequestSchema,
   devHqLevelRequestSchema,
   devImpersonateRequestSchema,
@@ -38,7 +36,12 @@ import {
   type DevOpponent,
   type FactionKey,
   type ZoneKey,
+  BUILDING_KEYS,
+  devPlotLevelRequestSchema,
+  plotById,
+  plotHqLevel,
 } from '@nusantarax/shared';
+import { newCityLayout } from '../city/layout';
 import type { PasswordHasher } from '../auth/password';
 import { requirePlayer, setSessionCookie } from '../auth/session';
 import { catchUpCity } from '../city/engine';
@@ -213,8 +216,36 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
     const body = parseInput(devHqLevelRequestSchema, request.body, reply);
     if (!body) return reply;
     return handle(request, reply, async ({ tx, cityId }) => {
-      await tx.building.update({ where: { cityId_key: { cityId, key: 'hq' } }, data: { level: body.level } });
-      await tx.buildingUpgrade.deleteMany({ where: { cityId, buildingKey: 'hq' } });
+      await tx.building.update({ where: { cityId_plotId: { cityId, plotId: 'hq' } }, data: { level: body.level } });
+      await tx.buildingUpgrade.deleteMany({ where: { cityId, building: { plotId: 'hq' } } });
+      return { ok: true };
+    });
+  });
+
+  /**
+   * Sets the level of the instance on one plot of my city (Phase 11A-1); level 0 empties the plot.
+   * A queued upgrade of that instance is dropped without refund. Unlock and HQ rules are not
+   * checked (dev tool), but the plot must hold a building of this version.
+   */
+  app.post('/api/dev/city/building', async (request, reply) => {
+    const body = parseInput(devPlotLevelRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, cityId }) => {
+      const plot = plotById(body.plotId);
+      const key = plot?.buildingType;
+      if (!plot || plotHqLevel(plot) === null || !key || !(BUILDING_KEYS as readonly string[]).includes(key)) {
+        return refused(409, { error: 'upgrade_blocked', reason: 'plot_unavailable' });
+      }
+      if (key === 'hq' && body.level === 0) return refused(409, { error: 'upgrade_blocked', reason: 'plot_unavailable' });
+      await tx.buildingUpgrade.deleteMany({ where: { cityId, building: { plotId: body.plotId } } });
+      if (body.level === 0) await tx.building.deleteMany({ where: { cityId, plotId: body.plotId } });
+      else {
+        await tx.building.upsert({
+          where: { cityId_plotId: { cityId, plotId: body.plotId } },
+          create: { cityId, plotId: body.plotId, key, level: body.level },
+          update: { level: body.level },
+        });
+      }
       return { ok: true };
     });
   });
@@ -270,7 +301,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
           playerId: bot.id,
           zone: body.zone,
           resources: { create: { ...body.resources, lastUpdatedAt: at } },
-          buildings: { create: BUILDING_KEYS.map((key) => ({ key, level: BUILDINGS[key].startingLevel })) },
+          ...newCityLayout(),
           troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
         },
       });
@@ -323,7 +354,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
               playerId: bot.id,
               zone: body.zone,
               resources: { create: { ...body.resources, lastUpdatedAt: at } },
-              buildings: { create: BUILDING_KEYS.map((key) => ({ key, level: BUILDINGS[key].startingLevel })) },
+              ...newCityLayout(),
               troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
             },
           });

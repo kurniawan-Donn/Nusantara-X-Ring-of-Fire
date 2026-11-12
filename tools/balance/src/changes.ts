@@ -1,4 +1,4 @@
-import { BUILDINGS, CAMPS, ERUPTION, FORTRESS, MARCH, TIER_RULES, UNITS } from '@nusantarax/shared';
+import { CAMPS, LEGACY_V1_PRODUCTION, ERUPTION, FORTRESS, MARCH, TIER_RULES, UNITS } from '@nusantarax/shared';
 import type { Analysis } from './analysis';
 import { hm, n0, n1, n2, pct, table, ZONE_NAME } from './format';
 import { COMPOSITIONS } from './sim/battle';
@@ -43,7 +43,7 @@ export function changesSection(a: Analysis, before: Snapshot): string {
     '',
     table(['Angka', 'Sebelum', 'Sesudah'], [
       ['Laju kumpul dasar (`MARCH.gather.baseRatePerHour`)', '6.000/jam', `${n0(MARCH.gather.baseRatePerHour)}/jam`],
-      ['Tambang Obsidian lv1', '500/jam', `${n0(BUILDINGS.obsidian_mine.production?.basePerHour ?? 0)}/jam`],
+      ['Tambang Obsidian lv1', '500/jam', `${n0(LEGACY_V1_PRODUCTION.buildings.obsidian_mine.basePerHour)}/jam`],
       ['Pengali biaya T2 / T3', '×1,80 / ×3,00', `×${n2(TIER_RULES[2].costMultiplier)} / ×${n2(TIER_RULES[3].costMultiplier)}`],
       ['Biaya Rover Abu T1 (P / O / S)', '20 / 30 / 10', `${UNITS.vehicle.cost.food} / ${UNITS.vehicle.cost.obsidian} / ${UNITS.vehicle.cost.sulfur}`],
       ['Garnisun NPC Sumbawa Barat / Timur / Tambora (unit)', '310 / 350 / 520', (['sumbawa_west', 'sumbawa_east', 'tambora'] as const).map((z) => n0(FORTRESS.npcGarrison[z].reduce((s, g) => s + g.count, 0))).join(' / ')],

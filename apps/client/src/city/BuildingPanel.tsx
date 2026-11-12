@@ -2,10 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { Drawer } from '../ui/Drawer';
 import {
   BUILDINGS,
+  checkBuild,
   checkUpgrade,
   ECONOMY,
   FACTIONS,
   hospitalCapacity,
+  plotById,
   productionPerHour,
   protectedAmount,
   trainingBatchLimit,
@@ -13,6 +15,7 @@ import {
   upgradeDurationMs,
   warehouseCapacity,
   type BuildingKey,
+  type BuildingInstance,
   type CityState,
   type ResourceAmounts,
 } from '@nusantarax/shared';
@@ -22,11 +25,12 @@ import { HospitalTab } from './HospitalTab';
 import { formatClock } from './hooks';
 import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
 import { tabsFor, type PanelTab } from './panelTarget';
+import { plotName, ruinVersion } from './plots';
 import { TrainingTab } from './TrainingTab';
 import { TroopsTab } from './TroopsTab';
 
 interface Props {
-  buildingKey: BuildingKey;
+  plotId: string;
   tab: PanelTab;
   city: CityState;
   amounts: ResourceAmounts;
@@ -35,17 +39,22 @@ interface Props {
   onClose: () => void;
 }
 
-export function BuildingPanel({ buildingKey, tab, city, amounts, serverNow, onTab, onClose }: Props) {
+/** Panel of one plot (Phase 11A-1): its building instance, or the empty/locked/ruin plot. */
+export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, onClose }: Props) {
   const { t } = useTranslation();
-  const level = city.buildings[buildingKey];
+  const plot = plotById(plotId);
+  const building = city.buildings.find((b) => b.plotId === plotId) ?? null;
+  const level = building?.level ?? 0;
+  const version = plot ? ruinVersion(plot) : null;
+  const buildingKey = !version && plot?.buildingType ? (plot.buildingType as BuildingKey) : null;
   const tabs = tabsFor(buildingKey, level);
   const active = tabs.includes(tab) ? tab : 'building';
 
   return (
     <Drawer
       className="building-panel"
-      title={t(`buildings.${buildingKey}.name`)}
-      subtitle={level > 0 ? t('city.level', { level }) : t('city.notBuilt')}
+      title={plot ? plotName(t, plot) : plotId}
+      subtitle={version ? t('city.ruin', { version }) : level > 0 ? t('city.level', { level }) : t('city.notBuilt')}
       onClose={onClose}
     >
       {tabs.length > 1 && (
@@ -58,7 +67,10 @@ export function BuildingPanel({ buildingKey, tab, city, amounts, serverNow, onTa
         </div>
       )}
 
-      {active === 'building' && <UpgradeTab buildingKey={buildingKey} city={city} amounts={amounts} serverNow={serverNow} />}
+      {active === 'building' && !buildingKey && plot?.buildingType && <p className="building-description">{t(`buildings.${plot.buildingType}.description`)}</p>}
+      {active === 'building' && buildingKey && (
+        <UpgradeTab plotId={plotId} buildingKey={buildingKey} building={building} city={city} amounts={amounts} serverNow={serverNow} />
+      )}
       {active === 'train' && <TrainingTab city={city} amounts={amounts} serverNow={serverNow} />}
       {active === 'troops' && <TroopsTab city={city} />}
       {active === 'heal' && <HospitalTab city={city} amounts={amounts} serverNow={serverNow} />}
@@ -72,19 +84,27 @@ interface EffectLine {
   next?: string;
 }
 
-function UpgradeTab({ buildingKey, city, amounts, serverNow }: Omit<Props, 'tab' | 'onTab' | 'onClose'>) {
+function UpgradeTab({
+  plotId,
+  buildingKey,
+  building,
+  city,
+  amounts,
+  serverNow,
+}: Omit<Props, 'tab' | 'onTab' | 'onClose'> & { buildingKey: BuildingKey; building: BuildingInstance | null }) {
   const { t, i18n } = useTranslation();
-  const { upgrade, cancelUpgrade } = useCity();
+  const { upgrade, build, cancelUpgrade } = useCity();
   const { busy, error, run } = useAction();
 
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
   const config = BUILDINGS[buildingKey];
   const bonuses = FACTIONS[city.faction].bonuses;
-  const level = city.buildings[buildingKey];
+  const level = building?.level ?? 0;
   const nextLevel = level + 1;
   const hasNext = nextLevel <= ECONOMY.maxBuildingLevel;
-  const queued = city.queue?.buildingKey === buildingKey ? city.queue : null;
-  const check = checkUpgrade({ levels: city.buildings, queueBusy: city.queue !== null, amounts }, buildingKey);
+  const queued = city.queue?.plotId === plotId ? city.queue : null;
+  const input = { buildings: city.buildings, queueBusy: city.queue !== null, amounts };
+  const check = building && level > 0 ? checkUpgrade(input, building.id) : checkBuild(input, plotId);
 
   // What this building does now vs. after the next level.
   const effects: EffectLine[] = [];
@@ -156,7 +176,7 @@ function UpgradeTab({ buildingKey, city, amounts, serverNow }: Omit<Props, 'tab'
             type="button"
             className="button button-primary"
             disabled={!check.ok || busy}
-            onClick={() => void run(() => upgrade(buildingKey))}
+            onClick={() => void run(() => (building && level > 0 ? upgrade(building.id) : build(plotId)))}
           >
             {busy ? t('common.loading') : level === 0 ? t('city.build') : t('city.upgradeTo', { level: nextLevel })}
           </button>

@@ -6,6 +6,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Ditambahkan
+- Kota baru berukuran 24×24 petak dengan 30 plot bertipe di lima distrik (Pusat, Utara, Timur, Selatan, Barat). Markas 3×3 di tengah, dan cincin tepi dikosongkan untuk Tembok v1.2.
+- Bangunan produksi ganda: hingga 5 Ladang Abu, 4 Tambang Obsidian, 4 Kilang Sulfur, dan 3 Sumur Geotermal. Plotnya terbuka berpasangan seiring level Markas.
+- Plot bangunan versi berikutnya tampil sebagai reruntuhan dengan nama dan keterangan: Pondok Penyintas, Pasar Bara, Kandang Kavaleri, Lapangan Panah, Menara Pengintai, Pusat Riset, Kedutaan, Balai Pahlawan.
+- Panel "Daftar plot" sementara di HUD kota, sampai tampilan kota baru selesai.
+- Laporan "Kompensasi pembaruan kota" untuk kota yang produksinya turun setelah pembaruan.
+- Panel Dev: status plot dan atur level per plot.
+
+### Diubah
+- Barak lama kini menempati plot Barak Tombak di distrik barat.
+- Kota lama dipindah otomatis ke tata letak baru saat server start. Bangunan lama menempati plot #1, plot tambahan yang sudah terbuka langsung diisi, dan produksi per sumber daya tetap 0,99–1,10× dari sebelumnya.
+- Kota baru mulai dengan Ladang Abu #1 dan Tambang Obsidian #1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun.
+- Bot penguji memilih antara membangun plot baru dan menaikkan bangunan yang ada, dengan Ladang Abu lebih dulu.
+
 ## [1.0.0] - 2026-11-12
 
 Rilis pertama: MVP lengkap (Fase 0–10B-2).

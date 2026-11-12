@@ -237,6 +237,42 @@
     "field_hospital": {
       "name": "Rumah Sakit Lapangan",
       "description": "Merawat pasukan yang terluka (mulai Fase 3)."
+    },
+    "survivor_lodge": {
+      "name": "Pondok Penyintas",
+      "description": "Tempat tinggal para Penyintas yang ditugaskan ke bangunan kota. Hadir di pembaruan v1.1 berikutnya."
+    },
+    "ember_market": {
+      "name": "Pasar Bara",
+      "description": "Tempat menukar sumber daya. Hadir di pembaruan v1.1 berikutnya."
+    },
+    "spear_barracks": {
+      "name": "Barak Tombak",
+      "description": "Melatih pasukan tombak. Barak sekarang akan menjadi Barak Tombak di v1.2."
+    },
+    "cavalry_stable": {
+      "name": "Kandang Kavaleri",
+      "description": "Melatih penunggang hewan mutasi. Hadir di v1.2."
+    },
+    "archery_range": {
+      "name": "Lapangan Panah",
+      "description": "Melatih pemanah berpanah obsidian. Hadir di v1.2."
+    },
+    "scout_tower": {
+      "name": "Menara Pengintai",
+      "description": "Mengirim pengintai, memberi peringatan serangan, dan memperluas pandangan menembus Kabut Abu. Hadir di v1.2."
+    },
+    "research_center": {
+      "name": "Pusat Riset",
+      "description": "Membuka riset ekonomi, militer, dan pertahanan. Hadir di v1.3."
+    },
+    "embassy": {
+      "name": "Kedutaan",
+      "description": "Pusat bantuan dan kerja sama aliansi. Hadir di v1.4."
+    },
+    "hero_hall": {
+      "name": "Balai Pahlawan",
+      "description": "Rumah para pahlawan yang memimpin march. Hadir di v1.5."
     }
   },
   "city": {
@@ -278,14 +314,33 @@
       "trainingBatch": "Kapasitas latih per batch",
       "woundedCapacity": "Kapasitas pasukan terluka"
     },
-    "free": "Gratis"
+    "free": "Gratis",
+    "instanceName": "{{name}} #{{n}}",
+    "reserve": "Lahan cadangan",
+    "ruin": "Reruntuhan: hadir di v{{version}}",
+    "ruinShort": "🏚 v{{version}}",
+    "district": {
+      "center": "Pusat",
+      "north": "Utara (lereng)",
+      "east": "Timur (celah uap)",
+      "south": "Selatan (tanah subur)",
+      "west": "Barat (gerbang)"
+    },
+    "plotList": {
+      "title": "Daftar plot",
+      "hint": "Sementara, sampai tampilan kota baru",
+      "open": "Daftar plot"
+    }
   },
   "upgradeBlocked": {
     "max_level": "Sudah level maksimal.",
     "locked": "Butuh Markas level {{level}}.",
     "exceeds_hq": "Upgrade Markas ke level {{level}} dulu.",
     "queue_busy": "Antrean pembangunan sedang dipakai.",
-    "insufficient_resources": "Sumber daya belum cukup."
+    "insufficient_resources": "Sumber daya belum cukup.",
+    "plot_unavailable": "Plot ini belum bisa dibangun.",
+    "plot_occupied": "Plot ini sudah terisi.",
+    "not_found": "Bangunan atau plot tidak ditemukan."
   },
   "panel": {
     "tabs": {
@@ -422,7 +477,12 @@
       "skipWarning": "Lewati peringatan",
       "eruptionWarned": "Peringatan letusan dimulai.",
       "eruptionStarted": "Letusan dimulai.",
-      "eruptionStage": "Letusan: {{stage}} · {{time}}"
+      "eruptionStage": "Letusan: {{stage}} · {{time}}",
+      "plots": "Plot kota",
+      "plot": "Plot",
+      "plotLevel": "Level instans",
+      "setPlotLevel": "Atur level",
+      "removeInstance": "Kosongkan plot"
     },
     "metrics": {
       "requests": "Request/menit",
@@ -652,7 +712,8 @@
       "battle": "Laporan pertempuran",
       "attack_cancelled": "March batal",
       "hospital_full": "Rumah Sakit penuh",
-      "eruption_loss": "Korban letusan"
+      "eruption_loss": "Korban letusan",
+      "city_compensation": "Kompensasi pembaruan kota"
     },
     "gather": {
       "point": "Titik",
@@ -715,6 +776,11 @@
       "march": "March {{kind}} berada di area letusan Tambora. Pasukan yang hilang menjadi terluka dan masuk Rumah Sakit saat pulang.",
       "garrison": "Garnisun di benteng berada di area letusan Tambora. Pasukan yang hilang langsung masuk Rumah Sakit.",
       "lost": "Menjadi terluka"
+    },
+    "compensation": {
+      "text": "Kota dipindah ke tata letak plot v1.1. Produksi sedikit turun, jadi kekurangannya dibayar sekali untuk {{hours}} jam.",
+      "shortfall": "Kekurangan per jam",
+      "paid": "Diterima"
     }
   },
   "alliance": {

@@ -1,58 +1,74 @@
 import { describe, expect, it } from 'vitest';
-import { startingBuildingLevels } from '../config/buildings';
-import { checkUpgrade, type UpgradeCheckInput } from './upgrade';
+import { startingBuildings } from '../config/cityLayout';
+import { PRODUCTION_TABLES } from '../config/productionTables';
+import { checkBuild, checkUpgrade, type BuildingInstanceRef, type UpgradeCheckInput } from './upgrade';
 
 const rich = { food: 1e6, obsidian: 1e6, sulfur: 1e6, geothermal: 1e6 };
+const start = (): BuildingInstanceRef[] => startingBuildings().map((b) => ({ ...b, id: `b-${b.plotId}` }));
+const withHq = (level: number, extra: BuildingInstanceRef[] = []) => [...start().map((b) => (b.key === 'hq' ? { ...b, level } : b)), ...extra];
 const input = (overrides: Partial<UpgradeCheckInput> = {}): UpgradeCheckInput => ({
-  levels: startingBuildingLevels(),
+  buildings: start(),
   queueBusy: false,
   amounts: { food: 2000, obsidian: 2000, sulfur: 500, geothermal: 0 },
   ...overrides,
 });
 
-describe('checkUpgrade', () => {
-  it('allows the HQ and new level-1 buildings in a starting city', () => {
-    expect(checkUpgrade(input(), 'hq')).toMatchObject({ ok: true, targetLevel: 2, cost: { food: 480, obsidian: 480 } });
-    expect(checkUpgrade(input(), 'barracks')).toMatchObject({ ok: true, targetLevel: 1 });
+describe('checkUpgrade (one instance)', () => {
+  it('allows the HQ in a starting city', () => {
+    expect(checkUpgrade(input(), 'b-hq')).toMatchObject({ ok: true, key: 'hq', targetLevel: 2, cost: { food: 480, obsidian: 480 } });
   });
 
   it('never lets a building exceed the HQ level', () => {
-    expect(checkUpgrade(input(), 'ash_farm')).toMatchObject({ ok: false, reason: 'exceeds_hq', targetLevel: 2, requiredHqLevel: 2 });
-    const levels = { ...startingBuildingLevels(), hq: 2 };
-    expect(checkUpgrade(input({ levels }), 'ash_farm')).toMatchObject({ ok: true, targetLevel: 2 });
-  });
-
-  it('keeps buildings locked until the HQ unlock level', () => {
-    expect(checkUpgrade(input(), 'sulfur_refinery')).toMatchObject({ ok: false, reason: 'locked', requiredHqLevel: 2 });
-    expect(checkUpgrade(input({ levels: { ...startingBuildingLevels(), hq: 2 } }), 'sulfur_refinery')).toMatchObject({ ok: true });
-    expect(checkUpgrade(input({ levels: { ...startingBuildingLevels(), hq: 3 }, amounts: rich }), 'geothermal_well')).toMatchObject({
-      ok: false,
-      reason: 'locked',
-      requiredHqLevel: 4,
-    });
+    expect(checkUpgrade(input(), 'b-ash_farm_1')).toMatchObject({ ok: false, reason: 'exceeds_hq', targetLevel: 2, requiredHqLevel: 2 });
+    expect(checkUpgrade(input({ buildings: withHq(2) }), 'b-ash_farm_1')).toMatchObject({ ok: true, targetLevel: 2, cost: PRODUCTION_TABLES.ash_farm[1]?.cost });
   });
 
   it('allows only one item in the build queue', () => {
-    expect(checkUpgrade(input({ queueBusy: true }), 'hq')).toMatchObject({ ok: false, reason: 'queue_busy' });
+    expect(checkUpgrade(input({ queueBusy: true }), 'b-hq')).toMatchObject({ ok: false, reason: 'queue_busy' });
   });
 
   it('reports the shortfall when resources are missing', () => {
-    const result = checkUpgrade(input({ amounts: { food: 100, obsidian: 479.9, sulfur: 0, geothermal: 0 } }), 'hq');
-    expect(result).toMatchObject({
-      ok: false,
-      reason: 'insufficient_resources',
-      missing: { food: 380, obsidian: 1, sulfur: 0, geothermal: 0 },
-    });
+    const result = checkUpgrade(input({ amounts: { food: 100, obsidian: 479.9, sulfur: 0, geothermal: 0 } }), 'b-hq');
+    expect(result).toMatchObject({ ok: false, reason: 'insufficient_resources', missing: { food: 380, obsidian: 1, sulfur: 0, geothermal: 0 } });
   });
 
   it('requires Geothermal for level 5+', () => {
-    const levels = { ...startingBuildingLevels(), hq: 4 };
     const noGeo = { ...rich, geothermal: 0 };
-    expect(checkUpgrade(input({ levels, amounts: noGeo }), 'hq')).toMatchObject({ reason: 'insufficient_resources', missing: { geothermal: 200 } });
+    expect(checkUpgrade(input({ buildings: withHq(4), amounts: noGeo }), 'b-hq')).toMatchObject({ reason: 'insufficient_resources', missing: { geothermal: 200 } });
   });
 
-  it('stops at level 10', () => {
-    const levels = { ...startingBuildingLevels(), hq: 10 };
-    expect(checkUpgrade(input({ levels, amounts: rich }), 'hq')).toEqual({ ok: false, reason: 'max_level', targetLevel: 11 });
+  it('stops at level 10, refuses unknown ids and plots still under construction', () => {
+    expect(checkUpgrade(input({ buildings: withHq(10), amounts: rich }), 'b-hq')).toEqual({ ok: false, reason: 'max_level', targetLevel: 11 });
+    expect(checkUpgrade(input(), 'nope')).toMatchObject({ ok: false, reason: 'not_found' });
+    const building: BuildingInstanceRef = { id: 'new', plotId: 'ash_farm_2', key: 'ash_farm', level: 0 };
+    expect(checkUpgrade(input({ buildings: withHq(1, [building]) }), 'new')).toMatchObject({ ok: false, reason: 'plot_occupied' });
+  });
+});
+
+describe('checkBuild (empty plot → level 1)', () => {
+  it('builds a second farm and a barracks on open plots', () => {
+    expect(checkBuild(input(), 'ash_farm_2')).toMatchObject({ ok: true, key: 'ash_farm', targetLevel: 1, cost: PRODUCTION_TABLES.ash_farm[0]?.cost });
+    expect(checkBuild(input(), 'obsidian_mine_2')).toMatchObject({ ok: true, key: 'obsidian_mine' });
+    expect(checkBuild(input(), 'spear_barracks')).toMatchObject({ ok: true, key: 'barracks', targetLevel: 1 });
+  });
+
+  it('keeps plots locked until their HQ level', () => {
+    expect(checkBuild(input(), 'sulfur_refinery_1')).toMatchObject({ ok: false, reason: 'locked', requiredHqLevel: 2 });
+    expect(checkBuild(input({ buildings: withHq(2) }), 'sulfur_refinery_2')).toMatchObject({ ok: true });
+    expect(checkBuild(input({ buildings: withHq(3), amounts: rich }), 'geothermal_well_1')).toMatchObject({ ok: false, reason: 'locked', requiredHqLevel: 4 });
+    expect(checkBuild(input({ buildings: withHq(4), amounts: rich }), 'ash_farm_4')).toMatchObject({ ok: false, reason: 'locked', requiredHqLevel: 5 });
+  });
+
+  it('refuses occupied plots, ruins, reserve plots and unknown ids', () => {
+    expect(checkBuild(input(), 'ash_farm_1')).toMatchObject({ ok: false, reason: 'plot_occupied' });
+    expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'cavalry_stable')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
+    expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'survivor_lodge')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
+    expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'reserve_1')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
+    expect(checkBuild(input(), 'moon_base')).toMatchObject({ ok: false, reason: 'not_found' });
+  });
+
+  it('respects the single build queue and the cost', () => {
+    expect(checkBuild(input({ queueBusy: true }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'queue_busy' });
+    expect(checkBuild(input({ amounts: { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 } }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'insufficient_resources' });
   });
 });

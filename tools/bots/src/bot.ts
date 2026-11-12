@@ -26,6 +26,7 @@ import {
   type UnitType,
   type World,
   type WorldResponse,
+  levelOf,
 } from '@nusantarax/shared';
 import { allianceTag, type BotOptions, type Strategy } from './cli';
 import { ApiFailure, GameClient } from './client';
@@ -41,6 +42,7 @@ import {
   isEruptionDanger,
   choosePlayerTarget,
   chooseTraining,
+  buildActionPath,
   chooseUpgrade,
   combatTroops,
   precheckMarch,
@@ -239,9 +241,9 @@ export class Bot {
 
     const inLombok = isPvpSafeZone(city.zone);
     // HQ 6 in Lombok: stop sending marches and migrate as soon as they are all home.
-    const preparingMigration = inLombok && !city.migrationUsed && city.buildings.hq >= 6;
+    const preparingMigration = inLombok && !city.migrationUsed && levelOf(city.buildings, 'hq') >= 6;
     if (preparingMigration) {
-      const check = checkMigration({ hqLevel: city.buildings.hq, used: city.migrationUsed, zone: city.zone, activeMarches: city.marches.length, incomingAttacks: city.incomingAttacks.length });
+      const check = checkMigration({ hqLevel: levelOf(city.buildings, 'hq'), used: city.migrationUsed, zone: city.zone, activeMarches: city.marches.length, incomingAttacks: city.incomingAttacks.length });
       if (check.ok) {
         const done = await this.act('migrate', () => this.client.call('POST', '/api/city/migrate', null, {}));
         await this.refreshWorld();
@@ -253,8 +255,9 @@ export class Bot {
     if (alliance) return alliance;
 
     // Everyone grows the HQ until migration is possible.
-    if (city.buildings.hq < 6 && checkUpgrade({ levels: city.buildings, queueBusy: city.queue !== null, amounts }, 'hq').ok) {
-      return this.act('upgrade', () => this.client.call('POST', '/api/city/buildings/hq/upgrade', null, {}));
+    const hq = city.buildings.find((b) => b.key === 'hq');
+    if (hq && hq.level < 6 && checkUpgrade({ buildings: city.buildings, queueBusy: city.queue !== null, amounts }, hq.id).ok) {
+      return this.act('upgrade', () => this.client.call('POST', `/api/city/buildings/${hq.id}/upgrade`, null, {}));
     }
 
     if (this.strategy === 'builder') return this.builder(city, amounts);
@@ -273,8 +276,8 @@ export class Bot {
   }
 
   private upgrade(city: CityState, amounts: ReturnType<typeof resourcesNow>, only?: readonly (typeof PRODUCTION_KEYS)[number][]) {
-    const key = chooseUpgrade(city, amounts, UPGRADE_PRIORITY[this.strategy], only);
-    return key ? this.act('upgrade', () => this.client.call('POST', `/api/city/buildings/${key}/upgrade`, null, {})) : Promise.resolve(null);
+    const action = chooseUpgrade(city, amounts, UPGRADE_PRIORITY[this.strategy], only);
+    return action ? this.act(action.kind, () => this.client.call('POST', buildActionPath(action), null, {})) : Promise.resolve(null);
   }
 
   private train(city: CityState, amounts: ReturnType<typeof resourcesNow>, unitType?: UnitType) {
@@ -397,7 +400,7 @@ export class Bot {
     const found = (await this.client.call('GET', `/api/alliances?q=${encodeURIComponent(co.tag)}`, allianceSearchResponseSchema)).alliances.find((a) => a.tag === co.tag);
     if (found) return this.act('join_alliance', () => this.client.call('POST', `/api/alliances/${found.id}/join`, null, {}));
     if (this.index !== co.leaderIndex) return null;
-    const check = checkCreateAlliance({ hqLevel: city.buildings.hq, resources: amounts, isMember: false, nameTaken: false, tagTaken: false });
+    const check = checkCreateAlliance({ hqLevel: levelOf(city.buildings, 'hq'), resources: amounts, isMember: false, nameTaken: false, tagTaken: false });
     if (!check.ok) return null;
     const done = await this.act('found_alliance', async () => {
       await this.client.call('POST', '/api/alliances', null, { name: co.name, tag: co.tag });

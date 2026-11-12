@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import {
   cityStateSchema,
   devWoundedResponseSchema,
-  type BuildingKey,
   type CityState,
   type CityUpdatedEvent,
   type CompletedItem,
@@ -36,7 +35,10 @@ export interface CityApi {
   lastCompleted: CompletedNotice | null;
   lastEruption: EruptionNotice | null;
   // Every action sends an intent; it throws ApiError (use .messageKey) when the server refuses.
-  upgrade: (key: BuildingKey) => Promise<void>;
+  /** Raise one building instance (Phase 11A-1). */
+  upgrade: (buildingId: string) => Promise<void>;
+  /** Construct the building of an empty plot. */
+  build: (plotId: string) => Promise<void>;
   cancelUpgrade: () => Promise<void>;
   /** Re-reads the city from the server. */
   refresh: () => Promise<void>;
@@ -138,7 +140,8 @@ export function CityProvider({ children }: { children: ReactNode }) {
       lastCompleted,
       lastEruption,
       refresh: refetch,
-      upgrade: (key) => post(`/api/city/buildings/${key}/upgrade`),
+      upgrade: (buildingId) => post(`/api/city/buildings/${encodeURIComponent(buildingId)}/upgrade`),
+      build: (plotId) => post(`/api/city/plots/${encodeURIComponent(plotId)}/build`),
       cancelUpgrade: () => post('/api/city/queue/cancel'),
       train: (request) => post('/api/city/training', request),
       cancelTraining: () => post('/api/city/training/cancel'),

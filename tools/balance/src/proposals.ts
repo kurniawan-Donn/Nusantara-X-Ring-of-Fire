@@ -5,7 +5,7 @@
  * NOTHING here is applied: current values are read from the shared config; impacts come from
  * what-if runs of the same simulations (parameters, never config changes) or are expectations.
  */
-import { BUILDINGS, CAMPS, ERUPTION, gatherRatePerHour, MARCH, RESOURCE_KEYS, TIER_RULES, UNITS, type UnitType } from '@nusantarax/shared';
+import { BUILDINGS, CAMPS, ERUPTION, PRODUCTION_TABLES, gatherRatePerHour, MARCH, RESOURCE_KEYS, TIER_RULES, UNITS, type UnitType } from '@nusantarax/shared';
 import type { Analysis } from './analysis';
 import { hm, n0, n1, n2, pct, RESOURCE_NAME, UNIT_NAME } from './format';
 import { COMPOSITIONS } from './sim/battle';
@@ -189,8 +189,8 @@ export function proposals(a: Analysis): Proposal[] {
     const key = { food: 'ash_farm', obsidian: 'obsidian_mine', sulfur: 'sulfur_refinery', geothermal: 'geothermal_well' }[topResource] as keyof typeof BUILDINGS;
     out.push({
       title: `${RESOURCE_NAME[topResource as keyof typeof RESOURCE_NAME] ?? topResource} menjadi penghambat utama`,
-      where: `config/buildings.ts → BUILDINGS.${key}.production.basePerHour (atau biaya bangunan di config/buildings.ts)`,
-      current: `${n0(BUILDINGS[key].production?.basePerHour ?? 0)}/jam di lv1; ${pct(topWait / all)} waktu tunggu (kota saja)`,
+      where: `config/economy.ts → LEGACY_V1_PRODUCTION.buildings.${key} lalu npm run balance -- --production-tables (atau biaya bangunan non-produksi di config/buildings.ts)`,
+      current: `${n0(PRODUCTION_TABLES[key as keyof typeof PRODUCTION_TABLES][0]?.perHour ?? 0)}/jam per instans di lv1; ${pct(topWait / all)} waktu tunggu (kota saja)`,
       proposed: 'naikkan produksi lagi, atau turunkan porsi sumber daya ini di biaya bangunan (keputusan desain)',
       reason: `Tanpa kumpul, ${pct(topWait / all)} dari seluruh waktu tunggu sampai Markas lv10 disebabkan sumber daya ini.`,
       impact: 'Waktu tunggu tersebar lebih merata; progres tanpa kumpul lebih cepat. Periksa dengan npm run balance.',

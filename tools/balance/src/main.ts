@@ -6,6 +6,9 @@
  *
  *   npm run balance -- --write-baseline tools/balance/data/baseline-10b1.json "label"
  *     saves the key numbers of the current config instead of writing the report.
+ *   npm run balance -- --production-tables
+ *     (Phase 11A-1) solves the per-instance tables of the production buildings and rewrites
+ *     packages/shared/src/config/productionTables.ts (the only mode that writes game numbers).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -13,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { analyse } from './analysis';
 import type { BotRunData } from './botrunData';
 import { buildReport } from './report';
+import { checkProductionTables } from '@nusantarax/shared';
+import { productionTablesSource, solveProductionTables } from './sim/cityTables';
 import { snapshot, type Snapshot } from './snapshot';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -24,8 +29,19 @@ const OUT = join(ROOT, 'docs', 'BALANCING_REPORT.md');
 
 const readJson = <T>(file: string): T | null => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : null);
 
+const TABLES = join(ROOT, 'packages', 'shared', 'src', 'config', 'productionTables.ts');
 const baselineArg = process.argv.indexOf('--write-baseline');
-if (baselineArg >= 0) {
+if (process.argv.includes('--production-tables')) {
+  const tables = solveProductionTables();
+  const errors = checkProductionTables(tables);
+  if (errors.length > 0) {
+    console.error('[balance] tables break the 11A-1 conditions:', errors);
+    process.exitCode = 1;
+  } else {
+    writeFileSync(TABLES, productionTablesSource(tables));
+    console.log(`[balance] production tables → ${TABLES}`);
+  }
+} else if (baselineArg >= 0) {
   const file = resolve(process.env.INIT_CWD ?? process.cwd(), process.argv[baselineArg + 1] ?? BASELINE);
   const snap = snapshot(analyse(null), process.argv[baselineArg + 2] ?? 'baseline');
   writeFileSync(file, `${JSON.stringify(snap, null, 2)}\n`);

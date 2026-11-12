@@ -1784,3 +1784,33 @@ body {
   border-color: var(--warn);
   background: rgba(70, 52, 10, 0.94);
 }
+
+/* Plot list (Phase 11A-1, temporary until the new city view of 11A-2). */
+.plot-rows,
+.dev-plot-status {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plot-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plot-row:hover,
+.plot-row[aria-current='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.dev-plot-status {
+  columns: 2;
+  margin-top: 6px;
+}

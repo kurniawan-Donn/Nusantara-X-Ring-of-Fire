@@ -30,6 +30,7 @@ import {
   unitCount,
   zoneBonuses,
   type ZoneKey,
+  levelOf,
 } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { allianceRoom, membershipOf } from '../alliance/store';
@@ -128,7 +129,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
         tx.alliance.findUnique({ where: { tag } }),
       ]);
       const check = checkCreateAlliance({
-        hqLevel: state.buildings.hq,
+        hqLevel: levelOf(state.buildings, 'hq'),
         resources: state.resources,
         isMember: member !== null,
         nameTaken: nameTaken !== null,

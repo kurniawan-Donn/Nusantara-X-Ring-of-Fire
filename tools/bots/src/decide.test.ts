@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, type CityState, type WorldResponse } from '@nusantarax/shared';
+import { campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
 import {
   chooseCamp,
   chooseFortressTarget,
@@ -19,11 +19,18 @@ const world = generateWorld();
 const rich = { food: 1e6, obsidian: 1e6, sulfur: 1e6, geothermal: 1e6 };
 const poor = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
 
+/** One instance per type on plot #1 (Phase 11A-1). */
+function buildings(levels: Partial<Record<BuildingKey, number>>): CityState['buildings'] {
+  return (Object.entries(levels) as [BuildingKey, number][])
+    .filter(([, level]) => level > 0)
+    .map(([key, level]) => ({ id: `b-${key}`, plotId: plotsOfType(key)[0]?.id ?? key, key, level }));
+}
+
 function city(over: Partial<CityState> = {}): CityState {
   return {
     cityId: 'c',
     faction: 'ember_clan',
-    buildings: { hq: 3, ash_farm: 1, obsidian_mine: 1, sulfur_refinery: 0, geothermal_well: 0, warehouse: 1, barracks: 2, field_hospital: 1 },
+    buildings: buildings({ hq: 3, ash_farm: 1, obsidian_mine: 1, warehouse: 1, barracks: 2, field_hospital: 1 }),
     resources: rich,
     resourcesAt: new Date().toISOString(),
     productionPerHour: poor,
@@ -68,18 +75,29 @@ function data(over: Partial<WorldResponse> = {}): WorldResponse {
 }
 
 describe('bot decisions use the shared rules', () => {
-  it('upgrades by priority, skipping what checkUpgrade refuses (busy queue, money, HQ cap)', () => {
-    expect(chooseUpgrade(city(), rich, UPGRADE_PRIORITY.builder)).toBe('hq');
-    expect(chooseUpgrade(city({ queue: { buildingKey: 'hq', toLevel: 4, startsAt: '', endsAt: '' } }), rich, UPGRADE_PRIORITY.builder)).toBeNull();
+  it('upgrades by priority, skipping what checkUpgrade/checkBuild refuse (busy queue, money, HQ cap)', () => {
+    expect(chooseUpgrade(city(), rich, UPGRADE_PRIORITY.builder)).toEqual({ kind: 'upgrade', key: 'hq', buildingId: 'b-hq' });
+    const queue = { buildingId: 'b-hq', plotId: 'hq', buildingKey: 'hq' as const, toLevel: 4, startsAt: '', endsAt: '' };
+    expect(chooseUpgrade(city({ queue }), rich, UPGRADE_PRIORITY.builder)).toBeNull();
     expect(chooseUpgrade(city(), poor, UPGRADE_PRIORITY.builder)).toBeNull();
-    // Production only (gatherer): HQ is not in the list.
-    expect(chooseUpgrade(city(), rich, UPGRADE_PRIORITY.gatherer, ['ash_farm', 'warehouse'])).toBe('warehouse');
+  });
+
+  it('builds a new farm plot before raising the existing farm (Food first, Phase 11A-1)', () => {
+    const max = city({ buildings: buildings({ hq: 10, ash_farm: 1, obsidian_mine: 1, warehouse: 1, barracks: 2 }) });
+    expect(chooseUpgrade(max, rich, ['ash_farm'])).toEqual({ kind: 'build', key: 'ash_farm', plotId: 'ash_farm_2' });
+    // Every open farm plot built: the lowest instance is raised.
+    const full = city({ buildings: [...buildings({ hq: 3, obsidian_mine: 1, warehouse: 1 }), ...[3, 1, 2].map((level, i) => ({ id: `f${i + 1}`, plotId: `ash_farm_${i + 1}`, key: 'ash_farm' as const, level }))] });
+    expect(chooseUpgrade(full, rich, ['ash_farm'])).toEqual({ kind: 'upgrade', key: 'ash_farm', buildingId: 'f2' });
+    // Builder picks the farm right after the HQ; with the HQ capped it builds farm #2.
+    expect(chooseUpgrade(city(), rich, UPGRADE_PRIORITY.builder.filter((k) => k !== 'hq'))).toEqual({ kind: 'build', key: 'ash_farm', plotId: 'ash_farm_2' });
+    // Production only (gatherer list): warehouse when no farm action is possible.
+    expect(chooseUpgrade(city({ buildings: buildings({ hq: 1, ash_farm: 1, warehouse: 1 }) }), rich, UPGRADE_PRIORITY.gatherer, ['warehouse'])).toBeNull();
   });
 
   it('trains the largest affordable batch at the best unlocked tier; nothing without barracks', () => {
     expect(chooseTraining(city(), rich, 'infantry')).toEqual({ unitType: 'infantry', tier: 1, count: 100 });
-    expect(chooseTraining(city({ buildings: { ...city().buildings, barracks: 4 } }), rich, 'vehicle')).toMatchObject({ tier: 2, count: 200 });
-    expect(chooseTraining(city({ buildings: { ...city().buildings, barracks: 0 } }), rich, 'infantry')).toBeNull();
+    expect(chooseTraining(city({ buildings: buildings({ hq: 4, barracks: 4 }) }), rich, 'vehicle')).toMatchObject({ tier: 2, count: 200 });
+    expect(chooseTraining(city({ buildings: buildings({ hq: 4 }) }), rich, 'infantry')).toBeNull();
     expect(chooseTraining(city(), { food: 300, obsidian: 200, sulfur: 0, geothermal: 0 }, 'infantry')).toEqual({ unitType: 'infantry', tier: 1, count: 6 });
     expect(chooseTraining(city(), poor, 'infantry')).toBeNull();
   });

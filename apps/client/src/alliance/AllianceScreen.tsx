@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  levelOf,
   ALLIANCE,
   allianceMessageSchema,
   allianceMessagesResponseSchema,
@@ -106,7 +107,7 @@ function NoAlliance({ data, onChanged }: { data: MyAllianceResponse; onChanged: 
   }, [search]);
 
   const check = city
-    ? checkCreateAlliance({ hqLevel: city.buildings.hq, resources: city.resources, isMember: false, nameTaken: false, tagTaken: false })
+    ? checkCreateAlliance({ hqLevel: levelOf(city.buildings, 'hq'), resources: city.resources, isMember: false, nameTaken: false, tagTaken: false })
     : null;
 
   return (

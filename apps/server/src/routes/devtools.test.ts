@@ -5,6 +5,7 @@ import { serverMetrics } from '../metrics';
 import { revealCircle } from '../world/fog';
 import { syncWorld } from '../world/sync';
 import { createTestContext, registerPlayer, sessionCookieFrom, TEST_JWT_SECRET, type TestContext } from '../test/context';
+import { levelIn } from '../test/buildings';
 
 const world = generateWorld();
 const T0 = new Date('2026-11-10T10:00:00.000Z');
@@ -45,18 +46,18 @@ describe('dev tools (Phase 8)', () => {
 
   it('finishes every timer of my city (upgrade, training, healing) but not marches', async () => {
     await req('POST', '/api/dev/resources', cookie, { food: 100_000, obsidian: 100_000, sulfur: 100_000, geothermal: 10_000 });
-    await req('POST', '/api/city/buildings/barracks/upgrade');
+    await req('POST', '/api/city/plots/spear_barracks/build');
     let city = cityStateSchema.parse((await req('POST', '/api/dev/city/finish')).json().city);
-    expect(city.buildings.barracks).toBe(1);
+    expect(levelIn(city.buildings, 'barracks')).toBe(1);
     expect(city.queue).toBeNull();
     await req('POST', '/api/city/training', cookie, inf(40));
-    await req('POST', '/api/city/buildings/hq/upgrade');
+    await req('POST', `/api/city/buildings/${city.buildings.find((b) => b.key === 'hq')?.id}/upgrade`);
     const r = await req('POST', '/api/dev/city/finish');
     expect((r.json() as { finished: number }).finished).toBe(2);
     city = cityStateSchema.parse((r.json() as { city: unknown }).city);
     expect(city.troops.find((t) => t.unitType === 'infantry')?.count).toBe(40);
     expect(city.trainingQueue).toBeNull();
-    expect(city.buildings.hq).toBe(2);
+    expect(levelIn(city.buildings, 'hq')).toBe(2);
   });
 
   it('spawns a camp on a valid tile, refusing invalid or crowded tiles', async () => {

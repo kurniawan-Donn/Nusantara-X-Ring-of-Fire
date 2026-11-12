@@ -28,6 +28,7 @@ import { createTestContext, registerPlayer, type TestContext } from '../test/con
 import { syncWorld } from './sync';
 import { createEruption, ensureEruptionSchedule } from './eruption';
 import { GARRISON_ENDS_AT } from './fortress';
+import { setBuilding } from '../test/buildings';
 
 const world = generateWorld();
 const TS = 10;
@@ -228,11 +229,7 @@ describe('troop losses per game minute', () => {
   it('a garrison at the Tambora fortress sends its losses straight to the hospital', async () => {
     await schedule();
     const p = await newPlayer('penjaga');
-    await ctx.prisma.building.upsert({
-      where: { cityId_key: { cityId: p.cityId, key: 'field_hospital' } },
-      create: { cityId: p.cityId, key: 'field_hospital', level: 5 },
-      update: { level: 5 },
-    });
+    await setBuilding(ctx.prisma, p.cityId, 'field_hospital', 5);
     const fort = WORLD.fortresses.find((f) => f.zone === 'tambora')!;
     expect(isInEruptionArea(world, fort.x, fort.y)).toBe(true);
     const troops: UnitStack[] = [{ unitType: 'infantry', tier: 2, count: 300 }];

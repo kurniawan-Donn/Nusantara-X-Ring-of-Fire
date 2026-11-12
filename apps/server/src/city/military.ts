@@ -17,7 +17,7 @@ export interface AddWoundedResult {
  */
 export async function addWounded(db: Db, cityId: string, units: readonly UnitStack[]): Promise<AddWoundedResult> {
   const [hospital, troops, healing] = await Promise.all([
-    db.building.findUnique({ where: { cityId_key: { cityId, key: 'field_hospital' } }, select: { level: true } }),
+    db.building.findFirst({ where: { cityId, key: 'field_hospital' }, select: { level: true }, orderBy: { level: 'desc' } }),
     db.troops.findMany({ where: { cityId }, select: { wounded: true } }),
     db.healingQueue.findUnique({ where: { cityId }, include: { items: true } }),
   ]);

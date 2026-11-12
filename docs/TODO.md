@@ -2,6 +2,26 @@
 
 Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui setiap akhir fase. Item yang selesai pindah ke bagian **Selesai** di bawah.
 
+## v1.1 — Kota lebih dalam
+
+**Fase 11A-1 (2026-11-12):** plot kota 24×24 dan bangunan produksi ganda (data, server, migrasi, balancing). Rincian di GDD §5 dan laporan balancing bagian "Kota v1.1".
+
+**Lanjutan v1.1:**
+- [ ] **11A-2 — tampilan kota baru:** kota 24×24 sekarang digambar dengan placeholder lama dan kamera yang memuat seluruh area, sehingga label kecil di jendela 1280 px. Tambahkan geser dan zoom (sampai 1,5×), lalu hapus panel "Daftar plot" sementara (`city/PlotList.tsx`, kunci `city.plotList.*`).
+- [ ] 11B antrean kedua dan item percepatan, 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
+- [ ] **Satu antrean, lebih banyak upgrade:** total waktu bangun bangunan produksi tetap ±v1.0, tetapi jumlah upgrade yang harus diklik 2–5× lebih banyak sampai antrean kedua (11B). Amati saat bermain.
+- [ ] **Balik modal di sekitar penambahan plot** (8 dari 40 level instans < 0,75× v1.0, misalnya Kilang Sulfur lv8 ×0,61): sengaja tidak diratakan (keputusan 2026-11-12). Amati apakah upgrade itu terasa terlalu murah.
+- [ ] Produksi ×0,93 di level tepat sebelum plot ketiga terbuka (Ladang M2, Tambang M4, Kilang M5, Sumur M8). Konsekuensi syarat monoton; kota lama di posisi itu dibayar kompensasi sekali saat migrasi.
+- [ ] `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan (ditetapkan di peta 11A-1).
+
+## v1.2 — Militer baru (rancangan)
+
+- [ ] **Tiga jenis pasukan baru:** Kavaleri (penunggang hewan mutasi), Pemanah (panah obsidian), Tombak. Segitiga keunggulan **Kavaleri > Pemanah > Tombak > Kavaleri**.
+- [ ] **Barak terpisah per jenis,** masing-masing dengan antrean latih sendiri: Barak Tombak (plot `spear_barracks`, tempat Barak v1.1 sekarang), Kandang Kavaleri (`cavalry_stable`), Lapangan Panah (`archery_range`). Usulan konversi Barak v1.1 ada di GDD §5.
+- [ ] **Varian pasukan per faksi** dengan tier.
+- [ ] **Unit Pengintai dihapus,** diganti **Menara Pengintai** (`scout_tower`, slot intai 1–4) yang digabung dengan fungsi Menara Pengawas: peringatan serangan dan jarak pandang Kabut Abu.
+- [ ] **Tembok** di cincin tepi kota (petak 0 dan 23 sudah dikosongkan di `CITY_LAYOUT`).
+
 ## Fase 10B (balancing)
 
 Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`docs/BALANCING_REPORT.md`](BALANCING_REPORT.md) (`npm run balance`); laporan sebelum penerapan: [`docs/BALANCING_REPORT_10B1.md`](BALANCING_REPORT_10B1.md).
@@ -70,11 +90,13 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Gaya visual Kabut Abu:** abu-abu kecokelatan bertekstur (gumpalan abu/asap halus, sedikit bergerak), bukan warna gelap polos. Tepinya lembut di batas petak terungkap. Kabut tetap berupa lapisan terpisah per chunk.
 - [ ] **Ikon titik sumber daya:** lebih besar dan berbeda bentuk per jenis (mis. Pangan = petak ladang, Obsidian = kristal hitam, Sulfur = gundukan kuning, Geotermal = lubang uap), ditambah penanda level yang terbaca di zoom sedang.
 - [ ] **Partikel abu letusan** dan **ikon Material Letusan** (bintang) masih placeholder dari manifest.
+- [ ] **Resolusi render kota (alur Blender):** kota bisa di-zoom sampai 1,5× (11A-2), jadi sprite bangunan dan latar kota dirender sekitar **2× ukuran dasar** (petak 64×32 → 128×64 per petak) agar tetap tajam, lalu diskalakan turun di Phaser. Plot 2×2 dan Markas 3×3 menentukan ukuran kanvas render per bangunan.
+- [ ] Reruntuhan plot masa depan (`ruinSlot` di manifest) dan bangunan baru v1.1–v1.5 butuh sprite sendiri.
 
 ## Setelah MVP
 
 **Masukan bermain dan temuan 10B-2 (v1.0.0):**
-- [ ] **Kompleksitas kota:** bagian kota terasa sederhana; kembangkan kompleksitas base di versi berikutnya (contoh: riset/teknologi, bangunan dengan fungsi khusus, hero, dekorasi atau tata letak bebas).
+- [ ] **Kompleksitas kota:** bagian kota terasa sederhana. Sedang dikerjakan di v1.1 (lihat bagian "v1.1 — Kota lebih dalam"); 11A-1 sudah menambah plot dan bangunan produksi ganda.
 - [ ] **Pangan menjadi penghambat 100% pada varian kota saja:** tanpa kumpul, seluruh waktu tunggu sampai Markas lv10 disebabkan Pangan (laporan balancing, usulan berikutnya #1). Belum diubah; putuskan setelah bermain di TIME_SCALE=3 (produksi Ladang Abu, atau porsi Pangan di biaya bangunan).
 - [ ] **Kapasitas zona migrasi — wajib sebelum online:** migrasi selalu ke Sumbawa Barat, dan dengan ±50 kota zona itu penuh sehingga migrasi ditolak `placement_failed` (terlihat di uji bot 10B-2). Perlu zona cadangan atau aturan jarak yang lebih longgar (`DESIGN-TODO` di `config/alliance.ts`).
 - [ ] **Ukuran bundle client:** `vite build` menghasilkan satu chunk ±2,3 MB (±615 KB gzip), sebagian besar Phaser. Pertimbangkan pemecahan chunk (`import()` untuk scene/Phaser) sebelum online.
@@ -91,6 +113,14 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Pemeliharaan dependensi:** Prisma dikunci di 7.x (jangan naik ke 8 sebelum stabil). TypeScript dikunci di 6.0.x sampai typescript-eslint mendukung TypeScript 7.
 
 ## Selesai
+
+**Fase 11A-1 (2026-11-12):**
+- [x] Tata letak kota 24×24 dengan 30 plot bertipe (Markas 3×3, plot 2×2), distrik, reruntuhan bangunan v1.1–v1.5, cincin Tembok kosong, validasi saat test dan start.
+- [x] Bangunan per plot (`Building.plotId`, antrean memakai `buildingId`), endpoint bangun di plot dan tingkatkan per instans, Panel Dev untuk level per plot.
+- [x] Tabel produksi/biaya/waktu per instans dari `tools/balance` (jadwal plot berpasangan); semua syarat terpenuhi.
+- [x] Migrasi kota v1.0 dengan produksi lama sampai waktu migrasi dan kompensasi sekali. Salinan `dev.db`: 33 kota dalam 0,99–1,10×, tanpa kompensasi (dony: Pangan ×1,03).
+- [x] Bot builder/gatherer/raider memilih antara membangun plot baru dan menaikkan instans (Ladang dulu).
+- Hasil uji bot (20 bot, TIME_SCALE=10, 60 menit nyata, server kedua di salinan `dev.db`): 17.312 request, 0 error server; aksi `build` 278 dan `upgrade` 2.205 tanpa satu pun tolakan bangunan. Markas rata-rata 8,5, dan builder mengisi semua plot produksi (5/4/4/3). Error bot hanya `placement_failed` 325 (migrasi ke Sumbawa Barat yang padat, lihat "Kapasitas zona migrasi"; akhirnya 20/20 pindah) dan 11 `march_blocked` karena balapan.
 
 **Fase 10B-2 (2026-11-10):**
 - [x] Laju kumpul 2.500/jam, Tambang Obsidian 650/jam, Rover 25/35/10, biaya T2 ×1,55 dan T3 ×2,6, garnisun NPC benteng ×3,5 / ×3 / ×4, hadiah kamp lv1–3 1.600 / 3.300 / 6.000, jendela Material 30 menit; Material tetap level 8 (alasan di GDD).

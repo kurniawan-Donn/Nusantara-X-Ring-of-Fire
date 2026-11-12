@@ -1,8 +1,9 @@
-import { BUILDINGS, ECONOMY, ERUPTION, FACTION_KEYS, FORTRESS, MARCH, RESOURCE_KEYS, STARTING_RESOURCES, type ResourceKey } from '@nusantarax/shared';
+import { ECONOMY, LEGACY_V1_PRODUCTION, PRODUCTION_TABLES, ERUPTION, FACTION_KEYS, FORTRESS, MARCH, RESOURCE_KEYS, STARTING_RESOURCES, type ResourceKey } from '@nusantarax/shared';
 import { DUEL_BUDGET, DUEL_POWER, PLAYER_GARRISONS, SIEGE_BUDGETS, STAGE_PRODUCTION_LEVEL, type Analysis } from './analysis';
 import { BUILDING_NAME, FACTION_NAME, hm, n0, n1, n2, pct, RESOURCE_NAME, table, UNIT_CLASS, UNIT_NAME, ZONE_NAME } from './format';
 import { proposals, STATUS_10B1 } from './proposals';
 import { changesSection } from './changes';
+import { citySection } from './cityReport';
 import type { Snapshot } from './snapshot';
 import { COMPOSITIONS } from './sim/battle';
 import type { EconomyResult, HqMilestone } from './sim/economy';
@@ -13,6 +14,12 @@ import { hoursOfProduction, TRAIN_COUNT } from './sim/troops';
 const at = (r: EconomyResult, hq: number) => r.milestones.find((m) => m.hq === hq);
 const reached = (r: EconomyResult, hq: number) => at(r, hq)?.reachedAtMs ?? NaN;
 const compLabel = (key: string) => COMPOSITIONS.find((c) => c.key === key)?.label ?? key;
+/** "Ladang Abu #2" for plot ash_farm_2; unique buildings without a number. */
+const plotLabel = (plotId: string) => {
+  const m = /^(.*)_(\d)$/.exec(plotId);
+  const key = (m ? m[1] : plotId === 'spear_barracks' ? 'barracks' : plotId) as keyof typeof BUILDING_NAME;
+  return `${BUILDING_NAME[key] ?? plotId}${m ? ` #${m[2]}` : ''}`;
+};
 const zoneName = (z: string) => ZONE_NAME[z as keyof typeof ZONE_NAME] ?? z;
 
 /** "Obsidian 84%, Pangan 16%" — wait time per bottleneck resource in a stage. */
@@ -48,18 +55,18 @@ function sectionA(a: Analysis): string {
     ...FACTION_KEYS.map((k) => [FACTION_NAME[k], ...[5, 6, 10].map((hq) => hm(reached(factions[k], hq)))]),
   ];
   const levels = Object.entries(city.finalLevels)
-    .map(([k, v]) => `${BUILDING_NAME[k as keyof typeof BUILDING_NAME]} ${v}`)
+    .map(([plotId, v]) => `${plotLabel(plotId)} ${v}`)
     .join(', ');
   return [
     '## a. Progres ekonomi',
     '',
     'Pemain "rajin" dari kota baru sampai Markas lv10, tanpa pertempuran. Antrean bangunan (satu slot) tidak pernah menganggur lebih lama dari perlu. Setiap kali antrean kosong, pilihan berikutnya diambil berurutan:',
-    '1. bangunan produksi yang baru terbuka (Kilang Sulfur di Markas 2, Sumur Geotermal di Markas 4);',
+    '1. plot produksi yang sudah terbuka dan masih kosong (instans terkecil dulu; sejak v1.1 setiap jenis punya beberapa plot);',
     '2. Gudang, kalau pilihan berikutnya membutuhkan lebih banyak dari kapasitasnya;',
-    '3. bangunan produksi terendah yang masih di bawah Markas − 1 (kalau seri: sumber daya penghambat Markas berikutnya);',
+    '3. instans produksi terendah yang masih di bawah Markas − 1 (kalau seri: sumber daya penghambat Markas berikutnya);',
     '4. Markas.',
     '',
-    `Semua pilihan diperiksa dengan \`checkUpgrade\` dan memakai biaya, waktu, produksi, serta kapasitas dari config. Sumber daya awal: ${RESOURCE_KEYS.map((r) => `${RESOURCE_NAME[r]} ${n0(STARTING_RESOURCES[r])}`).join(', ')}.`,
+    `Semua pilihan diperiksa dengan \`checkBuild\`/\`checkUpgrade\` dan memakai biaya, waktu, produksi, serta kapasitas dari config. Sumber daya awal: ${RESOURCE_KEYS.map((r) => `${RESOURCE_NAME[r]} ${n0(STARTING_RESOURCES[r])}`).join(', ')}.`,
     '',
     '**Dua varian:**',
     '1. **Kota saja:** hanya produksi kota.',
@@ -412,6 +419,8 @@ export function buildReport(a: Analysis, generatedAt: Date, baseline: Snapshot |
     ...(baseline ? [changesSection(a, baseline), ''] : []),
     summary(a),
     '',
+    citySection(),
+    '',
     sectionA(a),
     '',
     sectionB(a),
@@ -432,7 +441,7 @@ export function buildReport(a: Analysis, generatedAt: Date, baseline: Snapshot |
     '',
     '---',
     '',
-    `Angka dasar yang dipakai: pertumbuhan biaya ×${ECONOMY.costGrowth} per level, waktu ×${ECONOMY.durationGrowth}, produksi ×${ECONOMY.productionGrowth}; Ladang Abu ${n0(BUILDINGS.ash_farm.production?.basePerHour ?? 0)}/jam, Tambang Obsidian ${n0(BUILDINGS.obsidian_mine.production?.basePerHour ?? 0)}/jam, Kilang Sulfur ${n0(BUILDINGS.sulfur_refinery.production?.basePerHour ?? 0)}/jam, Sumur Geotermal ${n0(BUILDINGS.geothermal_well.production?.basePerHour ?? 0)}/jam di lv1. Unit: ${(['infantry', 'vehicle', 'artillery', 'scout'] as const).map((u) => `${UNIT_NAME[u]} (${UNIT_CLASS[u]})`).join(', ')}. Tahap pengumpulan: ${GATHER_STAGES.map((s) => s.label).join('; ')}.`,
+    `Angka dasar yang dipakai: pertumbuhan biaya ×${ECONOMY.costGrowth} per level, waktu ×${ECONOMY.durationGrowth}, untuk bangunan selain produksi; bangunan produksi per instans dari tabel (lv1: Ladang Abu ${n0(PRODUCTION_TABLES.ash_farm[0]?.perHour ?? 0)}/jam, Tambang Obsidian ${n0(PRODUCTION_TABLES.obsidian_mine[0]?.perHour ?? 0)}/jam, Kilang Sulfur ${n0(PRODUCTION_TABLES.sulfur_refinery[0]?.perHour ?? 0)}/jam, Sumur Geotermal ${n0(PRODUCTION_TABLES.geothermal_well[0]?.perHour ?? 0)}/jam; v1.0: ${n0(LEGACY_V1_PRODUCTION.buildings.ash_farm.basePerHour)} / ${n0(LEGACY_V1_PRODUCTION.buildings.obsidian_mine.basePerHour)} / ${n0(LEGACY_V1_PRODUCTION.buildings.sulfur_refinery.basePerHour)} / ${n0(LEGACY_V1_PRODUCTION.buildings.geothermal_well.basePerHour)}/jam). Unit: ${(['infantry', 'vehicle', 'artillery', 'scout'] as const).map((u) => `${UNIT_NAME[u]} (${UNIT_CLASS[u]})`).join(', ')}. Tahap pengumpulan: ${GATHER_STAGES.map((s) => s.label).join('; ')}.`,
     '',
   ].join('\n');
 }

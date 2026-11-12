@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { CityState } from '@nusantarax/shared';
 import type { PanelTarget } from './panelTarget';
 import { formatClock } from './hooks';
+import { firstPlot, plotName } from './plots';
 
 interface Props {
   city: CityState;
@@ -26,11 +27,11 @@ export function QueueList({ city, serverNow, onOpen }: Props) {
     {
       id: 'building',
       title: queue
-        ? t('city.queue.item', { name: t(`buildings.${queue.buildingKey}.name`), level: queue.toLevel })
+        ? t('city.queue.item', { name: plotName(t, queue.plotId), level: queue.toLevel })
         : t('city.queue.empty'),
       startsAt: queue?.startsAt,
       endsAt: queue?.endsAt,
-      target: { key: queue?.buildingKey ?? 'hq', tab: 'building' },
+      target: { plotId: queue?.plotId ?? 'hq', tab: 'building' },
     },
     {
       id: 'training',
@@ -43,7 +44,7 @@ export function QueueList({ city, serverNow, onOpen }: Props) {
         : t('military.queue.trainingEmpty'),
       startsAt: trainingQueue?.startsAt,
       endsAt: trainingQueue?.endsAt,
-      target: { key: 'barracks', tab: 'train' },
+      target: { plotId: firstPlot('barracks'), tab: 'train' },
     },
     {
       id: 'healing',
@@ -52,7 +53,7 @@ export function QueueList({ city, serverNow, onOpen }: Props) {
         : t('military.queue.healingEmpty'),
       startsAt: healingQueue?.startsAt,
       endsAt: healingQueue?.endsAt,
-      target: { key: 'field_hospital', tab: 'heal' },
+      target: { plotId: firstPlot('field_hospital'), tab: 'heal' },
     },
   ];
 

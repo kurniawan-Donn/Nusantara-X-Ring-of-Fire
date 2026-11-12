@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { startingBuildingLevels } from '../config/buildings';
+import { startingBuildings } from '../config/cityLayout';
+import { PRODUCTION_TABLES } from '../config/productionTables';
 import { FACTIONS } from '../config/factions';
 import {
   cityEconomy,
+  levelOf,
   productionPerHour,
   protectedAmount,
   upgradeCost,
@@ -16,19 +18,19 @@ const ember = FACTIONS.ember_clan.bonuses;
 describe('upgradeCost', () => {
   it('uses the base cost for level 1', () => {
     expect(upgradeCost('hq', 1)).toEqual({ food: 300, obsidian: 300, sulfur: 0, geothermal: 0 });
-    expect(upgradeCost('geothermal_well', 1)).toEqual({ food: 200, obsidian: 200, sulfur: 100, geothermal: 0 });
+    expect(upgradeCost('field_hospital', 1)).toEqual({ food: 120, obsidian: 100, sulfur: 0, geothermal: 0 });
   });
 
   it('grows ×1.6 per level, rounded to the nearest 10', () => {
     expect(upgradeCost('hq', 2)).toEqual({ food: 480, obsidian: 480, sulfur: 0, geothermal: 0 });
     expect(upgradeCost('hq', 3)).toEqual({ food: 770, obsidian: 770, sulfur: 0, geothermal: 0 }); // 768
-    expect(upgradeCost('ash_farm', 4)).toEqual({ food: 200, obsidian: 330, sulfur: 0, geothermal: 0 }); // 204.8 / 327.68
+    expect(upgradeCost('barracks', 4)).toEqual({ food: 610, obsidian: 490, sulfur: 0, geothermal: 0 }); // 614.4 / 491.52
   });
 
   it('adds Geothermal = 10% of the Obsidian cost from level 5', () => {
     expect(upgradeCost('hq', 4).geothermal).toBe(0);
     expect(upgradeCost('hq', 5)).toEqual({ food: 1970, obsidian: 1970, sulfur: 0, geothermal: 200 }); // 1966.08 → 197 → 200
-    expect(upgradeCost('geothermal_well', 5)).toEqual({ food: 1310, obsidian: 1310, sulfur: 660, geothermal: 130 });
+    expect(upgradeCost('warehouse', 5)).toEqual({ food: 660, obsidian: 660, sulfur: 0, geothermal: 70 }); // 655.36 → 66 → 70
     expect(upgradeCost('hq', 10)).toEqual({ food: 20620, obsidian: 20620, sulfur: 0, geothermal: 2060 });
   });
 
@@ -43,7 +45,7 @@ describe('upgradeDurationMs', () => {
   it('grows ×1.45 per level in whole seconds', () => {
     expect(upgradeDurationMs('hq', 1, null, 1)).toBe(60_000);
     expect(upgradeDurationMs('hq', 2, null, 1)).toBe(87_000);
-    expect(upgradeDurationMs('ash_farm', 3, null, 1)).toBe(42_000); // 42.05
+    expect(upgradeDurationMs('barracks', 3, null, 1)).toBe(63_000); // 63.075
   });
 
   it('applies the Obsidian Order bonus (−10%) before rounding', () => {
@@ -53,24 +55,36 @@ describe('upgradeDurationMs', () => {
 
   it('is divided by TIME_SCALE via scaleDuration', () => {
     expect(upgradeDurationMs('hq', 2, null, 10)).toBe(8_700);
-    expect(upgradeDurationMs('sulfur_refinery', 1, null, 10)).toBe(3_000);
+    expect(upgradeDurationMs('barracks', 1, null, 10)).toBe(3_000);
   });
 });
 
-describe('productionPerHour', () => {
-  it('grows ×1.3 per level and is 0 at level 0', () => {
+describe('production buildings (per-instance tables, Phase 11A-1)', () => {
+  it('reads cost and build time from PRODUCTION_TABLES (same for every instance)', () => {
+    expect(upgradeCost('ash_farm', 1)).toEqual(PRODUCTION_TABLES.ash_farm[0]?.cost);
+    expect(upgradeCost('geothermal_well', 7)).toEqual(PRODUCTION_TABLES.geothermal_well[6]?.cost);
+    expect(upgradeDurationMs('obsidian_mine', 3, null, 1)).toBe((PRODUCTION_TABLES.obsidian_mine[2]?.durationSec ?? 0) * 1000);
+  });
+
+  it('applies the Obsidian Order build time bonus (−10%) to the tables too', () => {
+    const seconds = PRODUCTION_TABLES.sulfur_refinery[9]?.durationSec ?? 0;
+    expect(upgradeDurationMs('sulfur_refinery', 10, obsidian, 1)).toBe(Math.round(seconds * 0.9) * 1000);
+    expect(upgradeDurationMs('sulfur_refinery', 10, ember, 1)).toBe(seconds * 1000);
+    expect(upgradeDurationMs('sulfur_refinery', 10, obsidian, 10)).toBe(Math.round(seconds * 0.9) * 100);
+  });
+});
+
+describe('productionPerHour (one instance)', () => {
+  it('reads the table and is 0 at level 0', () => {
     expect(productionPerHour('ash_farm', 0, null)).toEqual({ resource: 'food', perHour: 0 });
-    expect(productionPerHour('ash_farm', 1, null)).toEqual({ resource: 'food', perHour: 600 });
-    expect(productionPerHour('ash_farm', 2, null)?.perHour).toBeCloseTo(780);
-    expect(productionPerHour('ash_farm', 3, null)?.perHour).toBeCloseTo(1014);
-    expect(productionPerHour('sulfur_refinery', 1, null)).toEqual({ resource: 'sulfur', perHour: 250 });
-    expect(productionPerHour('geothermal_well', 1, null)).toEqual({ resource: 'geothermal', perHour: 100 });
+    expect(productionPerHour('ash_farm', 1, null)).toEqual({ resource: 'food', perHour: PRODUCTION_TABLES.ash_farm[0]?.perHour });
+    expect(productionPerHour('geothermal_well', 4, null)).toEqual({ resource: 'geothermal', perHour: PRODUCTION_TABLES.geothermal_well[3]?.perHour });
   });
 
   it('applies the Ember Clan food bonus (+10%) to food only', () => {
-    expect(productionPerHour('ash_farm', 1, ember)?.perHour).toBeCloseTo(660);
-    // Phase 10B-2: Obsidian Mine 650/h at lv1 (was 500).
-    expect(productionPerHour('obsidian_mine', 1, ember)?.perHour).toBe(650);
+    const farm = PRODUCTION_TABLES.ash_farm[4]?.perHour ?? 0;
+    expect(productionPerHour('ash_farm', 5, ember)?.perHour).toBeCloseTo(farm * 1.1);
+    expect(productionPerHour('obsidian_mine', 5, ember)?.perHour).toBe(PRODUCTION_TABLES.obsidian_mine[4]?.perHour);
   });
 
   it('is null for buildings that produce nothing', () => {
@@ -94,19 +108,33 @@ describe('warehouse', () => {
 });
 
 describe('cityEconomy', () => {
-  it('sums a starting city', () => {
-    expect(cityEconomy(startingBuildingLevels(), null)).toEqual({
-      // Phase 10B-2: Obsidian Mine 650/h at lv1 (was 500).
-      productionPerHour: { food: 600, obsidian: 650, sulfur: 0, geothermal: 0 },
+  const t = PRODUCTION_TABLES;
+  it('sums a starting city (farm #1 and mine #1 only)', () => {
+    expect(cityEconomy(startingBuildings(), null)).toEqual({
+      productionPerHour: { food: t.ash_farm[0]?.perHour, obsidian: t.obsidian_mine[0]?.perHour, sulfur: 0, geothermal: 0 },
       capacity: 10_000,
       protectedAmount: 2_000,
     });
   });
 
-  it('includes new producers and faction bonuses', () => {
-    const levels = { ...startingBuildingLevels(), hq: 2, sulfur_refinery: 1 };
-    const economy = cityEconomy(levels, ember);
-    expect(economy.productionPerHour.sulfur).toBe(250);
-    expect(economy.productionPerHour.food).toBeCloseTo(660);
+  it('sums every instance of a type, with faction and territory bonuses', () => {
+    const buildings = [...startingBuildings(), { key: 'ash_farm' as const, level: 3 }, { key: 'sulfur_refinery' as const, level: 2 }];
+    const food = (t.ash_farm[0]?.perHour ?? 0) + (t.ash_farm[2]?.perHour ?? 0);
+    expect(cityEconomy(buildings, null).productionPerHour.food).toBe(food);
+    expect(cityEconomy(buildings, ember).productionPerHour.food).toBeCloseTo(food * 1.1);
+    expect(cityEconomy(buildings, ember, 1.05).productionPerHour.food).toBeCloseTo(food * 1.1 * 1.05);
+    expect(cityEconomy(buildings, null, 1.05).productionPerHour.sulfur).toBeCloseTo((t.sulfur_refinery[1]?.perHour ?? 0) * 1.05);
+  });
+
+  it('legacy mode uses the frozen v1.0 formula (one building per type)', () => {
+    const buildings = [{ key: 'hq' as const, level: 3 }, { key: 'ash_farm' as const, level: 3 }, { key: 'warehouse' as const, level: 2 }];
+    expect(cityEconomy(buildings, null, 1, true).productionPerHour.food).toBeCloseTo(600 * 1.3 ** 2);
+    expect(cityEconomy(buildings, ember, 1, true).productionPerHour.food).toBeCloseTo(600 * 1.3 ** 2 * 1.1);
+    expect(cityEconomy(buildings, null, 1, true).capacity).toBe(15_000);
+  });
+
+  it('levelOf returns the highest instance level (0 when none)', () => {
+    expect(levelOf([{ key: 'ash_farm', level: 2 }, { key: 'ash_farm', level: 5 }], 'ash_farm')).toBe(5);
+    expect(levelOf([], 'hq')).toBe(0);
   });
 });

@@ -25,6 +25,7 @@ import { buildApp } from '../app';
 import { syncWorld } from '../world/sync';
 import { revealCircle } from '../world/fog';
 import { createTestContext, registerPlayer, sessionCookieFrom, TEST_JWT_SECRET, type TestContext } from '../test/context';
+import { setBuilding } from '../test/buildings';
 
 const world = generateWorld();
 const T0 = new Date('2026-11-09T10:00:00.000Z');
@@ -66,7 +67,7 @@ async function setTroops(cityId: string, stacks: UnitStack[]) {
   }
 }
 const setHospital = (cityId: string, level: number) =>
-  ctx.prisma.building.update({ where: { cityId_key: { cityId, key: 'field_hospital' } }, data: { level } });
+  setBuilding(ctx.prisma, cityId, 'field_hospital', level);
 
 async function newPlayer(username: string, faction = 'obsidian_order') {
   const { cookie } = await registerPlayer(ctx.app, username);

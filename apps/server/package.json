@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "db:reset-world": "node scripts/reset-dev-world.mjs"
+    "db:reset-world": "node scripts/reset-dev-world.mjs",
+    "db:check-layout": "tsx scripts/check-city-layout.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

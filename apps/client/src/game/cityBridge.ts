@@ -1,29 +1,35 @@
-import type { BuildingKey } from '@nusantarax/shared';
+import type { PlotType } from '@nusantarax/shared';
 
-/** What the city scene should draw. Labels are already translated by React. */
+/** What the city scene should draw, one entry per visible plot. Labels are already translated by React. */
 export interface CityViewModel {
-  buildings: Array<{
-    key: BuildingKey;
+  plots: Array<{
+    plotId: string;
+    /** Colour key; null for plots without a type. */
+    type: PlotType | null;
+    tileX: number;
+    tileY: number;
+    size: number;
     level: number;
-    status: 'built' | 'empty' | 'locked';
+    /** ruin = building of a later version (Phase 11A-1). */
+    status: 'built' | 'empty' | 'locked' | 'ruin';
     upgrading: boolean;
     /** Two lines: name and level/status. */
     label: string;
   }>;
-  selected: BuildingKey | null;
+  selected: string | null;
 }
 
 type Listener<T> = (value: T) => void;
 
 /**
  * Tiny bridge between React (state, i18n) and Phaser (drawing, clicks).
- * React pushes view models; the scene pushes selections. The latest view is replayed to
+ * React pushes view models; the scene pushes plot selections. The latest view is replayed to
  * late subscribers, so it does not matter whether the scene or React is ready first.
  */
 class CityBridge {
   private latestView: CityViewModel | null = null;
   private readonly viewListeners = new Set<Listener<CityViewModel>>();
-  private readonly selectListeners = new Set<Listener<BuildingKey | null>>();
+  private readonly selectListeners = new Set<Listener<string | null>>();
 
   setView(view: CityViewModel): void {
     this.latestView = view;
@@ -36,11 +42,11 @@ class CityBridge {
     return () => this.viewListeners.delete(listener);
   }
 
-  select(key: BuildingKey | null): void {
-    for (const listener of this.selectListeners) listener(key);
+  select(plotId: string | null): void {
+    for (const listener of this.selectListeners) listener(plotId);
   }
 
-  onSelect(listener: Listener<BuildingKey | null>): () => void {
+  onSelect(listener: Listener<string | null>): () => void {
     this.selectListeners.add(listener);
     return () => this.selectListeners.delete(listener);
   }

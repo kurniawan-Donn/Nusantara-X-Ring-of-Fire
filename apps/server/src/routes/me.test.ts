@@ -36,7 +36,12 @@ describe('POST /api/me/faction', () => {
     const city = cityStateSchema.parse((await ctx.app.inject({ method: 'GET', url: '/api/city', headers: { cookie } })).json());
     // Elapsed time is a few ms at most, so whole units are still the GDD starting values.
     expect(wholeAmounts(city.resources)).toEqual(STARTING_RESOURCES);
-    expect(city.buildings).toMatchObject({ hq: 1, ash_farm: 1, obsidian_mine: 1, warehouse: 1, sulfur_refinery: 0 });
+    expect(city.buildings.map((b) => [b.plotId, b.level])).toEqual([
+      ['hq', 1],
+      ['warehouse', 1],
+      ['obsidian_mine_1', 1],
+      ['ash_farm_1', 1],
+    ]);
   });
 
   it('allows exactly one free change and keeps the city', async () => {

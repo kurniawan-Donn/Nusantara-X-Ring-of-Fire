@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CompletedItem } from '@nusantarax/shared';
+import { plotName } from './plots';
 import type { CompletedNotice } from './CityContext';
 
 const TOAST_MS = 4000;
@@ -21,7 +22,7 @@ export function CompletionToast({ notice }: { notice: CompletedNotice | null }) 
   const message = (item: CompletedItem): string => {
     switch (item.kind) {
       case 'building':
-        return t('city.completed', { name: t(`buildings.${item.buildingKey}.name`), level: item.level });
+        return t('city.completed', { name: plotName(t, item.plotId), level: item.level });
       case 'training':
         return t('military.trainingCompleted', { count: item.count, name: t(`units.${item.unitType}.name`), tier: item.tier });
       case 'healing':

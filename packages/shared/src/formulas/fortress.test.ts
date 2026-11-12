@@ -36,7 +36,13 @@ describe('zone bonuses (GDD §11)', () => {
   });
 
   it('production multiplier applies to every resource', () => {
-    const levels = { hq: 1, ash_farm: 2, obsidian_mine: 2, sulfur_refinery: 1, geothermal_well: 1, warehouse: 1, barracks: 0, field_hospital: 0 };
+    const levels = [
+      { key: 'hq' as const, level: 2 },
+      { key: 'ash_farm' as const, level: 2 },
+      { key: 'obsidian_mine' as const, level: 2 },
+      { key: 'sulfur_refinery' as const, level: 1 },
+      { key: 'warehouse' as const, level: 1 },
+    ];
     const plain = cityEconomy(levels, null);
     const boosted = cityEconomy(levels, null, 1.05);
     expect(boosted.productionPerHour.food).toBeCloseTo(plain.productionPerHour.food * 1.05);

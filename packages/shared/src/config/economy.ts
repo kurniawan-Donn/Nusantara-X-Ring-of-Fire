@@ -1,12 +1,10 @@
-/** Economy constants (GDD §4–§5). Starting values for balancing; change here, never in logic. */
+/** Economy constants (GDD §4–§5). Production buildings: see PRODUCTION_TABLES (per instance). Starting values for balancing; change here, never in logic. */
 export const ECONOMY = {
   /** Cost of level n = baseCost × costGrowth^(n−1), rounded to the nearest costRounding. */
   costGrowth: 1.6,
   costRounding: 10,
   /** Duration of level n = baseDuration × durationGrowth^(n−1) seconds (before faction bonus & TIME_SCALE). */
   durationGrowth: 1.45,
-  /** Production at level n = baseProduction × productionGrowth^(n−1) per hour. */
-  productionGrowth: 1.3,
   /** Every building is level 1–10. */
   maxBuildingLevel: 10,
   warehouse: {
@@ -29,4 +27,35 @@ export const ECONOMY = {
    * DESIGN-TODO: rounded down; a refund may push a resource above warehouse capacity.
    */
   cancelRefundShare: 0.5,
+} as const;
+
+/**
+ * v1.0 numbers of the production buildings (one building per type), FROZEN (Phase 11A-1).
+ * Used only as the reference of the v1.1 tables (tools/balance), by the city migration
+ * (production settled up to the migration with these, and "before" production), and by reports.
+ * Level n: cost = baseCost × costGrowth^(n−1) rounded to 10 (+ Geothermal rule from level 5),
+ * duration = baseDurationSec × durationGrowth^(n−1), production = basePerHour × productionGrowth^(n−1).
+ */
+export const LEGACY_V1_PRODUCTION = {
+  costGrowth: 1.6,
+  costRounding: 10,
+  durationGrowth: 1.45,
+  productionGrowth: 1.3,
+  geothermalRequirement: { fromLevel: 5, shareOfObsidianCost: 0.1 },
+  buildings: {
+    ash_farm: { baseCost: { food: 50, obsidian: 80, sulfur: 0, geothermal: 0 }, baseDurationSec: 20, basePerHour: 600, requiredHqLevel: 1 },
+    // Phase 10B-2: 650 (was 500).
+    obsidian_mine: { baseCost: { food: 80, obsidian: 50, sulfur: 0, geothermal: 0 }, baseDurationSec: 20, basePerHour: 650, requiredHqLevel: 1 },
+    sulfur_refinery: { baseCost: { food: 100, obsidian: 100, sulfur: 0, geothermal: 0 }, baseDurationSec: 30, basePerHour: 250, requiredHqLevel: 2 },
+    geothermal_well: { baseCost: { food: 200, obsidian: 200, sulfur: 100, geothermal: 0 }, baseDurationSec: 45, basePerHour: 100, requiredHqLevel: 4 },
+  },
+} as const;
+
+/** Moving v1.0 cities onto the plot layout (Phase 11A-1, GDD §5). */
+export const CITY_MIGRATION = {
+  /** Production after migration must stay within [minRatio, maxRatio] × before, per resource. */
+  minRatio: 0.99,
+  maxRatio: 1.1,
+  /** A remaining shortfall is paid once as resources = shortfall per hour × this many game hours. */
+  compensationHours: 24,
 } as const;

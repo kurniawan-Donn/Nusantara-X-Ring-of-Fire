@@ -22,6 +22,7 @@ import { buildApp } from '../app';
 import { revealCircle } from '../world/fog';
 import { syncWorld } from '../world/sync';
 import { createTestContext, registerPlayer, sessionCookieFrom, TEST_JWT_SECRET, type TestContext } from '../test/context';
+import { levelIn } from '../test/buildings';
 
 const world = generateWorld();
 const T0 = new Date('2026-11-09T10:00:00.000Z');
@@ -381,7 +382,8 @@ describe('migration', () => {
 
     // Queues keep running across the move.
     await req('POST', '/api/dev/resources', me.cookie, { food: 50_000, obsidian: 50_000 });
-    const upgrading = cityStateSchema.parse((await req('POST', '/api/city/buildings/warehouse/upgrade', me.cookie)).json());
+    const warehouseId = (await getCity(me)).buildings.find((b) => b.key === 'warehouse')?.id;
+    const upgrading = cityStateSchema.parse((await req('POST', `/api/city/buildings/${warehouseId}/upgrade`, me.cookie)).json());
     expect(upgrading.queue).not.toBeNull();
 
     const r = await migrate();
@@ -457,7 +459,7 @@ describe('hospital_full', () => {
 
 describe('dev HQ level', () => {
   it('sets the HQ level, and does not exist outside development', async () => {
-    expect((await getCity(await setHq(me, 7).then(() => me))).buildings.hq).toBe(7);
+    expect(levelIn((await getCity(await setHq(me, 7).then(() => me))).buildings, 'hq')).toBe(7);
     expect((await req('POST', '/api/dev/city/hq', me.cookie, { level: 11 })).statusCode).toBe(400);
     const production = await buildApp({ prisma: ctx.prisma, timeScale: 1, jwtSecret: TEST_JWT_SECRET });
     try {

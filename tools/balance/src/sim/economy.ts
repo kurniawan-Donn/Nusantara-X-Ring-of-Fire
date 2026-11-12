@@ -1,16 +1,20 @@
 import {
   accrueResources,
-  BUILDINGS,
+  checkBuild,
   checkUpgrade,
+  CITY_PLOTS,
   cityEconomy,
   ECONOMY,
+  isPlotOpen,
+  levelOf,
+  PRODUCTION_BUILDING_KEYS,
   RESOURCE_KEYS,
-  startingBuildingLevels,
+  startingBuildings,
   STARTING_RESOURCES,
   upgradeCost,
   upgradeDurationMs,
+  type BuildingInstanceRef,
   type BuildingKey,
-  type BuildingLevels,
   type FactionBonuses,
   type ResourceAmounts,
   type ResourceKey,
@@ -19,18 +23,18 @@ import { gatherCycle, stageForHq } from './gather';
 
 /**
  * Section a — economy progress of a "diligent" player from a new city to HQ 10 (no battles).
- * The single build queue is never idle longer than needed; each time it is free the player picks,
- * in this order (DIGILENT_POLICY in the report):
- *   1. build any production building that just unlocked (Sulfur at HQ 2, Geothermal at HQ 4);
+ * Phase 11A-1: production buildings are instances on plots. The single build queue is never idle
+ * longer than needed; each time it is free the player picks, in this order:
+ *   1. build every production plot that is open and still empty (lowest instance first);
  *   2. raise the Warehouse when the next pick would cost more of one resource than it can store;
- *   3. raise the lowest production building that is below HQ − 1 (ties: the bottleneck resource of the next HQ);
+ *   3. raise the lowest production instance that is below HQ − 1 (ties: the bottleneck resource of the next HQ);
  *   4. otherwise raise the HQ.
  * Then it waits until the pick is affordable, pays, and waits for the build to finish.
  * Variant `withGather` adds one gathering march that never stops (typical march of section e for
  * the current stage), whose income goes to whatever the current pick still lacks.
  */
 
-const PRODUCTION: readonly BuildingKey[] = ['ash_farm', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well'];
+const PRODUCTION: readonly BuildingKey[] = PRODUCTION_BUILDING_KEYS;
 const RESOURCE_OF: Record<string, ResourceKey> = { ash_farm: 'food', obsidian_mine: 'obsidian', sulfur_refinery: 'sulfur', geothermal_well: 'geothermal' };
 
 export interface EconomyOptions {
@@ -42,6 +46,8 @@ export interface EconomyOptions {
 
 export interface UpgradeStep {
   key: BuildingKey;
+  /** Plot of the instance (Phase 11A-1). */
+  plotId: string;
   toLevel: number;
   /** Game ms waited for resources before paying. */
   waitMs: number;
@@ -68,7 +74,8 @@ export interface HqMilestone {
 export interface EconomyResult {
   steps: UpgradeStep[];
   milestones: HqMilestone[];
-  finalLevels: BuildingLevels;
+  /** Level per plot at the end. */
+  finalLevels: Record<string, number>;
 }
 
 /** Gathering income per game hour usable for these resources at this HQ (0 without the variant). */
@@ -78,31 +85,46 @@ function gatherRate(hq: number, options: EconomyOptions): { perHour: number; res
   return { perHour: gatherCycle(stage.troops, stage.pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour, resources: stage.resources };
 }
 
-function nextPick(levels: BuildingLevels, amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number): BuildingKey | null {
-  const hq = levels.hq;
+/** Next pick: a plot to build or an instance to raise (id = plotId in the simulation). */
+interface Pick {
+  plotId: string;
+  key: BuildingKey;
+  toLevel: number;
+}
+
+function nextPick(buildings: BuildingInstanceRef[], amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number): Pick | null {
+  const hq = levelOf(buildings, 'hq');
   if (hq >= ECONOMY.maxBuildingLevel) return null;
-  const allowed = (key: BuildingKey) => {
-    const check = checkUpgrade({ levels, queueBusy: false, amounts: { food: 1e12, obsidian: 1e12, sulfur: 1e12, geothermal: 1e12 } }, key);
-    return check.ok;
-  };
-  const fits = (key: BuildingKey) => {
-    const cost = upgradeCost(key, levels[key] + 1);
+  const rich = { food: 1e12, obsidian: 1e12, sulfur: 1e12, geothermal: 1e12 };
+  const input = { buildings, queueBusy: false, amounts: rich };
+  const raise = (b: BuildingInstanceRef): Pick | null => (checkUpgrade(input, b.id).ok ? { plotId: b.plotId, key: b.key, toLevel: b.level + 1 } : null);
+  const warehouse = buildings.find((b) => b.key === 'warehouse') as BuildingInstanceRef;
+  const fits = (p: Pick) => {
+    const cost = upgradeCost(p.key, p.toLevel);
     return RESOURCE_KEYS.every((r) => cost[r] <= capacity);
   };
-  const withWarehouse = (key: BuildingKey): BuildingKey => (fits(key) || !allowed('warehouse') ? key : 'warehouse');
+  const withWarehouse = (p: Pick): Pick => (fits(p) ? p : (raise(warehouse) ?? p));
 
-  // 1. Newly unlocked production buildings.
-  for (const key of PRODUCTION) if (levels[key] === 0 && hq >= BUILDINGS[key].requiredHqLevel && allowed(key)) return withWarehouse(key);
-  // 3. Production buildings lagging behind the HQ (lowest first; ties: bottleneck of the next HQ).
+  // 1. Open, empty production plots.
+  for (const plot of CITY_PLOTS) {
+    if (!plot.buildingType || !(PRODUCTION as readonly string[]).includes(plot.buildingType) || !isPlotOpen(plot, hq)) continue;
+    if (buildings.some((b) => b.plotId === plot.id)) continue;
+    if (checkBuild(input, plot.id).ok) return withWarehouse({ plotId: plot.id, key: plot.buildingType as BuildingKey, toLevel: 1 });
+  }
+  // 3. Production instances lagging behind the HQ (lowest first; ties: bottleneck of the next HQ).
   const hqCost = upgradeCost('hq', hq + 1);
   const need = (key: BuildingKey) => {
     const r = RESOURCE_OF[key] as ResourceKey;
     return rates[r] > 0 ? Math.max(0, hqCost[r] - amounts[r]) / rates[r] : Infinity;
   };
-  const lagging = PRODUCTION.filter((key) => levels[key] > 0 && levels[key] < hq - 1 && allowed(key)).sort((a, b) => levels[a] - levels[b] || need(b) - need(a));
-  if (lagging[0]) return withWarehouse(lagging[0]);
+  const lagging = buildings
+    .filter((b) => PRODUCTION.includes(b.key) && b.level > 0 && b.level < hq - 1 && checkUpgrade(input, b.id).ok)
+    .sort((a, b) => a.level - b.level || need(b.key) - need(a.key));
+  const first = lagging[0];
+  if (first) return withWarehouse({ plotId: first.plotId, key: first.key, toLevel: first.level + 1 });
   // 4. The HQ (2. Warehouse first when the HQ would not fit).
-  return withWarehouse('hq');
+  const hqBuilding = buildings.find((b) => b.key === 'hq') as BuildingInstanceRef;
+  return withWarehouse({ plotId: 'hq', key: 'hq', toLevel: hqBuilding.level + 1 });
 }
 
 /** Earliest time (game ms) at which `cost` is affordable, and the resource that decides it. */
@@ -168,18 +190,19 @@ function addGathered(amounts: ResourceAmounts, extra: number, resources: readonl
 }
 
 export function simulateEconomy(options: EconomyOptions): EconomyResult {
-  const levels = startingBuildingLevels();
+  const buildings: BuildingInstanceRef[] = startingBuildings().map((b) => ({ ...b, id: b.plotId }));
   let amounts: ResourceAmounts = { ...STARTING_RESOURCES };
   let now = 0;
   const steps: UpgradeStep[] = [];
 
   for (let guard = 0; guard < 500; guard++) {
-    const economy = cityEconomy(levels, options.bonuses);
-    const pick = nextPick(levels, amounts, economy.productionPerHour, economy.capacity);
-    if (!pick) break;
-    const toLevel = levels[pick] + 1;
+    const economy = cityEconomy(buildings, options.bonuses);
+    const next = nextPick(buildings, amounts, economy.productionPerHour, economy.capacity);
+    if (!next) break;
+    const { key: pick, toLevel } = next;
+    const hqNow = levelOf(buildings, 'hq');
     const cost = upgradeCost(pick, toLevel);
-    const gather = gatherRate(levels.hq, options);
+    const gather = gatherRate(hqNow, options);
     const wait = timeToAfford(amounts, economy.productionPerHour, economy.capacity, cost, gather);
     if (!Number.isFinite(wait.ms)) throw new Error(`stuck: ${pick} → ${toLevel}`);
     // Wait, collect, pay.
@@ -190,11 +213,13 @@ export function simulateEconomy(options: EconomyOptions): EconomyResult {
     // Build: production continues at the old levels; gathering keeps going towards the next HQ.
     const buildMs = upgradeDurationMs(pick, toLevel, options.bonuses, 1);
     amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, buildMs, 1);
-    amounts = addGathered(amounts, gather.perHour * (buildMs / 3_600_000), gather.resources, upgradeCost('hq', Math.min(ECONOMY.maxBuildingLevel, levels.hq + 1)));
+    amounts = addGathered(amounts, gather.perHour * (buildMs / 3_600_000), gather.resources, upgradeCost('hq', Math.min(ECONOMY.maxBuildingLevel, hqNow + 1)));
     now += buildMs;
-    const hqDuring = levels.hq;
-    levels[pick] = toLevel;
-    steps.push({ key: pick, toLevel, waitMs: wait.ms, buildMs, bottleneck: wait.bottleneck, doneAtMs: now, hqDuring });
+    const hqDuring = hqNow;
+    const existing = buildings.find((b) => b.plotId === next.plotId);
+    if (existing) existing.level = toLevel;
+    else buildings.push({ id: next.plotId, plotId: next.plotId, key: pick, level: toLevel });
+    steps.push({ key: pick, plotId: next.plotId, toLevel, waitMs: wait.ms, buildMs, bottleneck: wait.bottleneck, doneAtMs: now, hqDuring });
   }
 
   const milestones: HqMilestone[] = [];
@@ -215,5 +240,7 @@ export function simulateEconomy(options: EconomyOptions): EconomyResult {
     });
     stageStart = done.doneAtMs;
   }
-  return { steps, milestones, finalLevels: { ...levels } };
+  const finalLevels: Record<string, number> = {};
+  for (const b of buildings) finalLevels[b.plotId] = b.level;
+  return { steps, milestones, finalLevels };
 }

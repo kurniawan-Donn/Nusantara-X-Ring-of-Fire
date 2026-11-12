@@ -1,19 +1,22 @@
 import Phaser from 'phaser';
-import { BUILDINGS, CITY_GRID_SIZE, tileDiamond, type BuildingKey, type ScreenPoint } from '@nusantarax/shared';
+import { CITY_LAYOUT, tileDiamond, type ScreenPoint } from '@nusantarax/shared';
 import { assetManifest } from '../../assets/manifest';
 import { hudInsets } from '../hudInsets';
 import { cityBridge, type CityViewModel } from '../cityBridge';
 
 export const CITY_SCENE_KEY = 'City';
 
-const { isoTile, buildings: buildingColors, buildingBlock, emptySlot, lockedSlot, highlight, label } =
+const { isoTile, buildings: buildingColors, buildingBlock, emptySlot, lockedSlot, ruinSlot, highlight, label } =
   assetManifest.placeholders;
+const GRID = CITY_LAYOUT.size;
+
+type PlotView = CityViewModel['plots'][number];
 
 type Quad = [ScreenPoint, ScreenPoint, ScreenPoint, ScreenPoint];
 
-/** Footprint diamond (top, right, bottom, left) of a slot, shrunk toward its centre. */
-function footprint(key: BuildingKey): Quad {
-  const { col, row, size } = BUILDINGS[key].slot;
+/** Footprint diamond (top, right, bottom, left) of a plot, shrunk toward its centre. */
+function footprint(plot: PlotView): Quad {
+  const { tileX: col, tileY: row, size } = plot;
   const { width, height } = isoTile;
   const quad: Quad = [
     tileDiamond(col, row, width, height)[0],
@@ -59,13 +62,16 @@ function strokePoly(g: Phaser.GameObjects.Graphics, points: readonly ScreenPoint
   g.strokePath();
 }
 
-/** City view: ground grid, one placeholder block (or empty/locked slot) per building, click to select. */
+/**
+ * City view (Phase 11A-1): 24×24 ground grid, one placeholder per plot (block, empty, locked or
+ * ruin), click to select a plot. The final city art comes in Phase 11A-2.
+ */
 export class CityScene extends Phaser.Scene {
   private ground!: Phaser.GameObjects.Graphics;
   private blocks!: Phaser.GameObjects.Graphics;
   private texts: Phaser.GameObjects.Text[] = [];
   /** Hit areas, back-to-front. */
-  private hitAreas: Array<{ key: BuildingKey; polygon: Phaser.Geom.Polygon }> = [];
+  private hitAreas: Array<{ plotId: string; polygon: Phaser.Geom.Polygon }> = [];
 
   constructor() {
     super(CITY_SCENE_KEY);
@@ -108,8 +114,8 @@ export class CityScene extends Phaser.Scene {
   private drawGround(): void {
     const { width, height, fillColors, strokeColor, strokeAlpha } = isoTile;
     const g = this.ground;
-    for (let row = 0; row < CITY_GRID_SIZE; row++) {
-      for (let col = 0; col < CITY_GRID_SIZE; col++) {
+    for (let row = 0; row < GRID; row++) {
+      for (let col = 0; col < GRID; col++) {
         const [top, right, bottom, left] = tileDiamond(col, row, width, height);
         g.fillStyle(fillColors[(col + row) % fillColors.length] ?? fillColors[0], 1);
         g.lineStyle(1, strokeColor, strokeAlpha);
@@ -125,12 +131,12 @@ export class CityScene extends Phaser.Scene {
    */
   private fitCamera(): void {
     const camera = this.cameras.main;
-    const gridWidth = CITY_GRID_SIZE * isoTile.width;
-    const gridHeight = CITY_GRID_SIZE * isoTile.height;
+    const gridWidth = GRID * isoTile.width;
+    const gridHeight = GRID * isoTile.height;
     const insets = hudInsets.get();
     // Never squeeze the grid into less than half the canvas (narrow windows: HUD covers part of it).
     const freeWidth = Math.max(camera.width / 2, camera.width - insets.left - insets.right);
-    const zoom = Phaser.Math.Clamp(Math.min(freeWidth / (gridWidth + 48), camera.height / (gridHeight + 160)), 0.35, 1.6);
+    const zoom = Phaser.Math.Clamp(Math.min(freeWidth / (gridWidth + 48), camera.height / (gridHeight + 160)), 0.25, 1.5);
     camera.setZoom(zoom);
     const shift = freeWidth < camera.width - insets.left - insets.right + 1 ? (insets.left - insets.right) / 2 : 0;
     camera.centerOn(-shift / zoom, gridHeight / 2 - 24);
@@ -143,21 +149,17 @@ export class CityScene extends Phaser.Scene {
     this.texts = [];
     this.hitAreas = [];
 
-    // Painter's order: farther slots (smaller col+row) first.
-    const ordered = [...view.buildings].sort((a, b) => {
-      const sa = BUILDINGS[a.key].slot;
-      const sb = BUILDINGS[b.key].slot;
-      return sa.col + sa.row - (sb.col + sb.row);
-    });
+    // Painter's order: farther plots (smaller col+row) first.
+    const ordered = [...view.plots].sort((a, b) => a.tileX + a.tileY - (b.tileX + b.tileY));
 
     for (const building of ordered) {
-      const [top, right, bottom, left] = footprint(building.key);
-      const size = BUILDINGS[building.key].slot.size;
-      const selected = view.selected === building.key;
+      const [top, right, bottom, left] = footprint(building);
+      const size = building.size;
+      const selected = view.selected === building.plotId;
       let blockHeight = 0;
 
       if (building.status === 'built') {
-        const color = buildingColors[building.key];
+        const color = building.type && building.type in buildingColors ? buildingColors[building.type as keyof typeof buildingColors] : ruinSlot.fill;
         blockHeight = (buildingBlock.baseHeight + buildingBlock.heightPerLevel * (building.level - 1)) * size;
         const h = blockHeight;
         g.fillStyle(shade(color, 0.72), 1);
@@ -169,7 +171,7 @@ export class CityScene extends Phaser.Scene {
         g.lineStyle(1, shade(color, 0.35), 1);
         strokePoly(g, [up(top, h), up(right, h), right, bottom, left, up(left, h)]);
       } else {
-        const style = building.status === 'locked' ? lockedSlot : emptySlot;
+        const style = building.status === 'ruin' ? ruinSlot : building.status === 'locked' ? lockedSlot : emptySlot;
         g.fillStyle(style.fill, style.fillAlpha);
         fillPoly(g, [top, right, bottom, left]);
         g.lineStyle(1, style.stroke, style.strokeAlpha);
@@ -182,13 +184,13 @@ export class CityScene extends Phaser.Scene {
         g.lineStyle(selected ? 2.5 : 2, selected ? highlight.selected : highlight.upgrading, 1);
         strokePoly(g, silhouette);
       }
-      this.hitAreas.push({ key: building.key, polygon: new Phaser.Geom.Polygon(silhouette) });
+      this.hitAreas.push({ plotId: building.plotId, polygon: new Phaser.Geom.Polygon(silhouette) });
 
       const text = this.add
         .text(top.x, up(top, blockHeight).y - 4, building.label, {
           fontFamily: 'system-ui, "Segoe UI", sans-serif',
           fontSize: `${label.fontSize}px`,
-          color: building.status === 'locked' ? label.lockedColor : label.color,
+          color: building.status === 'locked' || building.status === 'ruin' ? label.lockedColor : label.color,
           stroke: label.stroke,
           strokeThickness: 3,
           align: 'center',
@@ -199,11 +201,11 @@ export class CityScene extends Phaser.Scene {
     }
   }
 
-  /** Front-most building under a world point, or null. */
-  private hitTest(x: number, y: number): BuildingKey | null {
+  /** Front-most plot under a world point, or null. */
+  private hitTest(x: number, y: number): string | null {
     for (let i = this.hitAreas.length - 1; i >= 0; i--) {
       const area = this.hitAreas[i];
-      if (area && Phaser.Geom.Polygon.Contains(area.polygon, x, y)) return area.key;
+      if (area && Phaser.Geom.Polygon.Contains(area.polygon, x, y)) return area.plotId;
     }
     return null;
   }
