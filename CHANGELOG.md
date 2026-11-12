@@ -20,6 +20,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Kota baru mulai dengan Ladang Abu #1 dan Tambang Obsidian #1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun.
 - Bot penguji memilih antara membangun plot baru dan menaikkan bangunan yang ada, dengan Ladang Abu lebih dulu.
 
+### Balancing
+- Produksi, biaya, dan waktu bangun bangunan produksi kini per instans dari tabel. Jika semua plot yang terbuka dibangun sampai level Markas, total produksi tetap 0,93–1,10× dan total investasi 0,91–1,13× dari v1.0.
+- Biaya dan waktu Markas, Gudang, Barak, dan Rumah Sakit tidak berubah.
+
 ## [1.0.0] - 2026-11-12
 
 Rilis pertama: MVP lengkap (Fase 0–10B-2).
