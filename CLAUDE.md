@@ -41,6 +41,12 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - Di akhir fase: jalankan test, jalankan typecheck, jelaskan cara menguji manual di browser, dan perbarui bagian "Status" di bawah.
 - Jika menemukan hal yang tidak dijelaskan GDD, buat keputusan paling sederhana, tandai dengan komentar `// DESIGN-TODO:` dan sebutkan ke pengguna.
 
+## Changelog, commit, dan rilis (sejak v1.0.0)
+- **Setiap perubahan yang terlihat pemain atau penting** (fitur, perbaikan bug, angka balancing, perubahan data/dunia) **menambah entri di bagian `[Unreleased]` `CHANGELOG.md` dalam commit yang sama.** Kelompokkan di bawah subjudul seperti `### Ditambahkan`, `### Diubah`, `### Diperbaiki`, `### Balancing`.
+- **Pesan commit** memakai awalan `feat:`, `fix:`, `balance:`, `docs:`, `chore:`, atau `refactor:`, diikuti deskripsi singkat dalam bahasa Indonesia (contoh: `fix: banner serangan masuk hilang setelah reconnect`). Commit rilis: `chore(release): vX.Y.Z`.
+- Rilis lewat `npm run release -- <patch|minor|major>` (tidak pernah push sendiri). Aturan patch/minor/major dan pemulihan rilis gagal ada di `docs/RELEASE.md`. Jangan mengubah `version` di package.json secara manual, kecuali untuk pre-release (lihat RELEASE.md).
+- Jangan push ke GitHub atau membuat tag tanpa persetujuan pengguna.
+
 ## Perintah
 - `npm install` — pasang dependensi; otomatis membuat `apps/server/.env` dari `.env.example` (jika belum ada) dan menjalankan `prisma generate`
 - `npm run dev` — jalankan server (http://127.0.0.1:3000, `node --watch` + tsx) dan client Vite (http://localhost:5173) bersamaan; sebelum start otomatis `prisma generate` + `prisma migrate deploy`
@@ -51,7 +57,8 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - `npm run db:studio -w @nusantarax/server` — buka Prisma Studio
 - `npm run bots` — jalankan bot penguji (mulai fase 8)
 - `npm run balance` — simulasi balancing → `docs/BALANCING_REPORT.md`; `npm run balance:botrun -- --minutes 30` untuk bagian uji bot (fase 10B-1)
-- Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`.
+- `npm run release -- <patch|minor|major>` — naikkan versi, pindahkan `[Unreleased]` CHANGELOG, commit + tag (tanpa push); `npm run release:notes -- vX.Y.Z` — catatan rilis dari CHANGELOG
+- Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`. Alur rilis: `docs/RELEASE.md`.
 
 Catatan versi & lingkungan:
 - Prisma **7** (driver adapter `@prisma/adapter-better-sqlite3`, URL di `apps/server/prisma.config.ts`, client di-generate ke `apps/server/src/generated/prisma`, tidak di-commit). Tag `latest` Prisma di npm sempat menunjuk 8.0.0-rc — jangan naik ke 8 sebelum stabil.
@@ -308,6 +315,14 @@ Penerapan balancing (Fase 10B-2):
 - **`balance:botrun`** menerima `--credentials`, `--alliances`, `--seed`, `--out`, `--note`, serta `--server` + `--db` untuk menguji di server kedua (port lain) yang memakai salinan database, tanpa menyentuh `dev.db`.
 - **Reset dunia dev:** `npm run db:reset-world -w @nusantarax/server -- --keep dony [--fresh] --yes` (`apps/server/scripts/reset-dev-world.mjs`). Server harus mati; tanpa `--yes` hanya simulasi; selalu membuat cadangan `dev.db.bak-*`. Lihat `docs/CARA_MENJALANKAN.md`.
 
+Rilis & CI (v1.0.0):
+- **Versi:** `version` di `package.json` root = versi game; semua workspace memakai angka yang sama. Server membacanya di `apps/server/src/version.ts` (`GAME_VERSION`, dikirim di `GET /health` → `version`). Client lewat Vite `define` `__GAME_VERSION__` (`ui/GameVersion.tsx`, kunci i18n `app.version`) di layar masuk dan HUD kiri.
+- **`tools/release`** (workspace `@nusantarax/release`): `src/changelog.ts` berisi rumus murni (naik versi, `releaseChangelog`, `versionNotes`, `isPrerelease`) yang diuji; `src/main.ts` adalah script rilis; `src/notes.ts` dipakai workflow rilis.
+- **GitHub Actions:**
+  - `.github/workflows/ci.yml`: push/PR ke `main`, kecuali perubahan yang hanya menyentuh `docs/**` dan `**/*.md`. Concurrency per ref; isinya `npm ci` → `prisma generate` → typecheck → lint → test → `vite build`. Workflow ini juga `workflow_call`.
+  - `.github/workflows/release.yml`: tag `v*.*.*` → CI → cek tag = versi → catatan dari CHANGELOG → `gh release create` (`GITHUB_TOKEN`, `contents: write`). Tag dengan akhiran ditandai pre-release.
+- `.gitignore` juga mengabaikan `*.db.bak-*` (cadangan `db:reset-world`) dan `tools/balance/data/*.local.*`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -324,3 +339,4 @@ Penerapan balancing (Fase 10B-2):
   - [x] Fase 10B — Balancing
     - [x] Fase 10B-1 — Alat simulasi dan laporan balancing
     - [x] Fase 10B-2 — Menerapkan usulan balancing
+- [x] **v1.0.0** — rilis pertama (MVP), repository GitHub private, CI dan rilis otomatis

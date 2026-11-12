@@ -10,7 +10,7 @@ Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`doc
 
 **Untuk diamati saat bermain:**
 - [ ] Rasio kumpul tahap Lanjut 0,5x produksi kota. Amati saat bermain apakah pengumpulan di zona perang masih terasa sepadan.
-- [ ] **Pangan sekarang menjadi penghambat utama:** dengan kota saja, 100% waktu tunggu sampai Markas lv10 (laporan, usulan berikutnya #1). Belum diubah; putuskan setelah bermain di TIME_SCALE=3 (produksi Ladang Abu atau porsi Pangan di biaya bangunan).
+- Pangan sebagai penghambat 100% (varian kota saja) dipindah ke "Setelah MVP".
 - [ ] **Perisai singkat setelah benteng direbut** (usulan 10B-1 #4, tidak diterapkan): uji ulang. Di uji bot 10B-2, Sumbawa Barat masih berganti pemilik 3 kali (dikuasai 27 m – 1 j 48 m) dengan 30 serangan.
 - [ ] **Raider tidak pernah menang di titik Material:** 5 pertempuran, penyerang menang 0. Bisa karena pilihan pasukan raider bot, bukan angka game. Amati saat bermain.
 
@@ -22,7 +22,7 @@ Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`doc
 
 **Masih dari 10B-1:**
 - [ ] **Raider menjarah kota bot yang lemah:** banyak `defended_city_lost` per menit. Sudah dibatasi power minimum 600 dan jeda 3 menit per target; tinjau lagi bersama angka pertempuran.
-- [ ] **Kapasitas zona migrasi:** migrasi selalu ke Sumbawa Barat. Dengan ±50 kota zona itu penuh (`placement_failed`). Perlu cadangan zona atau aturan jarak yang lebih longgar sebelum ada banyak pemain (`DESIGN-TODO`).
+- Kapasitas zona migrasi dipindah ke "Setelah MVP" (wajib sebelum online).
 
 **Angka yang masih perlu ditinjau:**
 - [ ] Pengali waktu latih per tier (T2 ×1,5, T3 ×2,2) — `config/units.ts`.
@@ -38,7 +38,7 @@ Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`doc
 
 ## Sebelum online
 
-Wajib diselesaikan sebelum server bisa diakses orang lain (VPS / internet).
+Wajib diselesaikan sebelum server bisa diakses orang lain (VPS / internet). Lihat juga **Kapasitas zona migrasi** di "Setelah MVP".
 
 **Keamanan:**
 - [ ] **Rate limiting login & register.** Batasi percobaan per IP dan per username (mis. `@fastify/rate-limit`), plus jeda/kunci sementara setelah gagal berulang. Saat ini belum ada sama sekali.
@@ -72,6 +72,12 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Partikel abu letusan** dan **ikon Material Letusan** (bintang) masih placeholder dari manifest.
 
 ## Setelah MVP
+
+**Masukan bermain dan temuan 10B-2 (v1.0.0):**
+- [ ] **Kompleksitas kota:** bagian kota terasa sederhana; kembangkan kompleksitas base di versi berikutnya (contoh: riset/teknologi, bangunan dengan fungsi khusus, hero, dekorasi atau tata letak bebas).
+- [ ] **Pangan menjadi penghambat 100% pada varian kota saja:** tanpa kumpul, seluruh waktu tunggu sampai Markas lv10 disebabkan Pangan (laporan balancing, usulan berikutnya #1). Belum diubah; putuskan setelah bermain di TIME_SCALE=3 (produksi Ladang Abu, atau porsi Pangan di biaya bangunan).
+- [ ] **Kapasitas zona migrasi — wajib sebelum online:** migrasi selalu ke Sumbawa Barat, dan dengan ±50 kota zona itu penuh sehingga migrasi ditolak `placement_failed` (terlihat di uji bot 10B-2). Perlu zona cadangan atau aturan jarak yang lebih longgar (`DESIGN-TODO` di `config/alliance.ts`).
+- [ ] **Ukuran bundle client:** `vite build` menghasilkan satu chunk ±2,3 MB (±615 KB gzip), sebagian besar Phaser. Pertimbangkan pemecahan chunk (`import()` untuk scene/Phaser) sebelum online.
 
 - [ ] **Konsumsi Pangan oleh pasukan** — ditunda sesuai GDD §6.
 - [ ] **Kota di dalam area letusan:** aturan penempatan sekarang (jarak dari landmark Tambora) membuat kota hampir tidak mungkin berada di radius 12. Penalti produksi −50% sengaja dipertahankan untuk peta masa depan (GDD §12) dan diuji di test server.
