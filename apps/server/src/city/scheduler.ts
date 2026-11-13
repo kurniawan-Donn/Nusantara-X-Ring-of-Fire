@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import type { CityUpdatedEvent, EruptionChangedEvent, IncomingAttack, Rng, TilePoint, World } from '@nusantarax/shared';
+import type { CityUpdatedEvent, EruptionChangedEvent, IncomingAttack, Rng, TilePoint, World, InventoryChangedEvent } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { MarchOutbox, type MarchContext } from '../march/common';
 import { catchUpMarches, hasDueMarches, processRespawns, revealMoving } from '../march/engine';
@@ -19,6 +19,7 @@ export interface SchedulerOptions {
   notifyFog: (playerId: string, tiles: TilePoint[]) => void;
   notifyIncoming: (playerId: string, attacks: IncomingAttack[]) => void;
   notifyEruption: (event: EruptionChangedEvent) => void;
+  notifyInventory?: (playerId: string, event: InventoryChangedEvent) => void;
   log: FastifyBaseLogger;
 }
 
@@ -42,7 +43,7 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
   let running = false;
   let timer: NodeJS.Timeout | undefined;
   const marchContext: MarchContext = { world: options.world, timeScale: options.timeScale, rng: options.rng };
-  const notifier = { notifyPlayer: options.notify, notifyFog: options.notifyFog, notifyIncoming: options.notifyIncoming, notifyEruption: options.notifyEruption };
+  const notifier = { notifyPlayer: options.notify, notifyFog: options.notifyFog, notifyIncoming: options.notifyIncoming, notifyEruption: options.notifyEruption, notifyInventory: options.notifyInventory };
 
   async function runOnce(): Promise<number> {
     if (running) return 0;

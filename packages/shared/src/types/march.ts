@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ITEM_SOURCES, itemStackSchema } from './items';
 import { RESOURCE_KEYS } from '../config/resources';
 import { TERRAIN_KEYS } from '../config/terrain';
 import { ZONE_KEYS } from '../config/zones';
@@ -126,6 +127,8 @@ export const gatherReportSchema = z.object({
   recalled: z.boolean(),
   /** The Eruption Material point vanished while gathering (brought home what was gathered). */
   pointExpired: z.boolean().default(false),
+  /** Items earned (Eruption Material, Phase 11B-1). */
+  items: z.array(itemStackSchema).default([]),
 });
 
 export const scoutReportSchema = z.object({
@@ -192,6 +195,8 @@ export const battleReportSchema = z.object({
     .default(null),
   /** Fortress held by players: casualties of each garrison owner (defenderArmy is the sum). */
   owners: z.array(participant.extend({ army })).default([]),
+  /** Items the report's owner earned (camp drop, Eruption Material taken; Phase 11B-1). */
+  items: z.array(itemStackSchema).default([]),
 });
 
 export const ATTACK_CANCEL_REASONS = [
@@ -247,6 +252,13 @@ export const cityCompensationReportSchema = z.object({
   compensation: amounts,
 });
 
+/** Items given outside play (Phase 11B-1): the v1.1 update gift, later event rewards. */
+export const itemGrantReportSchema = z.object({
+  kind: z.literal('item_grant'),
+  source: z.enum(ITEM_SOURCES),
+  items: z.array(itemStackSchema),
+});
+
 export const reportDataSchema = z.discriminatedUnion('kind', [
   gatherReportSchema,
   scoutReportSchema,
@@ -255,6 +267,7 @@ export const reportDataSchema = z.discriminatedUnion('kind', [
   hospitalFullReportSchema,
   eruptionLossReportSchema,
   cityCompensationReportSchema,
+  itemGrantReportSchema,
 ]);
 export type ReportData = z.infer<typeof reportDataSchema>;
 /** What callers write (defaults such as `owners` may be left out). */

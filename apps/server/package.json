@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:reset-world": "node scripts/reset-dev-world.mjs",
-    "db:check-layout": "tsx scripts/check-city-layout.ts"
+    "db:check-layout": "tsx scripts/check-city-layout.ts",
+    "db:check-items": "tsx scripts/check-update-gifts.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

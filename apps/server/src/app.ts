@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { generateWorld, type CityUpdatedEvent, type EruptionChangedEvent, type HealthResponse, type IncomingAttack, type Rng, type TilePoint, type World } from '@nusantarax/shared';
+import { generateWorld, type CityUpdatedEvent, type EruptionChangedEvent, type HealthResponse, type IncomingAttack, type InventoryChangedEvent, type Rng, type TilePoint, type World } from '@nusantarax/shared';
 import { GAME_VERSION } from './version';
 import type { PrismaClient } from './generated/prisma/client';
 import { registerSession } from './auth/session';
@@ -15,6 +15,7 @@ import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
 import { registerMarchRoutes } from './routes/marches';
 import { registerMigrationRoutes } from './routes/migration';
+import { registerItemRoutes } from './items/routes';
 import { registerWorldRoutes } from './routes/world';
 import { playerRoom } from './socket';
 
@@ -52,6 +53,8 @@ declare module 'fastify' {
     notifyIncoming: (playerId: string, attacks: IncomingAttack[]) => void;
     /** Broadcasts a Ring of Fire stage change to every connected socket. */
     notifyEruption: (event: EruptionChangedEvent) => void;
+    /** Pushes an inventory change (items added or used) to every socket of a player (Phase 11B-1). */
+    notifyInventory: (playerId: string, event: InventoryChangedEvent) => void;
     /** Upgrade completion job; started by index.ts, driven manually in tests. */
     scheduler: UpgradeScheduler;
   }
@@ -78,6 +81,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('notifyEruption', (event: EruptionChangedEvent) => {
     app.io?.emit('eruption:changed', event);
   });
+  app.decorate('notifyInventory', (playerId: string, event: InventoryChangedEvent) => {
+    app.io?.to(playerRoom(playerId)).emit('inventory:changed', event);
+  });
   app.decorate(
     'scheduler',
     createUpgradeScheduler({
@@ -90,6 +96,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       notifyFog: (playerId, tiles) => app.notifyFog(playerId, tiles),
       notifyIncoming: (playerId, attacks) => app.notifyIncoming(playerId, attacks),
       notifyEruption: (event) => app.notifyEruption(event),
+      notifyInventory: (playerId, event) => app.notifyInventory(playerId, event),
       log: app.log,
     }),
   );
@@ -131,6 +138,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerMarchRoutes(app, cityDeps);
   registerAllianceRoutes(app, cityDeps);
   registerMigrationRoutes(app, cityDeps);
+  registerItemRoutes(app, cityDeps);
   if (deps.devTools) {
     registerDevRoutes(app, { ...cityDeps, passwords });
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');

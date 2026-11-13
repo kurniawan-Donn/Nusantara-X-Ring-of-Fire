@@ -25,6 +25,7 @@ export const API_ERROR_CODES = [
   'chat_rate_limited',
   'migration_blocked',
   'eruption_active',
+  'item_blocked',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -2,6 +2,7 @@ import type { CityUpdatedEvent } from './city';
 import type { AllianceChangedEvent, AllianceMessage } from './alliance';
 import type { IncomingAttackEvent, WorldFogEvent } from './march';
 import type { EruptionChangedEvent } from './eruption';
+import type { InventoryChangedEvent } from './items';
 
 /** Events the server pushes to clients. */
 export interface ServerToClientEvents {
@@ -18,6 +19,8 @@ export interface ServerToClientEvents {
   'alliance:changed': (payload: AllianceChangedEvent) => void;
   /** Ring of Fire's Wrath stage changed (sent to everyone). */
   'eruption:changed': (payload: EruptionChangedEvent) => void;
+  /** Items added or used (Phase 11B-1): refresh the inventory and its badge. */
+  'inventory:changed': (payload: InventoryChangedEvent) => void;
 }
 
 /** Events (intents) clients send to the server. */

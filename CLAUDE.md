@@ -374,6 +374,30 @@ Alur aset Blender (Fase 11A-3):
 - **Client:** zoom minimum dinamis `minZoomFor`/`coverZoom` (`game/cityCamera.ts`; `clampView` menaikkan zoom sampai latar menutupi seluruh area). Latar hasil render berformat WebP q90 dengan kabut abu di tepi.
 - **Git LFS:** `apps/client/public/assets/city/**/*.{png,webp,jpg}`. CI memakai checkout tanpa LFS, cache `.git/lfs`, lalu `git lfs pull`. Hasil render hanya di-commit di titik penting.
 
+Inventori item (Fase 11B-1):
+- **Config:** `config/items.ts`
+  - `ITEMS`/`ITEM_LIST` (id, category, rarity, iconKey, effect union `speedup | resource | chest`);
+  - `LOOT_TABLES`, `STARTER_PACK`, `UPDATE_V1_1_PACK`, `GRANT_KEYS`, `CAMP_ITEM_DROPS`, `ERUPTION_ITEM_REWARDS`.
+- **Rumus murni:** `formulas/items.ts` (`rollLoot`, `rollLootTimes`, `campItemDrop`, `eruptionGatherItems`, `mergeItemStacks`, `speedupSeconds`, `expectedLootSpeedupSeconds`).
+- **Tipe:** `types/items.ts` (zod; error `item_blocked` dengan alasan `not_owned | use_on_queue`; socket `inventory:changed`; laporan `item_grant`; `items` di laporan pertempuran dan kumpul).
+- **Skema:** `InventoryItem` (unik `[playerId, itemId, expiryKey]`; `expiresAt` disiapkan), `ItemOperation` (grant/use/dev, `idempotencyKey` unik per pemain, hasil JSON), `ItemLedger` (delta, saldo), `Player.inventorySeenAt`, `March.gatherMaterial`. Migrasi `items`.
+- **Server** `src/items/`:
+  - `store.ts`: `grantItems` (SATU pintu untuk hadiah, idempoten dengan kunci), `changeItem` (tidak pernah di bawah 0, selalu dengan ledger), `readInventory`, `unseenCount`.
+  - `use.ts`: `useItem` dalam transaksi. Kunci yang sama mengembalikan hasil lama; P2002 karena permintaan paralel diulang sekali di rute.
+  - `effects.ts`: registri `ITEM_EFFECTS` per `effect.kind` (speedup = null sampai 11B-2).
+  - `routes.ts`: `GET /api/inventory`, `POST /api/inventory/seen`, `POST /api/inventory/use`.
+  - `sync.ts`: `syncUpdateGifts`, dipanggil di `index.ts` setelah `syncCityLayout`.
+  - `devRoutes.ts`: `POST /api/dev/items`, `POST /api/dev/items/starter-pack`, `GET /api/dev/items/ledger`.
+- **Aturan wajib:**
+  - Hadiah item selalu lewat `grantItems`, di dalam transaksi pemanggil.
+  - Hadiah yang terjadi saat catch-up march memanggil `out.gainItems(...)`, dan `buildNotices`/`sendNotices` meneruskannya sebagai `inventory:changed` setelah commit.
+  - Hadiah sekali seumur akun memakai `GRANT_KEYS`.
+- **Uji salinan DB:** `npm run db:check-items -w @nusantarax/server -- --db <salinan.db>` menjalankan Paket Pembaruan dua kali dan menolak `dev.db`.
+- **Client:**
+  - `inventory/InventoryContext.tsx`: state, socket, toast; idempotensi lewat `newRequestKey` per niat.
+  - `InventoryDrawer.tsx` dan `format.ts` (`formatGameDuration`: waktu game).
+  - Ikon item ada di manifest (`itemAssets`, placeholder dari `assets:placeholders`), dan `dev/DevItemTools.tsx`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -395,3 +419,6 @@ Alur aset Blender (Fase 11A-3):
   - [x] Fase 11A-1 — Plot kota 24×24 dan bangunan produksi ganda (data, server, balancing)
   - [x] Fase 11A-2 — Tampilan kota baru (kamera, label, status plot, aset berbasis file)
   - [x] Fase 11A-3 — Prototipe alur aset Blender (render, metadata, latar, LFS)
+  - [x] Fase 11B-1 — Inventori item dan sumber item
+  - [ ] Fase 11B-1b — Penyeimbangan durasi (rencana menunggu persetujuan)
+  - [ ] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua

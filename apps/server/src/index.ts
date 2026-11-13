@@ -4,6 +4,7 @@ import { loadConfig } from './config';
 import { createPrisma, tuneSqlite } from './db';
 import { attachSocket } from './socket';
 import { syncCityLayout } from './city/layout';
+import { syncUpdateGifts } from './items/sync';
 import { syncWorld } from './world/sync';
 import { ensureEruptionSchedule } from './world/eruption';
 import { generateWorld } from '@nusantarax/shared';
@@ -22,6 +23,8 @@ const app = await buildApp({
 });
 // v1.0 cities onto the plot layout (Phase 11A-1) before anything else catches a city up.
 await syncCityLayout({ prisma, timeScale: config.timeScale, log: app.log });
+// v1.1 update pack, once per existing account (Phase 11B-1; idempotent through the item ledger).
+await syncUpdateGifts({ prisma, log: app.log });
 // Keep dynamic world objects consistent with the static map (re-validates on a generator change).
 await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log });
 // Ring of Fire: schedule the first eruption if the database has no cycle yet (later ones chain on).

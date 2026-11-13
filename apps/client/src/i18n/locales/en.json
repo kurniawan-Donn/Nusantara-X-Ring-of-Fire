@@ -174,6 +174,11 @@
     },
     "chat": {
       "text": "Message: 1–300 characters."
+    },
+    "item": {
+      "unknown": "Unknown item.",
+      "count": "The amount must be 1–100.",
+      "idempotencyKey": "Invalid request key."
     }
   },
   "errors": {
@@ -203,7 +208,8 @@
     "request_not_found": "Request not found.",
     "chat_rate_limited": "Too fast. Wait a moment before sending again.",
     "migration_blocked": "Migration is not possible right now.",
-    "eruption_active": "An eruption or its warning is already under way."
+    "eruption_active": "An eruption or its warning is already under way.",
+    "item_blocked": "The item cannot be used."
   },
   "buildings": {
     "hq": {
@@ -503,7 +509,26 @@
       "setPlotLevel": "Set level",
       "removeInstance": "Empty the plot",
       "fillPlots": "Fill every plot",
-      "fillPlotsDone": "{{count}} plots filled."
+      "fillPlotsDone": "{{count}} plots filled.",
+      "items": "Items",
+      "itemUser": "Account name (empty = me)",
+      "item": "Item",
+      "itemAmount": "Item amount",
+      "itemAdd": "Add",
+      "itemRemove": "Remove",
+      "starterPack": "Give starter pack",
+      "itemLedger": "Show ledger",
+      "itemLedgerEmpty": "The ledger is empty.",
+      "itemSource": {
+        "starter_pack": "Starter pack",
+        "update_v1_1": "v1.1 Update Pack",
+        "camp_drop": "Camp drop",
+        "eruption_material": "Eruption Material",
+        "chest_open": "Chest opened",
+        "resource_pack": "Resource pack",
+        "speedup": "Speedup",
+        "dev": "Dev Panel"
+      }
     },
     "metrics": {
       "requests": "Requests/min",
@@ -734,7 +759,8 @@
       "attack_cancelled": "March called off",
       "hospital_full": "Hospital full",
       "eruption_loss": "Eruption losses",
-      "city_compensation": "City update compensation"
+      "city_compensation": "City update compensation",
+      "item_grant": "Items received"
     },
     "gather": {
       "point": "Point",
@@ -802,6 +828,17 @@
       "text": "Your city moved to the v1.1 plot layout. Production dropped slightly, so the shortfall is paid once for {{hours}} hours.",
       "shortfall": "Shortfall per hour",
       "paid": "Received"
+    },
+    "items": "Items",
+    "itemGrant": {
+      "starter_pack": "A starter pack for your new city.",
+      "update_v1_1": "Thank you for playing since v1.0. Here is the v1.1 Update Pack: speedups, resources and a chest. Open the Inventory to see them.",
+      "camp_drop": "Spoils from a camp.",
+      "eruption_material": "Eruption Material reward.",
+      "chest_open": "Chest contents.",
+      "resource_pack": "Resource pack.",
+      "speedup": "Speedup.",
+      "dev": "Items from the Dev Panel."
     }
   },
   "alliance": {
@@ -944,5 +981,162 @@
       "warning": "Careful: the route or target enters the Tambora eruption area, which erupts soon.",
       "eruption": "Careful: Tambora is erupting. Troops in the area lose 2% per minute, and gathering stops."
     }
+  },
+  "items": {
+    "speed_any_1m": {
+      "name": "Speedup 1 min",
+      "desc": "Cuts the time of any queue. The duration is game time."
+    },
+    "speed_any_5m": {
+      "name": "Speedup 5 min",
+      "desc": "Cuts the time of any queue. The duration is game time."
+    },
+    "speed_any_15m": {
+      "name": "Speedup 15 min",
+      "desc": "Cuts the time of any queue. The duration is game time."
+    },
+    "speed_any_1h": {
+      "name": "Speedup 1 h",
+      "desc": "Cuts the time of any queue. The duration is game time."
+    },
+    "speed_any_3h": {
+      "name": "Speedup 3 h",
+      "desc": "Cuts the time of any queue. The duration is game time."
+    },
+    "speed_any_8h": {
+      "name": "Speedup 8 h",
+      "desc": "Cuts the time of any queue. The duration is game time."
+    },
+    "speed_build_5m": {
+      "name": "Build Speedup 5 min",
+      "desc": "Cuts the time of a build queue. The duration is game time."
+    },
+    "speed_build_15m": {
+      "name": "Build Speedup 15 min",
+      "desc": "Cuts the time of a build queue. The duration is game time."
+    },
+    "speed_build_1h": {
+      "name": "Build Speedup 1 h",
+      "desc": "Cuts the time of a build queue. The duration is game time."
+    },
+    "speed_train_15m": {
+      "name": "Training Speedup 15 min",
+      "desc": "Cuts the time of training in the Barracks. The duration is game time."
+    },
+    "speed_train_1h": {
+      "name": "Training Speedup 1 h",
+      "desc": "Cuts the time of training in the Barracks. The duration is game time."
+    },
+    "speed_train_3h": {
+      "name": "Training Speedup 3 h",
+      "desc": "Cuts the time of training in the Barracks. The duration is game time."
+    },
+    "speed_heal_5m": {
+      "name": "Healing Speedup 5 min",
+      "desc": "Cuts the time of healing in the Field Hospital. The duration is game time."
+    },
+    "speed_heal_15m": {
+      "name": "Healing Speedup 15 min",
+      "desc": "Cuts the time of healing in the Field Hospital. The duration is game time."
+    },
+    "speed_heal_1h": {
+      "name": "Healing Speedup 1 h",
+      "desc": "Cuts the time of healing in the Field Hospital. The duration is game time."
+    },
+    "res_food_s": {
+      "name": "Small Food Sack",
+      "desc": "Adds 2,000 Food to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_food_m": {
+      "name": "Medium Food Sack",
+      "desc": "Adds 10,000 Food to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_obsidian_s": {
+      "name": "Small Obsidian Crate",
+      "desc": "Adds 2,000 Obsidian to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_obsidian_m": {
+      "name": "Medium Obsidian Crate",
+      "desc": "Adds 10,000 Obsidian to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_sulfur_s": {
+      "name": "Small Sulfur Pouch",
+      "desc": "Adds 800 Sulfur to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_sulfur_m": {
+      "name": "Medium Sulfur Pouch",
+      "desc": "Adds 4,000 Sulfur to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_geo_s": {
+      "name": "Small Geothermal Cell",
+      "desc": "Adds 300 Geothermal to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "res_geo_m": {
+      "name": "Medium Geothermal Cell",
+      "desc": "Adds 1,500 Geothermal to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
+    },
+    "chest_ash": {
+      "name": "Ash Walker Chest",
+      "desc": "Spoils from an Ash Walker camp. Holds two items: speedups or resource packs."
+    },
+    "chest_ember": {
+      "name": "Ember Chest",
+      "desc": "From Eruption Material. Holds three items, at least one rare."
+    }
+  },
+  "inventory": {
+    "title": "Inventory",
+    "button": "Inventory",
+    "empty": "No items in this category yet.",
+    "category": {
+      "speedup": "Speedups",
+      "resource": "Resources",
+      "chest": "Chests"
+    },
+    "rarity": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "epic": "Epic"
+    },
+    "owned": "Owned: {{n}}",
+    "effect": {
+      "speedup": {
+        "any": "Cuts {{time}} from any queue.",
+        "build": "Cuts {{time}} from a build queue.",
+        "train": "Cuts {{time}} from training.",
+        "heal": "Cuts {{time}} from healing."
+      },
+      "resource": "Adds {{amount}} {{resource}}.",
+      "chest": "Open it for random items."
+    },
+    "useOnQueue": "Speedups are used directly on a queue (coming soon).",
+    "count": "Amount",
+    "max": "Max",
+    "overCapacity": "Above Warehouse capacity: {{resource}} production stops and the surplus can be plundered.",
+    "use": "Use ({{n}})",
+    "open": "Open ({{n}})",
+    "chestResult": "Chest contents:",
+    "resourceAdded": "+{{amount}} {{resource}} added to the city.",
+    "nowOverCapacity": "Now above Warehouse capacity.",
+    "received": {
+      "starter_pack": "Starter pack received: {{items}}",
+      "update_v1_1": "v1.1 Update Pack received: {{items}}",
+      "camp_drop": "Camp spoils: {{items}}",
+      "eruption_material": "Eruption Material reward: {{items}}",
+      "chest_open": "Chest contents: {{items}}",
+      "resource_pack": "Resource pack: {{items}}",
+      "speedup": "Speedup: {{items}}",
+      "dev": "Items from the Dev Panel: {{items}}"
+    }
+  },
+  "time": {
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "hours": "{{n}} h",
+    "minutes": "{{n}} min"
+  },
+  "itemBlocked": {
+    "not_owned": "Not enough of this item.",
+    "use_on_queue": "This item is used on a queue, not from the inventory."
   }
 }

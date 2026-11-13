@@ -1,0 +1,517 @@
+RENCANA FASE 11B: Inventori item, percepatan, selesai gratis, antrean bangun kedua
+==================================================================================
+Status: 11B-1 SELESAI (2026-11-13). 11B-1b (penyeimbangan durasi) dan 11B-2 menyusul.
+
+KEPUTUSAN 2026-11-13:
+  K1: waktu harus menjadi batasan penting. Langkah baru 11B-1b sebelum 11B-2: hanya durasi bangun
+      (semua bangunan, termasuk tabel produksi), latih, dan sembuh yang diubah; produksi dan biaya
+      11A-1 tetap; batas waktu kumulatif 0,9–1,25x v1.0 dilepas. Sasaran awal: Markas lv10 sekitar
+      3–5 hari (2 antrean + percepatan), waktu tunggu antrean vs sumber daya masing-masing 35–65%,
+      Markas lv1–3 tetap hitungan menit, (c) 15–30% lebih cepat dari (a). Rencana 11B-1b ditulis
+      terpisah dan menunggu persetujuan. Kota yang sedang membangun saat pembaruan memakai endsAt lama.
+  K2: setuju (paket boleh melebihi kapasitas, peringatan UI).
+  K3: setuju (hitung mundur waktu nyata; item, ambang, pratinjau waktu game).
+  K4: setuju sementara; diuji ulang di simulasi anggaran 11B-2 dengan durasi baru.
+  K5: setuju (queues[] dan cancel per slot dalam satu commit, di 11B-2).
+Tanggal: 2026-11-13. Semua waktu dinyatakan dalam waktu game (TIME_SCALE = 1), kecuali disebut lain.
+
+Dikerjakan dalam dua bagian dengan commit di antaranya: 11B-1 (inventori dan sumber item),
+lalu 11B-2 (percepatan, selesai gratis, antrean kedua, balancing, bot).
+
+
+0. TEMUAN PENTING SEBELUM MULAI (PERLU KEPUTUSAN)
+-------------------------------------------------
+
+0.1 Waktu bangun di game ini sangat pendek dibanding waktu menunggu sumber daya
+    Hasil dihitung dari config sekarang (upgradeDurationMs, tanpa bonus faksi):
+
+      Markas Kaldera   lv1 1m, lv2 1m, lv3 2m, lv4 3m, lv5 4m, lv6 6m, lv7 9m, lv8 13m,
+                       lv9 20m, lv10 28m      (total lv1→10 ≈ 1 j 29 m)
+      Gudang           lv10 12m               (total ≈ 37 m)
+      Barak            lv10 14m               (total ≈ 45 m)
+      Ladang Abu / Tambang Obsidian (per instans, tabel 11A-1): ≤ 2 m per level
+      Latih 100 unit   T1 5–13 m, T3 22–29 m (latihan bisa lama untuk batch besar)
+      Sembuh 100 T1    ≈ 3 m
+
+    Laporan balancing bagian a menunjukkan pemain "rajin" (kota saja) mencapai Markas lv10
+    dalam 34 j 39 m, dan ±90% dari waktu itu dipakai MENUNGGU SUMBER DAYA, bukan menunggu
+    antrean bangun.
+
+    Akibatnya bagi 11B dengan angka sekarang:
+      a. Selesai gratis ≤ 5 menit membuat HAMPIR SEMUA pembangunan langsung selesai:
+         - semua bangunan produksi (≤ 2 m);
+         - Markas lv1–5 (≤ 4 m);
+         - Gudang lv1–7.
+         Yang masih perlu ditunggu hanya Markas lv6–10, Gudang lv8–10, serta Barak dan
+         Rumah Sakit level tinggi.
+      b. Antrean kedua dan percepatan untuk bangunan hampir tidak memengaruhi waktu
+         mencapai Markas lv10, karena hambatannya ada di sumber daya. Perkiraan saya
+         (dipastikan oleh simulasi di 11B-2): skenario (c) hanya beberapa persen lebih cepat
+         dari (a), jauh di bawah sasaran 15–30%. Yang benar-benar mempercepat justru PAKET
+         SUMBER DAYA dari item.
+      c. Item percepatan 3 j dan 8 j, juga aturan bot "pakai otomatis kalau sisa > 1 jam",
+         tidak pernah berguna untuk bangunan dengan angka sekarang. Item ini hanya berguna
+         untuk latihan batch besar.
+
+    PILIHAN (mohon dipilih):
+      A. (Rekomendasi) Jalankan 11B sesuai brief dengan durasi bangun yang ada.
+         - Daftar item dan ambang tetap seperti diusulkan di bawah.
+         - Simulasi 11B-2 mengukur dampak sebenarnya. Kalau hasilnya memang kecil, laporan
+           berisi usulan terpisah, misalnya pengali waktu bangun di config, untuk Anda
+           putuskan. Tabel 11A-1 tidak diubah.
+      B. Turunkan ambang selesai gratis, misalnya 1 menit, dan ganti item percepatan besar
+         (3 j, 8 j) dengan 30 m.
+         - Lebih cocok dengan angka sekarang, tetapi menyimpang dari brief.
+      C. Naikkan waktu bangun sekarang juga (misalnya ×5–×10 untuk Markas, Gudang, Barak,
+         Rumah Sakit, dan tabel produksi).
+         - Ini mengubah balancing 11A-1 yang sudah dikunci dan memerlukan persetujuan
+           khusus. Tidak saya sarankan dilakukan di dalam 11B.
+    Rencana di bawah memakai pilihan A. Aturan bot di 11.1 memakai ambang dari config
+    (bawaan 1 jam) agar mudah disesuaikan.
+
+0.2 Paket sumber daya melebihi kapasitas Gudang
+    accrueResources sudah mempertahankan jumlah di atas kapasitas tanpa memotongnya, tetapi
+    PRODUKSI BERHENTI selama jumlah ≥ kapasitas. Porsi terlindung = 20% kapasitas, dan sisanya
+    bisa dijarah.
+
+    Usulan (sesuai brief): paket boleh melebihi kapasitas.
+      - Tidak ada yang hilang saat dipakai.
+      - Kelebihannya tidak terlindung (aturan jarahan yang ada).
+      - Produksi sumber daya itu berhenti sampai jumlahnya turun di bawah kapasitas.
+    UI menampilkan peringatan sebelum dipakai: "Melebihi kapasitas Gudang: produksi Pangan
+    berhenti dan kelebihan bisa dijarah", dengan pilihan jumlah paket. Tidak ada perubahan
+    rumus.
+
+0.3 Tampilan waktu dan TIME_SCALE (lihat bagian 5)
+    Hitung mundur antrean yang sudah ada berjalan dalam waktu nyata, dan itu harus tetap
+    begitu agar sesuai dengan jam. Durasi item, ambang selesai gratis, dan pratinjau "sisa
+    setelah dipakai" ditampilkan dalam WAKTU GAME. Mohon konfirmasi bahwa ini yang dimaksud
+    dengan "UI selalu menampilkan waktu game".
+
+
+1. SKEMA DATA INVENTORI DAN LEDGER (migrasi Prisma "items")
+---------------------------------------------------------
+
+model InventoryItem {
+  id         String    @id @default(cuid())
+  playerId   String
+  itemId     String              // id di ITEMS (config)
+  quantity   Int                 // > 0; baris dihapus saat menjadi 0
+  expiresAt  DateTime?           // disiapkan, belum dipakai
+  expiryKey  String @default("") // "" = tidak kedaluwarsa; ISO waktu bila ada.
+                                 // SQLite menganggap NULL selalu berbeda di indeks unik,
+                                 // jadi dipakai kunci string.
+  updatedAt  DateTime @updatedAt
+  @@unique([playerId, itemId, expiryKey])
+  @@index([playerId])
+}
+
+model ItemOperation {                 // satu grant atau satu pemakaian
+  id             String   @id @default(cuid())
+  playerId       String
+  kind           String              // grant | use | dev
+  source         String              // starter_pack | update_v1_1 | camp_drop | eruption_material |
+                                     // chest_open | speedup | resource_pack | free_finish | dev | ...
+  reference      String?             // id laporan, antrean, march, atau peti
+  idempotencyKey String?             // dari server (grant) atau client (use)
+  result         String              // JSON hasil (dikembalikan apa adanya saat permintaan diulang)
+  createdAt      DateTime @default(now())
+  @@unique([playerId, idempotencyKey])  // NULL boleh berulang
+  @@index([playerId, createdAt])
+}
+
+model ItemLedger {                    // setiap perubahan jumlah
+  id          String   @id @default(cuid())
+  operationId String                  // relasi ke ItemOperation (cascade)
+  playerId    String
+  itemId      String
+  delta       Int                     // + masuk, − keluar
+  balance     Int                     // jumlah setelah perubahan
+  createdAt   DateTime @default(now())
+  @@index([playerId, createdAt])
+}
+
+Antrean bangun kedua (11B-2, migrasi "build_queues"):
+  - BuildingUpgrade.cityId tidak lagi unik. Ditambah `slot Int @default(1)`,
+    @@unique([cityId, slot]), dan @@unique([buildingId]).
+    Indeks unik buildingId memastikan dua antrean tidak mengerjakan instans yang sama,
+    dan aturan ini dijaga juga oleh DB.
+  - City.upgrade menjadi City.upgrades BuildingUpgrade[].
+  - City.secondQueueUnlocked Boolean @default(false):
+    - diisi true saat Markas mencapai lv4 (di catchUpCity), lalu permanen;
+    - kota lama dengan Markas ≥ 4 diisi oleh migrasi data;
+    - Panel Dev bisa membuka dan menutupnya.
+  - BuildingUpgrade.speedupMs Int @default(0): total percepatan yang dipakai pada antrean
+    itu (untuk laporan dan untuk aturan "batal tidak mengembalikan item").
+  - Antrean latih dan sembuh tidak berubah strukturnya, hanya mendapat speedupMs.
+
+Layanan server (apps/server/src/items/):
+  - grantItems(tx, playerId, items, source, { idempotencyKey?, reference? })
+    - Kalau ada ItemOperation dengan (playerId, idempotencyKey) yang sama, fungsi
+      mengembalikan hasil lama tanpa memberi item lagi.
+    - Kalau belum: upsert InventoryItem, tulis ledger per item, tulis ItemOperation.
+    - Satu-satunya pintu masuk untuk quest, event, dan hadiah.
+  - useItem(tx, playerId, itemId, count, { idempotencyKey, target? })
+    - idempotencyKey dari client sudah ada → kembalikan hasil lama.
+    - cek kepemilikan → kurangi jumlah → jalankan handler efek → ledger → operasi.
+    - Semua dalam satu transaksi: kalau handler gagal, seluruhnya batal dan tidak ada item
+      yang hilang.
+  - Registri handler efek (items/effects.ts): Record<EffectKind, EffectHandler>.
+    - Handler `resource`: tambah sumber daya. Fungsi ini memanggil catchUpCity lebih dulu
+      lewat createCityHandler.
+    - Handler `chest`: kocok tabel loot dengan rng dari context, lalu grantItems
+      (source chest_open).
+    - Handler `speedup`: lihat bagian 3.
+    - Jenis baru (hero, event) cukup menambah handler dan config, tanpa perubahan skema.
+  - Event socket `inventory:changed` { added: [{itemId, qty}], counts }, dikirim setelah
+    commit.
+
+
+2. DAFTAR ITEM AWAL, TABEL LOOT, PAKET AWAL
+-------------------------------------------
+Config: packages/shared/src/config/items.ts
+  ITEMS: Record<ItemId, ItemDef>
+  ItemDef = { id, category, rarity, iconKey, nameKey, descKey, stackable, effect }
+  category: speedup | resource | chest   (cadangan: hero, event)
+  rarity:   common | uncommon | rare | epic
+  effect:   { kind: 'speedup', target: 'any' | 'build' | 'train' | 'heal', seconds }
+          | { kind: 'resource', resource, amount }
+          | { kind: 'chest', lootTableId }
+
+Percepatan umum (target any):
+  speed_any_1m    60 s        common
+  speed_any_5m    300 s       common
+  speed_any_15m   900 s       uncommon
+  speed_any_1h    3.600 s     rare
+  speed_any_3h    10.800 s    rare
+  speed_any_8h    28.800 s    epic
+Percepatan khusus:
+  speed_build_5m, speed_build_15m, speed_build_1h
+  speed_train_15m, speed_train_1h, speed_train_3h
+  speed_heal_5m, speed_heal_15m, speed_heal_1h
+
+Paket sumber daya (kecil / sedang; kira-kira 1 jam / 5 jam produksi satu jenis di Markas 5):
+  res_food_s       2.000     res_food_m        10.000
+  res_obsidian_s   2.000     res_obsidian_m    10.000
+  res_sulfur_s       800     res_sulfur_m       4.000
+  res_geo_s          300     res_geo_m          1.500
+
+Peti:
+  chest_ash   "Peti Ash Walker"   uncommon   (dari kamp)
+  chest_ember "Peti Bara Letusan" rare       (dari Material Letusan)
+
+Tabel loot (LOOT_TABLES, setiap entri berupa bobot):
+  chest_ash: 2 tarikan, tanpa jaminan
+    speed_any_5m 30, speed_any_15m 15, speed_build_5m 15, speed_train_15m 10, speed_heal_5m 8,
+    res_food_s 8, res_obsidian_s 8, res_sulfur_s 4, speed_any_1h 2
+  chest_ember: 3 tarikan, dijamin minimal 1 item rare
+    speed_any_15m 25, speed_build_15m 15, speed_train_1h 10, speed_any_1h 10, res_food_m 8,
+    res_obsidian_m 8, res_sulfur_m 6, res_geo_s 10, speed_any_3h 6, speed_any_8h 2
+  Pengocokan memakai createRng dari context (deterministik di test).
+
+Sumber item (11B-1):
+  Kamp Ash Walker: peluang mendapat 1 chest_ash per kemenangan, menurut level
+    lv1 15%, lv2 20%, lv3 25%, lv4 35%, lv5 45%, lv6 55%, lv7 65%, lv8 80%.
+    Mulai lv6 ada tambahan 10% peluang peti kedua. Hasil drop dicatat di laporan pertempuran
+    (data.items).
+  Material Letusan:
+    - Pengumpulan Material yang terkirim pulang memberi 1 chest_ember, ditambah 1 kalau
+      muatannya penuh.
+    - Merebut titik Material (menang menyerang pengumpul di sana) memberi 1 chest_ember.
+    - Dicatat di laporan kumpul dan laporan pertempuran.
+  Paket awal (akun baru, diberikan di transaksi pembuatan kota, kunci "starter_pack"):
+    speed_any_5m ×5, speed_any_15m ×3, speed_any_1h ×2, speed_build_15m ×3,
+    speed_train_15m ×2, speed_heal_15m ×2, res_food_s ×2, res_obsidian_s ×2, chest_ash ×1
+    (total percepatan ≈ 5 j 25 m)
+  Paket Pembaruan v1.1:
+    - Isinya sama dengan paket awal.
+    - Diberikan sekali ke semua akun yang punya kota (termasuk dony dan bot) oleh
+      syncUpdateGifts saat server start, setelah syncCityLayout.
+    - Idempotensinya dijaga dengan kunci "update_v1_1".
+    - Akun yang sudah menerima "starter_pack" tidak mendapat paket ini.
+    - Notifikasi: laporan baru jenis "item_grant" ("Paket Pembaruan v1.1"), ditampilkan
+      sebagai toast saat pemain masuk, lalu lencana inventori.
+
+
+3. ALUR TRANSAKSI PEMAKAIAN PERCEPATAN (11B-2)
+----------------------------------------------
+Endpoint:
+  - POST /api/city/speedup { queue: {kind: 'build', slot} | {kind:'train'} | {kind:'heal'},
+                             items: [{itemId, count}], idempotencyKey }
+  - POST /api/city/speedup/preview  (tanpa idempotencyKey; tidak mengubah apa pun)
+  - POST /api/city/speedup/auto     { queue, mode: 'finish' | 'no_waste', idempotencyKey, confirm }
+  - POST /api/city/queue/:slot/free-finish { idempotencyKey }
+
+Langkah dalam SATU transaksi (createCityHandler):
+  1. catchUpWorld(tx, now, ...) lalu catchUpCity(tx, cityId, now, timeScale).
+     Semua antrean yang jatuh tempo sebelum `now` (bangun slot 1/2, latih, sembuh)
+     diselesaikan menurut endsAt beserta produksinya. Hasilnya masuk `completed[]`.
+  2. Ambil baris antrean yang dituju.
+     - Kalau tidak ada (sudah selesai di langkah 1) → tolak dengan alasan queue_finished.
+       Item tidak terpakai.
+     - Cek kecocokan target item (any atau sesuai jenis antrean). Kalau tidak cocok →
+       wrong_target.
+  3. Hitung pengurangan:
+       reductionRealMs = Σ scaleDuration(seconds × 1000 × count, timeScale)
+       remainingRealMs = endsAt − now
+       wasteGameMs     = max(0, reductionRealMs − remainingRealMs) × timeScale
+  4. useItem untuk setiap item (cek kepemilikan → kurangi → ledger, source "speedup",
+     reference = id antrean).
+  5. endsAt := max(now, endsAt − reductionRealMs); speedupMs += reductionRealMs.
+  6. Kalau endsAt ≤ now, jalankan catchUpCity(tx, cityId, now) sekali lagi.
+     - Antrean ini selesai pada `now`, setelah semua yang selesai di langkah 1.
+     - Kalau ada beberapa antrean yang endsAt-nya sama (misalnya dua antrean bangun dipercepat
+       bergantian), urutannya: order (bangun 0, latih 1, sembuh 2), lalu slot, lalu id.
+       Urutan ini tetap/deterministik.
+     - completed[] dari langkah 1 dan 6 digabung sesuai urutan waktu, dan item yang selesai
+       karena percepatan ditandai `via: 'speedup'`.
+  7. Respons: state kota + completed + itemOperation. Setelah commit: `city:updated`
+     (completed berurutan) dan `inventory:changed`.
+
+Sisa durasi berlebih hangus. Pratinjau mengembalikan wasteGameMs, dan UI memperingatkan
+kalau pemborosan > 25% dari nilai item yang dipakai dan > 5 menit.
+
+Pembatalan setelah percepatan:
+  - Item tidak dikembalikan (speedupMs hanya tercatat).
+  - Refund sumber daya tetap 50% dari biaya yang dibayar (aturan lama).
+
+Selesai gratis:
+  Sama dengan percepatan, tetapi tanpa item. Syaratnya:
+    remainingRealMs ≤ scaleDuration(QUEUES.freeFinishSeconds × 1000, timeScale)
+  Hanya berlaku untuk antrean bangun. Dicatat sebagai ItemOperation (source "free_finish",
+  tanpa ledger) agar idempoten dan bisa diaudit.
+
+
+4. ALGORITMA PAKAI OTOMATIS (fungsi murni: packages/shared/src/formulas/speedup.ts)
+------------------------------------------------------------------------------------
+Input:
+  - sisa waktu R (detik waktu game, dibulatkan ke atas ke 60 s);
+  - stok item yang cocok (target spesifik untuk jenis antrean ini, dan "any");
+  - mode.
+Semua durasi item adalah kelipatan 60 s, jadi dipakai satuan menit dan tidak ada pembulatan.
+
+Mode "finish" (selesaikan, pemborosan sekecil mungkin):
+  - Cari multiset dengan Σ ≥ R yang meminimalkan, berurutan:
+      (1) pemborosan Σ − R;
+      (2) jumlah item umum (spesifik didahulukan);
+      (3) jumlah item total.
+  - Caranya pemrograman dinamis knapsack terbatas atas jumlah menit 0 … R + maks(item)
+    (paling banyak beberapa ribu sel × ≤ 9 jenis item, cepat).
+  - Kalau stok tidak cukup untuk menyelesaikan → kembalikan semua item yang cocok, ditandai
+    "tidak selesai".
+Mode "no_waste":
+  - Cari multiset dengan Σ ≤ R yang memaksimalkan Σ, lalu (2) dan (3) di atas.
+  - Bisa kosong kalau item terkecil > R.
+Output: daftar {itemId, count}, totalGameSeconds, wasteGameSeconds, finishes (boolean).
+
+Fungsi yang sama dipakai oleh:
+  - server: pratinjau dan pemakaian; server tidak pernah menerima kombinasi dari client
+    untuk mode otomatis;
+  - bot: precheck sebelum memanggil endpoint;
+  - test.
+
+
+5. TIME_SCALE DAN PERCEPATAN / SELESAI GRATIS
+----------------------------------------------
+- Durasi item dan ambang selesai gratis dinyatakan dalam waktu game. Konversi ke waktu nyata
+  memakai helper yang sama dengan durasi bangun:
+    realMs = scaleDuration(gameMs, timeScale)
+- Contoh dengan TIME_SCALE = 10 (dev):
+    - percepatan 1 jam memotong 6 menit waktu nyata;
+    - selesai gratis berlaku saat sisa ≤ 30 detik waktu nyata (= 5 menit waktu game);
+    - percepatan 5 menit memotong 30 detik nyata.
+- Sisa waktu game untuk pratinjau, pemborosan, dan syarat tombol di client dihitung sebagai
+  remainingRealMs × timeScale. Client mendapat timeScale dari GET /health (sudah ada).
+- Server satu-satunya yang memutuskan. Client hanya menampilkan pratinjau dari endpoint
+  preview, dan tombol "Selesaikan gratis" berbasis perkiraan client. Server tetap memeriksa
+  ulang (alasan free_finish_too_early).
+- Akan ditulis di CLAUDE.md dan GDD: di dev dengan TIME_SCALE besar, item terasa "kecil" dalam
+  waktu nyata tetapi nilainya sama dalam waktu game. Hitung mundur di HUD tetap waktu nyata.
+
+
+6. METODE SIMULASI BALANCE DAN ANGGARAN PERCEPATAN
+---------------------------------------------------
+Di tools/balance/src/sim/economy.ts, simulateEconomy mendapat opsi baru (tabel 11A-1 tidak
+diubah):
+  - queues: 1 | 2
+      Antrean kedua terbuka di Markas 4, dan pemilihan bangunan memakai aturan yang sama.
+      Antrean 2 tidak boleh menaikkan Markas, dan batas level memakai Markas saat ini.
+  - speedupBudget: menit waktu game per hari (+ stok awal)
+      Dipakai rakus: selalu untuk antrean yang paling lama selesai, dengan mode no_waste,
+      lalu selesai gratis saat ≤ 5 m.
+  - freeFinish: true/false
+  - resourcePacks: nilai harian (dari sumber yang sama). Dilaporkan TERPISAH agar efek
+    percepatan dan efek paket bisa dibedakan.
+
+Skenario (kota saja, lalu diulang untuk kota + kumpul):
+  a. 1 antrean, tanpa item (acuan 11A-1)
+  b. 2 antrean + selesai gratis
+  c. 2 antrean + selesai gratis + anggaran percepatan
+  c+. seperti c ditambah paket sumber daya (informasi saja)
+Dilaporkan: waktu ke Markas lv5, lv6, lv10, serta persentase lebih cepat dibanding a.
+
+Anggaran percepatan tanpa monetisasi (per hari, pemain aktif):
+  - Kamp: march per hari (asumsi pemain aktif, misalnya 12–20 kemenangan per hari di lv
+    zonanya) × peluang drop × nilai harapan percepatan per peti (dari tabel loot).
+  - Material Letusan: letusan tiap 60 menit (24 per hari), asumsi berhasil 2–4 kali per hari
+    × nilai harapan chest_ember.
+  - Paket awal: 5 j 25 m ÷ 7 hari ≈ 46 m per hari.
+  - Ditampilkan juga sebagai persentase dari waktu bangun yang diantrekan pemain aktif per
+    hari (dari skenario a).
+  - Anggaran total dibagi: sumber 11B ±40%, quest dan misi harian 11E ±60%. Laporan
+    menyebut berapa menit per hari yang "disisihkan" untuk 11E.
+  - Batas atas usulan: percepatan menutup paling banyak 20% (rentang 15–25%) dari waktu bangun
+    harian. Kalau sumber 11B melewati porsinya, laporan mengusulkan peluang drop yang lebih
+    rendah. Angka di config tidak diubah sendiri.
+  - Sasaran (c) 15–30% lebih cepat untuk Markas lv10. Kalau hasilnya jauh di bawah sasaran
+    (lihat 0.1), laporan menjelaskan penyebabnya dan memberi usulan, tanpa mengubah angka.
+
+Hasil ditulis ke docs/BALANCING_REPORT.md lewat bagian baru "Fase 11B: antrean kedua dan
+percepatan" (report.ts / cityReport.ts), dibuat ulang dengan `npm run balance`.
+
+
+7. DAFTAR FILE YANG DIUBAH / DIBUAT
+-----------------------------------
+Shared (packages/shared/src):
+  config/items.ts (baru)       ITEMS, LOOT_TABLES, STARTER_PACK, UPDATE_V1_1_PACK, CAMP_ITEM_DROPS,
+                               ERUPTION_ITEM_REWARDS
+  config/queues.ts (baru)      QUEUES: secondBuildQueueHqLevel 4, freeFinishSeconds 300,
+                               wasteWarnShare 0.25, botAutoSpeedupMinSeconds 3600
+  formulas/items.ts (baru)     rollLoot, itemsMatching, describeEffect
+  formulas/speedup.ts (baru)   planSpeedup (auto), applySpeedup (endsAt, waste), canFreeFinish
+  formulas/upgrade.ts          checkBuild/checkUpgrade: queueBusy menjadi freeSlots/busyBuildingIds,
+                               alasan baru: same_building, no_free_slot
+  types/items.ts (baru)        skema zod: request use/grant/speedup/preview/auto, InventoryView,
+                               ItemLedgerEntry
+  types/city.ts                queue → queues[] (slot, speedupMs), secondQueueUnlocked,
+                               CompletedItem.via
+  index.ts                     ekspor
+Server (apps/server):
+  prisma/schema.prisma + 2 migrasi (items, build_queues)
+  src/items/store.ts, effects.ts, grant.ts, sync.ts (syncUpdateGifts), routes.ts (baru)
+  src/city/engine.ts           catchUpCity: banyak slot bangun, membuka antrean kedua, urutan
+                               deterministik
+  src/routes/city.ts           upgrade/build memilih slot kosong; cancel per slot; speedup,
+                               preview, auto, free-finish
+  src/routes/me.ts             paket awal saat membuat kota
+  src/march/battle.ts, engine.ts, world/eruption.ts   drop peti dan laporannya
+  src/routes/dev.ts            item tambah/hapus, paket awal, ledger, sisa antrean, antrean kedua
+  src/socket.ts / notices      inventory:changed
+  src/index.ts                 syncUpdateGifts setelah syncCityLayout
+Client (apps/client):
+  src/inventory/InventoryDrawer.tsx, ItemDetail.tsx, ChestResult.tsx, useInventory.ts (baru)
+  src/city/QueuePanel / CityHud  dua slot bangun (slot 2 terkunci "Markas lv4"), tombol percepat,
+                               selesaikan gratis
+  src/city/SpeedupPicker.tsx (baru)  daftar item, pratinjau, pakai otomatis + mode, peringatan
+                               pemborosan
+  src/ui/HudLayout / ikon tas  lencana jumlah item baru
+  src/assets/manifest.ts       itemIcons (placeholder lewat script assets:placeholders)
+  src/dev/DevItemTools.tsx (baru), DevPlotTools/DevServerTools (sisa antrean, antrean kedua)
+  i18n id/en                   items.*, inventory.*, speedup.*, queue.*, errors.*, reports.item_grant
+Bot (tools/bots): decide.ts (antrean kedua, selesai gratis, pakai otomatis, buka peti/paket),
+  client.ts (endpoint baru), bot.ts, stats.ts. Tidak pernah memakai akun dony (bot hanya
+  memakai kredensial dari file bot, dan endpoint dev hanya mark-bot/resources seperti
+  aturan yang ada).
+Balance (tools/balance): sim/economy.ts, sim/speedupBudget.ts (baru), report.ts, analysis.ts.
+Docs: GDD (§5 antrean, bab item baru), CLAUDE.md, TODO.md, CHANGELOG, BALANCING_REPORT
+  (dibuat ulang).
+
+
+8. RENCANA TEST
+---------------
+Shared (Vitest):
+  - Validasi config item: id unik, kunci i18n ada, tabel loot hanya merujuk item yang ada,
+    bobot > 0.
+  - rollLoot deterministik dengan seed, dan peti ember dijamin memberi 1 item rare.
+  - planSpeedup (dua mode):
+    - kasus pas tepat;
+    - item spesifik didahulukan;
+    - item paling sedikit;
+    - stok kurang;
+    - R = 0;
+    - perbandingan dengan brute force untuk stok kecil acak (properti).
+  - applySpeedup/canFreeFinish dengan TIME_SCALE 1 dan 10: 5 m game = 30 s nyata, batas
+    tepat di ambang.
+  - checkUpgrade dua antrean:
+    - same_building;
+    - Markas sedang naik 4→5 di slot 1 → slot 2 maksimal level 4;
+    - slot 2 terkunci sebelum Markas 4.
+Server (Vitest, SQLite sementara):
+  - Grant idempoten: kunci sama dua kali = sekali, juga untuk paket awal dan update_v1_1.
+  - Use idempoten: requestKey sama dua kali = satu pengurangan, dan respons kedua sama dengan
+    yang pertama.
+  - Transaksi gagal di tengah (handler efek dibuat melempar error) → jumlah item, ledger, dan
+    sumber daya tidak berubah.
+  - Kepemilikan: memakai item yang tidak dimiliki ditolak, dan jumlah tidak pernah negatif.
+  - Paket sumber daya melebihi kapasitas: jumlah bertambah, produksi berhenti, porsi
+    jarahan benar.
+  - Peti: hasil sesuai rng, dan ledger chest_open tercatat.
+  - Drop kamp dan Material dengan rng palsu, tercatat di laporan.
+  - Percepatan:
+    - catch-up dijalankan sebelum percepatan (produksi sampai now dengan level lama);
+    - antrean yang sudah jatuh tempo tidak memakan item;
+    - endsAt berkurang dengan konversi TIME_SCALE;
+    - selesai langsung kalau endsAt ≤ now;
+    - urutan completed[] benar saat antrean latih juga selesai di catch-up yang sama.
+  - Pembatalan setelah percepatan: refund 50% sumber daya, item tidak kembali.
+  - Selesai gratis: berhasil di ambang, ditolak 1 detik di atasnya (TIME_SCALE 1 dan 10).
+  - Dua antrean:
+    - keduanya selesai pada saat yang sama (urutan deterministik);
+    - catch-up panjang yang melewati beberapa penyelesaian di kedua slot (produksi per
+      segmen);
+    - percepatan di slot 1 saat slot 2 juga jatuh tempo;
+    - dua antrean pada instans yang sama ditolak (oleh aturan dan oleh indeks unik).
+  - Antrean kedua tetap terbuka walau Markas diturunkan lewat dev; toggle dev.
+  - syncUpdateGifts:
+    - dijalankan dua kali tetap memberi sekali;
+    - diuji pada SALINAN dev.db (bukan dev.db) dengan script db:check-items, mengikuti pola
+      db:check-layout;
+    - akun dengan starter_pack tidak mendapat paket pembaruan.
+  - Endpoint dev 404 tanpa devTools.
+Client: i18n audit, test fungsi murni (format waktu game, peringatan pemborosan), test aset
+  ikon item.
+Bot: test decide (antrean kedua, selesai gratis, ambang pakai otomatis, peti/paket hanya
+  saat sumber daya kurang).
+Manual:
+  - UI di 1280 px dan ±1000 px;
+  - bot run 1 jam di TIME_SCALE 10 pada server kedua dengan salinan DB (memakai pola
+    balance:botrun --server/--db), sambil menghitung antrean kedua dan percepatan yang
+    terpakai;
+  - FPS kota sebelum dan sesudah.
+
+
+9. RISIKO
+---------
+- Dampak ke progres kecil karena hambatan sumber daya (0.1). Sasaran 15–30% mungkin tidak
+  tercapai tanpa mengubah durasi bangun. Akan dilaporkan dengan data, bukan diakali.
+- Perubahan bentuk API: CityState.queue menjadi queues[], dan cancel menjadi per slot.
+  Client, bot, dan test lama perlu diperbarui sekaligus (bot lama di proses lain akan gagal
+  sampai diperbarui).
+- Migrasi skema BuildingUpgrade (melepas unik cityId) di SQLite berarti tabel dibuat ulang
+  oleh Prisma. Diuji pada salinan DB; dev.db diberi cadangan dulu.
+- Idempotensi: kunci dari client harus unik per niat. UI membuat UUID per klik dan
+  memakainya lagi saat retry. Kalau kunci yang sama dipakai untuk permintaan lain, server
+  mengembalikan hasil lama (didokumentasikan).
+- Paket melebihi kapasitas bisa membuat produksi berhenti tanpa disadari pemain. Dimitigasi
+  dengan peringatan UI dan pilihan jumlah.
+- Urutan event dengan dua slot pada endsAt yang sama harus deterministik: order lalu slot
+  lalu id.
+- Scheduler dan catch-up sekarang memproses beberapa baris BuildingUpgrade per kota. Perlu
+  dicek kinerjanya di tick (satu transaksi per tick) dengan bot run.
+- Ukuran ledger tumbuh terus. Untuk sekarang tidak dipangkas; catat di TODO "Sebelum online"
+  (retensi atau arsip).
+- Paket Pembaruan juga diberikan ke bot. Kalau nanti pakai db:reset-world --fresh, akun baru
+  mendapat starter_pack, bukan update_v1_1 (sesuai rancangan).
+
+
+10. KEPUTUSAN YANG SAYA MINTA
+-----------------------------
+K1. Durasi bangun (0.1): A (rekomendasi), B, atau C?
+K2. Paket melebihi kapasitas (0.2): boleh melebihi, kelebihan tidak terlindung, produksi
+    jenis itu berhenti, dengan peringatan UI. Setuju?
+K3. Tampilan waktu (0.3): hitung mundur tetap waktu nyata; item, ambang, dan pratinjau dalam
+    waktu game. Setuju?
+K4. Daftar item, tabel loot, peluang drop, dan isi paket awal (bagian 2): setuju, atau ada
+    angka yang diubah?
+K5. Bentuk API antrean: queue → queues[] dan cancel per slot (perubahan memutus kompatibilitas
+    dalam satu commit). Setuju?

@@ -40,6 +40,11 @@ model Player {
   allianceMember   AllianceMember?
   joinRequests     AllianceJoinRequest[]
   allianceMessages AllianceMessage[]
+  /// Items (Phase 11B-1).
+  inventory        InventoryItem[]
+  itemOperations   ItemOperation[]
+  /// Inventory last opened: items granted after it count for the badge.
+  inventorySeenAt  DateTime?
 }
 
 model City {
@@ -266,6 +271,8 @@ model March {
   gatherAmount    Int?
   /// Territory gathering bonus fixed on arrival (Phase 7).
   gatherMultiplier Float    @default(1)
+  /// The gathered point is Eruption Material (Phase 11B-1): chests on the way home.
+  gatherMaterial  Boolean  @default(false)
   gatherStartedAt DateTime?
   cargoFood       Int       @default(0)
   cargoObsidian   Int       @default(0)
@@ -412,5 +419,61 @@ model AllianceMessage {
   createdAt  DateTime @default(now())
 
   @@index([allianceId, createdAt])
+  @@index([playerId, createdAt])
+}
+
+/// One stack of an item a player owns (Phase 11B-1). Rows at 0 are deleted.
+model InventoryItem {
+  id        String    @id @default(cuid())
+  playerId  String
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// ItemId (packages/shared/src/config/items.ts).
+  itemId    String
+  quantity  Int
+  /// Prepared for expiring items (not used yet).
+  expiresAt DateTime?
+  /// "" = never expires; otherwise the ISO time. A string because SQLite treats NULLs as distinct in unique indexes.
+  expiryKey String    @default("")
+  updatedAt DateTime  @updatedAt
+
+  @@unique([playerId, itemId, expiryKey])
+  @@index([playerId])
+}
+
+/// One grant or use of items, with its result (Phase 11B-1). A repeated idempotency key returns
+/// the stored result instead of granting or using again.
+model ItemOperation {
+  id             String       @id @default(cuid())
+  playerId       String
+  player         Player       @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  /// grant | use | dev
+  kind           String
+  /// ItemSource (starter_pack, update_v1_1, camp_drop, eruption_material, chest_open, resource_pack, speedup, dev).
+  source         String
+  /// Report, queue, march or chest this belongs to.
+  reference      String?
+  idempotencyKey String?
+  /// JSON result returned again on a repeated key.
+  result         String
+  createdAt      DateTime     @default(now())
+  ledger         ItemLedger[]
+
+  @@unique([playerId, idempotencyKey])
+  @@index([playerId, createdAt])
+}
+
+/// Every change of an item count (Phase 11B-1).
+model ItemLedger {
+  id          String        @id @default(cuid())
+  operationId String
+  operation   ItemOperation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  playerId    String
+  itemId      String
+  /// + received, − used or removed.
+  delta       Int
+  /// Count after this change.
+  balance     Int
+  createdAt   DateTime      @default(now())
+
   @@index([playerId, createdAt])
 }

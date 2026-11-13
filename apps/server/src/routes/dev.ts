@@ -55,6 +55,7 @@ import { revealCircle } from '../world/fog';
 import { GARRISON_ENDS_AT, setFortressOwner } from '../world/fortress';
 import { createEruption, readEruptionView } from '../world/eruption';
 import { catchUpWorld, createCityHandler, refused, type CityRouteDeps } from './cityMutation';
+import { registerDevItemRoutes } from '../items/devRoutes';
 
 /** Radius revealed for me around a new test opponent's city (so it can be attacked right away). */
 const OPPONENT_REVEAL_RADIUS = 4;
@@ -459,5 +460,5 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
     setSessionCookie(app, reply, target);
     return reply.send(toMeResponse(target));
   });
+  registerDevItemRoutes(app, { prisma, now: deps.now });
 }
-

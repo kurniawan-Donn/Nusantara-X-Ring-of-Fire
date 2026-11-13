@@ -20,7 +20,7 @@ import { encodePng } from '@nusantarax/render/png';
 import { measureSprite } from '@nusantarax/render/measure';
 import { PX_PER_BU_UP } from '@nusantarax/render/shadowFit';
 import { RENDER } from '@nusantarax/render/spec';
-import { assetManifest, cityAssets, citySprites, type CityArtMetaEntry, type IconKind, type MarkerKind, type SpriteAsset } from '../src/assets/manifest';
+import { assetManifest, cityAssets, citySprites, itemAssets, type CityArtMetaEntry, type IconKind, type ItemIconKey, type MarkerKind, type SpriteAsset } from '../src/assets/manifest';
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const META_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'city-art.meta.json');
@@ -340,6 +340,41 @@ function icon(kind: IconKind): Canvas {
   return c;
 }
 
+// ------------------------------------------------------------------ item icons (Phase 11B-1)
+
+const RESOURCE_ICON_COLORS: Record<string, number> = { food: 0x9bc25c, obsidian: 0x8c7fb8, sulfur: 0xe0c33a, geothermal: 0xe0602a };
+const SPEEDUP_ICON_COLORS: Record<string, number> = { any: 0xf3ead8, build: 0xe0702a, train: 0x8fb0d8, heal: 0x7fd36b };
+
+/** Placeholder item icon: hourglass (speedups), crystal (resource packs), chest. */
+function itemIcon(kind: ItemIconKey): Canvas {
+  const c = new Canvas(64, 64);
+  const m = { x: 32, y: 32 };
+  c.fill(circle(m, 30), 0x15130f, 0.9);
+  const [group, variant] = kind.split('_') as [string, string];
+  if (group === 'speedup') {
+    const color = SPEEDUP_ICON_COLORS[variant] ?? 0xf3ead8;
+    c.outline(circle(m, 29), 3, color, 0.95);
+    c.fill([{ x: 20, y: 14 }, { x: 44, y: 14 }, { x: 32, y: 32 }], color);
+    c.fill([{ x: 32, y: 32 }, { x: 44, y: 50 }, { x: 20, y: 50 }], shade(color, 0.7));
+    c.line({ x: 18, y: 13 }, { x: 46, y: 13 }, 3, 0xc8a060);
+    c.line({ x: 18, y: 51 }, { x: 46, y: 51 }, 3, 0xc8a060);
+  } else if (group === 'resource') {
+    const color = RESOURCE_ICON_COLORS[variant] ?? 0xf3ead8;
+    c.outline(circle(m, 29), 3, 0xc8a060, 0.9);
+    c.fill([{ x: 32, y: 12 }, { x: 48, y: 30 }, { x: 32, y: 52 }, { x: 16, y: 30 }], color);
+    c.fill([{ x: 32, y: 12 }, { x: 48, y: 30 }, { x: 32, y: 30 }], shade(color, 1.2));
+    c.outline([{ x: 32, y: 12 }, { x: 48, y: 30 }, { x: 32, y: 52 }, { x: 16, y: 30 }], 2, shade(color, 0.5));
+  } else {
+    const lid = kind === 'chest_ember' ? 0xe0702a : 0x8a7a5c;
+    c.outline(circle(m, 29), 3, kind === 'chest_ember' ? 0xe0702a : 0xc8a060, 0.95);
+    c.fill([{ x: 14, y: 30 }, { x: 50, y: 30 }, { x: 50, y: 50 }, { x: 14, y: 50 }], 0x6b5038);
+    c.fill([{ x: 14, y: 30 }, { x: 18, y: 18 }, { x: 46, y: 18 }, { x: 50, y: 30 }], lid);
+    c.fill([{ x: 29, y: 30 }, { x: 35, y: 30 }, { x: 35, y: 38 }, { x: 29, y: 38 }], 0xe8c66a);
+    c.outline([{ x: 14, y: 30 }, { x: 50, y: 30 }, { x: 50, y: 50 }, { x: 14, y: 50 }], 2, 0x2a2018);
+  }
+  return c;
+}
+
 // ------------------------------------------------------------------ background
 
 const hash = (x: number, y: number) => {
@@ -427,6 +462,10 @@ for (const asset of citySprites()) {
 }
 for (const [kind, asset] of Object.entries(cityAssets.icons)) {
   write(asset.url, icon(kind as IconKind));
+  count++;
+}
+for (const [kind, asset] of Object.entries(itemAssets.icons)) {
+  write(asset.url, itemIcon(kind as ItemIconKey));
   count++;
 }
 if (!FORCE && (meta as { background?: { source: string } }).background?.source !== undefined) kept += cityAssets.background.pieces.length;

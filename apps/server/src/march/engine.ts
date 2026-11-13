@@ -1,3 +1,5 @@
+import { eruptionGatherItems, type ItemStack } from '@nusantarax/shared';
+import { grantItems } from '../items/store';
 import {
   addResources,
   buildTimeline,
@@ -176,6 +178,8 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
       gatherLevel: node.level,
       gatherResource: node.resource,
       gatherMultiplier: multiplier,
+      // Eruption Material point (Phase 11B-1): chests when the cargo reaches home.
+      gatherMaterial: node.eruptionId !== null,
       endsAt,
     },
   });
@@ -210,6 +214,15 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
   if (m.kind === 'gather' && isResourceKey(m.gatherResource)) {
     const delivered = cargo[m.gatherResource];
     const target = { x: m.targetX, y: m.targetY };
+    // Eruption Material brought home: chests (Phase 11B-1); one more when the gathering was
+    // completed in full (not recalled, point not expired, the whole planned load delivered).
+    let items: ItemStack[] = [];
+    if (m.gatherMaterial && delivered > 0) {
+      const fullLoad = !m.recalled && !m.pointExpired && delivered >= (m.gatherAmount ?? Infinity);
+      items = eruptionGatherItems(fullLoad);
+      await grantItems(db, m.playerId, items, 'eruption_material', at, { reference: m.id });
+      out.gainItems(m.playerId, items, 'eruption_material');
+    }
     await createReport(db, m.playerId, {
       kind: 'gather',
       target,
@@ -221,6 +234,7 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
       troops: m.troops,
       recalled: m.recalled,
       pointExpired: m.pointExpired,
+      items,
     });
   }
   await flushEruptionReport(db, m, ctx, false);

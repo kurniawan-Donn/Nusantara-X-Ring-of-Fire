@@ -154,6 +154,9 @@ describe('Ash Walker camps', () => {
     const [report] = await battleReports();
     expect(report).toMatchObject({ role: 'attacker', targetKind: 'camp', campLevel: 1, winner: 'attacker', reward: campReward(1) });
     expect(report!.defender).toEqual({ username: null, faction: null, isBot: false, isNpc: true });
+    // Item drop (Phase 11B-1): what the report lists is what the inventory received (starter pack has 1 chest).
+    const chests = await ctx.prisma.inventoryItem.findFirst({ where: { playerId: me.playerId, itemId: 'chest_ash' } });
+    expect((chests?.quantity ?? 0) - 1).toBe(report!.items.filter((i) => i.itemId === 'chest_ash').reduce((sum, i) => sum + i.count, 0));
     const losses = report!.attackerArmy.wounded.concat(report!.attackerArmy.dead).reduce((s, x) => s + x.count, 0);
     const wounded = report!.attackerArmy.wounded.reduce((s, x) => s + x.count, 0);
     expect(wounded).toBe(Math.round(losses * 0.7));

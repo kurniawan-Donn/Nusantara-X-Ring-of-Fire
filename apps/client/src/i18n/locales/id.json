@@ -174,6 +174,11 @@
     },
     "chat": {
       "text": "Pesan 1–300 karakter."
+    },
+    "item": {
+      "unknown": "Item tidak dikenal.",
+      "count": "Jumlah harus 1–100.",
+      "idempotencyKey": "Kunci permintaan tidak valid."
     }
   },
   "errors": {
@@ -203,7 +208,8 @@
     "request_not_found": "Permintaan tidak ditemukan.",
     "chat_rate_limited": "Terlalu cepat. Tunggu sebentar sebelum mengirim lagi.",
     "migration_blocked": "Migrasi tidak bisa dilakukan sekarang.",
-    "eruption_active": "Letusan atau peringatannya sedang berlangsung."
+    "eruption_active": "Letusan atau peringatannya sedang berlangsung.",
+    "item_blocked": "Item tidak bisa dipakai."
   },
   "buildings": {
     "hq": {
@@ -503,7 +509,26 @@
       "setPlotLevel": "Atur level",
       "removeInstance": "Kosongkan plot",
       "fillPlots": "Isi semua plot",
-      "fillPlotsDone": "{{count}} plot diisi."
+      "fillPlotsDone": "{{count}} plot diisi.",
+      "items": "Item",
+      "itemUser": "Nama akun (kosong = saya)",
+      "item": "Item",
+      "itemAmount": "Jumlah item",
+      "itemAdd": "Tambah",
+      "itemRemove": "Hapus",
+      "starterPack": "Beri paket awal",
+      "itemLedger": "Lihat ledger",
+      "itemLedgerEmpty": "Ledger kosong.",
+      "itemSource": {
+        "starter_pack": "Paket awal",
+        "update_v1_1": "Paket Pembaruan v1.1",
+        "camp_drop": "Drop kamp",
+        "eruption_material": "Material Letusan",
+        "chest_open": "Buka peti",
+        "resource_pack": "Paket sumber daya",
+        "speedup": "Percepatan",
+        "dev": "Panel Dev"
+      }
     },
     "metrics": {
       "requests": "Request/menit",
@@ -734,7 +759,8 @@
       "attack_cancelled": "March batal",
       "hospital_full": "Rumah Sakit penuh",
       "eruption_loss": "Korban letusan",
-      "city_compensation": "Kompensasi pembaruan kota"
+      "city_compensation": "Kompensasi pembaruan kota",
+      "item_grant": "Item diterima"
     },
     "gather": {
       "point": "Titik",
@@ -802,6 +828,17 @@
       "text": "Kota dipindah ke tata letak plot v1.1. Produksi sedikit turun, jadi kekurangannya dibayar sekali untuk {{hours}} jam.",
       "shortfall": "Kekurangan per jam",
       "paid": "Diterima"
+    },
+    "items": "Item",
+    "itemGrant": {
+      "starter_pack": "Paket awal untuk kota barumu.",
+      "update_v1_1": "Terima kasih sudah bermain sejak v1.0. Ini Paket Pembaruan v1.1: percepatan, sumber daya, dan satu peti. Buka Inventori untuk melihatnya.",
+      "camp_drop": "Rampasan dari kamp.",
+      "eruption_material": "Hadiah Material Letusan.",
+      "chest_open": "Isi peti.",
+      "resource_pack": "Paket sumber daya.",
+      "speedup": "Percepatan.",
+      "dev": "Item dari Panel Dev."
     }
   },
   "alliance": {
@@ -944,5 +981,162 @@
       "warning": "Awas: jalur atau tujuan masuk area letusan Tambora, yang akan segera meletus.",
       "eruption": "Awas: Tambora sedang meletus. Pasukan di area kehilangan 2% per menit, dan pengumpulan berhenti."
     }
+  },
+  "items": {
+    "speed_any_1m": {
+      "name": "Percepatan 1 menit",
+      "desc": "Memangkas waktu antrean apa pun. Durasinya dalam waktu game."
+    },
+    "speed_any_5m": {
+      "name": "Percepatan 5 menit",
+      "desc": "Memangkas waktu antrean apa pun. Durasinya dalam waktu game."
+    },
+    "speed_any_15m": {
+      "name": "Percepatan 15 menit",
+      "desc": "Memangkas waktu antrean apa pun. Durasinya dalam waktu game."
+    },
+    "speed_any_1h": {
+      "name": "Percepatan 1 jam",
+      "desc": "Memangkas waktu antrean apa pun. Durasinya dalam waktu game."
+    },
+    "speed_any_3h": {
+      "name": "Percepatan 3 jam",
+      "desc": "Memangkas waktu antrean apa pun. Durasinya dalam waktu game."
+    },
+    "speed_any_8h": {
+      "name": "Percepatan 8 jam",
+      "desc": "Memangkas waktu antrean apa pun. Durasinya dalam waktu game."
+    },
+    "speed_build_5m": {
+      "name": "Percepatan Bangun 5 menit",
+      "desc": "Memangkas waktu antrean bangun. Durasinya dalam waktu game."
+    },
+    "speed_build_15m": {
+      "name": "Percepatan Bangun 15 menit",
+      "desc": "Memangkas waktu antrean bangun. Durasinya dalam waktu game."
+    },
+    "speed_build_1h": {
+      "name": "Percepatan Bangun 1 jam",
+      "desc": "Memangkas waktu antrean bangun. Durasinya dalam waktu game."
+    },
+    "speed_train_15m": {
+      "name": "Percepatan Latih 15 menit",
+      "desc": "Memangkas waktu latihan di Barak. Durasinya dalam waktu game."
+    },
+    "speed_train_1h": {
+      "name": "Percepatan Latih 1 jam",
+      "desc": "Memangkas waktu latihan di Barak. Durasinya dalam waktu game."
+    },
+    "speed_train_3h": {
+      "name": "Percepatan Latih 3 jam",
+      "desc": "Memangkas waktu latihan di Barak. Durasinya dalam waktu game."
+    },
+    "speed_heal_5m": {
+      "name": "Percepatan Rawat 5 menit",
+      "desc": "Memangkas waktu perawatan di Rumah Sakit. Durasinya dalam waktu game."
+    },
+    "speed_heal_15m": {
+      "name": "Percepatan Rawat 15 menit",
+      "desc": "Memangkas waktu perawatan di Rumah Sakit. Durasinya dalam waktu game."
+    },
+    "speed_heal_1h": {
+      "name": "Percepatan Rawat 1 jam",
+      "desc": "Memangkas waktu perawatan di Rumah Sakit. Durasinya dalam waktu game."
+    },
+    "res_food_s": {
+      "name": "Karung Pangan Kecil",
+      "desc": "Menambah 2.000 Pangan ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_food_m": {
+      "name": "Karung Pangan Sedang",
+      "desc": "Menambah 10.000 Pangan ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_obsidian_s": {
+      "name": "Peti Obsidian Kecil",
+      "desc": "Menambah 2.000 Obsidian ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_obsidian_m": {
+      "name": "Peti Obsidian Sedang",
+      "desc": "Menambah 10.000 Obsidian ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_sulfur_s": {
+      "name": "Kantong Sulfur Kecil",
+      "desc": "Menambah 800 Sulfur ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_sulfur_m": {
+      "name": "Kantong Sulfur Sedang",
+      "desc": "Menambah 4.000 Sulfur ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_geo_s": {
+      "name": "Sel Geotermal Kecil",
+      "desc": "Menambah 300 Geotermal ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "res_geo_m": {
+      "name": "Sel Geotermal Sedang",
+      "desc": "Menambah 1.500 Geotermal ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
+    },
+    "chest_ash": {
+      "name": "Peti Ash Walker",
+      "desc": "Rampasan dari kamp Ash Walker. Berisi dua item: percepatan atau paket sumber daya."
+    },
+    "chest_ember": {
+      "name": "Peti Bara Letusan",
+      "desc": "Dari Material Letusan. Berisi tiga item, minimal satu langka."
+    }
+  },
+  "inventory": {
+    "title": "Inventori",
+    "button": "Inventori",
+    "empty": "Belum ada item di kategori ini.",
+    "category": {
+      "speedup": "Percepatan",
+      "resource": "Sumber daya",
+      "chest": "Peti"
+    },
+    "rarity": {
+      "common": "Umum",
+      "uncommon": "Tidak umum",
+      "rare": "Langka",
+      "epic": "Epik"
+    },
+    "owned": "Dimiliki: {{n}}",
+    "effect": {
+      "speedup": {
+        "any": "Memangkas {{time}} dari antrean apa pun.",
+        "build": "Memangkas {{time}} dari antrean bangun.",
+        "train": "Memangkas {{time}} dari latihan.",
+        "heal": "Memangkas {{time}} dari perawatan."
+      },
+      "resource": "Menambah {{amount}} {{resource}}.",
+      "chest": "Buka untuk mendapat item acak."
+    },
+    "useOnQueue": "Percepatan dipakai langsung pada antrean (segera hadir).",
+    "count": "Jumlah",
+    "max": "Maks",
+    "overCapacity": "Melebihi kapasitas Gudang: produksi {{resource}} berhenti dan kelebihannya bisa dijarah.",
+    "use": "Pakai ({{n}})",
+    "open": "Buka ({{n}})",
+    "chestResult": "Isi peti:",
+    "resourceAdded": "+{{amount}} {{resource}} masuk ke kota.",
+    "nowOverCapacity": "Sekarang di atas kapasitas Gudang.",
+    "received": {
+      "starter_pack": "Paket awal diterima: {{items}}",
+      "update_v1_1": "Paket Pembaruan v1.1 diterima: {{items}}",
+      "camp_drop": "Rampasan kamp: {{items}}",
+      "eruption_material": "Hadiah Material Letusan: {{items}}",
+      "chest_open": "Isi peti: {{items}}",
+      "resource_pack": "Paket sumber daya: {{items}}",
+      "speedup": "Percepatan: {{items}}",
+      "dev": "Item dari Panel Dev: {{items}}"
+    }
+  },
+  "time": {
+    "hoursMinutes": "{{hours}} jam {{minutes}} menit",
+    "hours": "{{n}} jam",
+    "minutes": "{{n}} menit"
+  },
+  "itemBlocked": {
+    "not_owned": "Item tidak cukup.",
+    "use_on_queue": "Item ini dipakai pada antrean, bukan dari inventori."
   }
 }

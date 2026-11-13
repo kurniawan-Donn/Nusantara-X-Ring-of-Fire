@@ -13,7 +13,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 
 - [x] **Label berdekatan** (diperbaiki setelah 11A-3): sekarang lencana di semua zoom, nama hanya saat disorot atau dipilih, plus tombol "Tampilkan nama". Saat "Tampilkan nama" aktif, nama di kota penuh masih bisa bertumpuk; itu pilihan pemain.
 - [ ] **Ringkasan kota dengan alat dev:** level per plot yang diatur Panel Dev bisa membuat "dibangun" lebih besar dari "terbuka" (misalnya 4/2 setelah Markas diturunkan). Hanya terjadi lewat alat dev.
-- [ ] 11B antrean kedua dan item percepatan, 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
+- [ ] 11B: inventori dan sumber item selesai di 11B-1 (2026-11-13). Berikutnya 11B-1b (penyeimbangan durasi: hanya durasi bangun, latih, dan sembuh yang berubah; produksi dan biaya 11A-1 tetap; kota yang sedang membangun saat pembaruan memakai endsAt lama), lalu 11B-2 (percepatan pada antrean, selesai gratis, antrean bangun kedua; rencana di `docs/RENCANA_FASE_11B.txt`). Sesudahnya 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
 - [ ] **Satu antrean, lebih banyak upgrade:** total waktu bangun bangunan produksi tetap ±v1.0, tetapi jumlah upgrade yang harus diklik 2–5× lebih banyak sampai antrean kedua (11B). Amati saat bermain.
 - [ ] **Balik modal di sekitar penambahan plot** (8 dari 40 level instans < 0,75× v1.0, misalnya Kilang Sulfur lv8 ×0,61): sengaja tidak diratakan (keputusan 2026-11-12). Amati apakah upgrade itu terasa terlalu murah.
 - [ ] Produksi ×0,93 di level tepat sebelum plot ketiga terbuka (Ladang M2, Tambang M4, Kilang M5, Sumur M8). Konsekuensi syarat monoton; kota lama di posisi itu dibayar kompensasi sekali saat migrasi.
@@ -62,6 +62,8 @@ Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`doc
 - [ ] Notifikasi "serangan masuk" ada untuk kota dan benteng aliansi, tetapi belum untuk march pengumpul yang menjadi target.
 
 ## Sebelum online
+
+- [ ] **Ledger item tumbuh terus** (Fase 11B-1): tabel `ItemLedger` dan `ItemOperation` tidak pernah dipangkas. Tentukan retensi atau arsip, misalnya ringkasan per bulan, sebelum online.
 
 Wajib diselesaikan sebelum server bisa diakses orang lain (VPS / internet). Lihat juga **Kapasitas zona migrasi** di "Setelah MVP".
 

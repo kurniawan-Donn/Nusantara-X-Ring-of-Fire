@@ -17,6 +17,7 @@ import { FormError } from '../ui/FormError';
 import { Drawer } from '../ui/Drawer';
 import { HudSlot } from '../ui/HudLayout';
 import { DevPlotTools } from './DevPlotTools';
+import { DevItemTools } from './DevItemTools';
 import { DevServerTools } from './DevServerTools';
 
 const LAND_ZONES = ZONE_KEYS.filter((z) => z !== 'alas_strait');
@@ -216,6 +217,7 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
         </div>
       </section>
 
+      <DevItemTools busy={busy} run={run} />
       {city && <DevPlotTools city={city} busy={busy} run={run} onDone={() => setMessage(t('dev.panel.done'))} onFilled={(count) => setMessage(t('dev.panel.fillPlotsDone', { count }))} />}
 
       <section className="panel-section">

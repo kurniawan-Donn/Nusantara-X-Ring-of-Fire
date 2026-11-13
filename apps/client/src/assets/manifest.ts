@@ -241,6 +241,37 @@ export interface ImageAsset {
   url: string;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Item icons (Phase 11B-1): HTML images in the inventory and toasts, by `ItemDef.iconKey`.
+// Placeholders from the same script as the city art (scripts/make-city-placeholders.ts).
+
+export const ITEM_ICON_KEYS = [
+  'speedup_any',
+  'speedup_build',
+  'speedup_train',
+  'speedup_heal',
+  'resource_food',
+  'resource_obsidian',
+  'resource_sulfur',
+  'resource_geothermal',
+  'chest_ash',
+  'chest_ember',
+] as const;
+export type ItemIconKey = (typeof ITEM_ICON_KEYS)[number];
+
+export const itemAssets = {
+  icons: Object.fromEntries(
+    ITEM_ICON_KEYS.map((k): [ItemIconKey, IconAsset] => [k, { key: `itemart.${k}`, url: `/assets/items/${k}@2x.png`, canvas: ICON_CANVAS, anchor: { x: 32, y: 32 }, resolution: 2 }]),
+  ) as Record<ItemIconKey, IconAsset>,
+  /** Rarity frame colours (CSS). */
+  rarity: { common: '#8a8378', uncommon: '#6f8a4a', rare: '#5a7ab0', epic: '#9a5ab8' },
+} as const;
+
+/** Icon of an item's `iconKey` (unknown keys fall back to the general speedup icon). */
+export function itemIcon(iconKey: string): IconAsset {
+  return (itemAssets.icons as Record<string, IconAsset>)[iconKey] ?? itemAssets.icons.speedup_any;
+}
+
 export const assetManifest = {
   images: [] as readonly ImageAsset[],
 

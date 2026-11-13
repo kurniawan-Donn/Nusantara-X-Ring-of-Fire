@@ -1,3 +1,5 @@
+import { GRANT_KEYS, STARTER_PACK } from '@nusantarax/shared';
+import { grantItems } from '../items/store';
 import type { FastifyInstance } from 'fastify';
 import {
   chooseFactionRequestSchema,
@@ -65,6 +67,8 @@ export function registerMeRoutes(app: FastifyInstance, deps: MeRouteDeps): void 
           // Starting zones full: the city stays unplaced; the next world sync places it.
           app.log.warn({ cityId: city.id }, 'no free tile in the starting zones; city left unplaced');
         }
+        // Starter pack (Phase 11B-1): once per account (idempotency key), with the new city.
+        await grantItems(tx, current.id, STARTER_PACK, 'starter_pack', now(), { idempotencyKey: GRANT_KEYS.starterPack });
         return 'chosen';
       }
       if (current.factionChangeUsed) return 'faction_change_used';

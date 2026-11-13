@@ -7,6 +7,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Inventori item: tombol Inventori di HUD dengan lencana item baru, tab per kategori (Percepatan, Sumber daya, Peti), detail item, pakai atau buka dengan jumlah pilihan, dan isi peti yang langsung ditampilkan.
+- Item pertama:
+  - percepatan umum, bangun, latih, dan rawat (dipakai di antrean mulai fase berikutnya);
+  - paket sumber daya kecil dan sedang;
+  - Peti Ash Walker dan Peti Bara Letusan.
+- Sumber item:
+  - peti dari kemenangan atas kamp Ash Walker (15–80% menurut level);
+  - Peti Bara Letusan dari membawa pulang atau merebut Material Letusan.
+  - Item yang didapat tercantum di laporan.
+- Paket awal untuk akun baru, dan Paket Pembaruan v1.1 sekali untuk setiap akun lama, dengan laporan "Item diterima" dan notifikasi saat masuk.
+- Panel Dev: tambah dan hapus item per akun, beri paket awal, dan lihat ledger item.
 - Kota baru berukuran 24×24 petak dengan 30 plot bertipe di lima distrik (Pusat, Utara, Timur, Selatan, Barat). Markas 3×3 di tengah, dan cincin tepi dikosongkan untuk Tembok v1.2.
 - Bangunan produksi ganda: hingga 5 Ladang Abu, 4 Tambang Obsidian, 4 Kilang Sulfur, dan 3 Sumur Geotermal. Plotnya terbuka berpasangan seiring level Markas.
 - Plot bangunan versi berikutnya tampil sebagai reruntuhan dengan nama dan keterangan: Pondok Penyintas, Pasar Bara, Kandang Kavaleri, Lapangan Panah, Menara Pengintai, Pusat Riset, Kedutaan, Balai Pahlawan.

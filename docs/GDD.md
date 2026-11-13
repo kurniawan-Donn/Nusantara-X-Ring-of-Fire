@@ -67,6 +67,40 @@ Aturan:
 
 ---
 
+### Item dan inventori (Fase 11B-1)
+
+Pemain menyimpan item di **inventori**. Data item ada di `packages/shared/src/config/items.ts`, dan efeknya dijalankan server lewat handler per jenis efek. Jenis baru (item hero v1.5, hadiah event v1.6) cukup menambah handler, tanpa mengubah skema DB.
+
+- **Kategori:**
+  - **Percepatan:** umum 1 m, 5 m, 15 m, 1 j, 3 j, 8 j; bangun 5 m, 15 m, 1 j; latih 15 m, 1 j, 3 j; rawat 5 m, 15 m, 1 j. Durasinya dalam waktu game.
+  - **Paket sumber daya:** kecil dan sedang per jenis.
+  - **Peti:** Peti Ash Walker (2 tarikan) dan Peti Bara Letusan (3 tarikan, minimal satu langka).
+- **Rarity:** umum, tidak umum, langka, epik.
+- **Paket sumber daya:**
+  - boleh melebihi kapasitas Gudang;
+  - kelebihannya tidak terlindung (bisa dijarah);
+  - produksi jenis itu berhenti sampai jumlahnya turun di bawah kapasitas;
+  - UI memperingatkan sebelum dipakai.
+- **Percepatan** dipakai pada antrean, bukan dari inventori (Fase 11B-2).
+- **Sumber item (11B-1):**
+  - **Kamp Ash Walker:** peluang 1 Peti Ash Walker per kemenangan, 15% (lv1) sampai 80% (lv8). Mulai lv6 ada tambahan 10% untuk peti kedua. Peti langsung masuk inventori saat pertempuran dan dicatat di laporan.
+  - **Material Letusan:**
+    - membawa pulang Material: 1 Peti Bara Letusan, +1 kalau pengumpulan tuntas (tidak dipanggil pulang, titik tidak hilang, seluruh muatan rencana terkirim);
+    - merebut titik Material dari pengumpulnya: 1 Peti Bara Letusan.
+  - **Paket awal** untuk akun baru saat kota dibuat: percepatan total ±5 j 25 m, 2 paket Pangan, 2 paket Obsidian, dan 1 Peti Ash Walker.
+  - **Paket Pembaruan v1.1:** isinya sama dengan paket awal, diberikan sekali ke setiap akun lama (termasuk bot) saat server start, dengan laporan "Item diterima" dan toast saat masuk.
+  - Quest dan misi harian menyusul di 11E.
+- **Server otoritatif:**
+  - Setiap perubahan jumlah tercatat di buku besar (ledger).
+  - Pemberian item memakai kunci idempoten, sehingga Paket Pembaruan tidak bisa diterima dua kali.
+  - Pemakaian membawa kunci dari client: klik ganda atau percobaan ulang tidak memakai item dua kali.
+  - Pemakaian berjalan dalam satu transaksi, jadi kalau efek gagal, tidak ada item yang hilang.
+- **UI:**
+  - tombol **Inventori** di HUD kiri dengan lencana jumlah item baru;
+  - laci dengan tab per kategori dan detail item;
+  - jumlah yang dipakai bisa dipilih, dan isi peti ditampilkan setelah dibuka;
+  - toast untuk item baru (lewat Socket.IO).
+
 ## 5. Bangunan
 
 Semua bangunan level 1–10. Tidak ada bangunan yang boleh melebihi level Markas. **Satu antrean pembangunan** (antrean kedua menyusul di Fase 11B).

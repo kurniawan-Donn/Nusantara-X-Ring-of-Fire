@@ -465,7 +465,7 @@ describe('Eruption Material', () => {
       startsAt: startedAt,
       endsAt: startedAt + gatherDurationMs(100, node.level, TS),
       target: node,
-      extra: { nodeId: node.id, gatherResource: node.resource, gatherLevel: node.level, gatherAmount: 100, gatherStartedAt: new Date(startedAt) },
+      extra: { nodeId: node.id, gatherResource: node.resource, gatherLevel: node.level, gatherAmount: 100, gatherStartedAt: new Date(startedAt), gatherMaterial: true },
     });
     // Reveal the area for the viewer.
     await ctx.app.inject({ method: 'POST', url: '/api/dev/city/move', headers: { cookie: p.cookie }, payload: { x: node.x + 4, y: node.y + 4 } });
@@ -477,6 +477,14 @@ describe('Eruption Material', () => {
     await runAt(startedAt + gatherDurationMs(100, node.level, TS));
     expect(await ctx.prisma.resourceNode.findUnique({ where: { id: node.id } })).toBeNull();
     expect(await ctx.prisma.nodeRespawn.count()).toBe(0);
+
+    // Material brought home in full: two Ember chests (Phase 11B-1), listed in the gather report.
+    const home = await ctx.prisma.march.findFirstOrThrow({ where: { playerId: p.playerId } });
+    await runAt(home.endsAt.getTime());
+    const ember = await ctx.prisma.inventoryItem.findFirst({ where: { playerId: p.playerId, itemId: 'chest_ember' } });
+    expect(ember?.quantity).toBe(2);
+    const gather = (await ctx.prisma.report.findMany({ where: { playerId: p.playerId, kind: 'gather' } })).map((r) => JSON.parse(r.data) as { items: unknown });
+    expect(gather.at(-1)?.items).toEqual([{ itemId: 'chest_ember', count: 2 }]);
   });
 });
 

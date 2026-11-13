@@ -7,6 +7,8 @@ import {
   type CompletedItem,
   type EruptionChangedEvent,
   type FactionBonuses,
+  type ItemSource,
+  type ItemStack,
   type ReportDataInput,
   type Rng,
   type TilePoint,
@@ -38,6 +40,15 @@ export class MarchOutbox {
   readonly refreshed = new Set<string>();
   /** Latest Ring of Fire stage change in this catch-up (broadcast to everyone). */
   eruption: EruptionChangedEvent | null = null;
+  /** Items earned in this catch-up (camp drops, Eruption Material; Phase 11B-1), pushed after commit. */
+  readonly items = new Map<string, { added: ItemStack[]; source: ItemSource }[]>();
+
+  gainItems(playerId: string, added: readonly ItemStack[], source: ItemSource): void {
+    if (added.length === 0) return;
+    const list = this.items.get(playerId) ?? [];
+    list.push({ added: [...added], source });
+    this.items.set(playerId, list);
+  }
 
   refresh(playerId: string): void {
     this.refreshed.add(playerId);

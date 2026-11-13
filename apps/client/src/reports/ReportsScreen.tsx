@@ -13,6 +13,7 @@ import {
 import { api, ApiError } from '../api/client';
 import { useCity } from '../city/CityContext';
 import { FormError } from '../ui/FormError';
+import { useItemList } from '../inventory/InventoryDrawer';
 import { ScreenClose } from '../ui/ScreenClose';
 
 /** Gather and scout reports (newest first). Opening one marks it read. */
@@ -146,6 +147,7 @@ function ReportBody({ report }: { report: Report }) {
   const { t, i18n } = useTranslation();
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
   const data = report.data;
+  const itemList = useItemList();
   const stacks = (list: readonly UnitStack[], prefix = '') =>
     list.length === 0 ? t('reports.battle.none') : list.map((s) => `${prefix}${fmt.format(s.count)} ${t(`units.${s.unitType}.name`)} T${s.tier}`).join(', ');
 
@@ -216,6 +218,23 @@ function ReportBody({ report }: { report: Report }) {
             <dd className="hud-muted">{t('reports.gather.pointExpired')}</dd>
           </>
         )}
+        {data.items.length > 0 && (
+          <>
+            <dt>{t('reports.items')}</dt>
+            <dd>{itemList(data.items)}</dd>
+          </>
+        )}
+      </dl>
+    );
+  }
+
+  if (data.kind === 'item_grant') {
+    return (
+      <dl className="info-list">
+        <dt />
+        <dd>{t(`reports.itemGrant.${data.source}`)}</dd>
+        <dt>{t('reports.items')}</dt>
+        <dd>{itemList(data.items)}</dd>
       </dl>
     );
   }
@@ -307,6 +326,7 @@ type BattleArmy = BattleData['attackerArmy'];
 /** Battle report: result, both sides, per-round casualties, wounded/dead, plunder or camp reward. */
 function BattleBody({ data }: { data: BattleData }) {
   const { t, i18n } = useTranslation();
+  const itemList = useItemList();
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
   const won = data.winner === data.role;
   const stacks = (list: readonly UnitStack[]) =>
@@ -432,6 +452,12 @@ function BattleBody({ data }: { data: BattleData }) {
           <>
             <dt>{t('reports.battle.reward')}</dt>
             <dd>{amounts(data.reward)}</dd>
+          </>
+        )}
+        {data.items.length > 0 && (
+          <>
+            <dt>{t('reports.items')}</dt>
+            <dd>{itemList(data.items)}</dd>
           </>
         )}
       </dl>

@@ -1,6 +1,8 @@
 import {
   addResources,
+  campItemDrop,
   campReward,
+  ERUPTION_ITEM_REWARDS,
   carryCapacity,
   COMBAT,
   computeLoot,
@@ -29,6 +31,7 @@ import { catchUpCity, toStack, type Db } from '../city/engine';
 import { areAllies } from '../alliance/store';
 import { addWounded } from '../city/military';
 import { campGarrisonAt, defeatCamp } from '../world/camps';
+import { grantItems } from '../items/store';
 import { resolveFortressAttack } from './fortressBattle';
 import { flushEruptionReport, gatheredSoFar, gatheringEndsAt } from '../world/eruption';
 import { bonusesOf, coversCity, createReport, drainNode, startReturn, type MarchContext, type MarchOutbox } from './common';
@@ -118,6 +121,12 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     const reward = won ? campReward(camp.level) : null;
     if (won) await defeatCamp(db, camp, at, ctx.timeScale);
     else await db.ashCamp.update({ where: { id: camp.id }, data: { garrison: JSON.stringify(result.defender.remaining), lastBattleAt: at } });
+    // Item drop (Phase 11B-1): granted at the battle; the resource reward still travels home.
+    const items = won ? campItemDrop(camp.level, ctx.rng) : [];
+    if (items.length > 0) {
+      await grantItems(db, m.playerId, items, 'camp_drop', at, { reference: m.id });
+      out.gainItems(m.playerId, items, 'camp_drop');
+    }
 
     await createReport(db, m.playerId, {
       ...base,
@@ -132,6 +141,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
       defenderArmy: army(result.defender, { wounded: [], dead: result.defender.losses }),
       loot: EMPTY,
       reward,
+      items,
     });
     await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, reward ?? EMPTY, ctx);
     out.complete(m.playerId, { kind: 'march', event: won ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });
@@ -262,7 +272,13 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     loot,
     reward: null,
   };
-  await createReport(db, m.playerId, { ...report, role: 'attacker' });
+  // Taking an Eruption Material point from its gatherer (Phase 11B-1).
+  const captured = result.winner === 'attacker' && node.eruptionId !== null ? [...ERUPTION_ITEM_REWARDS.captured] : [];
+  if (captured.length > 0) {
+    await grantItems(db, m.playerId, captured, 'eruption_material', at, { reference: m.id });
+    out.gainItems(m.playerId, captured, 'eruption_material');
+  }
+  await createReport(db, m.playerId, { ...report, role: 'attacker', items: captured });
   await createReport(db, occupant.playerId, { ...report, role: 'defender' });
   await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, loot, ctx);
   out.complete(m.playerId, { kind: 'march', event: result.winner === 'attacker' ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });

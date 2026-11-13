@@ -1,4 +1,5 @@
-import type { CityState, CompletedItem, EruptionChangedEvent, IncomingAttack, TilePoint } from '@nusantarax/shared';
+import type { CityState, CompletedItem, EruptionChangedEvent, IncomingAttack, InventoryChangedEvent, TilePoint } from '@nusantarax/shared';
+import { unseenCount } from '../items/store';
 import { alliedPlayerIds } from '../alliance/store';
 import { readCityState, readIncomingAttacks, type Db } from '../city/engine';
 import type { MarchOutbox } from './common';
@@ -14,6 +15,8 @@ export interface PlayerNotice {
   incoming: IncomingAttack[] | null;
   /** City state changed without a completion (eruption losses): push it anyway. */
   refresh: boolean;
+  /** Items earned (Phase 11B-1). */
+  inventory: InventoryChangedEvent[];
 }
 
 /** Notices for players, plus the latest Ring of Fire stage change (for everyone). */
@@ -25,6 +28,8 @@ export interface Notifier {
   notifyIncoming: (playerId: string, attacks: IncomingAttack[]) => void;
   /** Broadcast to every connected socket. */
   notifyEruption: (event: EruptionChangedEvent) => void;
+  /** Items added or used (Phase 11B-1). */
+  notifyInventory?: (playerId: string, event: InventoryChangedEvent) => void;
 }
 
 /**
@@ -40,7 +45,7 @@ export async function buildNotices(
   options: { extra?: { playerId: string; completed: CompletedItem[] }; incoming?: (string | null)[] } = {},
 ): Promise<NoticeBatch> {
   for (const id of options.incoming ?? []) if (id) out.incomingChanged.add(id);
-  const ids = new Set<string>([...out.byPlayer.keys(), ...out.incomingChanged, ...out.refreshed]);
+  const ids = new Set<string>([...out.byPlayer.keys(), ...out.incomingChanged, ...out.refreshed, ...out.items.keys()]);
   if (options.extra && options.extra.completed.length > 0) ids.add(options.extra.playerId);
 
   const notices: PlayerNotice[] = [];
@@ -58,6 +63,7 @@ export async function buildNotices(
       revealed: events.revealed,
       incoming: incomingChanged ? await readIncomingAttacks(db, playerId) : null,
       refresh,
+      inventory: await inventoryEvents(db, playerId, out.items.get(playerId) ?? []),
     });
   }
   // Shared fog: tiles one member revealed open up for every member of the alliance too.
@@ -68,7 +74,7 @@ export async function buildNotices(
       if (allyId === notice.playerId) continue;
       let target = byId.get(allyId);
       if (!target) {
-        target = { playerId: allyId, city: null, completed: [], revealed: [], incoming: null, refresh: false };
+        target = { playerId: allyId, city: null, completed: [], revealed: [], incoming: null, refresh: false, inventory: [] };
         byId.set(allyId, target);
         notices.push(target);
       }
@@ -85,5 +91,14 @@ export function sendNotices(notifier: Notifier, notices: NoticeBatch): void {
     if (n.city && (n.completed.length > 0 || n.incoming !== null || n.refresh)) notifier.notifyPlayer(n.playerId, { city: n.city, completed: n.completed });
     if (n.revealed.length > 0) notifier.notifyFog(n.playerId, n.revealed);
     if (n.incoming !== null) notifier.notifyIncoming(n.playerId, n.incoming);
+    for (const event of n.inventory) notifier.notifyInventory?.(n.playerId, event);
   }
+}
+
+/** Socket events for items a player earned during a catch-up (badge count read inside the transaction). */
+async function inventoryEvents(db: Db, playerId: string, gains: readonly { added: InventoryChangedEvent['added']; source: InventoryChangedEvent['source'] }[]): Promise<InventoryChangedEvent[]> {
+  if (gains.length === 0) return [];
+  const player = await db.player.findUnique({ where: { id: playerId }, select: { inventorySeenAt: true } });
+  const unseen = await unseenCount(db, playerId, player?.inventorySeenAt ?? null);
+  return gains.map((g) => ({ added: g.added, removed: [], source: g.source, unseen }));
 }

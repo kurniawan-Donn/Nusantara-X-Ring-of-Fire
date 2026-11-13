@@ -22,6 +22,8 @@ import { NoticeToast } from '../ui/NoticeToast';
 import { DevPanel } from '../dev/DevPanel';
 import { FactionSelectScreen } from './FactionSelectScreen';
 import { GameVersion } from '../ui/GameVersion';
+import { InventoryProvider, useInventory } from '../inventory/InventoryContext';
+import { InventoryDrawer, useItemList } from '../inventory/InventoryDrawer';
 
 type Screen = GameView | 'reports' | 'alliance';
 
@@ -29,10 +31,12 @@ export function GameScreen({ me }: { me: MeResponse }) {
   return (
     <ServerStatusProvider>
       <CityProvider>
-        <HudLayout>
-          <GameScreenInner me={me} />
-          <ReconnectBanner />
-        </HudLayout>
+        <InventoryProvider>
+          <HudLayout>
+            <GameScreenInner me={me} />
+            <ReconnectBanner />
+          </HudLayout>
+        </InventoryProvider>
       </CityProvider>
     </ServerStatusProvider>
   );
@@ -42,6 +46,8 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const { t } = useTranslation();
   const auth = useAuth();
   const { city: cityState, refresh } = useCity();
+  const inventory = useInventory();
+  const itemList = useItemList();
   const [changingFaction, setChangingFaction] = useState(false);
   const [leftCollapsed, setLeftCollapsed] = useCollapsed('leftHud', isNarrowWindow());
   const [screen, setScreen] = useState<Screen>('city');
@@ -137,6 +143,15 @@ function GameScreenInner({ me }: { me: MeResponse }) {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={`button button-small inventory-button${inventory.open ? ' button-primary' : ''}`}
+          aria-pressed={inventory.open}
+          onClick={() => inventory.setOpen(!inventory.open)}
+        >
+          {t('inventory.button')}
+          {inventory.unseen > 0 && <span className="tab-badge">{inventory.unseen}</span>}
+        </button>
         {!leftCollapsed && (
         <>
         <div className="hud-row">
@@ -173,6 +188,11 @@ function GameScreenInner({ me }: { me: MeResponse }) {
 
       {import.meta.env.DEV && <DevPanel onShowOnMap={showOnMap} />}
 
+      {inventory.open && <InventoryDrawer />}
+      <NoticeToast
+        className="toast-items"
+        notice={inventory.notice ? { text: t(`inventory.received.${inventory.notice.source}`, { items: itemList(inventory.notice.items) }), id: inventory.notice.id } : null}
+      />
       <NoticeToast className="toast-alliance" notice={allianceEvent ? { text: t(`alliance.event.${allianceEvent.reason}`), id: allianceEvent.id } : null} />
 
       {changingFaction && (
