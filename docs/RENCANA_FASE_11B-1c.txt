@@ -1,7 +1,11 @@
 RENCANA FASE 11B-1c: Stamina dan hadiah kamp
 =============================================
-Status: DISETUJUI 2026-11-13 dengan C2, C3, C4. Fitur Stamina diterapkan (commit feat:). Angka balancing
-menunggu pilihan varian di C4.
+Status: SELESAI 2026-11-13. Fitur Stamina (commit feat:), angka varian B (commit balance:).
+
+C4 (2026-11-13): Varian B. Pengali zona Sumbawa dan Tambora 1,0. Peti kamp yang melewati anggaran
+percepatan tidak diubah sekarang (11B-2, bersama K4; peluang peti harus tetap naik per level).
+Usulan pengumpulan akhir (a) dan (b) tidak diterapkan (menunggu sesi bermain; stamina dihitung
+ulang kalau diterapkan). Ringkasan laporan balancing kini dihitung dari data.
 
 Keputusan:
   C1 disetujui sebagian:

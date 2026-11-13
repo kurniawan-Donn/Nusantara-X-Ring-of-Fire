@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   campGarrison,
   campReward,
+  type ZoneKey,
   CAMPS,
   carryCapacity,
   cityStateSchema,
@@ -152,7 +153,7 @@ describe('Ash Walker camps', () => {
     expect(await ctx.prisma.ashCamp.findUnique({ where: { id: camp.id } })).toBeNull();
     expect(await ctx.prisma.nodeRespawn.count({ where: { kind: 'camp' } })).toBe(1);
     const [report] = await battleReports();
-    expect(report).toMatchObject({ role: 'attacker', targetKind: 'camp', campLevel: 1, winner: 'attacker', reward: campReward(1) });
+    expect(report).toMatchObject({ role: 'attacker', targetKind: 'camp', campLevel: 1, winner: 'attacker', reward: campReward(1, camp.zone as ZoneKey) });
     expect(report!.defender).toEqual({ username: null, faction: null, isBot: false, isNpc: true });
     // Item drop (Phase 11B-1): what the report lists is what the inventory received (starter pack has 1 chest).
     const chests = await ctx.prisma.inventoryItem.findFirst({ where: { playerId: me.playerId, itemId: 'chest_ash' } });
@@ -162,7 +163,7 @@ describe('Ash Walker camps', () => {
     expect(wounded).toBe(Math.round(losses * 0.7));
     const returning = (await getCity()).marches[0]!;
     expect(returning.status).toBe('returning');
-    expect(returning.cargo).toEqual(campReward(1));
+    expect(returning.cargo).toEqual(campReward(1, camp.zone as ZoneKey));
     expect(returning.wounded.reduce((s, x) => s + x.count, 0)).toBe(wounded);
 
     at(returning.endsAt);
@@ -173,7 +174,7 @@ describe('Ash Walker camps', () => {
     expect(infantry.count).toBe(500 - losses);
     expect(infantry.wounded).toBe(wounded); // hospital lv1 has 200 beds
     // Reward deposited (production in between also counts, so at least the reward).
-    expect(after.resources.food - before.resources.food).toBeGreaterThanOrEqual(campReward(1).food);
+    expect(after.resources.food - before.resources.food).toBeGreaterThanOrEqual(campReward(1, camp.zone as ZoneKey).food);
   });
 
   it('a weak attack loses; the damaged garrison stays damaged, then recovers after 15 min', async () => {

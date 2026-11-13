@@ -121,7 +121,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
     const result = resolveBattle(m.troops, campGarrisonAt(camp, at, ctx.timeScale), modsOf(attacker.faction));
     const attackerSplit = splitCasualties(result.attacker.losses, COMBAT.woundedShare.attackerPve);
     const won = result.winner === 'attacker';
-    const reward = won ? campReward(camp.level) : null;
+    const reward = won ? campReward(camp.level, isZoneKey(camp.zone) ? camp.zone : zone) : null;
     if (won) await defeatCamp(db, camp, at, ctx.timeScale);
     else await db.ashCamp.update({ where: { id: camp.id }, data: { garrison: JSON.stringify(result.defender.remaining), lastBattleAt: at } });
     // Item drop (Phase 11B-1): granted at the battle; the resource reward still travels home.

@@ -11,6 +11,7 @@ import {
   trainingCost,
   type ResourceAmounts,
   type UnitStack,
+  type ZoneKey,
 } from '@nusantarax/shared';
 import { byBudget, COMPOSITIONS, type Composition } from './battle';
 
@@ -68,14 +69,15 @@ export function minimumWin(level: number, composition: Composition): { troops: U
  * A camp attacked with `factor` × the minimum winning army (factor 1 = barely winning; players
  * usually bring more to lose less).
  */
-export function campRow(level: number, compositionKey: string, factor = 1): CampRow {
+/** `zone` picks the reward multiplier (Phase 11B-2, 9a); 'lombok_west' = the base reward of the level. */
+export function campRow(level: number, compositionKey: string, factor = 1, zone: ZoneKey = 'lombok_west'): CampRow {
   const composition = COMPOSITIONS.find((c) => c.key === compositionKey) as Composition;
   const min = minimumWin(level, composition);
   const troops = byBudget(composition, min.budget * factor);
   const garrison = campGarrison(level);
   const result = resolveBattle(troops, garrison);
   const cas = casualtyCost(result.attacker.losses, COMBAT.woundedShare.attackerPve);
-  const reward = sum(campReward(level));
+  const reward = sum(campReward(level, zone));
   const units = troops.reduce((s, t) => s + t.count, 0);
   return {
     level,

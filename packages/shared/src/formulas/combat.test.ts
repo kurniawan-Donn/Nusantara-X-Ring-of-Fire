@@ -4,6 +4,7 @@ import { COMBAT } from '../config/combat';
 import { protectedAmount } from './buildings';
 import {
   campGarrison,
+  campLevelZones,
   campReward,
   combatStacks,
   computeLoot,
@@ -178,9 +179,24 @@ describe('camps, shields, safe zones', () => {
   it('garrison and reward per level from config, clamped to 1–8', () => {
     expect(campGarrison(1)).toEqual(CAMPS.garrison[0]);
     expect(campGarrison(99)).toEqual(CAMPS.garrison[7]);
-    expect(campReward(3)).toEqual(CAMPS.reward[2]);
+    expect(campReward(3, 'lombok_west')).toEqual(CAMPS.reward[2]);
     expect(CAMPS.garrison).toHaveLength(8);
     expect(CAMPS.reward).toHaveLength(8);
+  });
+
+  it('camp reward = level base × zone multiplier, rounded to 10 (Phase 11B-1c)', () => {
+    const base = CAMPS.reward[4]!;
+    const m = CAMPS.zoneRewardMultiplier.sumbawa_east;
+    expect(campReward(5, 'sumbawa_east').food).toBe(Math.round((base.food * m) / 10) * 10);
+    expect(campReward(5, 'tambora').food).toBe(Math.round((base.food * CAMPS.zoneRewardMultiplier.tambora) / 10) * 10);
+    // 11B-1c variant B: every zone multiplier is 1.0 (the raider target binds before the zone caps).
+    for (const m of Object.values(CAMPS.zoneRewardMultiplier)) expect(m).toBe(1);
+    expect(campReward(1, 'lombok_east')).toEqual(CAMPS.reward[0]);
+    // Every spawnable (level, zone) once, in config order.
+    const combos = campLevelZones();
+    expect(combos).toContainEqual({ level: 3, zone: 'sumbawa_west' });
+    expect(combos).toContainEqual({ level: 8, zone: 'tambora' });
+    expect(combos.some((c) => c.level === 4 && c.zone.startsWith('lombok'))).toBe(false);
   });
 
   it('shield active only before shieldUntil', () => {

@@ -99,6 +99,21 @@ export function speedupSeconds(stacks: readonly ItemStack[]): number {
  * Expected speedup seconds of one opening of a loot table (no guarantee adjustment beyond the
  * plain weights; balancing estimate).
  */
+/** Expected resources (all four summed) of one opened chest: resource packs in its table (Phase 11B-2, 9a). */
+export function expectedLootResources(tableId: LootTableId): number {
+  const table = LOOT_TABLES[tableId];
+  const total = table.entries.reduce((sum, e) => sum + e.weight, 0);
+  let perDraw = 0;
+  for (const e of table.entries) {
+    const effect = ITEMS[e.itemId].effect;
+    if (effect.kind === 'resource') perDraw += (e.weight / total) * effect.amount * (e.count ?? 1);
+  }
+  return perDraw * table.rolls;
+}
+
+/** Expected resources from the chests of one camp victory (counted in the zone reward ratio). */
+export const expectedCampChestResources = (level: number): number => expectedCampChests(level) * expectedLootResources('chest_ash');
+
 export function expectedLootSpeedupSeconds(tableId: LootTableId): number {
   const table = LOOT_TABLES[tableId];
   const total = table.entries.reduce((sum, e) => sum + e.weight, 0);

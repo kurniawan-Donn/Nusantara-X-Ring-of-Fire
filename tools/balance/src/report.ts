@@ -3,6 +3,7 @@ import { DUEL_BUDGET, DUEL_POWER, PLAYER_GARRISONS, SIEGE_BUDGETS, STAGE_PRODUCT
 import { BUILDING_NAME, FACTION_NAME, hm, n0, n1, n2, pct, RESOURCE_NAME, table, UNIT_CLASS, UNIT_NAME, ZONE_NAME } from './format';
 import { proposals, STATUS_10B1 } from './proposals';
 import { changesSection11b } from './changes11b';
+import { staminaSection } from './stamina11c';
 import { citySection } from './cityReport';
 import type { Snapshot } from './snapshot';
 import { COMPOSITIONS } from './sim/battle';
@@ -351,7 +352,29 @@ function bottleneckSummary(r: EconomyResult): string {
     .join(', ') + ' dari seluruh waktu tunggu sampai Markas lv10';
 }
 
+/**
+ * Numbers behind the summary's economy lines, from the same data as the tables of section a
+ * (waitShare = the "Tunggu" column, faction rows = "Per faksi"). Never hand-written text.
+ */
+export function summaryFacts(a: Analysis) {
+  const c = a.economy.city;
+  const wait = (hq: number) => at(c, hq)?.waitShare ?? NaN;
+  const obsidian = reached(a.economy.factions.obsidian_order, 10);
+  const none = reached(c, 10);
+  return {
+    waitShare: { 5: wait(5), 6: wait(6), 10: wait(10) },
+    /** Share of the time to HQ 10 the Obsidian Order saves with its build-time bonus. */
+    obsidianFaster: 1 - obsidian / none,
+    obsidianMs: obsidian,
+    noneMs: none,
+  };
+}
+
+/** Wording of a share of time saved: computed, so it never contradicts the tables. */
+const felt = (share: number) => (share < 0.03 ? 'hampir tidak terasa' : share < 0.1 ? 'terasa sedikit' : 'terasa jelas');
+
 function summary(a: Analysis): string {
+  const facts = summaryFacts(a);
   const c = a.economy.city;
   const g = a.economy.gather;
   const west = median(a.material.travel.sumbawa_west);
@@ -363,7 +386,7 @@ function summary(a: Analysis): string {
     '## Ringkasan temuan',
     '',
     `- **Markas lv5 (aliansi) dan lv6 (migrasi), waktu rilis (TIME_SCALE=1):** dengan kota saja, lv5 dicapai dalam **${hm(reached(c, 5))}** dan lv6 dalam **${hm(reached(c, 6))}**. Dengan kota + satu march kumpul, lv5 dalam **${hm(reached(g, 5))}** dan lv6 dalam **${hm(reached(g, 6))}**. Markas lv10: ${hm(reached(c, 10))} dengan kota saja, ${hm(reached(g, 10))} dengan kumpul (bagian a).`,
-    `- **Penghambat utama (kota saja):** ${bottleneckSummary(c)}. Lebih dari 90% waktu sebagian besar tahap dihabiskan menunggu sumber daya, bukan membangun, sehingga bonus waktu bangun Orde Obsidian hampir tidak terasa: Markas lv10 dalam ${hm(reached(a.economy.factions.obsidian_order, 10))} vs ${hm(reached(c, 10))} tanpa faksi (bagian a).`,
+    `- **Penghambat utama (kota saja):** ${bottleneckSummary(c)}. Porsi waktu menunggu sumber daya (sisanya waktu bangun): Markas lv5 ${pct(facts.waitShare[5])}, lv6 ${pct(facts.waitShare[6])}, lv10 ${pct(facts.waitShare[10])}. Bonus waktu bangun Orde Obsidian ${felt(facts.obsidianFaster)}: Markas lv10 ${pct(facts.obsidianFaster)} lebih cepat (${hm(facts.obsidianMs)} vs ${hm(facts.noneMs)} tanpa faksi) (bagian a).`,
     `- **Kumpul dibanding produksi kota:** ${a.gather.map((x) => `${x.stage.label.split(' (')[0]} ${n1((x.cycles[x.stage.pointLevel - 1]?.perHour ?? 0) / x.cityPerHour)}×`).join(', ')} (satu march khas ÷ seluruh produksi kota di tahap itu; bagian e).`,
     `- **Pasukan:** T2 memberi ${pct(ratioT2)} power per sumber daya dibanding T1${ratioT2 < 0.9 ? ', sehingga pada biaya setara komposisi T2 kalah dari T1' : ''} (bagian b).`,
     `- **Komposisi dominan:** pada biaya setara ${a.duels.dominantBudget.length ? `**${a.duels.dominantBudget.map(compLabel).join(', ')}**` : 'tidak ada'}; pada power setara ${a.duels.dominantPower.length ? `**${a.duels.dominantPower.map(compLabel).join(', ')}**` : 'tidak ada'} (bagian c).`,
@@ -417,6 +440,8 @@ export function buildReport(a: Analysis, generatedAt: Date, baseline: Snapshot |
     `Dibuat oleh \`npm run balance\` (\`tools/balance\`) pada ${generatedAt.toISOString().slice(0, 10)} dari rumus dan config \`@nusantarax/shared\`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.`,
     '',
     ...(baseline ? [changesSection11b(a, baseline), ''] : []),
+    staminaSection(),
+    '',
     summary(a),
     '',
     citySection(),

@@ -79,6 +79,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Hadiah kamp Ash Walker lv4–7 naik menjadi 18.260 / 29.750 / 47.600 / 70.000 (lv1–3 dan lv8 tetap).
 - Gudang menjadi bagian jalur: upgrade Markas ke lv8 / lv9 / lv10 butuh Gudang lv3 / lv5 / lv7.
 - Upgrade, latihan, dan perawatan yang sedang berjalan saat pembaruan tetap selesai pada waktu lamanya.
+- Biaya stamina serangan kamp lv1–8: 4 / 4 / 6 / 10 / 16 / 17 / 19 / 20. Stamina maksimum 120, terisi 12 per jam (penuh dalam 10 jam).
+- Hadiah kamp Ash Walker lv6 / lv7 / lv8 menjadi 35.000 / 42.400 / 46.600 (sebelumnya 47.600 / 70.000 / 88.000), supaya serangan kamp level tinggi tidak jauh lebih menguntungkan per stamina.
+- Peti Ash Walker kini hanya berisi percepatan (paket sumber daya dihapus).
 
 ## [1.0.0] - 2026-11-12
 

@@ -635,7 +635,8 @@
     "npcAwayShort": "[NPC] not back yet",
     "garrisonUnits": "Garrison {{units}} / {{capacity}} units",
     "garrisonEmpty": "No garrison yet.",
-    "you": "you"
+    "you": "you",
+    "campReward": "Victory reward: {{amount}} resources (by zone) · Stamina cost {{cost}}"
   },
   "devMap": {
     "title": "World map preview (dev)",

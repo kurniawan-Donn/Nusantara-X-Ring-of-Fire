@@ -83,7 +83,7 @@ export function changesSection11b(a: Analysis, before: Snapshot): string {
   return [
     '## Perubahan 11B-1b',
     '',
-    `Angka yang diubah di Fase 11B-1b (varian P5 dari \`docs/STUDI_DURASI_11B-1b.md\`, rencana di \`docs/RENCANA_FASE_11B-1b.txt\`). Kolom "sebelum" berasal dari \`tools/balance/data/baseline-11b1a.json\`, diambil dengan config Fase 11B-1 (${before.takenAt.slice(0, 10)}). Kolom "sesudah" dihitung dari config saat ini. Laporan sebelum perubahan ada di \`docs/BALANCING_REPORT_11B1.md\`.`,
+    `Angka yang diubah di Fase 11B-1b (varian P5 dari \`docs/STUDI_DURASI_11B-1b.md\`, rencana di \`docs/RENCANA_FASE_11B-1b.txt\`). Kolom "sebelum" berasal dari \`tools/balance/data/baseline-11b1a.json\`, diambil dengan config Fase 11B-1 (${before.takenAt.slice(0, 10)}). Kolom "sesudah" dihitung dari config saat ini, jadi sudah termasuk perubahan 11B-1c (hadiah kamp lv6–8, lihat bagian "Stamina dan hadiah kamp"). Laporan sebelum perubahan ada di \`docs/BALANCING_REPORT_11B1.md\`.`,
     '',
     table(['Angka', 'Sebelum', 'Sesudah'], [
       ['Biaya upgrade lv1–5 (semua bangunan)', 'tetap', 'tetap'],

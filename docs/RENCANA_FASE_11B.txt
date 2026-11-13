@@ -515,3 +515,106 @@ K4. Daftar item, tabel loot, peluang drop, dan isi paket awal (bagian 2): setuju
     angka yang diubah?
 K5. Bentuk API antrean: queue → queues[] dan cancel per slot (perubahan memutus kompatibilitas
     dalam satu commit). Setuju?
+
+
+11. HADIAH KAMP (9a, keputusan 2026-11-13 setelah 11B-1b) — RENCANA, MENUNGGU PERSETUJUAN
+==========================================================================================
+Keputusan pengguna:
+  - Batas hadiah ÷ biaya sumber daya korban per ZONA: Lombok 4× (tetap), Sumbawa Barat/Timur 5×,
+    Kaldera Tambora 6×. Disimpan di config per zona.
+  - Garnisun kamp tidak diubah.
+  - Peti dari kamp (peluang per level kamp) berisi percepatan dan item non-sumber daya. Nilai
+    harapan percepatannya masuk porsi 40% anggaran percepatan sumber 11B. Paket sumber daya di
+    dalam peti wajib dihitung dalam batas rasio zona.
+  - Metrik utama tools/balance: porsi pendapatan dari kamp vs produksi per profil bot (builder,
+    gatherer, raider), termasuk biaya waktu latih dan rawat korban. Sasaran: raider sebanding
+    dengan gatherer (±20%), tidak jauh di atasnya.
+  - Uji asap di browser di awal fase dengan akun uji khusus (bukan dony).
+
+11.0 Uji asap browser (langkah pertama fase)
+  - Script baru apps/server/scripts/smoke-account.mjs (atau lewat Panel Dev): mendaftarkan akun
+    "uji-gudang-<acak>" lewat API pada server dev yang sedang berjalan (npm run dev, dev.db),
+    memilih faksi, lalu memakai endpoint dev yang sudah ada: POST /api/dev/city/building
+    (Markas 9, Gudang 3). Password acak, tidak disimpan; akun ditandai isBot lewat
+    POST /api/dev/mark-bot supaya berlabel di UI. Akun dony tidak disentuh.
+  - Di Browser pane: masuk sebagai akun uji (sesi dari script / "Masuk sebagai" bot di Panel Dev),
+    buka panel Markas, periksa pesan "Kapasitas Gudang kurang: naikkan Gudang ke level 7." dan
+    tombol "Buka Gudang" (panel Gudang terbuka dan kamera fokus ke plotnya). Screenshot.
+  - Catatan: ini satu-satunya langkah yang menulis ke dev.db (satu akun baru).
+
+11.1 Config (packages/shared/src/config/camps.ts)
+  - CAMPS.rewardRatioCapByZone: { lombok_west: 4, lombok_east: 4, sumbawa_west: 5,
+    sumbawa_east: 5, tambora: 6 }.
+  - Hadiah tetap per LEVEL (kamp tidak tahu zonanya di rumus hadiah). Level yang muncul di dua
+    zona memakai batas zona yang paling ketat: lv1–3 → 4× (lv3 juga di Sumbawa), lv4 → 5×,
+    lv5–6 → 5× (juga di Tambora), lv7–8 → 6×. Fungsi murni campRewardCap(level) dari
+    CAMPS.zones + rewardRatioCapByZone.
+  - Perkiraan kenaikan (dihitung ulang dengan simulasi campRow, komposisi terburuk ≤ batas):
+      lv1–3 tetap (Lombok 4× tetap; lv3 masih 2,4×)
+      lv4 ×≈1,25  (18.260 → ±22.800)
+      lv5 ×≈1,25  (29.750 → ±37.300)
+      lv6 ×≈1,25  (47.600 → ±59.600)
+      lv7 ×≈1,50  (70.000 → ±105.000)
+      lv8 ×≈1,43  (88.000 → ±125.700)
+    Angka akhir = minimum dari (batas zona) dan (sasaran raider ≤ 1,2× gatherer, 11.3).
+  - Peti: chest_ash dijadikan percepatan saja (res_food_s / res_obsidian_s / res_sulfur_s
+    dihapus dari tabel loot; bobotnya dibagi ke percepatan bangun/latih/rawat). Peluang drop
+    per level tetap seperti 11B-1 kecuali laporan anggaran (11.4) memintanya turun.
+    Rumus tetap generik: expectedLootResources(table) dihitung dan ditambahkan ke hadiah dalam
+    cek rasio, jadi kalau nanti ada paket sumber daya di peti, batas zona tetap terjaga.
+    "Item non-sumber daya" lain belum ada; DESIGN-TODO sampai item baru (11C+).
+
+11.2 Rumus murni (packages/shared/src/formulas/combat.ts atau items.ts)
+  - campRewardCap(level), expectedCampChestResources(level), expectedCampChestSpeedup(level).
+  - Test: batas per zona, level lintas zona memakai batas terketat, peti tanpa paket sumber daya
+    → 0, peti dengan paket → nilai harapan masuk.
+
+11.3 Metrik baru tools/balance: pendapatan per profil (src/sim/profiles.ts, baru)
+  Per tahap (Lombok Markas 4–5 / kamp lv1–3; Sumbawa Markas 6–8 / kamp lv3–6;
+  Tambora Markas 8–10 / kamp lv5–8), per jam waktu game, satu kota di jalur standar:
+  - builder: produksi kota saja.
+  - gatherer: produksi + march kumpul (jumlah march = maxMarches(Markas), siklus kumpul +
+    perjalanan dari sim/gather.ts).
+  - raider: produksi + serangan kamp berulang dengan pasukan minimum ×1,2 (campRow):
+      laju serangan = minimum dari
+        (a) jumlah march × 1 / (perjalanan pulang-pergi + pertempuran),
+        (b) laju penggantian korban: gugur dilatih ulang di antrean latihan (waktu latih ×4,
+            batas batch Barak), terluka dirawat di antrean rawat (×3, tempat tidur Rumah Sakit);
+      pendapatan bersih = hadiah (+ nilai harapan paket di peti) − biaya sumber daya korban
+      (latih ulang + rawat).
+  - Dilaporkan: pendapatan/jam per profil, porsi pendapatan di luar produksi, rasio raider ÷
+    gatherer (sasaran 0,8–1,2), dan pembatas laju raider (march atau antrean latih/rawat).
+  - Bagian lama "hadiah ÷ biaya Markas per kamp" dipindah ke lampiran, bukan metrik utama.
+
+11.4 Anggaran percepatan
+  - Nilai harapan percepatan peti kamp per hari untuk raider aktif (laju serangan dari 11.3) +
+    Material + paket awal dibandingkan dengan porsi 40% dari batas 20% waktu bangun harian.
+  - Jika sumber 11B melebihi porsinya, laporan mengusulkan peluang drop lebih rendah (angka
+    config tidak diubah sendiri, sesuai bagian 6).
+
+11.5 Laporan, dokumen
+  - BALANCING_REPORT.md: bagian "Hadiah kamp per zona dan profil (11B-2)" (pendapatan per
+    profil, rasio per zona sebelum/sesudah, anggaran percepatan peti).
+  - TODO.md: tiga opsi DESIGN-TODO 11B-1b ditutup dengan keputusan ini (garnisun tetap; batas
+    per zona dilonggarkan; peti percepatan).
+  - GDD §7 Kamp, CHANGELOG [Unreleased] ### Balancing, CLAUDE.md.
+
+11.6 Test
+  - Shared: campRewardCap, nilai harapan peti, setiap level kamp ≤ batas zonanya (rumus
+    + sim di balance test), chest_ash tanpa paket sumber daya.
+  - Balance: profil (raider ≤ 1,2× gatherer di setiap tahap; laju dibatasi antrean bila korban
+    besar), snapshot sebelum 9a (baseline-11b1b.json) sebagai pembanding.
+  - Server: drop peti kamp tetap lewat grantItems (test lama), isi laporan.
+
+11.7 Risiko
+  - Raider bisa melewati 1,2× gatherer pada batas zona 6× di Tambora. Maka hadiah lv7–8 diambil
+    dari sasaran profil, bukan dari batas (batas = plafon, bukan target).
+  - Model profil adalah perkiraan (satu kota, jalur standar, tanpa PvP); bot run 11B-2 di
+    TIME_SCALE 60 menjadi pembanding.
+
+11.8 Keputusan yang saya minta
+  9a-1. Level kamp yang muncul di dua zona (lv3, lv5, lv6) memakai batas zona terketat? (usulan: ya)
+  9a-2. chest_ash dijadikan percepatan saja (paket sumber daya dihapus dari tabel)? (usulan: ya)
+  9a-3. Kalau batas zona dan sasaran raider ±20% bertabrakan, sasaran raider yang menang? (usulan: ya)
+  9a-4. Bagian ini dikerjakan sebagai langkah pertama 11B-2 (sebelum percepatan dan antrean kedua),
+        dengan commit balance: tersendiri? (usulan: ya)

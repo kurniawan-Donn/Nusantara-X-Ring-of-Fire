@@ -178,6 +178,18 @@ export function campGarrison(level: number): UnitStack[] {
 }
 
 /** Reward for defeating a camp at a level. */
-export function campReward(level: number): ResourceAmounts {
-  return { ...(CAMPS.reward[campLevelIndex(level)] ?? { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 }) };
+/** Reward of a won camp: base of its level × the zone multiplier (Phase 11B-2, 9a), rounded to 10. */
+export function campReward(level: number, zone: ZoneKey): ResourceAmounts {
+  const base = CAMPS.reward[campLevelIndex(level)] ?? { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
+  const m = CAMPS.zoneRewardMultiplier[zone];
+  if (m === 1) return { ...base };
+  const round = (v: number) => Math.round((v * m) / 10) * 10;
+  return { food: round(base.food), obsidian: round(base.obsidian), sulfur: round(base.sulfur), geothermal: round(base.geothermal) };
+}
+
+/** Every (level, zone) a camp can spawn at (CAMPS.zones). */
+export function campLevelZones(): { level: number; zone: ZoneKey }[] {
+  const out: { level: number; zone: ZoneKey }[] = [];
+  for (const z of CAMPS.zones) for (let level = z.minLevel; level <= z.maxLevel; level++) out.push({ level, zone: z.zone });
+  return out;
 }

@@ -635,7 +635,8 @@
     "npcAwayShort": "[NPC] belum kembali",
     "garrisonUnits": "Garnisun {{units}} / {{capacity}} unit",
     "garrisonEmpty": "Belum ada garnisun.",
-    "you": "kamu"
+    "you": "kamu",
+    "campReward": "Hadiah menang: {{amount}} sumber daya (sesuai zona) · Biaya stamina {{cost}}"
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",

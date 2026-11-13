@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyse } from './analysis';
 import { proposals, STATUS_10B1 } from './proposals';
-import { buildReport } from './report';
+import { buildReport, summaryFacts } from './report';
 
 describe('balancing report', () => {
   const analysis = analyse(null);
@@ -29,6 +29,22 @@ describe('balancing report', () => {
     expect(summary).toMatch(/lv5 dicapai dalam \*\*(\d+ j )?\d+ m\*\*/);
     expect(summary).toMatch(/lv6 dalam \*\*(\d+ j )?\d+ m\*\*/);
     expect(summary).toContain('kota + satu march kumpul');
+  });
+
+  it('summary numbers match the tables of section a (computed, not hand-written)', () => {
+    const summary = report.slice(report.indexOf('## Ringkasan temuan'), report.indexOf('## a.'));
+    const sectionA = report.slice(report.indexOf('## a.'), report.indexOf('## b.'));
+    // "Tunggu" of HQ 10 in the milestone table.
+    const hq10 = sectionA.split('\n').find((l) => l.startsWith('| **Markas lv10**'))!;
+    const wait10 = hq10.split('|')[3]!.trim();
+    expect(summary).toContain(`lv10 ${wait10}`);
+    // Obsidian Order vs no faction at HQ 10 in the faction table.
+    const time = (row: string) => sectionA.split('\n').find((l) => l.startsWith(`| ${row} |`))!.split('|')[4]!.trim();
+    expect(summary).toContain(`(${time('Orde Obsidian')} vs ${time('Tanpa faksi')} tanpa faksi)`);
+    const facts = summaryFacts(analysis);
+    expect(summary).toContain(`${Math.round(facts.obsidianFaster * 100)}% lebih cepat`);
+    // No fixed claims that the data may contradict.
+    expect(summary).not.toContain('Lebih dari 90%');
   });
 
   it('uses the faction names of the GDD', () => {

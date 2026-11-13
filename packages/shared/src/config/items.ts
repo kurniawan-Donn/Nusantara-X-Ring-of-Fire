@@ -141,14 +141,13 @@ export const LOOT_TABLES: Readonly<Record<LootTableId, LootTable>> = {
   chest_ash: {
     rolls: 2,
     entries: [
+      // Phase 11B-2 (9a): speedups only (resource packs removed; their weight went to the
+      // build / train / heal speedups). expectedLootResources still counts packs if any return.
       { itemId: 'speed_any_5m', weight: 30 },
       { itemId: 'speed_any_15m', weight: 15 },
-      { itemId: 'speed_build_5m', weight: 15 },
-      { itemId: 'speed_train_15m', weight: 10 },
-      { itemId: 'speed_heal_5m', weight: 8 },
-      { itemId: 'res_food_s', weight: 8 },
-      { itemId: 'res_obsidian_s', weight: 8 },
-      { itemId: 'res_sulfur_s', weight: 4 },
+      { itemId: 'speed_build_5m', weight: 23 },
+      { itemId: 'speed_train_15m', weight: 16 },
+      { itemId: 'speed_heal_5m', weight: 14 },
       { itemId: 'speed_any_1h', weight: 2 },
     ],
   },

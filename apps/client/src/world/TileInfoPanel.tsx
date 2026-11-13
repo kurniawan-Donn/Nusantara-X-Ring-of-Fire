@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Drawer } from '../ui/Drawer';
 import {
+  campAttackStaminaCost,
+  campReward,
   FACTIONS,
+  RESOURCE_KEYS,
   isRevealed,
   TERRAIN,
   terrainAt,
@@ -154,6 +157,12 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
               <h3>
                 <span className="badge badge-npc">{t('labels.npc')}</span> {t('world.camp', { level: camp.level })}
               </h3>
+              <p>
+                {t('world.campReward', {
+                  amount: fmt.format(RESOURCE_KEYS.reduce((sum, r) => sum + campReward(camp.level, camp.zone)[r], 0)),
+                  cost: campAttackStaminaCost(camp.level),
+                })}
+              </p>
               <p className="hud-muted">{t('world.campNote')}</p>
             </section>
           )}

@@ -407,6 +407,12 @@ Rumus ada di `packages/shared/src/formulas/combat.ts` (`resolveBattle`, `splitCa
   - Tambora: 8 kamp, lv 5–8.
 - **Garnisun dan hadiah** per level ada di `config/camps.ts`.
 - **Hadiah (Fase 10B-2, diputuskan):** lv1 1.600, lv2 3.300, lv3 6.000 total sumber daya (sebelumnya jauh di bawah 2× biaya pasukan yang hilang). lv4–8 tidak berubah. Target: hadiah 2–4× nilai pasukan yang hilang untuk kemenangan minimum; batas "≤ 1 jam kumpul tahap awal" tidak bisa dipenuhi bersamaan untuk lv2–3, sehingga rasio yang diutamakan.
+- **Hadiah per zona dan stamina (Fase 11B-1c, varian B, diputuskan):**
+  - Hadiah = dasar per level × pengali zona (`CAMPS.zoneRewardMultiplier`). Semua pengali saat ini 1,0: dengan stamina, sasaran raider ≤ 1,5× gatherer sudah membatasi sebelum batas zona tercapai.
+  - Batas hadiah ÷ biaya korban per zona (`CAMPS.rewardRatioCap`): Lombok 4× (dicek dengan komposisi T1, keputusan C3), Sumbawa 5×, Tambora 6×. Dicek untuk setiap (level, zona).
+  - Hadiah lv6 / lv7 / lv8 diratakan menjadi 35.000 / 42.400 / 46.600 (sebelumnya 47.600 / 70.000 / 88.000). Rasio terhadap korban 2,8–3,7×, tetap minimal 2×.
+  - Lv1–5 tidak berubah. Info kamp di peta menampilkan hadiah sesuai zonanya.
+  - Peti Ash Walker berisi percepatan saja (paket sumber daya dihapus). Kalau paket sumber daya kembali ke peti, nilai harapannya ikut dihitung dalam batas rasio zona.
 - **Hadiah lv4–7 (Fase 11B-1b):** 18.260 / 29.750 / 47.600 / 70.000 (×1,02 / ×1,07 / ×1,12 / ×1,12); lv8 tetap 88.000. Ini kenaikan terbesar yang menjaga hadiah ≤ 4× biaya korban untuk semua komposisi. Hadiah terhadap biaya satu upgrade Markas di tahap pemain turun dari 1,6–2,5 menjadi 0,5–1,1, karena sasaran "mendekati rasio sebelum P5" tidak bisa dipenuhi bersamaan dengan batas 4× (`DESIGN-TODO`, lihat `docs/TODO.md`).
 - **Garnisun yang rusak tetap rusak**, lalu pulih penuh setelah 15 menit tanpa diserang.
 - **Kamp yang dikalahkan** hilang dan muncul lagi di petak valid acak di zona yang sama setelah 10 menit. Seeder tidak menggandakan kamp yang sedang menunggu muncul.
@@ -550,7 +556,9 @@ Stamina membatasi seberapa sering pemain menyerang kamp Ash Walker. Angkanya ada
 - **Nilai di atas kapasitas** (dari ramuan atau pengembalian) tetap tersimpan; isi ulang berhenti sampai nilainya turun di bawah kapasitas.
 - **Ramuan Stamina** (`stamina_s` +24, `stamina_m` +60) dipakai dari inventori. Ramuan belum ada di peti atau paket; calon hadiah quest dan misi harian (11E).
 - **Tampilan:** HUD kiri menunjukkan "Stamina X/Y" dan kapan penuh (hitung mundur dan jam). Panel kirim march menunjukkan biaya stamina serangan kamp beserta alasan penolakan dan waktu tunggunya.
-- `DESIGN-TODO`: kapasitas, isi ulang, dan biaya per level masih perkiraan awal (120, 12 per jam, lv1–8: 2/4/6/10/16/25/38/55). Angka akhirnya ditentukan di langkah balancing 11B-1c bersama hadiah kamp.
+- **Angka (Fase 11B-1c, varian B, diputuskan):** kapasitas 120, isi ulang 12 per jam waktu game (penuh dalam 10 jam), biaya lv1–8: 4 / 4 / 6 / 10 / 16 / 17 / 19 / 20 (termahal 5× termurah). Stamina penuh cukup untuk 20 serangan lv3 di Lombok, 7 serangan lv6 di Sumbawa, dan 6 serangan lv7 di Tambora.
+- **Sasaran:** pendapatan raider dari kamp 1–1,5× pendapatan gatherer di Lombok, Sumbawa, dan Tambora (model profil di `tools/balance/src/sim/profiles.ts`; hasilnya 1,32× / 1,42× / 1,42×). Tanpa stamina, raider mendapat 5–6× gatherer karena laju serangan hanya dibatasi waktu latih ulang dan rawat.
+- **Hadiah bersih per stamina lv4–8 hampir sama** (±1.500). Alasan menyerang kamp yang lebih kuat adalah peluang peti yang lebih tinggi, jadi peluang peti per level harus tetap naik (syarat untuk keputusan anggaran percepatan 11B-2).
 
 ### Kembali (panggil pulang)
 - March bisa dipanggil pulang kapan saja, **kecuali yang sudah berstatus kembali** (ditolak dengan alasan `already_returning`).

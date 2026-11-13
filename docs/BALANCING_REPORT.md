@@ -4,7 +4,7 @@ Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-13 dari rumus dan c
 
 ## Perubahan 11B-1b
 
-Angka yang diubah di Fase 11B-1b (varian P5 dari `docs/STUDI_DURASI_11B-1b.md`, rencana di `docs/RENCANA_FASE_11B-1b.txt`). Kolom "sebelum" berasal dari `tools/balance/data/baseline-11b1a.json`, diambil dengan config Fase 11B-1 (2026-11-13). Kolom "sesudah" dihitung dari config saat ini. Laporan sebelum perubahan ada di `docs/BALANCING_REPORT_11B1.md`.
+Angka yang diubah di Fase 11B-1b (varian P5 dari `docs/STUDI_DURASI_11B-1b.md`, rencana di `docs/RENCANA_FASE_11B-1b.txt`). Kolom "sebelum" berasal dari `tools/balance/data/baseline-11b1a.json`, diambil dengan config Fase 11B-1 (2026-11-13). Kolom "sesudah" dihitung dari config saat ini, jadi sudah termasuk perubahan 11B-1c (hadiah kamp lv6–8, lihat bagian "Stamina dan hadiah kamp"). Laporan sebelum perubahan ada di `docs/BALANCING_REPORT_11B1.md`.
 
 | Angka | Sebelum | Sesudah |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Angka yang diubah di Fase 11B-1b (varian P5 dari `docs/STUDI_DURASI_11B-1b.md`, 
 | Produksi per jam | tetap | tetap |
 | Waktu latih (`MILITARY.trainingTimeMultiplier`) | ×1 | ×4 |
 | Waktu rawat (`MILITARY.healingTimeMultiplier`) | ×1 | ×3 |
-| Hadiah kamp lv4 / 5 / 6 / 7 / 8 (total) | 17.900 / 27.800 / 42.500 / 62.500 / 88.000 | 18.260 / 29.750 / 47.600 / 70.000 / 88.000 |
+| Hadiah kamp lv4 / 5 / 6 / 7 / 8 (total) | 17.900 / 27.800 / 42.500 / 62.500 / 88.000 | 18.260 / 29.750 / 35.000 / 42.400 / 46.600 |
 
 **Waktu Markas** (simulasi ekonomi bagian b, TIME_SCALE=1: satu antrean tanpa percepatan, sama dengan skenario a studi. Dengan antrean kedua dan percepatan 11B-2, skenario c studi: 92 j 12 m kota saja, 62 j 26 m kota + kumpul):
 
@@ -71,9 +71,9 @@ Angka yang diubah di Fase 11B-1b (varian P5 dari `docs/STUDI_DURASI_11B-1b.md`, 
 | Kamp lv3 | 6.000 → 2,1× | 6.000 → 2,1× |
 | Kamp lv4 | 17.900 → 3,7× | 18.260 → 3,8× |
 | Kamp lv5 | 27.800 → 3,4× | 29.750 → 3,6× |
-| Kamp lv6 | 42.500 → 3,3× | 47.600 → 3,7× |
-| Kamp lv7 | 62.500 → 3,4× | 70.000 → 3,8× |
-| Kamp lv8 | 88.000 → 3,9× | 88.000 → 3,9× |
+| Kamp lv6 | 42.500 → 3,3× | 35.000 → 2,7× |
+| Kamp lv7 | 62.500 → 3,4× | 42.400 → 2,3× |
+| Kamp lv8 | 88.000 → 3,9× | 46.600 → 2,1× |
 
 **Hadiah kamp ÷ biaya satu upgrade Markas** pada tahap pemain yang menyerang kamp itu:
 
@@ -85,9 +85,9 @@ Angka yang diubah di Fase 11B-1b (varian P5 dari `docs/STUDI_DURASI_11B-1b.md`, 
 | Kamp lv3 ÷ Markas lv6 | 0,91 | 0,67 |
 | Kamp lv4 ÷ Markas lv7 | 1,70 | 0,95 |
 | Kamp lv5 ÷ Markas lv8 | 1,64 | 0,71 |
-| Kamp lv6 ÷ Markas lv8 | 2,51 | 1,14 |
-| Kamp lv7 ÷ Markas lv9 | 2,31 | 0,78 |
-| Kamp lv8 ÷ Markas lv10 | 2,03 | 0,45 |
+| Kamp lv6 ÷ Markas lv8 | 2,51 | 0,84 |
+| Kamp lv7 ÷ Markas lv9 | 2,31 | 0,47 |
+| Kamp lv8 ÷ Markas lv10 | 2,03 | 0,24 |
 
 Hadiah kamp lv4–7 hanya bisa naik ×1,02–×1,12 sebelum rasio hadiah ÷ korban komposisi terbaik melewati 4× (lv8 sudah 4,2×). Karena itu rasio terhadap biaya Markas di tahap lanjut tetap turun: kedua sasaran tidak bisa dipenuhi bersamaan tanpa mengubah biaya latih atau garnisun kamp (catatan di `docs/TODO.md`).
 
@@ -99,14 +99,109 @@ Hadiah kamp lv4–7 hanya bisa naik ×1,02–×1,12 sebelum rasio hadiah ÷ korb
 | Latih 100 Infanteri T2 | 15 m | 1 j 0 m |
 | Rawat 200 Infanteri T1 | 6 m | 18 m |
 
+## Stamina dan hadiah kamp (11B-1c)
+
+Model profil (`tools/balance/src/sim/profiles.ts`): satu kota di jalur standar, waktu game, tanpa PvP, tanpa persaingan kamp. Raider menyerang kamp di zonanya dengan 1,2× pasukan minimum dan memilih level dengan pendapatan bersih per jam terbesar. Laju serangan = paling kecil dari: march ÷ pulang-pergi (12 petak), 1 ÷ waktu latih ulang korban gugur, 1 ÷ waktu rawat korban luka, dan isi ulang stamina ÷ biaya. Gatherer memakai semua march-nya untuk kumpul. Pendapatan = di luar produksi kota (sama untuk keduanya).
+
+Sasaran: raider ÷ gatherer 1–1,5× di ketiga tahap. Hadiah ÷ korban minimal 2× (10B-2). Batas zona dicek per (level, zona) dengan komposisi paling untung: Lombok 4× (komposisi T1, keputusan C3), Sumbawa 5×, Tambora 6×.
+
+### Sebelum: tanpa stamina
+
+| Tahap | Kamp terbaik (pembatas) | Raider/jam | Gatherer/jam | Raider ÷ gatherer | Stamina penuh | Isi penuh | Habiskan sekali duduk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5) | lv3 (latih ulang) | 31.143 | 6.096 | 5,11× | tak terbatas | — | — |
+| Sumbawa (Markas 7) | lv4 (latih ulang) | 70.873 | 12.674 | 5,59× | tak terbatas | — | — |
+| Kaldera Tambora (Markas 9) | lv8 (latih ulang) | 73.539 | 12.674 | 5,80× | tak terbatas | — | — |
+
+### Varian A: biaya 2–55 seperti rencana
+
+Kapasitas 120, isi ulang 12/jam (penuh dalam 10 j 0 m), biaya lv1–8: 2 / 4 / 6 / 10 / 16 / 25 / 38 / 55. Pengali zona Sumbawa 1,00, Tambora 1,00. Hadiah tetap seperti sekarang. Semua syarat: **terpenuhi**.
+
+| Tahap | Kamp terbaik (pembatas) | Raider/jam | Gatherer/jam | Raider ÷ gatherer | Stamina penuh | Isi penuh | Habiskan sekali duduk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5) | lv3 (stamina) | 8.028 | 6.096 | 1,32× | 20 × lv3 | 10 j 0 m | 2 j 35 m → 80.280 (= 13,17 j kumpul) |
+| Sumbawa (Markas 7) | lv6 (stamina) | 18.255 | 12.674 | 1,44× | 4 × lv6 | 10 j 0 m | 2 j 14 m → 152.128 (= 12,00 j kumpul) |
+| Kaldera Tambora (Markas 9) | lv6 (stamina) | 18.255 | 12.674 | 1,44× | 4 × lv6 | 10 j 0 m | 2 j 14 m → 152.128 (= 12,00 j kumpul) |
+
+| Kamp | Hadiah | Biaya stamina | Hadiah ÷ korban (pasukan raider) | Terburuk / batas zona | Bersih per stamina |
+| --- | --- | --- | --- | --- | --- |
+| lv1 Lombok | 1.600 | 2 | 4,15× | 3,60× / 4× | 607 |
+| lv2 Lombok | 3.300 | 4 | 2,97× | 2,47× / 4× | 548 |
+| lv3 Lombok | 6.000 | 6 | 3,02× | 2,32× / 4× | 669 |
+| lv3 Sumbawa | 6.000 | 6 | 3,11× | 2,43× / 5× | 678 |
+| lv4 Sumbawa | 18.260 | 10 | 5,05× | 3,99× / 5× | 1.465 |
+| lv5 Sumbawa | 29.750 | 16 | 4,94× | 3,98× / 5× | 1.483 |
+| lv6 Sumbawa | 47.600 | 25 | 4,97× | 3,98× / 5× | 1.521 |
+| lv5 Tambora | 29.750 | 16 | 4,94× | 3,98× / 6× | 1.483 |
+| lv6 Tambora | 47.600 | 25 | 4,97× | 3,98× / 6× | 1.521 |
+| lv7 Tambora | 70.000 | 38 | 5,02× | 3,99× / 6× | 1.475 |
+| lv8 Tambora | 88.000 | 55 | 5,28× | 4,20× / 6× | 1.297 |
+
+### Varian B: biaya rapat 4–20 (5×), hadiah lv6–8 diratakan (DIPILIH, sekarang di config)
+
+Kapasitas 120, isi ulang 12/jam (penuh dalam 10 j 0 m), biaya lv1–8: 4 / 4 / 6 / 10 / 16 / 17 / 19 / 20 (termahal 5,00× termurah). Pengali zona Sumbawa 1,00, Tambora 1,00. Hadiah lv6 / lv7 / lv8: 47.600 → 35.000 / 70.000 → 42.400 / 88.000 → 46.600; lv1–5 tetap. Semua syarat: **terpenuhi**.
+
+| Tahap | Kamp terbaik (pembatas) | Raider/jam | Gatherer/jam | Raider ÷ gatherer | Stamina penuh | Isi penuh | Habiskan sekali duduk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5) | lv3 (stamina) | 8.028 | 6.096 | 1,32× | 20 × lv3 | 10 j 0 m | 2 j 35 m → 80.280 (= 13,17 j kumpul) |
+| Sumbawa (Markas 7) | lv6 (stamina) | 17.952 | 12.674 | 1,42× | 7 × lv6 | 10 j 0 m | 3 j 54 m → 178.024 (= 14,05 j kumpul) |
+| Kaldera Tambora (Markas 9) | lv7 (stamina) | 17.963 | 12.674 | 1,42× | 6 × lv7 | 10 j 0 m | 4 j 53 m → 170.652 (= 13,47 j kumpul) |
+
+| Kamp | Hadiah | Biaya stamina | Hadiah ÷ korban (pasukan raider) | Terburuk / batas zona | Bersih per stamina |
+| --- | --- | --- | --- | --- | --- |
+| lv1 Lombok | 1.600 | 4 | 4,15× | 3,60× / 4× | 304 |
+| lv2 Lombok | 3.300 | 4 | 2,97× | 2,47× / 4× | 548 |
+| lv3 Lombok | 6.000 | 6 | 3,02× | 2,32× / 4× | 669 |
+| lv3 Sumbawa | 6.000 | 6 | 3,11× | 2,43× / 5× | 678 |
+| lv4 Sumbawa | 18.260 | 10 | 5,05× | 3,99× / 5× | 1.465 |
+| lv5 Sumbawa | 29.750 | 16 | 4,94× | 3,98× / 5× | 1.483 |
+| lv6 Sumbawa | 35.000 | 17 | 3,66× | 2,93× / 5× | 1.496 |
+| lv5 Tambora | 29.750 | 16 | 4,94× | 3,98× / 6× | 1.483 |
+| lv6 Tambora | 35.000 | 17 | 3,66× | 2,93× / 6× | 1.496 |
+| lv7 Tambora | 42.400 | 19 | 3,04× | 2,42× / 6× | 1.497 |
+| lv8 Tambora | 46.600 | 20 | 2,80× | 2,22× / 6× | 1.497 |
+
+### Pengali zona
+
+Di kedua varian pengali zona Sumbawa dan Tambora menjadi 1,0. Dengan stamina, yang membatasi adalah sasaran raider ≤ 1,5× gatherer, bukan batas zona 5×/6×: pengali Sumbawa atau Tambora di atas ±1,03 langsung membuat raider di atas 1,5×. Batas zona tetap dicek (semua di dalam batas); aturan "+1×" (9a-3) tidak dipakai karena raider tidak pernah di bawah 1×.
+
+### Peti kamp dan anggaran percepatan
+
+Peti Ash Walker sekarang hanya berisi percepatan (paket sumber daya dihapus; nilai harapan sumber daya peti = 0). Nilai harapan percepatan per peti: 18 m. Porsi sumber 11B dari anggaran: 40% × 20% × waktu bangun harian (21 j 10 m/hari, skenario b kota saja) = **1 j 42 m/hari** untuk semua sumber 11B (kamp, Material, paket awal). Raider yang memakai seluruh isi ulang (24 jam):
+
+| Tahap | Serangan/hari | Peti per kemenangan | Percepatan/hari | dari porsi 11B |
+| --- | --- | --- | --- | --- |
+| Lombok (Markas 5) | 48,00 | 0,25 | 3 j 41 m | 217% |
+| Sumbawa (Markas 7) | 16,94 | 0,65 | 3 j 23 m | 199% |
+| Kaldera Tambora (Markas 9) | 15,16 | 0,75 | 3 j 29 m | 206% |
+
+Varian A memberi hampir sama (pendapatan per stamina sama; levelnya berbeda). Raider yang memakai seluruh isi ulang setiap hari mendapat ±2× porsi 11B dari peti kamp saja, di ketiga tahap. **Tidak diubah sekarang**: diputuskan di 11B-2 bersama seluruh anggaran percepatan (K4), dengan syarat peluang peti tetap naik per level kamp (di varian B hadiah bersih per stamina lv4–8 hampir sama, jadi peti adalah alasan utama menyerang kamp yang lebih kuat).
+
+### Keputusan (C4, 2026-11-13)
+
+**Varian B dipilih** dan sudah ditulis ke config (`STAMINA.campAttackCost`, `CAMPS.reward` lv6–8, pengali zona 1,0). Alasannya: Pendapatan raider sama (1,3–1,4× gatherer di ketiga tahap) dan semua batas terpenuhi, tetapi stamina penuh cukup untuk 6–20 serangan, bukan 2–4 di Sumbawa/Tambora pada varian A. Sesi bermain terasa lebih wajar. Harganya: hadiah lv6–8 turun 26–47% (rasio terhadap korban 2,8–3,7×, tetap di atas 2×), dan biaya lv1–2 sama-sama 4.
+
+## Catatan: pengumpulan di akhir permainan lemah
+
+Gatherer tahap lanjut (Lanjut (Markas 6+, Sumbawa Barat), 400 infantry T2 + 200 vehicle T2, titik lv5) mendapat ±4.225/jam per march, 12.674/jam dengan semua march di Markas 9 — hampir sama dengan produksi kotanya. Satu hadiah kamp Tambora lv8 (sekarang 46.600) setara ±3,68 jam mengumpulkan. Usulan (TIDAK diterapkan; dampak dari uji "bagaimana jika" di simulasi):
+
+| Usulan | Per march/jam | Semua march (Markas 9)/jam | Satu kamp lv8 = jam kumpul |
+| --- | --- | --- | --- |
+| Sekarang | 4.225 | 12.674 | 3,68 |
+| (a) titik lv7 untuk Markas 8+ (Tambora/Sumbawa Timur) | 5.527 | 16.580 | 2,81 |
+| (b) laju naik ×1,25 per level titik (sekarang ×1,15) | 5.819 | 17.457 | 2,67 |
+| (c) tahap profil "akhir" dengan pasukan T3 | 4.277 | 12.830 | 3,63 |
+
+Keputusan menunggu sesi bermain dengan angka baru (`docs/TODO.md`). Gatherer yang lebih kuat juga menaikkan batas pendapatan raider (sasaran 1–1,5× gatherer), jadi biaya stamina wajib dihitung ulang kalau usulan (a) atau (b) diterapkan.
+
 ## Ringkasan temuan
 
 - **Markas lv5 (aliansi) dan lv6 (migrasi), waktu rilis (TIME_SCALE=1):** dengan kota saja, lv5 dicapai dalam **4 j 50 m** dan lv6 dalam **8 j 42 m**. Dengan kota + satu march kumpul, lv5 dalam **2 j 4 m** dan lv6 dalam **4 j 34 m**. Markas lv10: 120 j 7 m dengan kota saja, 90 j 46 m dengan kumpul (bagian a).
-- **Penghambat utama (kota saja):** Pangan 75%, Obsidian 25% dari seluruh waktu tunggu sampai Markas lv10. Lebih dari 90% waktu sebagian besar tahap dihabiskan menunggu sumber daya, bukan membangun, sehingga bonus waktu bangun Orde Obsidian hampir tidak terasa: Markas lv10 dalam 112 j 39 m vs 120 j 7 m tanpa faksi (bagian a).
+- **Penghambat utama (kota saja):** Pangan 75%, Obsidian 25% dari seluruh waktu tunggu sampai Markas lv10. Porsi waktu menunggu sumber daya (sisanya waktu bangun): Markas lv5 81%, lv6 68%, lv10 19%. Bonus waktu bangun Orde Obsidian terasa sedikit: Markas lv10 6% lebih cepat (112 j 39 m vs 120 j 7 m tanpa faksi) (bagian a).
 - **Kumpul dibanding produksi kota:** Awal 1,3×, Menengah 0,9×, Lanjut 0,5× (satu march khas ÷ seluruh produksi kota di tahap itu; bagian e).
 - **Pasukan:** T2 memberi 97% power per sumber daya dibanding T1 (bagian b).
 - **Komposisi dominan:** pada biaya setara tidak ada; pada power setara tidak ada (bagian c).
-- **Kamp Ash Walker:** hadiah ÷ biaya korban pada pasukan minimum 2,1–3,9× (bagian d).
+- **Kamp Ash Walker:** hadiah ÷ biaya korban pada pasukan minimum 2,1–3,8× (bagian d).
 - **Benteng NPC:** dengan serangan 562 unit campuran T2, Sumbawa Barat 2, Sumbawa Timur 3, Kaldera Tambora 8 serangan; dengan 1.127 unit, Sumbawa Barat 1, Sumbawa Timur 1, Kaldera Tambora 3 (bagian f).
 - **Material Letusan:** bot pengumpul butuh 27 m untuk muatannya; raider Sumbawa Barat 17 m, jendela 30 m. Perebutan mungkin. (bagian g).
 - **Uji bot tanpa --boost-refill:** 3 pergantian pemilik benteng dalam 5 j 1 m waktu game (Fase 8 dengan --boost-refill: 16). Rata-rata benteng dikuasai 56 m, dan Markas rata-rata bot 8,35. Pertempuran di titik Material: 5 (penyerang menang 0). (bagian h).
@@ -377,9 +472,9 @@ Pasukan minimum untuk menang dicari dengan pencarian biner pada anggaran latihan
 | lv3 | 80 / 2.480 | 80 / 2.489 | 52 / 22 | 2.811 | 6.000 | 2,1× |
 | lv4 | 135 / 4.368 | 139 / 4.328 | 89 / 38 | 4.842 | 18.260 | 3,8× |
 | lv5 | 140 / 6.976 | 232 / 7.224 | 152 / 65 | 8.281 | 29.750 | 3,6× |
-| lv6 | 220 / 10.944 | 360 / 11.210 | 235 / 100 | 12.771 | 47.600 | 3,7× |
-| lv7 | 310 / 16.202 | 535 / 16.658 | 340 / 145 | 18.500 | 70.000 | 3,8× |
-| lv8 | 240 / 18.700 | 636 / 19.802 | 417 / 178 | 22.695 | 88.000 | 3,9× |
+| lv6 | 220 / 10.944 | 360 / 11.210 | 235 / 100 | 12.771 | 35.000 | 2,7× |
+| lv7 | 310 / 16.202 | 535 / 16.658 | 340 / 145 | 18.500 | 42.400 | 2,3× |
+| lv8 | 240 / 18.700 | 636 / 19.802 | 417 / 178 | 22.695 | 46.600 | 2,1× |
 
 ### Campuran rata T1, 1,5 × pasukan minimum (lebih aman, korban lebih sedikit)
 
@@ -390,9 +485,9 @@ Pasukan minimum untuk menang dicari dengan pencarian biner pada anggaran latihan
 | lv3 | 80 / 2.480 | 122 / 3.798 | 31 / 14 | 1.732 | 6.000 | 3,5× |
 | lv4 | 135 / 4.368 | 208 / 6.475 | 57 / 23 | 3.026 | 18.260 | 6,0× |
 | lv5 | 140 / 6.976 | 349 / 10.867 | 94 / 39 | 5.047 | 29.750 | 5,9× |
-| lv6 | 220 / 10.944 | 540 / 16.813 | 147 / 62 | 7.952 | 47.600 | 6,0× |
-| lv7 | 310 / 16.202 | 802 / 24.972 | 214 / 92 | 11.670 | 70.000 | 6,0× |
-| lv8 | 240 / 18.700 | 954 / 29.703 | 256 / 111 | 14.011 | 88.000 | 6,3× |
+| lv6 | 220 / 10.944 | 540 / 16.813 | 147 / 62 | 7.952 | 35.000 | 4,4× |
+| lv7 | 310 / 16.202 | 802 / 24.972 | 214 / 92 | 11.670 | 42.400 | 3,6× |
+| lv8 | 240 / 18.700 | 954 / 29.703 | 256 / 111 | 14.011 | 46.600 | 3,3× |
 
 ### Campuran rata T2, pasukan minimum
 
@@ -403,9 +498,9 @@ Pasukan minimum untuk menang dicari dengan pencarian biner pada anggaran latihan
 | lv3 | 80 / 2.480 | 47 / 2.341 | 29 / 11 | 2.465 | 6.000 | 2,4× |
 | lv4 | 135 / 4.368 | 85 / 4.236 | 51 / 22 | 4.586 | 18.260 | 4,0× |
 | lv5 | 140 / 6.976 | 138 / 6.877 | 90 / 38 | 8.002 | 29.750 | 3,7× |
-| lv6 | 220 / 10.944 | 219 / 10.914 | 140 / 60 | 12.545 | 47.600 | 3,8× |
-| lv7 | 310 / 16.202 | 325 / 16.197 | 209 / 89 | 18.678 | 70.000 | 3,7× |
-| lv8 | 240 / 18.700 | 389 / 19.386 | 252 / 108 | 22.577 | 88.000 | 3,9× |
+| lv6 | 220 / 10.944 | 219 / 10.914 | 140 / 60 | 12.545 | 35.000 | 2,8× |
+| lv7 | 310 / 16.202 | 325 / 16.197 | 209 / 89 | 18.678 | 42.400 | 2,3× |
+| lv8 | 240 / 18.700 | 389 / 19.386 | 252 / 108 | 22.577 | 46.600 | 2,1× |
 
 ## e. Pengumpulan
 

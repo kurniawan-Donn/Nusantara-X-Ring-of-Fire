@@ -55,6 +55,9 @@ export const CAMPS = {
    * Phase 11B-1b: lv4–7 raised ×1.02 / ×1.07 / ×1.12 / ×1.12 (18,260 / 29,750 / 47,600 / 70,000),
    * the most the 2–4× casualty rule allows for every composition; lv8 already reaches 4.2× and
    * stays 88,000. They do NOT follow the higher HQ costs of P5 (that would mean 6.7–17.5×).
+   * Phase 11B-1c (variant B, decided 2026-11-13): lv6–8 flattened to 35,000 / 42,400 / 46,600
+   * (same mix) so the net reward per stamina is about the same from lv4 to lv8 and a raider earns
+   * 1.3–1.4× a gatherer; reward ÷ casualty cost stays ≥ 2× (2.8–3.7×).
    */
   reward: [
     { food: 800, obsidian: 600, sulfur: 200, geothermal: 0 },
@@ -62,9 +65,24 @@ export const CAMPS = {
     { food: 2680, obsidian: 2140, sulfur: 1070, geothermal: 110 },
     { food: 8160, obsidian: 6630, sulfur: 3060, geothermal: 410 },
     { food: 12840, obsidian: 10700, sulfur: 5350, geothermal: 860 },
-    { food: 20160, obsidian: 16800, sulfur: 8960, geothermal: 1680 },
-    { food: 29120, obsidian: 24640, sulfur: 13440, geothermal: 2800 },
-    { food: 36000, obsidian: 30000, sulfur: 18000, geothermal: 4000 },
+    { food: 14820, obsidian: 12350, sulfur: 6590, geothermal: 1240 },
+    { food: 17640, obsidian: 14920, sulfur: 8140, geothermal: 1700 },
+    { food: 19060, obsidian: 15890, sulfur: 9530, geothermal: 2120 },
   ] as readonly ResourceAmounts[],
+  /**
+   * Phase 11B-1c (9a, decided 2026-11-13): the reward of a camp = `reward` of its level (the base)
+   * × the multiplier of the zone it stands in. Garrisons do not depend on the zone. All 1.0 for now
+   * (variant B): with stamina the raider target (≤ 1.5× a gatherer) binds before the zone caps; any
+   * multiplier above ≈1.03 in Sumbawa or Tambora breaks it.
+   */
+  zoneRewardMultiplier: { lombok_west: 1, lombok_east: 1, alas_strait: 1, sumbawa_west: 1, sumbawa_east: 1, tambora: 1 } satisfies Record<ZoneKey, number>,
+  /**
+   * Upper bound of reward ÷ resource cost of the casualties (smallest winning army, every T1/T2
+   * composition), per zone, checked for every (level, zone) a camp can spawn at. Includes the
+   * expected resource value of the chests the camp drops. The bot-profile target (raider vs
+   * gatherer ±20%) may lift it by at most `rewardRatioOvershoot`.
+   */
+  rewardRatioCap: { lombok_west: 4, lombok_east: 4, alas_strait: 4, sumbawa_west: 5, sumbawa_east: 5, tambora: 6 } satisfies Record<ZoneKey, number>,
+  rewardRatioOvershoot: 1,
 } as const;
 
