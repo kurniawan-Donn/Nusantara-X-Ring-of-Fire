@@ -40,3 +40,4 @@ tools/balance/data/*.local.*
 
 # Python bytecode (tools/render Blender scripts)
 __pycache__/
+apps/server/.smoke-account.local.json
