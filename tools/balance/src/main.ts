@@ -6,6 +6,8 @@
  *
  *   npm run balance -- --write-baseline tools/balance/data/baseline-10b1.json "label"
  *     saves the key numbers of the current config instead of writing the report.
+ *   npm run balance -- --duration-study [--out file.md]
+ *     (Phase 11B-1b) what-if tables of the build duration proposal; changes no game number.
  *   npm run balance -- --production-tables
  *     (Phase 11A-1) solves the per-instance tables of the production buildings and rewrites
  *     packages/shared/src/config/productionTables.ts (the only mode that writes game numbers).
@@ -19,6 +21,7 @@ import { buildReport } from './report';
 import { checkProductionTables } from '@nusantarax/shared';
 import { productionTablesSource, solveProductionTables } from './sim/cityTables';
 import { snapshot, type Snapshot } from './snapshot';
+import { durationStudy } from './durationStudy';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const DATA = join(ROOT, 'tools', 'balance', 'data');
@@ -31,7 +34,13 @@ const readJson = <T>(file: string): T | null => (existsSync(file) ? (JSON.parse(
 
 const TABLES = join(ROOT, 'packages', 'shared', 'src', 'config', 'productionTables.ts');
 const baselineArg = process.argv.indexOf('--write-baseline');
-if (process.argv.includes('--production-tables')) {
+if (process.argv.includes('--duration-study')) {
+  // Phase 11B-1b: what-if tables of the duration proposal (prints only; changes no game number).
+  const text = durationStudy();
+  const outArg = process.argv.indexOf('--out');
+  if (outArg >= 0) writeFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), process.argv[outArg + 1] ?? 'duration-study.md'), text);
+  else console.log(text);
+} else if (process.argv.includes('--production-tables')) {
   const tables = solveProductionTables();
   const errors = checkProductionTables(tables);
   if (errors.length > 0) {
