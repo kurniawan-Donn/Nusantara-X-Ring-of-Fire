@@ -16,6 +16,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
   - `apps/server` — Node.js, **Fastify** (REST API), **Socket.IO** (event real-time), **Prisma + SQLite** (database), game loop/job scheduler.
   - `apps/client` — **Vite**, **Phaser** (versi stabil terbaru) untuk tampilan isometrik kota & peta dunia, **React** untuk UI/HUD di atas canvas Phaser, **i18next** untuk dua bahasa.
   - `tools/bots` — skrip bot penguji yang memakai API seperti pemain biasa.
+  - `tools/render` — alur aset kota (Fase 11A-3): script **Python untuk Blender** (`tools/render/blender/`, satu-satunya pengecualian dari aturan TypeScript) ditambah alat TypeScript (normalisasi PNG, metadata sprite, kalibrasi, pembanding).
 - Testing: **Vitest** (wajib untuk semua rumus di `packages/shared`).
 - Catatan arsitektur: dunia game bersifat persisten (bukan match/room), jadi dipakai REST + push event via WebSocket, bukan framework room seperti Colyseus.
 
@@ -57,6 +58,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - `npm run db:studio -w @nusantarax/server` — buka Prisma Studio
 - `npm run bots` — jalankan bot penguji (mulai fase 8)
 - `npm run balance` — simulasi balancing → `docs/BALANCING_REPORT.md`; `npm run balance:botrun -- --minutes 30` untuk bagian uji bot (fase 10B-1)
+- `npm run render:assets -- [resep|pads|background|calibrate] [--install]` — render aset kota dengan Blender (perlu `BLENDER_PATH` dan `NX_ASSETS_SRC`, lihat `docs/ASSET_PIPELINE.md`); `npm run render:compare -- <dirA> <dirB>` — uji reprodusibilitas
 - `npm run release -- <patch|minor|major>` — naikkan versi, pindahkan `[Unreleased]` CHANGELOG, commit + tag (tanpa push); `npm run release:notes -- vX.Y.Z` — catatan rilis dari CHANGELOG
 - Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`. Alur rilis: `docs/RELEASE.md`.
 
@@ -353,6 +355,21 @@ Tampilan kota baru (Fase 11A-2):
 - **Bridge** `game/cityBridge.ts`: `CityViewModel { plots: CityPlotView[], selected, buildMode }`, `hover` (scene → React, untuk tooltip DOM), `focusPlot`, `focusHq` (React → scene). View model dibuat `city/plotViews.ts` (`plotViews`, `citySummary`). Scene memakai signature per plot, jadi hanya plot yang berubah yang digambar ulang.
 - **React:** `city/CityToolbar.tsx` (slot `leftBottom`: Ke Markas, Mode bangun), `city/CitySummary.tsx` (slot `right`), `city/PlotTooltip.tsx` (portal ke body), panel per status di `BuildingPanel`. Panel Dev: "Isi semua plot" (`DevPlotTools`).
 
+Alur aset Blender (Fase 11A-3):
+- **`tools/render`** (workspace `@nusantarax/render`):
+  - Python Blender di `blender/`: `render.py` (job: `sprite`, `pads`, `background`, `calibrate-*`, `inspect`, `webp`, `decode`), `nx.py` (scene, kamera, cahaya, material, impor, `place`, `cut_above`), `nx_ground.py` (latar, alas plot, WebP).
+  - TypeScript di `src/`: `spec.ts` (`RENDER`: kamera, matahari **55°**, cahaya isi, Cycles, palet; `buildRenderSpec`, `layoutHash`), `main.ts` (CLI), `png.ts` (codec PNG murni, normalisasi tanpa metadata), `measure.ts` (`measureSprite`, `borderAlpha`, `haloShare`, `visibleShadow`), `calibrate.ts`, `compare.ts` (`VISUAL_MATCH`), `fog.ts` (kabut tepi latar, `seamStep`), `shadowFit.ts` (batas tinggi), `webp.ts`.
+  - Resep JSON di `recipes/` (model dari `NX_ASSETS_SRC`, penempatan dalam petak relatif ke pusat plot, peta material ke palet, `also` untuk kunci lain yang memakai gambar yang sama).
+  - `BLENDER_PATH`/`NX_ASSETS_SRC` di env atau `tools/render/.env.local` (di-ignore). Output kerja di `build/render` (di-ignore).
+- **Metadata sprite:** `apps/client/src/assets/city-art.meta.json` (tinggi di atas jangkar, kotak, bayangan, sumber, `background.format`/`layoutHash`) ditulis oleh pipeline dan `assets:placeholders`. **Jangan diedit manual.** Manifest membaca `height` dan format latar dari file ini.
+- **Aturan wajib:**
+  - Setelah mengubah plot atau `CITY_GROUND`, render ulang latar (`npm run render:assets -- pads background --install`). Test aset gagal kalau `layoutHash` berbeda.
+  - Bayangan tidak boleh menyentuh 2 px tepi kanvas. Markas wajib bertingkat (batas tinggi di `docs/ASSET_SPEC.md` §5).
+  - `assets:placeholders` tidak menimpa file hasil render, kecuali dengan `--force`.
+- **Shared:** `CITY_GROUND`, `cityGroundAt`, dan `validateCityGround` (`config/cityLayout.ts`): jalan, tembok, dan distrik per petak. Tidak ada plot di atas jalan. Kedutaan dipindah ke (20,5) Utara.
+- **Client:** zoom minimum dinamis `minZoomFor`/`coverZoom` (`game/cityCamera.ts`; `clampView` menaikkan zoom sampai latar menutupi seluruh area). Latar hasil render berformat WebP q90 dengan kabut abu di tepi.
+- **Git LFS:** `apps/client/public/assets/city/**/*.{png,webp,jpg}`. CI memakai checkout tanpa LFS, cache `.git/lfs`, lalu `git lfs pull`. Hasil render hanya di-commit di titik penting.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -373,3 +390,4 @@ Tampilan kota baru (Fase 11A-2):
 - [ ] **v1.1** — Kota lebih dalam
   - [x] Fase 11A-1 — Plot kota 24×24 dan bangunan produksi ganda (data, server, balancing)
   - [x] Fase 11A-2 — Tampilan kota baru (kamera, label, status plot, aset berbasis file)
+  - [x] Fase 11A-3 — Prototipe alur aset Blender (render, metadata, latar, LFS)

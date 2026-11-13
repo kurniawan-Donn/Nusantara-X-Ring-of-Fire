@@ -8,6 +8,7 @@ import {
   type ResourceKey,
   type TerrainKey,
 } from '@nusantarax/shared';
+import cityArtMeta from './city-art.meta.json';
 
 /**
  * The ONLY place where visual assets are registered.
@@ -84,23 +85,41 @@ export type MarkerKind = (typeof MARKER_KINDS)[number];
 export const ICON_KINDS = ['locked', 'construction', 'buildable', 'ruin'] as const;
 export type IconKind = (typeof ICON_KINDS)[number];
 
-const sprite = (key: string, path: string, footprint: 2 | 3, height: number = footprint * 32): SpriteAsset => ({
+/**
+ * Measured data per sprite (Phase 11A-3), written by the render pipeline (tools/render) and the
+ * placeholder script from the files themselves, never by hand. The asset test requires an entry
+ * for every sprite and checks it against the file.
+ */
+export interface CityArtMetaEntry {
+  /** File px from the anchor up to the top of the art. */
+  height: number;
+  box: { x0: number; y0: number; x1: number; y1: number };
+  borderAlpha: number;
+  halo: number;
+  shadow?: { box: { x0: number; y0: number; x1: number; y1: number }; dx: number; dy: number };
+  /** Who made the file: "placeholder" or the Blender recipe name. */
+  source: string;
+}
+export const cityArtSprites: Readonly<Record<string, CityArtMetaEntry>> = cityArtMeta.sprites;
+
+const sprite = (key: string, path: string, footprint: 2 | 3): SpriteAsset => ({
   key: `cityart.${key}`,
   url: `${CITY_ROOT}/${path}@2x.png`,
   footprint,
   canvas: SPRITE_CANVAS,
   anchor: SPRITE_ANCHOR,
-  height,
+  // The fallback only covers a file without metadata (the asset test fails on it).
+  height: cityArtSprites[`cityart.${key}`]?.height ?? footprint * 32,
   resolution: 2,
 });
-/** Visible height (file px above the anchor) of building art per level band, by footprint. */
-const BUILDING_HEIGHT: Record<2 | 3, readonly number[]> = { 2: [110, 170, 250], 3: [170, 240, 330] };
-/** Ruins are low rubble; scaffolding stands above the footprint. */
-const RUIN_HEIGHT = 60;
-const CONSTRUCTION_HEIGHT: Record<2 | 3, number> = { 2: 161, 3: 227 };
 const sizeName = (footprint: 2 | 3) => `${footprint}x${footprint}`;
 const footprintOf = (key: BuildingKey): 2 | 3 => (key === 'hq' ? 3 : 2);
 const BACKGROUND = { w: 4096, h: 2048, pieceW: 2048, pieceH: 1024 } as const;
+/**
+ * File format of the background pieces, from the metadata (Phase 11A-3): the rendered background
+ * is opaque, so it ships as WebP; the placeholder is PNG.
+ */
+const BACKGROUND_FORMAT: 'png' | 'webp' = (cityArtMeta as { background?: { format?: string } }).background?.format === 'webp' ? 'webp' : 'png';
 
 export const cityAssets = {
   /** 4096×2048 (2×) in four 2048×1024 pieces; the top corner of tile (0,0) is at `origin` (file px). */
@@ -112,7 +131,7 @@ export const cityAssets = {
       [0, 1].map(
         (col): BackgroundPiece => ({
           key: `cityart.bg.${col}.${row}`,
-          url: `${CITY_ROOT}/background/bg_${col}_${row}@2x.png`,
+          url: `${CITY_ROOT}/background/bg_${col}_${row}@2x.${BACKGROUND_FORMAT}`,
           x: col * BACKGROUND.pieceW,
           y: row * BACKGROUND.pieceH,
           w: BACKGROUND.pieceW,
@@ -128,20 +147,20 @@ export const cityAssets = {
   buildings: Object.fromEntries(
     BUILDING_KEYS.map((k) => [
       k,
-      LEVEL_BANDS.map(([min, max], band) => ({
+      LEVEL_BANDS.map(([min, max]) => ({
         minLevel: min,
         maxLevel: max,
-        sprite: sprite(`b.${k}.${min}`, `buildings/${k}_lv${min}-${max}`, footprintOf(k), BUILDING_HEIGHT[footprintOf(k)][band]),
+        sprite: sprite(`b.${k}.${min}`, `buildings/${k}_lv${min}-${max}`, footprintOf(k)),
       })),
     ]),
   ) as Record<BuildingKey, LevelVariant[]>,
-  ruins: Object.fromEntries(FUTURE_BUILDING_KEYS.map((k) => [k, sprite(`ruin.${k}`, `ruins/${k}`, 2, RUIN_HEIGHT)])) as Record<FutureBuildingKey, SpriteAsset>,
+  ruins: Object.fromEntries(FUTURE_BUILDING_KEYS.map((k) => [k, sprite(`ruin.${k}`, `ruins/${k}`, 2)])) as Record<FutureBuildingKey, SpriteAsset>,
   markers: Object.fromEntries(
     MARKER_KINDS.map((m) => [
       m,
       {
-        2: sprite(`marker.${m}.2`, `markers/${m}_${sizeName(2)}`, 2, m === 'construction' ? CONSTRUCTION_HEIGHT[2] : undefined),
-        3: sprite(`marker.${m}.3`, `markers/${m}_${sizeName(3)}`, 3, m === 'construction' ? CONSTRUCTION_HEIGHT[3] : undefined),
+        2: sprite(`marker.${m}.2`, `markers/${m}_${sizeName(2)}`, 2),
+        3: sprite(`marker.${m}.3`, `markers/${m}_${sizeName(3)}`, 3),
       },
     ]),
   ) as Record<MarkerKind, Record<2 | 3, SpriteAsset>>,

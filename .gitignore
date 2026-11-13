@@ -37,3 +37,6 @@ tools/balance/data/*.local.*
 # Keys and certificates
 *.pem
 *.key
+
+# Python bytecode (tools/render Blender scripts)
+__pycache__/

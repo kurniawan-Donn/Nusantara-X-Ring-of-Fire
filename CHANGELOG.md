@@ -21,6 +21,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Gambar bangunan berbeda per rentang level (1–3, 4–6, 7–10), plus alas tanah per distrik, reruntuhan, dan latar kota (masih placeholder).
 - Laporan "Kompensasi pembaruan kota" untuk kota yang produksinya turun setelah pembaruan.
 - Panel Dev: status plot, atur level per plot, dan "Isi semua plot".
+- Gambar kota pertama hasil render 3D (prototipe gaya). Isinya:
+  - Ladang Abu level 1–3 dan 7–10;
+  - reruntuhan untuk semua bangunan versi mendatang;
+  - alas plot;
+  - latar kota lengkap dengan tanah per distrik, jalan, fondasi Tembok, dan batu di luar tembok;
+  - kabut abu yang memudarkan tepi latar.
+- Alat render aset kota untuk pengembang: `npm run render:assets` (Blender), `npm run render:compare`, panduan di `docs/ASSET_PIPELINE.md`, dan kredit model CC0 di `docs/ASSET_CREDITS.md`.
 
 ### Diubah
 - Barak lama kini menempati plot Barak Tombak di distrik barat.
@@ -28,6 +35,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Kota baru mulai dengan Ladang Abu #1 dan Tambang Obsidian #1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun.
 - Bot penguji memilih antara membangun plot baru dan menaikkan bangunan yang ada, dengan Ladang Abu lebih dulu.
 - Gambar kota kini dimuat dari file PNG sesuai `docs/ASSET_SPEC.md`, sehingga aset final cukup mengganti file. Tekstur kota memakai mipmap agar halus saat zoom jauh; peta dunia tidak terpengaruh.
+- Zoom kota terjauh kini menyesuaikan ukuran layar, sehingga pinggir latar tidak pernah terlihat sebagai pita gelap. Di layar kecil batasnya tetap 0,6, sedangkan di 1280×800 menjadi ±0,78.
+- Kedutaan (reruntuhan v1.4) dipindah dari jalan utara di depan Markas ke distrik Utara, sehingga tidak ada lagi plot yang menutup jalan.
+- Semua bayangan di kota mengikuti matahari setinggi 55°. Gambar sementara Markas level 7–10 kini bertingkat (tembok rendah, cincin, menara) supaya bayangannya tidak terpotong.
+- Latar kota hasil render disimpan sebagai WebP q90: 160 KB untuk keempat potongan, sedangkan PNG 4,9 MB. Unduhan di 10 Mbps sekitar 0,13 detik (PNG sekitar 4 detik), dan decode di Chrome 52 ms (PNG 74 ms). Total aset kota sekarang 1,0 MB (placeholder sebelumnya 0,7 MB).
+- Performa dengan aset hasil render (Chrome 1920×935, kota penuh level 10, geser dan zoom selama 10 detik): rata-rata 59,9 FPS, minimum 59 per detik, frame terlama 33 ms.
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Balancing

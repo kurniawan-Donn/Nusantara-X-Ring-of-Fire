@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   CITY_LAYOUT,
   CITY_PLOTS,
+  cityGroundAt,
   cityLayoutAscii,
   isPlotOpen,
   openPlotCount,
   plotsOfType,
   startingBuildings,
+  validateCityGround,
   validateCityLayout,
   type PlotConfig,
 } from './cityLayout';
@@ -70,5 +72,35 @@ describe('city layout', () => {
       { plotId: 'obsidian_mine_1', key: 'obsidian_mine', level: 1 },
       { plotId: 'ash_farm_1', key: 'ash_farm', level: 1 },
     ]);
+  });
+});
+
+describe('city ground (Phase 11A-3)', () => {
+  it('puts every visible plot on its own district, never on a road, the wall ring or the ring road', () => {
+    expect(validateCityGround()).toEqual([]);
+  });
+
+  it('matches the 11A-2 background: wall ring, ring road, avenues and districts', () => {
+    expect(cityGroundAt(-1, 5)).toBe('outside');
+    expect(cityGroundAt(24, 5)).toBe('outside');
+    expect(cityGroundAt(0, 12)).toBe('wall');
+    expect(cityGroundAt(23, 23)).toBe('wall');
+    expect(cityGroundAt(1, 12)).toBe('ring_road');
+    expect(cityGroundAt(22, 4)).toBe('ring_road');
+    expect(cityGroundAt(11, 4)).toBe('avenue');
+    expect(cityGroundAt(11, 11)).toBe('center'); // under the HQ
+    expect(cityGroundAt(5, 11)).toBe('avenue'); // west gate road
+    expect(cityGroundAt(3, 6)).toBe('west');
+    expect(cityGroundAt(18, 12)).toBe('east');
+    expect(cityGroundAt(18, 4)).toBe('north');
+    expect(cityGroundAt(18, 18)).toBe('south');
+    expect(cityGroundAt(7, 8)).toBe('center');
+  });
+
+  it('reports a plot moved onto another district or the ring road', () => {
+    expect(validateCityGround(moved('ash_farm_1', { tileX: 8, tileY: 4 }))).not.toEqual([]);
+    expect(validateCityGround(moved('hero_hall', { tileX: 1, tileY: 2 }))).not.toEqual([]);
+    // The Embassy used to stand on the north avenue (11,6) in front of the HQ.
+    expect(validateCityGround(moved('embassy', { tileX: 11, tileY: 6 }))).not.toEqual([]);
   });
 });

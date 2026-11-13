@@ -1,0 +1,781 @@
+{
+  "sprites": {
+    "cityart.b.ash_farm.1": {
+      "height": 118,
+      "box": {
+        "x0": 125,
+        "y0": 266,
+        "x1": 394,
+        "y1": 453
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 128,
+          "y0": 323,
+          "x1": 394,
+          "y1": 453
+        },
+        "dx": 24.6,
+        "dy": 9.3
+      },
+      "source": "ash_farm_lv1-3 (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.b.ash_farm.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.ash_farm.7": {
+      "height": 188,
+      "box": {
+        "x0": 128,
+        "y0": 196,
+        "x1": 388,
+        "y1": 455
+      },
+      "borderAlpha": 0,
+      "halo": 0.0013,
+      "shadow": {
+        "box": {
+          "x0": 128,
+          "y0": 333,
+          "x1": 388,
+          "y1": 455
+        },
+        "dx": 59.6,
+        "dy": 27.6
+      },
+      "source": "ash_farm_lv7-10 (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.b.barracks.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.barracks.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.barracks.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.field_hospital.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.field_hospital.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0.00088,
+      "source": "placeholder"
+    },
+    "cityart.b.field_hospital.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.geothermal_well.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.geothermal_well.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.geothermal_well.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.hq.1": {
+      "height": 171,
+      "box": {
+        "x0": 109,
+        "y0": 213,
+        "x1": 456,
+        "y1": 484
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.hq.4": {
+      "height": 244,
+      "box": {
+        "x0": 109,
+        "y0": 140,
+        "x1": 498,
+        "y1": 505
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.hq.7": {
+      "height": 331,
+      "box": {
+        "x0": 93,
+        "y0": 53,
+        "x1": 471,
+        "y1": 491
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.obsidian_mine.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.obsidian_mine.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.obsidian_mine.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.sulfur_refinery.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.sulfur_refinery.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.sulfur_refinery.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.warehouse.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.warehouse.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.warehouse.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.ground.center.2": {
+      "height": 64,
+      "box": {
+        "x0": 135,
+        "y0": 320,
+        "x1": 376,
+        "y1": 444
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.center.3": {
+      "height": 96,
+      "box": {
+        "x0": 71,
+        "y0": 288,
+        "x1": 440,
+        "y1": 476
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.east.2": {
+      "height": 64,
+      "box": {
+        "x0": 135,
+        "y0": 320,
+        "x1": 376,
+        "y1": 444
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.east.3": {
+      "height": 96,
+      "box": {
+        "x0": 71,
+        "y0": 288,
+        "x1": 440,
+        "y1": 476
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.north.2": {
+      "height": 64,
+      "box": {
+        "x0": 135,
+        "y0": 320,
+        "x1": 376,
+        "y1": 444
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.north.3": {
+      "height": 96,
+      "box": {
+        "x0": 71,
+        "y0": 288,
+        "x1": 440,
+        "y1": 476
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.south.2": {
+      "height": 64,
+      "box": {
+        "x0": 135,
+        "y0": 320,
+        "x1": 376,
+        "y1": 444
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.south.3": {
+      "height": 96,
+      "box": {
+        "x0": 71,
+        "y0": 288,
+        "x1": 440,
+        "y1": 476
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.west.2": {
+      "height": 64,
+      "box": {
+        "x0": 135,
+        "y0": 320,
+        "x1": 376,
+        "y1": 444
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.ground.west.3": {
+      "height": 96,
+      "box": {
+        "x0": 71,
+        "y0": 288,
+        "x1": 440,
+        "y1": 476
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "pads (Blender 5.3.0)"
+    },
+    "cityart.marker.buildable.2": {
+      "height": 59,
+      "box": {
+        "x0": 142,
+        "y0": 325,
+        "x1": 369,
+        "y1": 442
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.buildable.3": {
+      "height": 87,
+      "box": {
+        "x0": 86,
+        "y0": 297,
+        "x1": 425,
+        "y1": 470
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.construction.2": {
+      "height": 161,
+      "box": {
+        "x0": 151,
+        "y0": 223,
+        "x1": 360,
+        "y1": 435
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.construction.3": {
+      "height": 227,
+      "box": {
+        "x0": 99,
+        "y0": 157,
+        "x1": 412,
+        "y1": 461
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.empty.2": {
+      "height": 71,
+      "box": {
+        "x0": 142,
+        "y0": 313,
+        "x1": 369,
+        "y1": 441
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.empty.3": {
+      "height": 94,
+      "box": {
+        "x0": 86,
+        "y0": 290,
+        "x1": 425,
+        "y1": 469
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.hover.2": {
+      "height": 58,
+      "box": {
+        "x0": 143,
+        "y0": 326,
+        "x1": 368,
+        "y1": 441
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.hover.3": {
+      "height": 86,
+      "box": {
+        "x0": 86,
+        "y0": 298,
+        "x1": 425,
+        "y1": 469
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.locked.2": {
+      "height": 57,
+      "box": {
+        "x0": 143,
+        "y0": 327,
+        "x1": 368,
+        "y1": 440
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.locked.3": {
+      "height": 86,
+      "box": {
+        "x0": 86,
+        "y0": 298,
+        "x1": 425,
+        "y1": 469
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.selected.2": {
+      "height": 59,
+      "box": {
+        "x0": 142,
+        "y0": 325,
+        "x1": 369,
+        "y1": 442
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.marker.selected.3": {
+      "height": 87,
+      "box": {
+        "x0": 85,
+        "y0": 297,
+        "x1": 426,
+        "y1": 470
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.ruin.archery_range": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.cavalry_stable": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.embassy": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.ember_market": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.hero_hall": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.research_center": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.scout_tower": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.spear_barracks": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.ruin.survivor_lodge": {
+      "height": 127,
+      "box": {
+        "x0": 151,
+        "y0": 257,
+        "x1": 361,
+        "y1": 436
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "shadow": {
+        "box": {
+          "x0": 151,
+          "y0": 331,
+          "x1": 361,
+          "y1": 437
+        },
+        "dx": 28.3,
+        "dy": 28.1
+      },
+      "source": "ruin (Blender 5.3.0, sun 55°)"
+    }
+  },
+  "background": {
+    "format": "webp",
+    "quality": 90,
+    "layoutHash": "0e9f22d1a8a50d65",
+    "source": "background (Blender 5.3.0)",
+    "bytes": 163578
+  }
+}

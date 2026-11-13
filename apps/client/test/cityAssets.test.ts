@@ -1,10 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_KEYS, DISTRICTS, FUTURE_BUILDING_KEYS } from '@nusantarax/shared';
-import { assetManifest, buildingSprite, cityAssets, cityImageAssets, citySprites, ICON_KINDS, MARKER_KINDS } from '../src/assets/manifest';
+import { decodePng, pngInfo } from '@nusantarax/render/png';
+import { alphaBox, borderAlpha, haloShare, type Box } from '@nusantarax/render/measure';
+import { layoutHash } from '@nusantarax/render/spec';
+import { webpSize } from '@nusantarax/render/webp';
+import cityArtMeta from '../src/assets/city-art.meta.json';
+import { assetManifest, buildingSprite, cityArtSprites, cityAssets, cityImageAssets, citySprites, ICON_KINDS, MARKER_KINDS } from '../src/assets/manifest';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
@@ -15,6 +19,8 @@ function pngSize(url: string): { w: number; h: number } {
   expect(buf.subarray(1, 4).toString('ascii'), url).toBe('PNG');
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
+/** Size budget per file and in total (bytes; Phase 11A-3, docs/ASSET_PIPELINE.md). */
+const BUDGET = { sprite: 400 * 1024, backgroundPiece: 4 * 1024 * 1024, total: 32 * 1024 * 1024 };
 const pow2 = (n: number) => n > 0 && (n & (n - 1)) === 0;
 
 describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
@@ -44,7 +50,7 @@ describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
     }
     for (const i of Object.values(cityAssets.icons)) expect(pngSize(i.url), i.url).toEqual({ w: 64, h: 64 });
     for (const p of cityAssets.background.pieces) {
-      const size = pngSize(p.url);
+      const size = p.url.endsWith('.webp') ? webpSize(readFileSync(join(PUBLIC, p.url))) : pngSize(p.url);
       expect(size, p.url).toEqual({ w: p.w, h: p.h });
       expect(pow2(size.w) && pow2(size.h) && size.w <= 2048 && size.h <= 2048, p.url).toBe(true);
     }
@@ -52,12 +58,51 @@ describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('the art of every sprite reaches its `height` above the anchor (±12 px), and stays inside the canvas', () => {
+  it('every sprite file is normalized: 8-bit RGBA, no interlace, no metadata chunks (Phase 11A-3)', () => {
     for (const s of citySprites()) {
-      const top = topmostOpaqueRow(s.url);
-      expect(top, `${s.url} is empty`).toBeGreaterThanOrEqual(0);
-      expect(Math.abs(s.anchor.y - top - s.height), `${s.url}: art top at ${s.anchor.y - top}, height ${s.height}`).toBeLessThanOrEqual(12);
+      const info = pngInfo(readFileSync(join(PUBLIC, s.url)));
+      expect([info.bitDepth, info.colorType, info.interlace], s.url).toEqual([8, 6, 0]);
+      expect(info.chunks.filter((c) => c !== 'IDAT'), s.url).toEqual(['IHDR', 'IEND']);
     }
+  });
+
+  it('every sprite has measured metadata that matches its file (height, box, border, halo)', () => {
+    for (const s of citySprites()) {
+      const meta = cityArtSprites[s.key];
+      expect(meta, `${s.key}: no entry in city-art.meta.json`).toBeDefined();
+      if (!meta) continue;
+      const img = decodePng(readFileSync(join(PUBLIC, s.url)));
+      const box = alphaBox(img) as Box;
+      expect(box, `${s.url} is empty`).not.toBeNull();
+      expect(s.height, s.url).toBe(meta.height);
+      expect(s.anchor.y - box.y0, `${s.url}: art top differs from the metadata (re-run the renderer or placeholder script)`).toBe(meta.height);
+      expect(box, s.url).toEqual(meta.box);
+      // Shadows and art never touch the canvas edge (nothing clipped).
+      expect(borderAlpha(img), `${s.url}: art or shadow touches the canvas edge`).toBe(0);
+      expect(haloShare(img).share, `${s.url}: light fringe (halo) around the art`).toBeLessThanOrEqual(0.005);
+      // Rendered shadows fall to the lower right of the anchor (tile +x, ASSET_SPEC.md §5).
+      if (meta.shadow) expect(meta.shadow.dx > 0 && meta.shadow.dy > -meta.shadow.dx, `${s.url}: shadow direction ${meta.shadow.dx},${meta.shadow.dy}`).toBe(true);
+    }
+  });
+
+  it('a rendered background matches the current city layout (re-render after moving plots or roads)', () => {
+    const bg = (cityArtMeta as { background?: { layoutHash?: string; source?: string } }).background;
+    if (bg?.layoutHash) expect(bg.layoutHash, `background ${bg.source}: plots or ground changed, run npm run render:assets -- background --install`).toBe(layoutHash());
+  });
+
+  it('stays inside the size budget (Phase 11A-3, docs/ASSET_PIPELINE.md)', () => {
+    const size = (url: string) => statSync(join(PUBLIC, url)).size;
+    let total = 0;
+    for (const s of citySprites()) {
+      expect(size(s.url), s.url).toBeLessThanOrEqual(BUDGET.sprite);
+      total += size(s.url);
+    }
+    for (const p of cityAssets.background.pieces) {
+      expect(size(p.url), p.url).toBeLessThanOrEqual(BUDGET.backgroundPiece);
+      total += size(p.url);
+    }
+    for (const i of Object.values(cityAssets.icons)) total += size(i.url);
+    expect(total).toBeLessThanOrEqual(BUDGET.total);
   });
 
   it('no asset path outside the manifest', () => {
@@ -74,47 +119,3 @@ describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
     expect(assetManifest.images).toEqual([]);
   });
 });
-
-/**
- * First row (from the top) with a pixel more than 6% opaque. Minimal PNG decoder for 8-bit RGBA,
- * non-interlaced files (the format ASSET_SPEC.md requires), with all five row filters.
- */
-function topmostOpaqueRow(url: string): number {
-  const buf = readFileSync(join(PUBLIC, url));
-  const width = buf.readUInt32BE(16);
-  const height = buf.readUInt32BE(20);
-  expect(buf[24], `${url}: bit depth`).toBe(8);
-  expect(buf[25], `${url}: colour type RGBA`).toBe(6);
-  expect(buf[28], `${url}: interlace`).toBe(0);
-  const idat: Buffer[] = [];
-  for (let at = 8; at < buf.length; ) {
-    const len = buf.readUInt32BE(at);
-    if (buf.toString('ascii', at + 4, at + 8) === 'IDAT') idat.push(buf.subarray(at + 8, at + 8 + len));
-    at += 12 + len;
-  }
-  const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * 4;
-  let prev = new Uint8Array(stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)] as number;
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    const row = new Uint8Array(stride);
-    for (let i = 0; i < stride; i++) {
-      const a = i >= 4 ? (row[i - 4] as number) : 0;
-      const b = prev[i] as number;
-      const c = i >= 4 ? (prev[i - 4] as number) : 0;
-      const x = line[i] as number;
-      const paeth = () => {
-        const p = a + b - c;
-        const pa = Math.abs(p - a);
-        const pb = Math.abs(p - b);
-        const pc = Math.abs(p - c);
-        return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      };
-      row[i] = (x + [0, a, b, (a + b) >> 1, paeth()][filter]!) & 0xff;
-    }
-    for (let i = 3; i < stride; i += 4) if ((row[i] as number) > 16) return y;
-    prev = row;
-  }
-  return -1;
-}

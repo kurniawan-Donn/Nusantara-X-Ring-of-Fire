@@ -1,0 +1,57 @@
+{
+  "name": "ash_farm_lv7-10",
+  "key": "cityart.b.ash_farm.7",
+  "note": "Ladang Abu level 7–10 (2×2): barn and silo at the back, corn and wheat rows in front, fences on the front edges. Tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+  "items": [
+    {
+      "model": "quaternius/Farm Buildings by Quaternius/FBX/Silo.fbx",
+      "at": [-0.52, -0.52],
+      "height": 1.9,
+      "materials": { "Grey": "stone_dark", "Brown": "wood", "DarkRed": "ember", "LightRed": "stone", "White": "stone_dark" }
+    },
+    {
+      "model": "quaternius/Farm Buildings by Quaternius/FBX/SmallBarn.fbx",
+      "at": [0.36, -0.44],
+      "rot": 90,
+      "fit": 1.0,
+      "materials": { "LightRed": "wood", "DarkRed": "wood_dark", "White": "stone", "RoofBlack": "roof" }
+    },
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtDoubleRow.glb",
+      "copies": [{ "at": [-0.5, 0.52] }, { "at": [0.5, 0.52] }],
+      "scale": 0.95,
+      "materials": { "dirt": "ash_soil", "dirtDark": "ash_soil_dark" }
+    },
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/crops_cornStageD.glb",
+      "copies": [{ "at": [-0.72, 0.32] }, { "at": [-0.28, 0.32] }, { "at": [-0.72, 0.74] }, { "at": [-0.28, 0.74], "rot": 40 }],
+      "scale": 0.62,
+      "materials": { "corn": "ember", "grass": "moss" }
+    },
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/crops_wheatStageB.glb",
+      "copies": [{ "at": [0.28, 0.32] }, { "at": [0.72, 0.32], "rot": 30 }, { "at": [0.28, 0.74], "rot": 60 }, { "at": [0.72, 0.74] }],
+      "scale": 0.9,
+      "materials": { "_defaultMat": "moss", "woodInner": "wood" }
+    },
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/fence_simple.glb",
+      "copies": [{ "at": [-0.5, 0.97] }, { "at": [0.5, 0.97] }, { "at": [0.97, 0.5], "rot": 90 }],
+      "scale": 0.98,
+      "materials": { "wood": "wood", "woodDark": "wood_dark" }
+    },
+    {
+      "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+      "copies": [{ "at": [-0.08, -0.02] }, { "at": [-0.02, 0.1], "rot": 25 }],
+      "scale": 1.1,
+      "default": "wood_dark"
+    },
+    {
+      "model": "kenney/kenney_survival-kit/Models/GLB format/resource-wood.glb",
+      "at": [-0.22, 0.06],
+      "rot": 20,
+      "scale": 1.6,
+      "default": "wood"
+    }
+  ]
+}

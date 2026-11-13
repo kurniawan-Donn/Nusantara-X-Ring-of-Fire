@@ -1,0 +1,27 @@
+{
+  "name": "ruin",
+  "note": "Reruntuhan 2×2 for every building of a later version (one art for all). Broken brick walls and a corner pillar sunk into a cracked floor, a fallen log, bricks, obsidian shards. Tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+  "key": "cityart.ruin.survivor_lodge",
+  "also": ["cityart.ruin.ember_market", "cityart.ruin.spear_barracks", "cityart.ruin.cavalry_stable", "cityart.ruin.archery_range", "cityart.ruin.scout_tower", "cityart.ruin.research_center", "cityart.ruin.embassy", "cityart.ruin.hero_hall"],
+  "items": [
+    { "model": "quaternius/medieval_village_megakitstandard/glTF/Floor_UnevenBrick.gltf", "at": [0, 0], "scale": 0.82, "default": "stone_dark" },
+    {
+      "model": "quaternius/medieval_village_megakitstandard/glTF/Wall_UnevenBrick_Window_Wide_Round.gltf", "at": [0.05, -0.68], "scale": 0.42, "cut": [0.78, 0, -16],
+      "materials": { "MI_UnevenBrick": "stone", "MI_Plaster": "ash_soil_light", "MI_WoodTrim": "wood_dark" }
+    },
+    {
+      "model": "quaternius/medieval_village_megakitstandard/glTF/Wall_UnevenBrick_Window_Wide_Round.gltf", "at": [-0.68, 0.1], "rot": 90, "scale": 0.36, "cut": [0.42, 14, 0],
+      "materials": { "MI_UnevenBrick": "stone", "MI_Plaster": "ash_soil_light", "MI_WoodTrim": "wood_dark" }
+    },
+    { "model": "quaternius/medieval_village_megakitstandard/glTF/Corner_Exterior_Brick.gltf", "at": [-0.7, -0.7], "scale": 0.42, "cut": [0.95, 12, 8], "default": "stone_dark" },
+    {
+      "model": "quaternius/medieval_village_megakitstandard/glTF/Prop_Brick1.gltf",
+      "copies": [{ "at": [0.2, -0.25], "rot": 20 }, { "at": [-0.3, -0.3], "rot": 70 }, { "at": [0.05, 0.15], "rot": 35 }, { "at": [-0.45, 0.45], "rot": 10 }, { "at": [0.45, 0.1], "rot": 80 }],
+      "scale": 0.7, "default": "stone"
+    },
+    { "model": "kenney/Nature Kit/Models/GLTF format/log.glb", "at": [0.25, 0.42], "rot": 60, "scale": 1.15, "materials": { "woodBark": "wood_dark", "woodInner": "wood" } },
+    { "model": "kenney/Nature Kit/Models/GLTF format/rock_largeA.glb", "at": [0.58, -0.32], "scale": 0.55, "materials": { "dirt": "obsidian", "grass": "moss_dark" } },
+    { "model": "kenney/Nature Kit/Models/GLTF format/rock_tallA.glb", "at": [0.62, 0.55], "scale": 0.42, "materials": { "_defaultMat": "obsidian", "dirt": "obsidian_dark", "grass": "moss_dark" } },
+    { "model": "kenney/Nature Kit/Models/GLTF format/rock_smallFlatA.glb", "at": [-0.25, 0.68], "scale": 0.7, "materials": { "dirt": "ash_soil_dark", "grass": "moss_dark" } }
+  ]
+}

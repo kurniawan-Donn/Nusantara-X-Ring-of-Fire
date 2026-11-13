@@ -9,6 +9,8 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 **Lanjutan v1.1:**
 **Fase 11A-2 (2026-11-12):** tampilan kota baru (kamera geser/zoom, label terbaca, status plot, ringkasan kota, aset berbasis file). Rincian di GDD §5 "Tampilan kota" dan `docs/ASSET_SPEC.md`.
 
+**Fase 11A-3 (2026-11-12):** alur aset Blender (`tools/render`, `docs/ASSET_PIPELINE.md`), matahari 55°, Git LFS, latar WebP dengan kabut tepi, zoom minimum dinamis, Kedutaan dipindah dari jalan utara.
+
 - [ ] **Label berdekatan di zoom 0,8–1,0:** dengan kota penuh, label plot utara (Tambang, Gudang, Markas) kadang saling menutup sebagian, karena jarak vertikal antarplot hanya 48 px × zoom. Reruntuhan sudah hanya berupa ikon di bawah zoom 1,2. Kalau masih mengganggu: sembunyikan baris kedua untuk plot tanpa fokus, atau geser label yang bertabrakan.
 - [ ] **Ringkasan kota dengan alat dev:** level per plot yang diatur Panel Dev bisa membuat "dibangun" lebih besar dari "terbuka" (misalnya 4/2 setelah Markas diturunkan). Hanya terjadi lewat alat dev.
 - [ ] 11B antrean kedua dan item percepatan, 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
@@ -94,8 +96,18 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [ ] **Ikon titik sumber daya:** lebih besar dan berbeda bentuk per jenis (mis. Pangan = petak ladang, Obsidian = kristal hitam, Sulfur = gundukan kuning, Geotermal = lubang uap), ditambah penanda level yang terbaca di zoom sedang.
 - [ ] **Partikel abu letusan** dan **ikon Material Letusan** (bintang) masih placeholder dari manifest.
 - [x] **Resolusi render kota:** ditetapkan di `docs/ASSET_SPEC.md` (Fase 11A-2): file 2×, kanvas 512×512 untuk plot 2×2 dan 3×3, jangkar (256, 384), latar 4096×2048 dalam 4 potongan, kamera Blender ortografik 60°/45°.
-- [ ] **11A-3 — prototipe alur aset:** render 1–2 model lewat script Blender sesuai ASSET_SPEC, lalu ganti placeholder hanya dengan mengganti file. Reruntuhan dan bangunan v1.1–v1.5 butuh sprite sendiri.
-- [ ] **Cara menyimpan aset final (putuskan di fase prototipe aset):** agar riwayat git tidak membengkak, misalnya **Git LFS** untuk `apps/client/public/assets/**` (PNG final bisa beberapa MB per versi) dan file sumber **`.blend` di luar repository utama** (repo aset terpisah atau penyimpanan cloud), dengan script render yang menulis langsung ke folder `public/assets`. Placeholder sekarang ±0,7 MB, masih aman di git biasa. Perhatikan juga CI: `actions/checkout` perlu `lfs: true` kalau LFS dipakai.
+- [x] **11A-3 — prototipe alur aset** (2026-11-12): `tools/render` (Blender 5.3 tanpa layar + TypeScript), resep JSON, kalibrasi, metadata sprite otomatis, uji reprodusibilitas. Ladang Abu lv1–3 dan lv7–10, satu reruntuhan untuk semua bangunan versi mendatang, alas plot, dan latar kota terpasang lewat manifest tanpa mengubah kode game. Lihat `docs/ASSET_PIPELINE.md`.
+- [ ] **Aset kota yang dibutuhkan v1.1** (semua lewat `npm run render:assets`, batas tinggi di ASSET_SPEC §5):
+  - Markas Kaldera lv1–3 / 4–6 / 7–10 (3×3, **bertingkat**: benteng mengikuti bibir kaldera dengan menara pusat);
+  - Gudang, Barak, Rumah Sakit Lapangan × 3 rentang level;
+  - Tambang Obsidian, Kilang Sulfur, Sumur Geotermal × 3 rentang level;
+  - Ladang Abu lv4–6 (lv1–3 dan lv7–10 masih prototipe, lihat arahan di bawah);
+  - reruntuhan khas per bangunan versi mendatang (sekarang satu gambar untuk semua);
+  - penanda plot, perancah, dan ikon status (masih gambar script placeholder).
+- [ ] **Arahan desain Ladang Abu final:** bentuk yang sesuai lore Nusantara Baru, misalnya lumbung panggung beratap ijuk, terasering tanah abu, atau rumah kaca dari kaca vulkanik. Hindari lumbung dan silo bergaya Barat seperti prototipe 11A-3 (model Quaternius Farm Buildings).
+- [ ] **Hapus sprite `ground/` dari scene kota:** alas plot sudah dibakar ke latar (11A-3), jadi sprite `ground/` hanya menumpuk gambar yang sama. Penghapusannya perubahan kode (`CityScene`), jadi ditunda.
+- [ ] **Cadangan kanvas 1024 untuk Markas:** kalau Markas final bertingkat di kanvas 512 terasa kurang megah, pakai kanvas 1024×1024 khusus plot 3×3 (ASSET_SPEC §5).
+- [x] **Cara menyimpan aset final** (diputuskan 2026-11-12, Fase 11A-3): Git LFS untuk `apps/client/public/assets/city/**` plus normalisasi lossless dan anggaran ukuran, latar sebagai WebP q90, CI dengan cache LFS, model sumber di luar repo. Detail di `docs/ASSET_PIPELINE.md` §8. Catatan lama: agar riwayat git tidak membengkak, misalnya **Git LFS** untuk `apps/client/public/assets/**` (PNG final bisa beberapa MB per versi) dan file sumber **`.blend` di luar repository utama** (repo aset terpisah atau penyimpanan cloud), dengan script render yang menulis langsung ke folder `public/assets`. Placeholder sekarang ±0,7 MB, masih aman di git biasa. Perhatikan juga CI: `actions/checkout` perlu `lfs: true` kalau LFS dipakai.
 - [ ] **Atlas tekstur kota:** 63 tekstur 512×512 dengan mipmap ≈ 60 MB memori GPU. Kalau aset final bertambah, kemas ke atlas 2048×2048 (padding antar frame agar mipmap tidak bocor).
 
 ## Setelah MVP

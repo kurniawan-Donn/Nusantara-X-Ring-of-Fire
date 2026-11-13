@@ -5,56 +5,26 @@
  * code changes. Output: apps/client/public/assets/city/**. Deterministic; no dependencies (own
  * PNG encoder on node:zlib, own polygon rasterizer).
  *
+ * Also writes the measured metadata of every sprite (`src/assets/city-art.meta.json`, Phase 11A-3)
+ * that the manifest reads. Files made by the Blender pipeline (metadata source other than
+ * "placeholder") are kept unless `--force` is given.
+ *
  * Light comes from the upper left of the screen: left faces medium, right faces dark, shadows fall
  * to the lower right (tile +x / east), as in the spec.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateSync } from 'node:zlib';
-import { CITY_LAYOUT, type District } from '@nusantarax/shared';
-import { assetManifest, cityAssets, citySprites, type IconKind, type MarkerKind, type SpriteAsset } from '../src/assets/manifest';
+import { cityGroundAt, type District } from '@nusantarax/shared';
+import { encodePng } from '@nusantarax/render/png';
+import { measureSprite } from '@nusantarax/render/measure';
+import { PX_PER_BU_UP } from '@nusantarax/render/shadowFit';
+import { RENDER } from '@nusantarax/render/spec';
+import { assetManifest, cityAssets, citySprites, type CityArtMetaEntry, type IconKind, type MarkerKind, type SpriteAsset } from '../src/assets/manifest';
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
-
-// ------------------------------------------------------------------ PNG encoder
-
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-function crc32(buf: Buffer): number {
-  let c = 0xffffffff;
-  for (const byte of buf) c = (CRC_TABLE[(c ^ byte) & 0xff] as number) ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-function chunk(type: string, data: Buffer): Buffer {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([len, body, crc]);
-}
-function encodePng(width: number, height: number, rgba: Uint8ClampedArray): Buffer {
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  const raw = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (width * 4 + 1)] = 0; // filter: none
-    Buffer.from(rgba.buffer, rgba.byteOffset + y * width * 4, width * 4).copy(raw, y * (width * 4 + 1) + 1);
-  }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
+const META_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'city-art.meta.json');
+const FORCE = process.argv.includes('--force');
 
 // ------------------------------------------------------------------ raster
 
@@ -144,7 +114,11 @@ class Canvas {
   }
 
   png(): Buffer {
-    return encodePng(this.w, this.h, this.data);
+    return encodePng(this.image());
+  }
+
+  image() {
+    return { width: this.w, height: this.h, data: new Uint8Array(this.data.buffer, this.data.byteOffset, this.data.length) };
   }
 }
 
@@ -183,13 +157,26 @@ function hull(points: P[]): P[] {
   return [...lower.slice(0, -1), ...upper.slice(0, -1)];
 }
 
+/**
+ * Ground offset (file px) of the shadow of a point `heightPx` above the ground: the sun of the
+ * render spec (tools/render, ASSET_SPEC.md §5) shines from tile −x, so the shadow moves along tile
+ * +x by height / tan(elevation) tiles = (64, 32) px per tile.
+ */
+function shadowOffset(heightPx: number): P {
+  const tiles = heightPx / PX_PER_BU_UP / Math.tan((RENDER.sun.elevation * Math.PI) / 180);
+  return { x: 64 * tiles, y: 32 * tiles };
+}
+
+/** Shadow on the ground of a box standing on `base` (ground-level diamond) up to `topPx`. */
+function boxShadow(c: Canvas, base: [P, P, P, P], topPx: number): void {
+  const off = shadowOffset(topPx);
+  c.fill(hull([...base, ...base.map((p) => add(p, off))]), 0x000000, 0.32);
+}
+
 /** Isometric box with flat lighting (left medium, right dark), optional shadow and outline. */
 function box(c: Canvas, base: [P, P, P, P], height: number, color: number, shadow = true): void {
   const [top, right, bottom, left] = base;
-  if (shadow) {
-    const off = { x: height * 0.55, y: height * 0.28 };
-    c.fill(hull([...base, ...base.map((p) => add(p, off))]), 0x000000, 0.32);
-  }
+  if (shadow) boxShadow(c, base, height);
   c.fill([left, bottom, up(bottom, height), up(left, height)], shade(color, 0.78));
   c.fill([bottom, right, up(right, height), up(bottom, height)], shade(color, 0.56));
   c.fill([up(top, height), up(right, height), up(bottom, height), up(left, height)], color);
@@ -203,24 +190,53 @@ const BUILDING_COLORS = assetManifest.placeholders.buildings;
 const DISTRICT_COLORS: Record<District, number> = { center: 0x6e6553, north: 0x5d5363, east: 0x6e4c3c, south: 0x5e6b3e, west: 0x57564d };
 const RUIN = 0x5e5446;
 
+/** Art height (file px above the anchor) the placeholders are drawn to; the manifest measures it back. */
+const BUILDING_HEIGHT: Record<2 | 3, readonly number[]> = { 2: [110, 170, 250], 3: [170, 240, 330] };
+const CONSTRUCTION_HEIGHT: Record<2 | 3, number> = { 2: 161, 3: 227 };
+
 /** Half height (file px) of a footprint diamond shrunk by `inset`: how far its top corner rises above the centre. */
 const topOffset = (n: number, inset: number) => n * 32 * (1 - 2 * inset);
 
-/** Placeholder building whose art reaches exactly `asset.height` above the anchor. */
+/** Placeholder building whose art reaches exactly BUILDING_HEIGHT above the anchor. */
 function building(asset: SpriteAsset, color: number, tier: number): Canvas {
+  const target = BUILDING_HEIGHT[asset.footprint][tier] ?? 110;
   const c = new Canvas(asset.canvas.w, asset.canvas.h);
   const n = asset.footprint;
+  if (n === 3 && tier === 2) return steppedHq(c, asset, color, target);
   const roof = 26 + tier * 6;
   const tower = 46;
   // Rise above the main box top for each tier (the tallest part decides the art's top).
   const extra = tier === 0 ? topOffset(n, 0.12) : tier === 1 ? topOffset(n, 0.3) + roof : roof + 6 + topOffset(n, 0.42) + tower;
-  const h = asset.height - extra;
+  const h = target - extra;
   box(c, diamond(asset, 0.12), h, color);
   if (tier >= 1) box(c, diamond(asset, 0.3, n, up(asset.anchor, h)), roof, shade(color, 1.15), false);
   if (tier >= 2) {
     const top = up(asset.anchor, h + roof + 6);
     box(c, diamond(asset, 0.42, n, { x: top.x - n * 10, y: top.y }), tower, shade(color, 1.3), false);
   }
+  return c;
+}
+
+/**
+ * HQ level 7–10 (Phase 11A-3): stepped like the caldera rim (low outer wall, raised ring, central
+ * tower), so its shadow stays inside the 512 canvas at sun 55° (ASSET_SPEC.md §5 height limits).
+ */
+function steppedHq(c: Canvas, asset: SpriteAsset, color: number, target: number): Canvas {
+  const a = asset.anchor;
+  const n = asset.footprint;
+  // [inset, height of the box top above the ground (px)]; the tower top reaches `target`.
+  const towerInset = 0.4;
+  const steps: [number, number][] = [
+    [0.08, 44],
+    [0.24, 112],
+    [towerInset, target - topOffset(n, towerInset)],
+  ];
+  for (const [inset, top] of steps) boxShadow(c, diamond(asset, inset), top);
+  let floor = 0;
+  steps.forEach(([inset, top], i) => {
+    box(c, diamond(asset, inset, n, up(a, floor)), top - floor, shade(color, 1 + i * 0.12), false);
+    floor = top;
+  });
   return c;
 }
 
@@ -285,7 +301,7 @@ function marker(asset: SpriteAsset, kind: MarkerKind): Canvas {
     // Scaffolding: poles, beams and braces over the plot (drawn in front of the building).
     const wood = 0xc8a060;
     const corners = diamond(asset, 0.1);
-    const h = asset.height - topOffset(asset.footprint, 0.1);
+    const h = CONSTRUCTION_HEIGHT[asset.footprint] - topOffset(asset.footprint, 0.1);
     for (const p of corners) c.line(p, up(p, h), 5, shade(wood, 0.85));
     for (const lift of [h * 0.45, h * 0.9]) c.outline(corners.map((p) => up(p, lift)), 4, wood);
     const [, right, bottom, left] = corners;
@@ -334,19 +350,16 @@ const hash = (x: number, y: number) => {
 
 /** Ground colour of a tile (also outside the city grid). */
 function tileColor(col: number, row: number): number {
-  const n = CITY_LAYOUT.size;
-  const inside = col >= 0 && row >= 0 && col < n && row < n;
   const v = 0.94 + hash(col, row) * 0.1;
-  if (!inside) {
+  const ground = cityGroundAt(col, row);
+  if (ground === 'outside') {
     const blotch = hash(Math.floor(col / 4), Math.floor(row / 4));
     return shade(blotch > 0.6 ? 0x332c25 : 0x2a2520, v);
   }
-  if (col === 0 || row === 0 || col === n - 1 || row === n - 1) return shade(0x3e3a33, v); // wall ring (v1.2)
-  if (col === 1 || row === 1 || col === n - 2 || row === n - 2) return shade(0x6a6150, v); // ring road
-  const avenue = (col >= 10 && col <= 13 && (row <= 9 || row >= 13)) || (row >= 10 && row <= 12 && col <= 9);
-  if (avenue) return shade(0x716755, v);
-  const district: District = col <= 4 ? 'west' : col >= 16 && row >= 9 && row <= 15 ? 'east' : row <= 7 ? 'north' : row >= 15 ? 'south' : 'center';
-  return shade(DISTRICT_COLORS[district], v * 0.82);
+  if (ground === 'wall') return shade(0x3e3a33, v); // wall ring (v1.2)
+  if (ground === 'ring_road') return shade(0x6a6150, v);
+  if (ground === 'avenue') return shade(0x716755, v);
+  return shade(DISTRICT_COLORS[ground], v * 0.82);
 }
 
 function background(): void {
@@ -374,7 +387,10 @@ function background(): void {
         c.data[i + 3] = 255;
       }
     }
-    write(piece.url, c);
+    // Placeholders are PNG; a rendered WebP piece of the same name is replaced.
+    const png = piece.url.replace(/\.webp$/, '.png');
+    if (png !== piece.url) rmSync(join(PUBLIC, piece.url), { force: true });
+    write(png, c);
   }
 }
 
@@ -386,8 +402,15 @@ function write(url: string, canvas: Canvas): void {
   writeFileSync(file, canvas.png());
 }
 
+const meta = JSON.parse(readFileSync(META_FILE, 'utf8')) as { sprites: Record<string, CityArtMetaEntry> };
+const rendered = (key: string) => !FORCE && meta.sprites[key] !== undefined && meta.sprites[key].source !== 'placeholder';
 let count = 0;
+let kept = 0;
 for (const asset of citySprites()) {
+  if (rendered(asset.key)) {
+    kept++;
+    continue;
+  }
   const [, kind, a, b] = asset.key.split('.');
   let canvas: Canvas;
   if (kind === 'ground') canvas = ground(asset, a as District);
@@ -399,11 +422,19 @@ for (const asset of citySprites()) {
   else if (kind === 'marker') canvas = marker(asset, a as MarkerKind);
   else throw new Error(`unknown sprite ${asset.key} (${b ?? ''})`);
   write(asset.url, canvas);
+  meta.sprites[asset.key] = { ...measureSprite(canvas.image(), asset.anchor), source: 'placeholder' };
   count++;
 }
 for (const [kind, asset] of Object.entries(cityAssets.icons)) {
   write(asset.url, icon(kind as IconKind));
   count++;
 }
-background();
-console.log(`[assets] ${count} sprites/icons + ${cityAssets.background.pieces.length} background pieces → ${join(PUBLIC, 'assets', 'city')}`);
+if (!FORCE && (meta as { background?: { source: string } }).background?.source !== undefined) kept += cityAssets.background.pieces.length;
+else {
+  background();
+  delete (meta as { background?: unknown }).background;
+}
+const sorted = Object.fromEntries(Object.entries(meta.sprites).sort(([x], [y]) => x.localeCompare(y)));
+writeFileSync(META_FILE, `${JSON.stringify({ ...meta, sprites: sorted }, null, 2)}
+`);
+console.log(`[assets] ${count} sprites/icons written, ${kept} rendered files kept → ${join(PUBLIC, 'assets', 'city')}`);

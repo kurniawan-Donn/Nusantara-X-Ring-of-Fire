@@ -12,6 +12,7 @@
     "apps/client",
     "tools/bots",
     "tools/balance",
+    "tools/render",
     "tools/release"
   ],
   "scripts": {
@@ -23,7 +24,9 @@
     "balance": "npm run start -w @nusantarax/balance --",
     "balance:botrun": "npm run botrun -w @nusantarax/balance --",
     "release": "npm run start -w @nusantarax/release --",
-    "release:notes": "npm run notes -w @nusantarax/release --"
+    "release:notes": "npm run notes -w @nusantarax/release --",
+    "render:assets": "npm run render -w @nusantarax/render --",
+    "render:compare": "npm run compare -w @nusantarax/render --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

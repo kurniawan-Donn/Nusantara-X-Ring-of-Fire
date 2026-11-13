@@ -51,11 +51,12 @@ describe('city geometry (Phase 11A-2)', () => {
     const c = plotCenter(farm);
     expect(pointInPolygon(c, plotHitPolygon(farm, 32))).toBe(true);
     expect(pointInPolygon({ x: c.x, y: c.y - 60 }, plotHitPolygon(farm, 32))).toBe(false);
-    // Building art 85 world px tall (170 file px at 2×): clicks reach up to it.
+    // Building art ≈ 85 world px tall (measured height in file px at 2×, city-art.meta.json): clicks reach up to it.
     const tall = artHeight(buildingSprite('ash_farm', 5));
-    expect(tall).toBe(85);
+    expect(tall).toBe(buildingSprite('ash_farm', 5).height / 2);
+    expect(Math.abs(tall - 85)).toBeLessThanOrEqual(3);
     expect(pointInPolygon({ x: c.x, y: c.y - 60 }, plotHitPolygon(farm, tall))).toBe(true);
-    expect(pointInPolygon({ x: c.x, y: c.y - 90 }, plotHitPolygon(farm, tall))).toBe(false);
+    expect(pointInPolygon({ x: c.x, y: c.y - (tall + 5) }, plotHitPolygon(farm, tall))).toBe(false);
     const back = { polygon: plotHitPolygon(farm, tall), center: c, id: 'back' };
     const front = { polygon: plotHitPolygon(farm, 0).map((p) => ({ x: p.x, y: p.y + 10 })), center: { x: c.x, y: c.y + 10 }, id: 'front' };
     expect(plotAtPoint({ x: c.x, y: c.y + 5 }, [back, front])?.id).toBe('front');

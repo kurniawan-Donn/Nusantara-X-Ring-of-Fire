@@ -109,15 +109,15 @@ Config: `packages/shared/src/config/cityLayout.ts` (`CITY_LAYOUT`, divalidasi `v
 
 | Distrik | Isi |
 |---|---|
-| Pusat | Markas, Gudang, Pondok Penyintas (11C), Pasar Bara (11D), Pusat Riset (v1.3), Kedutaan (v1.4) |
-| Utara (lereng) | Tambang Obsidian ×4, Kilang Sulfur ×4 |
+| Pusat | Markas, Gudang, Pondok Penyintas (11C), Pasar Bara (11D), Pusat Riset (v1.3) |
+| Utara (lereng) | Tambang Obsidian ×4, Kilang Sulfur ×4, Kedutaan (v1.4; dipindah dari jalan utara di Fase 11A-3) |
 | Timur (celah uap) | Sumur Geotermal ×3 |
 | Selatan (tanah abu subur dan aliran air) | Ladang Abu ×5 |
 | Barat (gerbang) | Barak Tombak (tempat Barak v1.1), Kandang Kavaleri (v1.2), Lapangan Panah (v1.2), Rumah Sakit Lapangan, Menara Pengintai (v1.2), Balai Pahlawan (v1.5) |
 
 `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan ditetapkan di peta 11A-1, belum dibahas di desain.
 
-Ditambah **dua plot cadangan** yang tersembunyi dan tanpa tipe. Jalan utara dan selatan (kolom 10–13) serta jalan gerbang barat (baris 10–12) dibiarkan kosong.
+Ditambah **dua plot cadangan** yang tersembunyi dan tanpa tipe. Jalan utara dan selatan (kolom 10–13) serta jalan gerbang barat (baris 10–12) dibiarkan kosong; tidak ada plot di atas jalan (`validateCityGround`, data jalan di `CITY_GROUND`).
 
 ```
     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3
@@ -126,9 +126,9 @@ Ditambah **dua plot cadangan** yang tersembunyi dan tanpa tipe. Jalan utara dan 
  2  # . E E . o4o4 . o3o3. . . . s3s3. s4s4. ? ? . #
  3  # . E E . o4o4 . o3o3. . . . s3s3. s4s4. ? ? . #
  4  # . . . . . . . . . . . . . . . . . . . . . . #
- 5  # . C C . o2o2 . o1o1. . . . s1s1. s2s2. . . . #
- 6  # . C C . o2o2 . o1o1. K K . s1s1. s2s2. . . . #
- 7  # . . . . . . . . . . K K . . . . . . . . . . #
+ 5  # . C C . o2o2 . o1o1. . . . s1s1. s2s2. K K . #
+ 6  # . C C . o2o2 . o1o1. . . . s1s1. s2s2. K K . #
+ 7  # . . . . . . . . . . . . . . . . . . . . . . #
  8  # . B B . . . W W . . . . . R R . . . . . . . #
  9  # . B B . . . W W . . . . . R R . . . . . . . #
 10  # . . . . . . . . . H H H . . . . g1g1. g3g3. #
@@ -201,8 +201,8 @@ Kota digambar sebagai scene 24×24 yang dijelajahi langsung. Spesifikasi gambar 
 **Kamera:**
 - Dibuka **berpusat di Markas**, di tengah area yang tidak tertutup kolom HUD.
 - **Zoom default** = lebar canvas bebas ÷ 640, dibatasi 0,8–1,0: **1,0×** di layar 1280 px, **0,8×** di ±1000 px.
-- **Geser** dengan drag (ambang 6 px, jadi geseran tidak memilih plot). **Zoom** dengan scroll ke arah kursor, rentang **0,6–1,5×**.
-- Kamera **dibatasi tepi latar**, juga saat zoom berubah. Kalau tampilan lebih lebar dari latar, kamera dikunci di tengah.
+- **Geser** dengan drag (ambang 6 px, jadi geseran tidak memilih plot). **Zoom** dengan scroll ke arah kursor, rentang **0,6–1,5×**. Zoom terjauh dinamis (Fase 11A-3): tidak pernah lebih jauh dari zoom saat latar menutupi seluruh layar (di 1280×800 ±0,78), jadi tepi latar tidak pernah terlihat.
+- Kamera **dibatasi tepi latar**, juga saat zoom berubah atau jendela membesar. Tepi latar memudar ke gelap seperti kabut abu di sekeliling kota.
 - Tombol **"Ke Markas"** di kiri bawah. Posisi kamera disimpan saat berpindah ke peta dan kembali.
 
 **Label:**

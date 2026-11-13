@@ -83,7 +83,6 @@ export const CITY_LAYOUT = {
     plot('ember_market', 'ember_market', 14, 13, 'center', ruin('1.1')),
     // DESIGN-TODO: districts of the Research Center, Embassy and Hero Hall are not in the GDD (placed per the 11A-1 map).
     plot('research_center', 'research_center', 14, 8, 'center', ruin('1.3')),
-    plot('embassy', 'embassy', 11, 6, 'center', ruin('1.4')),
     // North (slopes): mines and refineries. Numbered from the HQ outward.
     plot('obsidian_mine_1', 'obsidian_mine', 8, 5, 'north', hq(1), 1, { startingLevel: 1 }),
     plot('obsidian_mine_2', 'obsidian_mine', 5, 5, 'north', hq(1), 2),
@@ -93,6 +92,8 @@ export const CITY_LAYOUT = {
     plot('sulfur_refinery_2', 'sulfur_refinery', 17, 5, 'north', hq(2), 2),
     plot('sulfur_refinery_3', 'sulfur_refinery', 14, 2, 'north', hq(6), 3),
     plot('sulfur_refinery_4', 'sulfur_refinery', 17, 2, 'north', hq(8), 4),
+    // Phase 11A-3: moved off the north avenue (it stood in front of the HQ at 11,6); still a ruin, no data.
+    plot('embassy', 'embassy', 20, 5, 'north', ruin('1.4')),
     // East (steam vents)
     plot('geothermal_well_1', 'geothermal_well', 17, 10, 'east', hq(4), 1),
     plot('geothermal_well_2', 'geothermal_well', 17, 13, 'east', hq(4), 2),
@@ -115,6 +116,67 @@ export const CITY_LAYOUT = {
     plot('reserve_2', null, 5, 20, 'south', ruin('later'), 2, { hidden: true }),
   ] satisfies PlotConfig[],
 } as const;
+
+/** Inclusive tile rectangle. */
+export interface TileRect {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+/** What the ground of a city tile shows (visual only: the background art and its placeholder). */
+export type GroundKind = 'outside' | 'wall' | 'ring_road' | 'avenue' | District;
+
+/**
+ * Ground of the city (Phase 11A-3): the one source for the background art (Blender render in
+ * tools/render and the placeholder script), so roads and districts can never drift from the plots.
+ * Order of precedence: outside the grid → wall ring → ring road → avenues → districts (first match)
+ * → `defaultDistrict`. Plots sit on their district's ground; no game logic reads this.
+ */
+export const CITY_GROUND = {
+  /** Road ring just inside the wall ring (tiles). */
+  ringRoad: 1,
+  avenues: [
+    // North–south avenue through the centre (interrupted by the HQ).
+    { x0: 10, x1: 13, y0: 0, y1: 9 },
+    { x0: 10, x1: 13, y0: 13, y1: 23 },
+    // West gate road to the HQ.
+    { x0: 0, x1: 9, y0: 10, y1: 12 },
+  ] satisfies TileRect[],
+  districts: [
+    { district: 'west', rect: { x0: 0, x1: 4, y0: 0, y1: 23 } },
+    { district: 'east', rect: { x0: 16, x1: 23, y0: 9, y1: 15 } },
+    { district: 'north', rect: { x0: 0, x1: 23, y0: 0, y1: 7 } },
+    { district: 'south', rect: { x0: 0, x1: 23, y0: 15, y1: 23 } },
+  ] satisfies { district: District; rect: TileRect }[],
+  defaultDistrict: 'center' as District,
+} as const;
+
+const inRect = (r: TileRect, x: number, y: number) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+
+/** Ground of a tile (any integer coordinates; outside the grid = 'outside'). */
+export function cityGroundAt(x: number, y: number, size: number = CITY_LAYOUT.size, wallRing: number = CITY_LAYOUT.wallRing): GroundKind {
+  if (x < 0 || y < 0 || x >= size || y >= size) return 'outside';
+  const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
+  if (edge < wallRing) return 'wall';
+  if (edge < wallRing + CITY_GROUND.ringRoad) return 'ring_road';
+  if (CITY_GROUND.avenues.some((r) => inRect(r, x, y))) return 'avenue';
+  return CITY_GROUND.districts.find((d) => inRect(d.rect, x, y))?.district ?? CITY_GROUND.defaultDistrict;
+}
+
+/** Problems with the ground (empty = valid): every tile of a visible plot is its own district's ground (never a road, the wall ring or outside). */
+export function validateCityGround(plots: readonly PlotConfig[] = CITY_PLOTS): string[] {
+  const errors: string[] = [];
+  for (const p of plots) {
+    if (p.hidden) continue; // reserve plots are not drawn
+    for (let dy = 0; dy < p.size; dy++)
+      for (let dx = 0; dx < p.size; dx++) {
+        const g = cityGroundAt(p.tileX + dx, p.tileY + dy);
+        if (g !== p.district) errors.push(`${p.id}: tile (${p.tileX + dx},${p.tileY + dy}) is ${g}, plot district ${p.district}`);
+      }
+  }
+  return errors;
+}
 
 /** Expected plots per type (Phase 11A-1 brief, paired unlocks approved 2026-11-12). */
 export const PLOT_COUNTS: Readonly<Partial<Record<PlotType, number>>> = {

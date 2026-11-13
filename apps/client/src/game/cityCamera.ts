@@ -26,8 +26,6 @@ export interface ZoomLimits {
   maxZoom: number;
 }
 
-export const clampZoom = (zoom: number, limits: ZoomLimits) => Math.min(limits.maxZoom, Math.max(limits.minZoom, zoom));
-
 /** World rectangle the canvas shows. */
 export function viewRect(view: CameraView, viewport: Size): Rect {
   const w = viewport.w / view.zoom;
@@ -36,15 +34,30 @@ export function viewRect(view: CameraView, viewport: Size): Rect {
 }
 
 /**
- * Keeps the view inside `bounds` (the city background). On an axis where the view is larger than
- * the bounds (far zoom on a wide window), the view is centred on the bounds instead.
+ * Lowest zoom at which the view still fits inside `bounds` on both axes (Phase 11A-3): zooming
+ * further out would show past the edge of the city background.
+ */
+export const coverZoom = (viewport: Size, bounds: Rect) => Math.max(viewport.w / bounds.w, viewport.h / bounds.h);
+
+/**
+ * Dynamic minimum zoom (Phase 11A-3): the configured minimum (0.6) on a small enough canvas,
+ * otherwise the zoom at which the view exactly covers the background. Covering the background wins
+ * over the maximum zoom on a canvas larger than the background at that zoom.
+ */
+export const minZoomFor = (viewport: Size, bounds: Rect, minZoom: number) => Math.max(minZoom, coverZoom(viewport, bounds));
+
+/**
+ * Keeps the view inside `bounds` (the city background): the zoom never drops below
+ * `coverZoom` (so the view is never wider or taller than the background, e.g. after the window
+ * grew), and the centre is clamped so no edge of the view leaves the background.
  */
 export function clampView(view: CameraView, viewport: Size, bounds: Rect): CameraView {
-  const halfW = viewport.w / view.zoom / 2;
-  const halfH = viewport.h / view.zoom / 2;
+  const zoom = Math.max(view.zoom, coverZoom(viewport, bounds));
+  const halfW = viewport.w / zoom / 2;
+  const halfH = viewport.h / zoom / 2;
   const axis = (c: number, half: number, start: number, length: number) =>
     half * 2 >= length ? start + length / 2 : Math.min(start + length - half, Math.max(start + half, c));
-  return { zoom: view.zoom, cx: axis(view.cx, halfW, bounds.x, bounds.w), cy: axis(view.cy, halfH, bounds.y, bounds.h) };
+  return { zoom, cx: axis(view.cx, halfW, bounds.x, bounds.w), cy: axis(view.cy, halfH, bounds.y, bounds.h) };
 }
 
 /** Drag: the world follows the pointer (screen px moved since the last event). */
@@ -57,7 +70,7 @@ export function panBy(view: CameraView, dx: number, dy: number, viewport: Size, 
  * under the cursor, then clamp.
  */
 export function zoomAt(view: CameraView, viewport: Size, cursor: { x: number; y: number }, factor: number, limits: ZoomLimits, bounds: Rect): CameraView {
-  const zoom = clampZoom(view.zoom * factor, limits);
+  const zoom = Math.min(Math.max(limits.maxZoom, coverZoom(viewport, bounds)), Math.max(minZoomFor(viewport, bounds, limits.minZoom), view.zoom * factor));
   const dx = cursor.x - viewport.w / 2;
   const dy = cursor.y - viewport.h / 2;
   const wx = view.cx + dx / view.zoom;

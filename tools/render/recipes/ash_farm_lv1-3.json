@@ -1,0 +1,29 @@
+{
+  "name": "ash_farm_lv1-3",
+  "key": "cityart.b.ash_farm.1",
+  "note": "Ladang Abu level 1–3 (2×2): a first ash field: dug rows with young sprouts, a canvas shelter, tools and a low fence. Tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+  "items": [
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtRow.glb",
+      "copies": [{ "at": [-0.45, -0.1] }, { "at": [0.45, -0.1] }, { "at": [-0.45, 0.5] }, { "at": [0.45, 0.5] }],
+      "scale": 0.9,
+      "materials": { "dirt": "ash_soil", "dirtDark": "ash_soil_dark" }
+    },
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/crops_wheatStageA.glb",
+      "copies": [{ "at": [-0.65, -0.1] }, { "at": [-0.25, -0.1], "rot": 40 }, { "at": [0.25, -0.1], "rot": 15 }, { "at": [0.65, -0.1], "rot": 70 }, { "at": [-0.65, 0.5], "rot": 25 }, { "at": [-0.25, 0.5] }, { "at": [0.25, 0.5], "rot": 55 }],
+      "scale": 0.7,
+      "materials": { "grass": "moss" }
+    },
+    { "model": "kenney/kenney_survival-kit/Models/GLB format/structure-canvas.glb", "at": [-0.5, -0.62], "rot": 90, "scale": 1.5, "default": "ash_soil_light" },
+    { "model": "kenney/kenney_survival-kit/Models/GLB format/bucket.glb", "at": [0.62, 0.48], "scale": 1.3, "default": "metal" },
+    { "model": "kenney/kenney_survival-kit/Models/GLB format/tool-hoe.glb", "at": [0.1, -0.62], "rot": 30, "scale": 1.6, "default": "wood" },
+    { "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb", "at": [0.12, -0.75], "scale": 1.2, "default": "wood_dark" },
+    {
+      "model": "kenney/Nature Kit/Models/GLTF format/fence_simpleLow.glb",
+      "copies": [{ "at": [-0.5, 0.97] }, { "at": [0.5, 0.97] }, { "at": [0.97, 0.5], "rot": 90 }, { "at": [0.97, -0.5], "rot": 90 }],
+      "scale": 0.98,
+      "materials": { "wood": "wood", "woodDark": "wood_dark" }
+    }
+  ]
+}

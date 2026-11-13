@@ -1,0 +1,191 @@
+# Alur aset kota (Blender) — Nusantara X: Ring of Fire
+
+Panduan langkah demi langkah untuk merender gambar kota dari model 3D (Fase 11A-3). Angka geometri (kanvas, jangkar, kamera, cahaya) ada di `docs/ASSET_SPEC.md`, dan lisensi model di `docs/ASSET_CREDITS.md`.
+
+**Alur singkat:** model sumber (di luar repo) → resep JSON → Blender tanpa layar (`-b`) → PNG mentah → normalisasi dan ukur (TypeScript) → `apps/client/public/assets/city/**` + `city-art.meta.json` → manifest → tampil di kota. **Kode game tidak berubah.**
+
+## 1. Persiapan (sekali)
+
+| Hal | Nilai |
+|---|---|
+| Versi Blender | **5.3.0** (dipakai untuk semua render di repo). Versi lain tetap jalan, tetapi script memberi **peringatan jelas** di awal dan akhir log, dan versinya tercatat di metadata (`source`). Hasil bisa berbeda dari file yang sudah di-commit. |
+| `BLENDER_PATH` | Path `blender.exe`, misalnya `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` |
+| `NX_ASSETS_SRC` | Folder model sumber, misalnya `C:\data\assets-src` (isi: `kenney/…`, `quaternius/…`) |
+| Git LFS | `git lfs install` sekali per komputer. Semua gambar di `apps/client/public/assets/city/**` (PNG, WebP, JPG) disimpan di LFS (`.gitattributes`). |
+
+Kedua variabel bisa diisi di env proses atau di `tools/render/.env.local` (di-ignore git):
+
+```
+BLENDER_PATH=C:\Program Files\Blender Foundation\Blender 5.3\blender.exe
+NX_ASSETS_SRC=C:\data\assets-src
+```
+
+Tidak ada file `.blend` template. Scene dibangun ulang oleh script dari `--factory-startup` setiap job, jadi preferensi Blender lokal tidak berpengaruh.
+
+## 2. Perintah
+
+| Perintah | Isi |
+|---|---|
+| `npm run render:assets` | Semua: setiap resep di `tools/render/recipes/`, alas plot (`pads`), dan latar (`background`). Hasil ke `build/render/out/default/` (tidak terpasang). |
+| `npm run render:assets -- ruin ash_farm_lv1-3 --install` | Render resep tertentu lalu **pasang** ke client dan metadata. |
+| `npm run render:assets -- pads background --install` | Alas plot dan latar (latar ±6 menit di CPU). |
+| `npm run render:assets -- calibrate` | Render kalibrasi: belah ketupat 2×2/3×3 di sprite dan semua plot di latar harus jatuh di posisi game (toleransi ±1 px). Jalankan setelah mengubah kamera atau proyeksi. |
+| `npm run render:assets -- inspect:<resep>` | Daftar ukuran dan nama material setiap model di resep, tanpa render. Dipakai saat menulis resep baru. |
+| `npm run render:assets -- <resep> --tag coba --sun-elevation 45` | Render percobaan ke folder `coba` dengan sudut matahari lain (perbandingan). |
+| `npm run render:assets -- <resep> --tag coba --install-only` | Pasang hasil render yang sudah ada di folder `coba` tanpa merender ulang. |
+| `npm run render:compare -- build/render/raw/A build/render/raw/B` | Uji reprodusibilitas: bandingkan dua render mentah (lihat §6). |
+
+Folder kerja (semua di-ignore git): `build/render/raw/<tag>/<job>/` berisi output Blender mentah, `blender.log`, dan `info.json`; `build/render/out/<tag>/` berisi file yang sudah dinormalisasi beserta `*.meta.json`.
+
+## 3. Menambah model atau bangunan baru
+
+1. **Lisensi:** pastikan CC0, simpan bukti lisensi di samping paket, dan catat di `docs/ASSET_CREDITS.md`.
+2. **Letakkan paket** di `NX_ASSETS_SRC`.
+3. **Tulis resep** `tools/render/recipes/<nama>.json`:
+
+```json
+{
+  "name": "ash_farm_lv4-6",
+  "key": "cityart.b.ash_farm.4",
+  "also": [],
+  "items": [
+    { "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtRow.glb",
+      "copies": [{ "at": [-0.45, 0.5] }, { "at": [0.45, 0.5], "rot": 90 }],
+      "scale": 0.9,
+      "materials": { "dirt": "ash_soil", "dirtDark": "ash_soil_dark" } }
+  ]
+}
+```
+
+| Kolom | Arti |
+|---|---|
+| `key` | Kunci sprite di manifest (`cityart.b.<bangunan>.<level awal rentang>`, `cityart.ruin.<kunci>`). |
+| `also` | Kunci lain yang memakai gambar yang sama (misalnya satu reruntuhan untuk semua bangunan versi mendatang). |
+| `at` | Posisi pusat model dalam **petak relatif ke pusat plot**: x ke timur (kanan bawah layar), y ke selatan (kiri bawah layar). Plot 2×2 = −1…1, plot 3×3 = −1,5…1,5. |
+| `copies` | Beberapa salinan model yang sama (`at`, `rot`, opsional `scale`, `sink`, `tilt`, `cut`). |
+| `scale` / `fit` / `height` | Skala tetap; atau sisi XY terbesar = `fit` petak; atau tinggi = `height` BU. Paket Kenney sudah 1 petak = 1 unit. |
+| `rot` | Putaran di sumbu Z (derajat). |
+| `materials` | Pola nama material (wildcard, huruf besar/kecil diabaikan, akhiran `.001` dibuang) → nama warna di palet. |
+| `default` | Warna palet untuk material yang tidak cocok dengan pola mana pun (kosong = material asli dipertahankan). |
+| `sink` | Bagian tinggi yang dibenamkan ke bawah tanah. |
+| `tilt` | Putaran X/Y (benda roboh). |
+| `cut` | `[tinggi BU, miring X, miring Y]`: model dipotong miring di ketinggian itu (dinding runtuh). |
+
+4. **Cek:** jalankan `npm run render:assets -- inspect:<nama>`, lalu `npm run render:assets -- <nama>`, dan lihat hasilnya di `build/render/out/default/`. Log mencetak ukuran file, tinggi, sisa alpha di tepi (harus 0), halo, dan arah bayangan.
+5. **Pasang:** `npm run render:assets -- <nama> --install`. File ditimpa di folder aset, dan `city-art.meta.json` diperbarui (tinggi di atas jangkar, kotak gambar, bayangan, sumber).
+6. **Uji:** `npm test -w @nusantarax/client`. Test aset memeriksa ukuran, format, metadata = file, tepi kanvas bersih, halo, arah bayangan, hash tata letak latar, dan anggaran ukuran. Lalu lihat di game (§7).
+7. **Commit hanya di titik penting** (aset siap ditinjau), bukan setiap percobaan, karena setiap versi PNG menambah isi LFS.
+
+Bangunan yang belum punya varian level baru cukup memakai resep untuk rentangnya. Rentang yang tidak punya resep tetap memakai placeholder (`npm run assets:placeholders -w @nusantarax/client` tidak menimpa file hasil render; `--force` menimpa semua).
+
+## 4. Batas tinggi (matahari 55°, kanvas 512)
+
+Bayangan tidak boleh terpotong tepi kanvas (dicek otomatis). Batas tinggi per bentuk ada di `docs/ASSET_SPEC.md` §5, dan dihitung oleh `tools/render/src/shadowFit.ts`.
+
+## 5. Latar dan alas plot
+
+- **`background`** merender seluruh latar 4096×2048 **sekali**. Isinya:
+  - tanah per distrik, jalan, dan fondasi tembok dari `CITY_GROUND` (`packages/shared/src/config/cityLayout.ts`);
+  - alas di setiap plot yang terlihat;
+  - batu di luar tembok, ditempatkan dengan PRNG ber-seed.
+- Setelah render, TypeScript menambahkan **kabut abu di tepi** (`tools/render/src/fog.ts`), memotongnya menjadi 4 potongan sesuai manifest, menulis PNG, lalu mengubahnya ke **WebP q90** dengan encoder Blender.
+- Laporan ukuran dan galat ada di `build/render/out/<tag>/background/report.json`:
+  - ukuran PNG, WebP lossy, dan WebP lossless;
+  - galat WebP per potongan;
+  - lompatan di setiap sambungan dibandingkan dengan sekitarnya.
+- **`pads`** merender alas plot yang sama (material dan cahaya sama) sendirian di kanvas transparan, sebagai sprite `ground/<distrik>_<n>x<n>`.
+- **Setelah memindah plot atau mengubah `CITY_GROUND`, latar wajib dirender ulang.** Test aset gagal kalau `layoutHash` di metadata berbeda dari tata letak sekarang.
+
+## 6. Reprodusibilitas
+
+Render ulang dengan input yang sama harus **identik secara visual**. Kriteria (`VISUAL_MATCH` di `tools/render/src/compare.ts`):
+
+- ≥ 99,9 % nilai kanal (termasuk alpha) berselisih ≤ 2/255;
+- rata-rata selisih ≤ 0,25/255.
+
+Perbandingan dilakukan pada **output Blender mentah** (sebelum normalisasi dan sebelum kompresi WebP):
+
+```
+npm run render:assets -- --tag ulang
+npm run render:compare -- build/render/raw/default build/render/raw/ulang
+```
+
+Untuk mendukung kriteria ini:
+
+- **Cycles:**
+  - render di CPU;
+  - seed tetap, adaptive sampling mati, jumlah thread tetap;
+  - satu tile untuk seluruh frame;
+  - denoise OIDN.
+- **File PNG:** dinormalisasi tanpa metadata waktu atau teks (hanya chunk IHDR/IDAT/IEND, filter dan zlib tetap), jadi piksel yang sama selalu menghasilkan byte yang sama.
+
+## 7. Memeriksa di game
+
+- Jalankan `npm run dev`, buka kota, lalu pakai "Isi semua plot" di Panel Dev.
+- Periksa di zoom 0,6 (atau zoom minimum di layar itu), 1,0, dan 1,5, pada lebar ±1280 dan ±1000 px:
+  - ketajaman;
+  - jangkar di tengah alas;
+  - alas latar sejajar dengan plot;
+  - arah bayangan;
+  - label terbaca;
+  - tidak ada halo;
+  - tidak ada garis di sambungan latar.
+- Panel Dev → FPS: harus ≥ 50 saat geser dan zoom.
+
+## 8. Penyimpanan aset (keputusan 2026-11-12)
+
+- **Git LFS** untuk `apps/client/public/assets/city/**/*.{png,webp,jpg}`.
+  - Kuota GitHub Free: 10 GiB penyimpanan dan 10 GiB bandwidth per bulan. Kalau kuota habis tanpa metode pembayaran, akses LFS diblokir.
+  - CI melakukan checkout tanpa LFS, memulihkan `.git/lfs` dari cache (kunci = daftar ID objek LFS), lalu `git lfs pull`. Jadi bandwidth hanya terpakai saat aset berubah.
+- **Normalisasi lossless:** PNG 8-bit RGBA, tanpa metadata. Latar opaque disimpan sebagai **WebP q90**.
+- **Anggaran ukuran** (dicek test aset): sprite ≤ 400 KB per file, potongan latar ≤ 4 MB, total kota ≤ 32 MB.
+- **Commit hasil render hanya di titik penting.** Percobaan tetap di `build/render` (di-ignore).
+- Model sumber dan file `.blend` tidak masuk repo (lihat `docs/ASSET_CREDITS.md`).
+
+## 9. Hasil prototipe Fase 11A-3 (2026-11-12)
+
+**Waktu render** (CPU, Blender 5.3.0):
+- sprite: ±50–60 detik per resep;
+- 10 alas plot: ±50 detik;
+- latar 4096×2048: ±6 menit.
+
+**Ukuran file:**
+
+| Aset | Ukuran |
+|---|---|
+| Ladang Abu lv1–3 / lv7–10 | 50 KB / 68 KB |
+| Reruntuhan | 33 KB per file. Dipakai oleh 9 kunci, tetapi isinya identik, jadi Git dan LFS hanya menyimpannya sekali. |
+| Alas plot | 10 file, total 294 KB |
+| **Total aset kota** | **1,0 MB** (placeholder sebelumnya 0,7 MB) |
+
+**Latar, WebP vs PNG** (4 potongan 2048×1024):
+
+| Format | Ukuran | Unduh 10 Mbps | Unduh 50 Mbps | Decode (Chrome, `createImageBitmap`) |
+|---|---|---|---|---|
+| PNG ternormalisasi | 4.886 KB | ±4 s | ±0,8 s | ±74 ms |
+| WebP q90 (dipakai) | 160 KB | ±0,13 s | ±0,03 s | ±52 ms |
+| WebP lossless | 3.574 KB | ±2,9 s | ±0,6 s | — |
+
+Untuk WebP q90:
+- galat rata-rata ±0,5/255 per kanal, maksimum 19–25;
+- lompatan di sambungan naik ±0,6/255 dibanding PNG, dan tidak terlihat di zoom terjauh, 1,0, dan 1,5.
+
+**Reprodusibilitas:** dua render lengkap identik sampai ke piksel (17 file mentah, selisih 0) dan ke byte (26 file akhir: PNG dan WebP).
+
+**FPS** (Chrome 1920×935, kota penuh level 10, geser lalu zoom selama 10 detik dengan event pointer sintetis):
+- rata-rata 59,9;
+- minimum 59 per detik;
+- frame terlama 33 ms.
+
+**Tangkapan layar:** `build/render/screens/final/` (di-ignore git):
+- 1280×800 di zoom 1,0, 1,5, dan terjauh (0,78);
+- 1000×600 di zoom 0,8, 1,0, 1,5, dan terjauh (0,6).
+
+## 10. Masalah yang pernah terjadi
+
+| Gejala | Penyebab | Penanganan di script |
+|---|---|---|
+| Alpha samar (1–9) di seluruh kanvas sprite, sehingga tepi kanvas tidak bersih | Derau shadow catcher Cycles | Alpha ≤ 8 (3 %) dibuat transparan saat normalisasi |
+| Warna gelap bergeser saat konversi WebP (57 → 44) | Blender 5 memakai view transform **AgX** secara default | Job konversi memaksa view transform `Standard` |
+| Kekhawatiran garis di sambungan latar | Tile Cycles 2048 px tepat di sambungan potongan | Satu tile untuk seluruh frame; laporan sambungan di `report.json` |
+| Dinding hilang saat dipotong dengan Boolean | Mesh terbuka (tidak manifold) | Potongan memakai bisect bmesh lalu lubangnya ditutup |

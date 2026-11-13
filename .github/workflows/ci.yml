@@ -29,7 +29,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # City art lives in Git LFS (Phase 11A-3). Checkout without LFS, restore .git/lfs from the cache
+      # keyed on the LFS object ids, then pull only what is missing (keeps LFS bandwidth near zero).
       - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: LFS object list
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+
+      - name: Restore LFS cache
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+
+      - name: Pull LFS files
+        run: git lfs pull
 
       - uses: actions/setup-node@v4
         with:

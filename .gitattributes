@@ -5,3 +5,7 @@
 *.ogg binary
 *.mp3 binary
 *.db binary
+# City art in Git LFS (Phase 11A-3, docs/ASSET_PIPELINE.md). CI caches .git/lfs.
+apps/client/public/assets/city/**/*.png filter=lfs diff=lfs merge=lfs -text
+apps/client/public/assets/city/**/*.webp filter=lfs diff=lfs merge=lfs -text
+apps/client/public/assets/city/**/*.jpg filter=lfs diff=lfs merge=lfs -text

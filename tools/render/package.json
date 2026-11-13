@@ -1,0 +1,27 @@
+{
+  "name": "@nusantarax/render",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "City art pipeline (Phase 11A-3): Blender render scripts, PNG normalizing, sprite metadata and checks.",
+  "exports": {
+    "./png": "./src/png.ts",
+    "./image": "./src/image.ts",
+    "./measure": "./src/measure.ts",
+    "./spec": "./src/spec.ts",
+    "./shadowFit": "./src/shadowFit.ts",
+    "./webp": "./src/webp.ts"
+  },
+  "scripts": {
+    "render": "tsx src/main.ts",
+    "compare": "tsx src/compareMain.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nusantarax/shared": "*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
