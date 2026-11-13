@@ -332,7 +332,10 @@
       "toHq": "To HQ",
       "buildMode": "Build mode",
       "buildModeOn": "Build mode: on",
-      "buildModeHint": "Highlight every empty plot that can be built"
+      "buildModeHint": "Highlight every empty plot that can be built",
+      "showNames": "Show names",
+      "showNamesOn": "Names: shown",
+      "showNamesHint": "Show the names of all plots. Otherwise a name shows only while a plot is hovered or selected."
     },
     "summary": {
       "title": "City summary",

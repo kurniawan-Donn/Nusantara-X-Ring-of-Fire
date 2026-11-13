@@ -35,6 +35,8 @@ export interface CityViewModel {
   plots: CityPlotView[];
   selected: string | null;
   buildMode: boolean;
+  /** All plot names on (toolbar "Show names"); otherwise only the hovered/selected plot shows its name. */
+  showNames: boolean;
 }
 
 /** Plot under the pointer, with the pointer position in page px (for the DOM tooltip). */

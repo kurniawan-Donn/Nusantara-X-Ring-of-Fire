@@ -11,7 +11,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 
 **Fase 11A-3 (2026-11-12):** alur aset Blender (`tools/render`, `docs/ASSET_PIPELINE.md`), matahari 55°, Git LFS, latar WebP dengan kabut tepi, zoom minimum dinamis, Kedutaan dipindah dari jalan utara.
 
-- [ ] **Label berdekatan di zoom 0,8–1,0:** dengan kota penuh, label plot utara (Tambang, Gudang, Markas) kadang saling menutup sebagian, karena jarak vertikal antarplot hanya 48 px × zoom. Reruntuhan sudah hanya berupa ikon di bawah zoom 1,2. Kalau masih mengganggu: sembunyikan baris kedua untuk plot tanpa fokus, atau geser label yang bertabrakan.
+- [x] **Label berdekatan** (diperbaiki setelah 11A-3): sekarang lencana di semua zoom, nama hanya saat disorot atau dipilih, plus tombol "Tampilkan nama". Saat "Tampilkan nama" aktif, nama di kota penuh masih bisa bertumpuk; itu pilihan pemain.
 - [ ] **Ringkasan kota dengan alat dev:** level per plot yang diatur Panel Dev bisa membuat "dibangun" lebih besar dari "terbuka" (misalnya 4/2 setelah Markas diturunkan). Hanya terjadi lewat alat dev.
 - [ ] 11B antrean kedua dan item percepatan, 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
 - [ ] **Satu antrean, lebih banyak upgrade:** total waktu bangun bangunan produksi tetap ±v1.0, tetapi jumlah upgrade yang harus diklik 2–5× lebih banyak sampai antrean kedua (11B). Amati saat bermain.
@@ -104,6 +104,12 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
   - Ladang Abu lv4–6 (lv1–3 dan lv7–10 masih prototipe, lihat arahan di bawah);
   - reruntuhan khas per bangunan versi mendatang (sekarang satu gambar untuk semua);
   - penanda plot, perancah, dan ikon status (masih gambar script placeholder).
+- [ ] **Tanah di dalam tembok (script latar):** tanah di dalam tembok masih berupa bidang warna rata per distrik. Perbaiki di `tools/render/blender/nx_ground.py` dengan:
+  - variasi tekstur per distrik (abu berbutir, kerikil obsidian, lumut, retakan);
+  - peralihan lembut antar distrik, bukan batas petak yang tajam;
+  - properti kecil di tepi jalan (batu, tiang, gerobak, semak kering) yang ditempatkan dengan PRNG ber-seed.
+  - Area di luar tembok (tanah tandus berbatu) sudah bagus dan bisa jadi acuan gaya.
+  - Jaga agar alas plot tetap sejajar (kalibrasi) dan jalan tetap terbaca.
 - [ ] **Arahan desain Ladang Abu final:** bentuk yang sesuai lore Nusantara Baru, misalnya lumbung panggung beratap ijuk, terasering tanah abu, atau rumah kaca dari kaca vulkanik. Hindari lumbung dan silo bergaya Barat seperti prototipe 11A-3 (model Quaternius Farm Buildings).
 - [ ] **Hapus sprite `ground/` dari scene kota:** alas plot sudah dibakar ke latar (11A-3), jadi sprite `ground/` hanya menumpuk gambar yang sama. Penghapusannya perubahan kode (`CityScene`), jadi ditunda.
 - [ ] **Cadangan kanvas 1024 untuk Markas:** kalau Markas final bertingkat di kanvas 512 terasa kurang megah, pakai kanvas 1024×1024 khusus plot 3×3 (ASSET_SPEC §5).

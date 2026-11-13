@@ -332,7 +332,10 @@
       "toHq": "Ke Markas",
       "buildMode": "Mode bangun",
       "buildModeOn": "Mode bangun: aktif",
-      "buildModeHint": "Sorot semua plot kosong yang siap dibangun"
+      "buildModeHint": "Sorot semua plot kosong yang siap dibangun",
+      "showNames": "Tampilkan nama",
+      "showNamesOn": "Nama: tampil",
+      "showNamesHint": "Tampilkan nama semua plot. Tanpa ini, nama hanya muncul saat plot disorot atau dipilih."
     },
     "summary": {
       "title": "Ringkasan kota",

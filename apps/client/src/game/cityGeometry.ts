@@ -96,9 +96,13 @@ export function isVisible(rect: Rect, view: Rect, margin: number): boolean {
   return rectsOverlap(rect, { x: view.x - margin, y: view.y - margin, w: view.w + margin * 2, h: view.h + margin * 2 });
 }
 
-/** Name label or compact badge: names from `nameMinZoom`, and always for a hovered/selected plot. */
-export function labelMode(zoom: number, nameMinZoom: number, focused: boolean): 'name' | 'badge' {
-  return focused || zoom >= nameMinZoom - 1e-9 ? 'name' : 'badge';
+/**
+ * Name label or compact badge (Phase 11A-3 fix): at every zoom a plot shows only its badge (level
+ * number, or a status icon), so 30 plots never cover each other with names. The full name and
+ * detail show for the hovered or selected plot, or for all plots while "Show names" is on.
+ */
+export function labelMode(focused: boolean, showNames: boolean): 'name' | 'badge' {
+  return focused || showNames ? 'name' : 'badge';
 }
 
 /** Depth of a plot's objects: back to front by the anchor's y, then x. */

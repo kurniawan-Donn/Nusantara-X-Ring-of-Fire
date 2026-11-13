@@ -15,7 +15,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - tombol "Ke Markas";
   - kota dibuka berpusat di Markas (zoom 1,0 di layar 1280 px, 0,8 di ±1000 px).
 - Status plot yang jelas: kosong, terkunci, reruntuhan, sedang dibangun (perancah, bilah progres, sisa waktu), dan bangunan. Ada juga tooltip, cincin hover dan terpilih, serta panel sesuai status.
-- Label nama dan level tetap terbaca di semua zoom. Saat zoom jauh, label berganti lencana level dengan ikon status.
 - "Mode bangun" untuk menyorot semua plot kosong yang siap dibangun.
 - Ringkasan kota di HUD per jenis bangunan ("dibangun/terbuka", plus "maks N" kalau masih ada plot yang belum terbuka). Klik satu jenis untuk melihat plot berikutnya.
 - Gambar bangunan berbeda per rentang level (1–3, 4–6, 7–10), plus alas tanah per distrik, reruntuhan, dan latar kota (masih placeholder).
@@ -41,6 +40,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Latar kota hasil render disimpan sebagai WebP q90: 160 KB untuk keempat potongan, sedangkan PNG 4,9 MB. Unduhan di 10 Mbps sekitar 0,13 detik (PNG sekitar 4 detik), dan decode di Chrome 52 ms (PNG 74 ms). Total aset kota sekarang 1,0 MB (placeholder sebelumnya 0,7 MB).
 - Performa dengan aset hasil render (Chrome 1920×935, kota penuh level 10, geser dan zoom selama 10 detik): rata-rata 59,9 FPS, minimum 59 per detik, frame terlama 33 ms.
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
+
+### Diperbaiki
+- Label kota tidak lagi saling menumpuk.
+  - Di semua zoom setiap plot hanya menampilkan lencana kecil: angka level, atau ikon untuk terkunci, sedang dibangun, kosong, dan reruntuhan.
+  - Nama dan detail muncul saat plot disorot atau dipilih.
+  - Tombol baru "Tampilkan nama" di toolbar kota menyalakan semua nama sekaligus, dan pilihannya diingat per pemain.
+  - Lencana selalu berada di atas puncak bangunannya, sehingga tidak tertutup bangunan di depannya.
 
 ### Balancing
 - Produksi, biaya, dan waktu bangun bangunan produksi kini per instans dari tabel. Jika semua plot yang terbuka dibangun sampai level Markas, total produksi tetap 0,93–1,10× dan total investasi 0,91–1,13× dari v1.0.

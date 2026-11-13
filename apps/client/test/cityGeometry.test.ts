@@ -71,11 +71,13 @@ describe('city geometry (Phase 11A-2)', () => {
     expect(isVisible(spriteRect(cityAssets.ruins.scout_tower, plotCenter(far)), view, 1000)).toBe(true);
   });
 
-  it('labels: names from 0.8×, badges below, names always for hovered/selected plots', () => {
-    expect(labelMode(1, 0.8, false)).toBe('name');
-    expect(labelMode(0.8, 0.8, false)).toBe('name');
-    expect(labelMode(0.79, 0.8, false)).toBe('badge');
-    expect(labelMode(0.6, 0.8, true)).toBe('name');
+  it('labels (11A-3 fix): a badge by default at every zoom, the name for a hovered/selected plot or with "Show names"', () => {
+    expect(labelMode(false, false)).toBe('badge');
+    expect(labelMode(true, false)).toBe('name');
+    expect(labelMode(false, true)).toBe('name');
+    expect(labelMode(true, true)).toBe('name');
+    // No zoom threshold any more: names never come back on their own when zooming in.
+    expect(labelMode.length).toBe(2);
   });
 
   it('depth grows towards the front (larger y), within its layer', () => {

@@ -6,6 +6,7 @@ import { useCity } from './CityContext';
 import { CityHud } from './CityHud';
 import { CitySummary } from './CitySummary';
 import { CityToolbar } from './CityToolbar';
+import { useShowNames } from './showNames';
 import { plotViews } from './plotViews';
 import { predictResources, useServerNow } from './hooks';
 import type { PanelTarget } from './panelTarget';
@@ -24,6 +25,7 @@ export function CityView({
   const { city, clockOffsetMs } = useCity();
   const [panel, setPanel] = useState<PanelTarget | null>(initialPanel);
   const [buildMode, setBuildMode] = useState(false);
+  const [showNames, setShowNames] = useShowNames();
   const [hover, setHover] = useState<CityHover | null>(null);
   const serverNow = useServerNow(clockOffsetMs, 1000);
 
@@ -37,8 +39,8 @@ export function CityView({
 
   // Translate everything the scene draws, then hand it over (the scene only redraws what changed).
   const view = useMemo<CityViewModel | null>(
-    () => (city ? { plots: plotViews(city, t, serverNow, clockOffsetMs), selected: panel?.plotId ?? null, buildMode } : null),
-    [city, t, serverNow, clockOffsetMs, panel?.plotId, buildMode],
+    () => (city ? { plots: plotViews(city, t, serverNow, clockOffsetMs), selected: panel?.plotId ?? null, buildMode, showNames } : null),
+    [city, t, serverNow, clockOffsetMs, panel?.plotId, buildMode, showNames],
   );
   useEffect(() => {
     if (view) cityBridge.setView(view);
@@ -53,7 +55,7 @@ export function CityView({
   return (
     <>
       <CityHud onOpen={open} onFocusMarch={onFocusMarch} />
-      <CityToolbar buildMode={buildMode} onBuildMode={setBuildMode} />
+      <CityToolbar buildMode={buildMode} onBuildMode={setBuildMode} showNames={showNames} onShowNames={setShowNames} />
       {city && <CitySummary city={city} />}
       {city && hover && <PlotTooltip city={city} hover={hover} />}
       {city && amounts && panel && (

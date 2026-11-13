@@ -187,10 +187,6 @@ export const cityAssets = {
   camera: {
     minZoom: 0.6,
     maxZoom: 1.5,
-    /** Below this zoom names hide and a level + icon badge remains (hovered/selected plots keep the name). */
-    nameMinZoom: 0.8,
-    /** Ruins (buildings of later versions) show only their icon below this zoom, to keep the city readable. */
-    ruinNameMinZoom: 1.2,
     /** Default zoom = clamp(free canvas width / defaultZoomWidth, defaultMin, defaultMax). */
     defaultZoomWidth: 640,
     defaultMin: 0.8,

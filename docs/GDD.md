@@ -206,10 +206,10 @@ Kota digambar sebagai scene 24×24 yang dijelajahi langsung. Spesifikasi gambar 
 - Tombol **"Ke Markas"** di kiri bawah. Posisi kamera disimpan saat berpindah ke peta dan kembali.
 
 **Label:**
-- Nama + level/status di atas setiap plot, dengan ukuran layar tetap di semua zoom.
-- Di bawah zoom **0,8** nama diganti **lencana** (angka level + ikon status).
-- Reruntuhan hanya menampilkan ikon di bawah zoom **1,2**.
-- Plot yang di-hover atau dipilih selalu menampilkan nama.
+- Di semua zoom setiap plot hanya menampilkan **lencana** kecil: angka level, atau ikon status untuk terkunci, sedang dibangun, kosong, dan reruntuhan. Ukuran layarnya tetap di semua zoom. Perubahan ini dibuat di Fase 11A-3, karena dengan 30 plot nama-nama saling menumpuk.
+- **Nama lengkap dan detail** hanya tampil untuk plot yang di-hover atau dipilih.
+- Tombol **"Tampilkan nama"** di toolbar kota menyalakan semua nama sekaligus. Pilihan ini diingat per pemain di browser tersebut.
+- Lencana dan nama digambar di lapisan label, tepat di atas puncak gambar plotnya sendiri (tinggi dari metadata), sehingga tidak pernah tertutup bangunan di depannya.
 - Ikon status berupa sprite (terkunci, sedang dibangun, bisa dibangun, reruntuhan), bukan emoji.
 
 **Status plot:**

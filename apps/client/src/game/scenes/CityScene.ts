@@ -77,6 +77,7 @@ export class CityScene extends Phaser.Scene {
   private selected: string | null = null;
   private hovered: string | null = null;
   private buildMode = false;
+  private showNames = false;
   private buildTween: Phaser.Tweens.Tween | null = null;
   private cameraTween: Phaser.Tweens.Tween | null = null;
   private press: { x: number; y: number; lastX: number; lastY: number; dragging: boolean } | null = null;
@@ -274,6 +275,8 @@ export class CityScene extends Phaser.Scene {
 
   private applyView(model: CityViewModel): void {
     const buildModeChanged = model.buildMode !== this.buildMode;
+    const showNamesChanged = model.showNames !== this.showNames;
+    this.showNames = model.showNames;
     const previousSelected = this.selected;
     this.buildMode = model.buildMode;
     this.selected = model.selected;
@@ -290,6 +293,7 @@ export class CityScene extends Phaser.Scene {
         this.updatePlot(o);
       }
     }
+    if (showNamesChanged) for (const o of this.plots.values()) this.layoutLabel(o);
     for (const id of [previousSelected, model.selected]) {
       const o = id ? this.plots.get(id) : undefined;
       if (o) {
@@ -383,13 +387,15 @@ export class CityScene extends Phaser.Scene {
 
   /**
    * Label text, scale and position for the current zoom. Text is only re-rendered when it
-   * changes (setText compares); the scale keeps a constant screen size.
+   * changes (setText compares); the scale keeps a constant screen size. Badges and names sit just
+   * above the top of the plot's own art (measured `height`) on the label layer, so buildings in
+   * front never cover them.
    */
   private layoutLabel(o: PlotObjects): void {
     const v = o.view;
     const zoom = this.view.zoom;
     const focused = this.selected === v.plotId || this.hovered === v.plotId;
-    const mode = labelMode(zoom, v.status === 'ruin' ? CAM.ruinNameMinZoom : CAM.nameMinZoom, focused);
+    const mode = labelMode(focused, this.showNames);
     const text = mode === 'name' ? (v.detail ? `${v.name}\n${v.detail}` : v.name) : v.badge;
     if (o.label.text !== text) o.label.setText(text);
     o.label.setFontSize(`${mode === 'name' ? LABEL.fontSize : LABEL.badgeFontSize}px`);

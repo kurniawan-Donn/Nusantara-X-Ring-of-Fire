@@ -342,7 +342,7 @@ Tampilan kota baru (Fase 11A-2):
 - **Manifest kota** (`apps/client/src/assets/manifest.ts` → `cityAssets`, satu-satunya tempat path aset; test menolak path lain):
   - `background` (4 potongan 2048×1024 2×, `origin`);
   - `ground[district][2|3]`, `buildings[key]` = `LevelVariant[]` (`LEVEL_BANDS` 1–3/4–6/7–10), `ruins[futureKey]`, `markers[kind][2|3]`, `icons[kind]`;
-  - `label`, `camera` (zoom 0,6–1,5, `nameMinZoom` 0,8, `ruinNameMinZoom` 1,2, zoom default), `grid`, `progress`.
+  - `label`, `camera` (zoom 0,6–1,5, zoom default), `grid`, `progress`.
   - `SpriteAsset` = `{ key, url, footprint, canvas 512×512, anchor (256,384), height, resolution: 2 }`. `height` (px 2× dari jangkar ke puncak gambar) menentukan posisi label dan area klik. `buildingSprite(key, level)`, `citySprites()`, `cityImageAssets()`.
   - Kunci tekstur berawalan `cityart.` (bukan `city.`, yang merupakan namespace i18n).
 - **Spesifikasi gambar dan kamera Blender:** `docs/ASSET_SPEC.md`. File di `apps/client/public/assets/city/**`. Placeholder dibuat `npm run assets:placeholders -w @nusantarax/client` (`apps/client/scripts/make-city-placeholders.ts`, encoder PNG + rasterizer sendiri, tanpa dependensi).
@@ -367,6 +367,10 @@ Alur aset Blender (Fase 11A-3):
   - Bayangan tidak boleh menyentuh 2 px tepi kanvas. Markas wajib bertingkat (batas tinggi di `docs/ASSET_SPEC.md` §5).
   - `assets:placeholders` tidak menimpa file hasil render, kecuali dengan `--force`.
 - **Shared:** `CITY_GROUND`, `cityGroundAt`, dan `validateCityGround` (`config/cityLayout.ts`): jalan, tembok, dan distrik per petak. Tidak ada plot di atas jalan. Kedutaan dipindah ke (20,5) Utara.
+- **Label kota:**
+  - `labelMode(focused, showNames)`: lencana di semua zoom; nama hanya untuk plot yang di-hover/dipilih atau saat "Tampilkan nama" aktif.
+  - Pilihan "Tampilkan nama" ada di `CityViewModel.showNames`, tombolnya di `CityToolbar`.
+  - Disimpan per pemain di localStorage: `city/showNames.ts` (hook) dan `city/showNamesSetting.ts` (fungsi murni, diuji).
 - **Client:** zoom minimum dinamis `minZoomFor`/`coverZoom` (`game/cityCamera.ts`; `clampView` menaikkan zoom sampai latar menutupi seluruh area). Latar hasil render berformat WebP q90 dengan kabut abu di tepi.
 - **Git LFS:** `apps/client/public/assets/city/**/*.{png,webp,jpg}`. CI memakai checkout tanpa LFS, cache `.git/lfs`, lalu `git lfs pull`. Hasil render hanya di-commit di titik penting.
 
