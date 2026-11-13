@@ -10,7 +10,7 @@ import type { ResourceKey } from './resources';
  * scaleDuration on the server).
  */
 
-export const ITEM_CATEGORIES = ['speedup', 'resource', 'chest'] as const;
+export const ITEM_CATEGORIES = ['speedup', 'resource', 'stamina', 'chest'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export const ITEM_RARITIES = ['common', 'uncommon', 'rare', 'epic'] as const;
 export type ItemRarity = (typeof ITEM_RARITIES)[number];
@@ -20,7 +20,9 @@ export type SpeedupTarget = (typeof SPEEDUP_TARGETS)[number];
 export type ItemEffect =
   | { kind: 'speedup'; target: SpeedupTarget; seconds: number }
   | { kind: 'resource'; resource: ResourceKey; amount: number }
-  | { kind: 'chest'; lootTableId: LootTableId };
+  | { kind: 'chest'; lootTableId: LootTableId }
+  /** Phase 11B-1c: adds stamina (may go above the maximum). */
+  | { kind: 'stamina'; amount: number };
 export type ItemEffectKind = ItemEffect['kind'];
 
 export interface ItemDef {
@@ -48,6 +50,14 @@ const pack = <I extends string>(id: I, resource: ResourceKey, amount: number, ra
   iconKey: `resource_${resource}`,
   stackable: true,
   effect: { kind: 'resource', resource, amount },
+});
+const potion = <I extends string>(id: I, amount: number, rarity: ItemRarity): ItemDef & { id: I } => ({
+  id,
+  category: 'stamina',
+  rarity,
+  iconKey: 'stamina',
+  stackable: true,
+  effect: { kind: 'stamina', amount },
 });
 const chest = <I extends string>(id: I, lootTableId: LootTableId, rarity: ItemRarity): ItemDef & { id: I } => ({
   id,
@@ -90,6 +100,10 @@ export const ITEM_LIST = [
   pack('res_sulfur_m', 'sulfur', 4000, 'uncommon'),
   pack('res_geo_s', 'geothermal', 300, 'uncommon'),
   pack('res_geo_m', 'geothermal', 1500, 'rare'),
+  // Stamina potions (Phase 11B-1c). Not in any loot table or pack yet: candidates for quest and
+  // daily mission rewards (11E). DESIGN-TODO: amounts follow the first STAMINA.max estimate (20% / 50%).
+  potion('stamina_s', 24, 'uncommon'),
+  potion('stamina_m', 60, 'rare'),
   // Chests.
   chest('chest_ash', 'chest_ash', 'uncommon'),
   chest('chest_ember', 'chest_ember', 'rare'),

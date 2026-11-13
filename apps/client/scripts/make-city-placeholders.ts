@@ -364,6 +364,12 @@ function itemIcon(kind: ItemIconKey): Canvas {
     c.fill([{ x: 32, y: 12 }, { x: 48, y: 30 }, { x: 32, y: 52 }, { x: 16, y: 30 }], color);
     c.fill([{ x: 32, y: 12 }, { x: 48, y: 30 }, { x: 32, y: 30 }], shade(color, 1.2));
     c.outline([{ x: 32, y: 12 }, { x: 48, y: 30 }, { x: 32, y: 52 }, { x: 16, y: 30 }], 2, shade(color, 0.5));
+  } else if (group === 'stamina') {
+    // Flask (Phase 11B-1c).
+    c.outline(circle(m, 29), 3, 0x7fd3ff, 0.95);
+    c.fill([{ x: 28, y: 12 }, { x: 36, y: 12 }, { x: 36, y: 26 }, { x: 48, y: 48 }, { x: 16, y: 48 }, { x: 28, y: 26 }], 0x2f6f8f);
+    c.fill([{ x: 22, y: 38 }, { x: 42, y: 38 }, { x: 48, y: 48 }, { x: 16, y: 48 }], 0x7fd3ff);
+    c.line({ x: 26, y: 12 }, { x: 38, y: 12 }, 3, 0xc8a060);
   } else {
     const lid = kind === 'chest_ember' ? 0xe0702a : 0x8a7a5c;
     c.outline(circle(m, 29), 3, kind === 'chest_ember' ? 0xe0702a : 0xc8a060, 0.95);

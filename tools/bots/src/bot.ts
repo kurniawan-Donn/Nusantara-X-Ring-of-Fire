@@ -34,6 +34,7 @@ import type { AllianceCoordinator } from './coordinator';
 import type { SavedBot } from './credentials';
 import {
   chooseCamp,
+  staminaNow,
   chooseFortressTarget,
   chooseGather,
   chooseHealing,
@@ -367,7 +368,10 @@ export class Bot {
         const done = await this.march('scout', target.target, [{ unitType: 'scout', tier: 1, count: 1 }], 'scout');
         if (done) return done;
       }
-      const camp = chooseCamp(this.data, send);
+      // Phase 11B-1c: only camps whose stamina cost is covered right now.
+      const stamina = staminaNow(city, Date.now());
+      const camp = chooseCamp(this.data, send, 0.6, stamina);
+      if (!camp && chooseCamp(this.data, send)) this.stats.add('skip:stamina');
       if (camp) {
         const done = await this.march('attack', camp, send, 'attack_camp');
         if (done) return done;

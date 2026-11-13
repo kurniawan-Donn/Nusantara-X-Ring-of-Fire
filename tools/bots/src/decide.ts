@@ -2,7 +2,9 @@ import {
   accrueResources,
   armyPower,
   BUILDING_KEYS,
+  campAttackStaminaCost,
   campGarrison,
+  staminaAt,
   carryCapacity,
   checkHealing,
   checkMarch,
@@ -46,6 +48,11 @@ import type { Strategy } from './cli';
 /** Resources now, predicted from the last city snapshot (same formula as the browser client). */
 export function resourcesNow(city: CityState, nowMs: number, clockOffsetMs = 0): ResourceAmounts {
   return accrueResources(city.resources, city.productionPerHour, city.capacity, nowMs + clockOffsetMs - Date.parse(city.resourcesAt), city.timeScale);
+}
+
+/** Stamina now (Phase 11B-1c), predicted with the server's formula. */
+export function staminaNow(city: CityState, nowMs: number, clockOffsetMs = 0): number {
+  return staminaAt(city.stamina.value, Date.parse(city.stamina.at), nowMs + clockOffsetMs, city.timeScale, city.stamina.max);
 }
 
 /**
@@ -223,12 +230,13 @@ export function chooseGather(
 /**
  * The strongest visible Ash Walker camp the bot can beat comfortably: garrison power at most
  * `margin` × the power it would send. Prefers higher levels, then nearer camps.
+ * Phase 11B-1c: only camps whose stamina cost the bot has right now (never sends without it).
  */
-export function chooseCamp(data: WorldResponse, send: readonly UnitStack[], margin = 0.6): WorldResponse['camps'][number] | null {
+export function chooseCamp(data: WorldResponse, send: readonly UnitStack[], margin = 0.6, stamina = Infinity): WorldResponse['camps'][number] | null {
   const home = data.myCity;
   if (!home) return null;
   const power = armyPower(send);
-  const ok = data.camps.filter((c) => armyPower(campGarrison(c.level)) <= power * margin);
+  const ok = data.camps.filter((c) => armyPower(campGarrison(c.level)) <= power * margin && campAttackStaminaCost(c.level) <= stamina + 1e-9);
   ok.sort((a, b) => b.level - a.level || distance(a, home) - distance(b, home));
   return ok[0] ?? null;
 }
@@ -279,7 +287,8 @@ export function chooseFortressTarget(data: WorldResponse): WorldResponse['fortre
 export function attackTargetAt(world: World, data: WorldResponse, tile: TilePoint): AttackTargetInfo | null {
   const fort = data.fortresses.find((f) => f.x === tile.x && f.y === tile.y);
   if (fort) return { kind: 'fortress', ownedByMyAlliance: fort.owner?.isMine ?? false, ownedByAlliance: fort.owner !== null, garrisonUnits: fort.garrisonUnits ?? 0 };
-  if (data.camps.some((c) => c.x === tile.x && c.y === tile.y)) return { kind: 'camp' };
+  const camp = data.camps.find((c) => c.x === tile.x && c.y === tile.y);
+  if (camp) return { kind: 'camp', level: camp.level };
   const city = data.cities.find((c) => tile.x - c.x >= 0 && tile.x - c.x <= 1 && tile.y - c.y >= 0 && tile.y - c.y <= 1);
   if (city) return { kind: 'city', mine: city.isMine, shielded: city.shielded, zone: city.zone, ally: city.isAlly };
   const node = data.resourceNodes.find((n) => n.x === tile.x && n.y === tile.y);
@@ -323,6 +332,7 @@ export function precheckMarch(
     attackTarget: kind === 'attack' || kind === 'garrison' ? attackTargetAt(world, data, target) : null,
     attackerZone: city.zone,
     hasAlliance: city.alliance !== null,
+    stamina: staminaNow(city, Date.now()),
   });
   if (!check.ok) return { ok: false, reason: check.reason };
   if (avoidEruption && (isInEruptionArea(world, target.x, target.y) || (path !== null && pathTouchesEruptionArea(world, path)))) return { ok: false, reason: 'eruption_area' };

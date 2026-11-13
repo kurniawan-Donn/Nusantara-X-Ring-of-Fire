@@ -1,3 +1,4 @@
+import { staminaView } from '../players/stamina';
 import {
   accrueResources,
   BUILDING_KEYS,
@@ -83,6 +84,8 @@ function loadCity(db: Db, cityId: string) {
           id: true,
           faction: true,
           migrationUsed: true,
+          stamina: true,
+          staminaUpdatedAt: true,
           allianceMember: { select: { role: true, chatReadAt: true, alliance: { select: { id: true, name: true, tag: true } } } },
         },
       },
@@ -283,6 +286,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     ),
     unreadReports: await db.report.count({ where: { playerId: city.player.id, read: false } }),
     shieldUntil: city.shieldUntil && city.shieldUntil.getTime() > now.getTime() ? city.shieldUntil.toISOString() : null,
+    stamina: staminaView(city.player, now, timeScale),
     incomingAttacks: await readIncomingAttacks(db, city.player.id),
     zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
     migrationUsed: city.player.migrationUsed,

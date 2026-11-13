@@ -1,3 +1,4 @@
+import { changeStamina } from '../players/stamina';
 import { rollLootTimes, type ItemEffect, type ItemEffectKind, type ItemUseResult, type Rng } from '@nusantarax/shared';
 import type { Db } from '../city/engine';
 import { readCityState } from '../city/engine';
@@ -47,6 +48,12 @@ export const ITEM_EFFECTS: EffectHandlers = {
     return { kind: 'chest', items };
   },
   speedup: null,
+  /** Stamina potion (Phase 11B-1c): may go above the maximum (refill waits until it is below again). */
+  stamina: async (effect, ctx) => {
+    const amount = effect.amount * ctx.count;
+    const value = await changeStamina(ctx.tx, ctx.playerId, amount, ctx.at, ctx.timeScale);
+    return { kind: 'stamina', amount, value };
+  },
 };
 
 /** Runs the handler of an effect (null when the item cannot be used from the inventory). */

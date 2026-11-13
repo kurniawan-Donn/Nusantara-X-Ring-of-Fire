@@ -34,6 +34,10 @@ export const devShieldRequestSchema = z.object({
 });
 export type DevShieldRequest = z.infer<typeof devShieldRequestSchema>;
 
+/** Set my stamina (Phase 11B-1c; may exceed the maximum). */
+export const devStaminaRequestSchema = z.object({ value: z.number({ error: 'validation.dev.stamina' }).min(0, 'validation.dev.stamina').max(10_000, 'validation.dev.stamina') });
+export type DevStaminaRequest = z.infer<typeof devStaminaRequestSchema>;
+
 /** Log in as a bot account (isBot = true only). */
 export const devImpersonateRequestSchema = z.object({ username: z.string().min(1).max(40) });
 export type DevImpersonateRequest = z.infer<typeof devImpersonateRequestSchema>;

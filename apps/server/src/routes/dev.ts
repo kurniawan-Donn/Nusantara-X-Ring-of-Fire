@@ -25,6 +25,7 @@ import {
   devMoveCityRequestSchema,
   devResourcesRequestSchema,
   devShieldRequestSchema,
+  devStaminaRequestSchema,
   devWoundedRequestSchema,
   FACTION_KEYS,
   findCitySpot,
@@ -428,6 +429,16 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
   });
 
   /** Sets (minutes of game time from now) or clears a shield — my city, or `username`'s city. */
+  // Phase 11B-1c: set my stamina (the city state carries it back).
+  app.post('/api/dev/stamina', async (request, reply) => {
+    const body = parseInput(devStaminaRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, playerId, at }) => {
+      await tx.player.update({ where: { id: playerId }, data: { stamina: body.value, staminaUpdatedAt: at } });
+      return { ok: true };
+    });
+  });
+
   app.post('/api/dev/shield', async (request, reply) => {
     const body = parseInput(devShieldRequestSchema, request.body, reply);
     if (!body) return reply;

@@ -1,4 +1,5 @@
 import type { FactionBonuses } from '../config/factions';
+import { campAttackStaminaCost } from './stamina';
 import { MARCH } from '../config/march';
 import { UNITS } from '../config/units';
 import type { ZoneKey } from '../config/zones';
@@ -80,6 +81,8 @@ export const MARCH_BLOCK_REASONS = [
   'no_alliance',
   'not_own_fortress',
   'garrison_full',
+  /** Phase 11B-1c: a camp attack costs more stamina than the player has. */
+  'insufficient_stamina',
 ] as const;
 export type MarchBlockReason = (typeof MARCH_BLOCK_REASONS)[number];
 
@@ -106,11 +109,13 @@ export interface MarchCheckInput {
   hqLevel?: number;
   /** The sender is in an alliance (needed to attack or garrison a fortress). */
   hasAlliance?: boolean;
+  /** Phase 11B-1c: the sender's stamina now (camp attacks only); default 0. */
+  stamina?: number;
 }
 
 /** What an attack march would hit at its target tile. */
 export type AttackTargetInfo =
-  | { kind: 'camp' }
+  | { kind: 'camp'; level: number }
   | { kind: 'city'; mine: boolean; shielded: boolean; zone: ZoneKey; /** Owner is in my alliance. */ ally?: boolean }
   | { kind: 'gather'; mine: boolean; zone: ZoneKey; ally?: boolean }
   | {
@@ -123,7 +128,9 @@ export type AttackTargetInfo =
       garrisonUnits: number;
     };
 
-export type MarchCheck = { ok: true; troops: UnitStack[]; carry: number } | { ok: false; reason: MarchBlockReason };
+export type MarchCheck =
+  | { ok: true; troops: UnitStack[]; carry: number; /** Stamina the march costs (camp attacks only). */ staminaCost: number }
+  | { ok: false; reason: MarchBlockReason; /** insufficient_stamina: what it would cost. */ staminaCost?: number };
 
 /** Whether a march may be sent (server decides; client explains). Duplicate stacks are merged. */
 export function checkMarch(input: MarchCheckInput): MarchCheck {
@@ -171,5 +178,7 @@ export function checkMarch(input: MarchCheckInput): MarchCheck {
   if (input.activeMarches >= maxMarches(input.hqLevel ?? 1)) return { ok: false, reason: 'max_marches' };
   if (input.kind === 'gather' && input.node?.occupied) return { ok: false, reason: 'occupied' };
   if (!input.hasPath) return { ok: false, reason: 'no_path' };
-  return { ok: true, troops, carry };
+  const staminaCost = input.kind === 'attack' && input.attackTarget?.kind === 'camp' ? campAttackStaminaCost(input.attackTarget.level) : 0;
+  if (staminaCost > (input.stamina ?? 0) + 1e-9) return { ok: false, reason: 'insufficient_stamina', staminaCost };
+  return { ok: true, troops, carry, staminaCost };
 }

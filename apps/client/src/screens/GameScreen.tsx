@@ -4,6 +4,7 @@ import { FACTIONS, type AllianceChangedEvent, type AllianceMessage, type MeRespo
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { CityProvider, useCity } from '../city/CityContext';
+import { StaminaStatus } from '../city/StaminaStatus';
 import { CityView } from '../city/CityView';
 import type { PanelTarget } from '../city/panelTarget';
 import { PhaserGame, type GameView } from '../game/PhaserGame';
@@ -166,6 +167,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
             </span>
           </div>
         )}
+        <StaminaStatus />
         {city && <div className="hud-row hud-muted">{t('hud.cityIn', { zone: t(`zones.${cityState?.zone ?? city.zone}`) })}</div>}
         <LanguageSwitcher />
         <div className="button-row">

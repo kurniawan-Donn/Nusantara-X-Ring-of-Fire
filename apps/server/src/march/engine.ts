@@ -1,3 +1,4 @@
+import { changeStamina, refundMarchStamina, staminaOf } from '../players/stamina';
 import { eruptionGatherItems, type ItemStack } from '@nusantarax/shared';
 import { grantItems } from '../items/store';
 import {
@@ -327,7 +328,7 @@ async function findAttackTarget(db: Db, playerId: string, target: TilePoint, at:
     };
   }
   const camp = await db.ashCamp.findUnique({ where: { x_y: target } });
-  if (camp) return { info: { kind: 'camp' }, targetKind: 'camp', targetId: camp.id, targetPlayerId: null, campLevel: camp.level };
+  if (camp) return { info: { kind: 'camp', level: camp.level }, targetKind: 'camp', targetId: camp.id, targetPlayerId: null, campLevel: camp.level };
 
   const cities = await db.city.findMany({ where: { x: { gte: target.x - 1, lte: target.x }, y: { gte: target.y - 1, lte: target.y } } });
   const city = cities.find((c) => coversCity(c, target));
@@ -391,7 +392,10 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
   const speed = marchSpeedProfile(request.troops, bonuses, territory.marchSpeed);
   const path = targetValid && home && !coversCity(city, target) ? findPath(ctx.world, home, target, speed) : null;
 
+  // Phase 11B-1c: only camp attacks need stamina (lazy value, written only when spent).
+  const stamina = isAttack && attackTarget?.info.kind === 'camp' ? staminaOf(await db.player.findUniqueOrThrow({ where: { id: playerId } }), at, ctx.timeScale) : 0;
   const check = checkMarch({
+    stamina,
     kind: request.kind,
     available,
     troops: request.troops,
@@ -407,6 +411,7 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
     hasAlliance: membership !== null,
   });
   if (!check.ok || !path) return { ok: false, reason: check.ok ? 'no_path' : check.reason };
+  if (check.staminaCost > 0) await changeStamina(db, playerId, -check.staminaCost, at, ctx.timeScale);
 
   for (const stack of check.troops) {
     await db.troops.update({
@@ -439,6 +444,7 @@ export async function sendMarch(db: Db, playerId: string, request: SendMarchRequ
       targetKind: attackTarget?.targetKind ?? null,
       targetId: attackTarget?.targetId ?? null,
       targetPlayerId: attackTarget?.targetPlayerId ?? null,
+      staminaCost: check.staminaCost,
     },
   });
   return { ok: true, marchId: march.id, notify: isAttack ? await incomingAudience(db, { targetKind: attackTarget?.targetKind ?? null, targetId: attackTarget?.targetId ?? null, targetPlayerId: attackTarget?.targetPlayerId ?? null }) : [] };
@@ -463,6 +469,8 @@ export async function recallMarch(db: Db, playerId: string, marchId: string, now
     return { ok: true, notify: [] };
   }
   if (m.status === 'outbound') {
+    // No battle happened: the stamina of a camp attack comes back (Phase 11B-1c).
+    await refundMarchStamina(db, m, now, ctx.timeScale);
     await startReturn(db, m, now, returnRoute(m.path, m.times, now.getTime() - m.startsAt.getTime()), { recalled: true, nodeId: null });
     return { ok: true, notify: m.kind === 'attack' ? await incomingAudience(db, m) : [] };
   }

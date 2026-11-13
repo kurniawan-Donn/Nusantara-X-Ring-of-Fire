@@ -37,6 +37,10 @@ model Player {
   reports Report[]
   /// Free migration to Sumbawa used (Phase 7).
   migrationUsed Boolean @default(false)
+  /// Stamina (Phase 11B-1c), lazy like resources: value at staminaUpdatedAt; null = full (new and
+  /// existing players start full, STAMINA.max lives in config, not here).
+  stamina          Float     @default(0)
+  staminaUpdatedAt DateTime?
   allianceMember   AllianceMember?
   joinRequests     AllianceJoinRequest[]
   allianceMessages AllianceMessage[]
@@ -294,6 +298,8 @@ model March {
   eruptionPending Float     @default(0)
   /// The Eruption Material point being gathered vanished (gather report flag).
   pointExpired    Boolean   @default(false)
+  /// Stamina paid when the march was sent (camp attacks, Phase 11B-1c); refunded when no battle happens.
+  staminaCost     Int       @default(0)
   createdAt       DateTime  @default(now())
 
   @@index([endsAt])

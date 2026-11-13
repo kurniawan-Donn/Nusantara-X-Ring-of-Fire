@@ -541,6 +541,17 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
   - Banner hilang saat serangan tiba atau dipanggil pulang.
 - Serangan bisa dipanggil pulang selama masih berangkat. Setelah bertempur, march pulang membawa jarahan, hadiah, dan terlukanya.
 
+### Stamina (Fase 11B-1c)
+Stamina membatasi seberapa sering pemain menyerang kamp Ash Walker. Angkanya ada di `config/stamina.ts` (`STAMINA`), dan rumusnya di `formulas/stamina.ts`.
+- **Per pemain.** Ada kapasitas maksimum, dan stamina terisi ulang sesuai waktu game (ikut TIME_SCALE), seperti produksi. Server menyimpan nilai dan waktunya (`Player.stamina`, `staminaUpdatedAt`; `null` berarti penuh); client hanya memprediksi.
+- **Yang memakai stamina hanya serangan ke kamp Ash Walker.** Biayanya per level kamp. Serangan ke pemain, benteng, dan titik yang ditempati, intai, kumpul, dan garnisun tidak memakai stamina.
+- **Dipotong saat march dikirim.** Kalau stamina kurang, march ditolak dengan alasan `insufficient_stamina`.
+- **Dikembalikan penuh hanya kalau tidak ada pertempuran**: kamp sudah hilang saat tiba (`attack_cancelled`), march dipanggil pulang sebelum tiba, atau march dibatalkan. Kalah tidak dikembalikan. Pengembalian boleh membuat stamina melewati kapasitas.
+- **Nilai di atas kapasitas** (dari ramuan atau pengembalian) tetap tersimpan; isi ulang berhenti sampai nilainya turun di bawah kapasitas.
+- **Ramuan Stamina** (`stamina_s` +24, `stamina_m` +60) dipakai dari inventori. Ramuan belum ada di peti atau paket; calon hadiah quest dan misi harian (11E).
+- **Tampilan:** HUD kiri menunjukkan "Stamina X/Y" dan kapan penuh (hitung mundur dan jam). Panel kirim march menunjukkan biaya stamina serangan kamp beserta alasan penolakan dan waktu tunggunya.
+- `DESIGN-TODO`: kapasitas, isi ulang, dan biaya per level masih perkiraan awal (120, 12 per jam, lv1–8: 2/4/6/10/16/25/38/55). Angka akhirnya ditentukan di langkah balancing 11B-1c bersama hadiah kamp.
+
 ### Kembali (panggil pulang)
 - March bisa dipanggil pulang kapan saja, **kecuali yang sudah berstatus kembali** (ditolak dengan alasan `already_returning`).
 - **Sedang berangkat:** pulang dari posisi saat itu menyusuri jalur yang sudah dilewati, dengan waktu yang sama seperti waktu yang sudah ditempuh.

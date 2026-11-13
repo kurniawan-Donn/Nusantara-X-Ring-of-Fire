@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
+import { campAttackStaminaCost, campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
 import {
   chooseCamp,
+  staminaNow,
   chooseFortressTarget,
   chooseGather,
   chooseHealing,
@@ -45,6 +46,7 @@ function city(over: Partial<CityState> = {}): CityState {
     marches: [],
     unreadReports: 0,
     shieldUntil: null,
+    stamina: { value: 120, at: new Date().toISOString(), max: 120, regenPerHour: 12 },
     incomingAttacks: [],
     zone: 'sumbawa_west',
     migrationUsed: true,
@@ -142,6 +144,18 @@ describe('bot decisions use the shared rules', () => {
     expect(plan.node.x).toBe(85);
     expect(plan.troops).toEqual([{ unitType: 'infantry', tier: 1, count: 200 }]);
     expect(chooseGather(data({ resourceNodes: [node(82, true)] }), c, null)).toBeNull();
+  });
+
+  it('never picks a camp whose stamina cost it does not have (Phase 11B-1c)', () => {
+    const camps = [1, 3].map((level) => ({ id: `c${level}`, x: 80 + level, y: 40, zone: 'sumbawa_west' as const, level }));
+    const send = [{ unitType: 'infantry' as const, tier: 1 as const, count: 300 }];
+    // Enough for level 1 only → level 1; enough for neither → none.
+    expect(chooseCamp(data({ camps }), send, 0.6, campAttackStaminaCost(3) - 1)?.level).toBe(1);
+    expect(chooseCamp(data({ camps }), send, 0.6, campAttackStaminaCost(1) - 1)).toBeNull();
+    expect(chooseCamp(data({ camps }), send, 0.6, campAttackStaminaCost(3))?.level).toBe(3);
+    // Predicted stamina refills from the city state.
+    const c = city({ stamina: { value: 0, at: new Date(0).toISOString(), max: 120, regenPerHour: 12 }, timeScale: 1 });
+    expect(staminaNow(c, 3_600_000)).toBeCloseTo(12, 9);
   });
 
   it('attacks the strongest camp it beats comfortably', () => {

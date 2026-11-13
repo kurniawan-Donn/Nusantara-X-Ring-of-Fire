@@ -25,6 +25,7 @@ export function DevServerTools() {
   // The server refuses while a warning or eruption runs (409 eruption_active).
   const eruptionBusy = eruption?.stage === 'warning' || eruption?.stage === 'eruption';
   const [camp, setCamp] = useState({ x: '', y: '', level: 3 });
+  const [staminaInput, setStaminaInput] = useState('0');
   const [message, setMessage] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<DevMetrics | null>(null);
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 });
@@ -62,6 +63,26 @@ export function DevServerTools() {
           }
         >
           {t('dev.panel.finishTimers')}
+        </button>
+      </div>
+      <div className="dev-row">
+        <label className="dev-field">
+          {t('dev.stamina.label')}
+          <input type="number" className="number-input" min={0} value={staminaInput} onChange={(e) => setStaminaInput(e.target.value)} aria-label={t('dev.stamina.label')} />
+        </label>
+        <button
+          type="button"
+          className="button button-small"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await api('POST', '/api/dev/stamina', null, { value: Number(staminaInput) || 0 });
+              await refresh();
+              setMessage(t('dev.panel.done'));
+            })
+          }
+        >
+          {t('dev.stamina.set')}
         </button>
       </div>
       <div className="dev-row">

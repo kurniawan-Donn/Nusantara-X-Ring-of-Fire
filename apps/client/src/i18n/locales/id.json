@@ -98,6 +98,13 @@
       "title": "Serangan masuk!",
       "item": "{{name}} tiba dalam {{time}}",
       "fortress": "{{fortress}} diserang {{name}} dalam {{time}}"
+    },
+    "stamina": {
+      "label": "Stamina",
+      "value": "{{value}}/{{max}}",
+      "full": "Penuh",
+      "fullIn": "Penuh dalam {{time}} (pukul {{clock}})",
+      "hint": "Dipakai untuk menyerang kamp Ash Walker. Terisi {{rate}} per jam waktu game."
     }
   },
   "labels": {
@@ -165,7 +172,8 @@
       "zone": "Zona tidak valid.",
       "moveTarget": "Isi koordinat atau pilih zona.",
       "minutes": "Menit tidak valid.",
-      "level": "Level 1–10."
+      "level": "Level 1–10.",
+      "stamina": "Stamina 0–10.000."
     },
     "alliance": {
       "name": "Nama aliansi 3–20 karakter.",
@@ -546,6 +554,10 @@
     "fps": {
       "line": "FPS (5 dtk terakhir): rata-rata {{avg}} · minimum {{min}} · frame terlama {{worst}} ms",
       "measuring": "FPS: mengukur…"
+    },
+    "stamina": {
+      "label": "Stamina",
+      "set": "Atur stamina"
     }
   },
   "terrain": {
@@ -702,7 +714,9 @@
       "attackNote": "Pasukan terluka ikut pulang dan baru masuk Rumah Sakit saat tiba.",
       "garrisonTitle": "Perkuat garnisun {{target}}",
       "garrisonRoom": "Sisa kapasitas garnisun",
-      "gatherBonus": "(+{{pct}}% bonus wilayah)"
+      "gatherBonus": "(+{{pct}}% bonus wilayah)",
+      "staminaCost": "Biaya stamina",
+      "staminaValue": "{{cost}} (punya {{have}})"
     },
     "defended": {
       "city": {
@@ -745,7 +759,8 @@
     "not_in_war_zone": "Kotamu harus berada di zona perang (Sumbawa) untuk menyerang benteng.",
     "no_alliance": "Kamu harus beraliansi untuk menyerang benteng.",
     "not_own_fortress": "Garnisun hanya bisa dikirim ke benteng milik aliansimu.",
-    "garrison_full": "Garnisun benteng sudah penuh."
+    "garrison_full": "Garnisun benteng sudah penuh.",
+    "insufficient_stamina": "Stamina kurang: butuh {{cost}}, punya {{have}}. Cukup dalam {{time}}."
   },
   "reports": {
     "title": "Laporan",
@@ -1084,6 +1099,14 @@
     "chest_ember": {
       "name": "Peti Bara Letusan",
       "desc": "Dari Material Letusan. Berisi tiga item, minimal satu langka."
+    },
+    "stamina_s": {
+      "name": "Ramuan Stamina Kecil",
+      "desc": "Ramuan pahit dari akar kaldera. Memulihkan sedikit tenaga untuk berburu Ash Walker."
+    },
+    "stamina_m": {
+      "name": "Ramuan Stamina",
+      "desc": "Ramuan kental para pemburu Tambora. Memulihkan banyak tenaga untuk berburu Ash Walker."
     }
   },
   "inventory": {
@@ -1093,6 +1116,7 @@
     "category": {
       "speedup": "Percepatan",
       "resource": "Sumber daya",
+      "stamina": "Stamina",
       "chest": "Peti"
     },
     "rarity": {
@@ -1110,7 +1134,8 @@
         "heal": "Memangkas {{time}} dari perawatan."
       },
       "resource": "Menambah {{amount}} {{resource}}.",
-      "chest": "Buka untuk mendapat item acak."
+      "chest": "Buka untuk mendapat item acak.",
+      "stamina": "Menambah {{amount}} stamina (boleh melebihi batas)."
     },
     "useOnQueue": "Percepatan dipakai langsung pada antrean (segera hadir).",
     "count": "Jumlah",
@@ -1130,7 +1155,8 @@
       "resource_pack": "Paket sumber daya: {{items}}",
       "speedup": "Percepatan: {{items}}",
       "dev": "Item dari Panel Dev: {{items}}"
-    }
+    },
+    "staminaAdded": "+{{amount}} stamina. Sekarang {{value}}."
   },
   "time": {
     "hoursMinutes": "{{hours}} jam {{minutes}} menit",

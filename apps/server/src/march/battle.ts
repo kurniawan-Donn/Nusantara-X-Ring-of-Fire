@@ -1,3 +1,4 @@
+import { refundMarchStamina } from '../players/stamina';
 import {
   addResources,
   campItemDrop,
@@ -93,6 +94,8 @@ export async function cancelMarch(
   reason: AttackCancelReason,
 ): Promise<void> {
   const target = { x: m.targetX, y: m.targetY };
+  // No battle happened: the stamina of a camp attack comes back (Phase 11B-1c).
+  await refundMarchStamina(db, m, at, ctx.timeScale);
   await createReport(db, m.playerId, { kind: 'attack_cancelled', target, zone: zoneAt(ctx.world, target.x, target.y), reason, troops: m.troops });
   await startReturn(db, m, at, returnRoute(m.path, m.times, m.times[m.times.length - 1] ?? 0));
   out.complete(m.playerId, { kind: 'march', event: 'attack_cancelled', marchKind: m.kind, target });

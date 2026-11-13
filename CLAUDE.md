@@ -406,6 +406,15 @@ Penyeimbangan durasi (Fase 11B-1b):
 - **Antrean lama** tetap memakai `endsAt` dan `paid*` yang tersimpan (test `routes/durations11b.test.ts`).
 - **Laporan:** `npm run balance` membandingkan dengan `tools/balance/data/baseline-11b1a.json` (`changes11b.ts`); laporan sebelumnya diarsipkan di `docs/BALANCING_REPORT_11B1.md`. `--duration-study` bersifat historis (P5 sudah di config) dan butuh `--force`.
 
+Stamina (Fase 11B-1c, bagian fitur):
+- **Config:** `config/stamina.ts` (`STAMINA`: `max`, `regenPerHour` waktu game, `campAttackCost[level]`; angka sementara sampai langkah balancing 11B-1c). Item `stamina_s`/`stamina_m` (kategori dan efek `stamina`) di `config/items.ts`.
+- **Rumus murni:** `formulas/stamina.ts` (`staminaAt`, `staminaFullInMs`, `staminaReadyInMs`, `campAttackStaminaCost`). `checkMarch` menerima `stamina`, target kamp membawa `level` (`{ kind: 'camp', level }`), alasan baru `insufficient_stamina`, hasil `ok` membawa `staminaCost`.
+- **Skema:** `Player.stamina` + `Player.staminaUpdatedAt` (`null` = penuh), `March.staminaCost`. Migrasi `stamina`.
+- **Server:** `players/stamina.ts` (`staminaOf`, `settleStamina`, `changeStamina`, `refundMarchStamina`, `staminaView`). `sendMarch` memotong stamina; `cancelMarch` (semua alasan tanpa pertempuran) dan recall march `outbound` mengembalikannya sekali (`staminaCost` jadi 0). Handler item `stamina`. `CityState.stamina` = `{ value, at, max, regenPerHour }`. Dev: `POST /api/dev/stamina {value}`.
+- **Client:** `city/stamina.ts` (prediksi murni), `city/StaminaStatus.tsx` di HUD kiri `GameScreen` (semua layar), biaya dan alasan di `SendMarchPanel`, tab Stamina di inventori, ikon `stamina` di manifest, atur stamina di `DevServerTools`.
+- **Bot:** `staminaNow` dan `chooseCamp(..., stamina)` (hanya kamp yang biayanya terjangkau; statistik `skip:stamina`), `precheckMarch` mengirim stamina ke `checkMarch`.
+- **Uji asap:** `node apps/server/scripts/smoke-account.mjs` membuat akun uji (bukan bot, bukan dony) dengan server dev berjalan; kredensial di `apps/server/.smoke-account.local.json` (di-ignore).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -429,4 +438,5 @@ Penyeimbangan durasi (Fase 11B-1b):
   - [x] Fase 11A-3 — Prototipe alur aset Blender (render, metadata, latar, LFS)
   - [x] Fase 11B-1 — Inventori item dan sumber item
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
+  - [ ] Fase 11B-1c — Stamina dan hadiah kamp (fitur Stamina selesai; angka stamina, hadiah kamp, dan pengali zona menunggu pilihan varian A/B)
   - [ ] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua

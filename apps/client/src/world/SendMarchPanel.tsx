@@ -5,6 +5,7 @@ import {
   levelOf,
   buildTimeline,
   carryCapacity,
+  campAttackStaminaCost,
   checkMarch,
   FACTIONS,
   findPath,
@@ -28,6 +29,7 @@ import { eruptionNow, formatClock, useServerNow } from '../city/hooks';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
 import { attackTargetAt, myZone } from './attackTarget';
+import { staminaNow, staminaWaitMs } from '../city/stamina';
 
 interface Props {
   kind: MarchKind;
@@ -71,6 +73,8 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
   })();
 
   const attackTarget = kind === 'attack' || kind === 'garrison' ? attackTargetAt(world, data, target) : null;
+  // Phase 11B-1c: predicted stamina (camp attacks only).
+  const stamina = city ? staminaNow(city.stamina, serverNow, city.timeScale) : null;
   const camp = data.camps.find((c) => c.x === target.x && c.y === target.y) ?? null;
   const targetCity = data.cities.find((c) => target.x - c.x >= 0 && target.x - c.x <= 1 && target.y - c.y >= 0 && target.y - c.y <= 1) ?? null;
   const ownCityTile = home && target.x - home.x >= 0 && target.x - home.x <= 1 && target.y - home.y >= 0 && target.y - home.y <= 1;
@@ -89,7 +93,9 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
     attackerZone: myZone(world, data),
     hqLevel: city ? levelOf(city.buildings, 'hq') : 1,
     hasAlliance: !!city?.alliance,
+    stamina: stamina?.value ?? 0,
   });
+  const staminaCost = kind === 'attack' && attackTarget?.kind === 'camp' ? campAttackStaminaCost(attackTarget.level) : 0;
   const carry = carryCapacity(troops, bonuses);
   // Ring of Fire: warn (never block) when the route or the target enters the area during a warning or eruption.
   const eruptionStage = city ? eruptionNow(city.eruption, serverNow).stage : 'idle';
@@ -184,6 +190,12 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
               <dd>{fmt.format(carry)}</dd>
             </>
           )}
+          {staminaCost > 0 && stamina && (
+            <>
+              <dt>{t('march.send.staminaCost')}</dt>
+              <dd className={stamina.value + 1e-9 < staminaCost ? 'cost-short' : undefined}>{t('march.send.staminaValue', { cost: staminaCost, have: stamina.shown })}</dd>
+            </>
+          )}
           <dt>{t('march.send.travel')}</dt>
           <dd>{estimate?.path ? formatClock(travelMs) : '—'}</dd>
           <dt>{t('march.send.total')}</dt>
@@ -194,7 +206,14 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
       {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
       {eruptionRisk && <p className="march-warning" role="alert">{t(`eruption.sendWarning.${eruptionRisk}`)}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
-        <p className="blocked-reason">{t(`marchBlocked.${check.reason}`, { max: maxMarches(city ? levelOf(city.buildings, 'hq') : 1) })}</p>
+        <p className="blocked-reason">
+          {t(`marchBlocked.${check.reason}`, {
+            max: maxMarches(city ? levelOf(city.buildings, 'hq') : 1),
+            cost: staminaCost,
+            have: stamina?.shown ?? 0,
+            time: formatClock(stamina && city ? staminaWaitMs(stamina.value, staminaCost, city.timeScale) : 0),
+          })}
+        </p>
       )}
       <button
         type="button"

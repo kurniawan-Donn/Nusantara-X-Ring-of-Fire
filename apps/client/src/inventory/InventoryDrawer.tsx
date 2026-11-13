@@ -107,7 +107,9 @@ function ItemDetail({ itemId, quantity }: { itemId: ItemId; quantity: number }) 
       ? t(`inventory.effect.speedup.${effect.target}`, { time: formatGameDuration(t, effect.seconds) })
       : effect.kind === 'resource'
         ? t('inventory.effect.resource', { amount: fmt.format(effect.amount), resource: t(`resources.${effect.resource}`) })
-        : t('inventory.effect.chest');
+        : effect.kind === 'stamina'
+          ? t('inventory.effect.stamina', { amount: fmt.format(effect.amount) })
+          : t('inventory.effect.chest');
   // Resource packs above the warehouse: warn first (decided 2026-11-13).
   const over =
     effect.kind === 'resource' && city ? city.resources[effect.resource] + effect.amount * n > city.capacity : false;
@@ -176,6 +178,11 @@ function ItemDetail({ itemId, quantity }: { itemId: ItemId; quantity: number }) 
             ))}
           </ul>
         </div>
+      )}
+      {result?.kind === 'stamina' && (
+        <p className="small" role="status">
+          {t('inventory.staminaAdded', { amount: fmt.format(result.amount), value: fmt.format(Math.floor(result.value)) })}
+        </p>
       )}
       {result?.kind === 'resource' && (
         <p className="small" role="status">

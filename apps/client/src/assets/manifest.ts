@@ -254,6 +254,7 @@ export const ITEM_ICON_KEYS = [
   'resource_obsidian',
   'resource_sulfur',
   'resource_geothermal',
+  'stamina',
   'chest_ash',
   'chest_ember',
 ] as const;

@@ -73,6 +73,10 @@ export type HealingQueueView = z.infer<typeof healingQueueSchema>;
  * Full city snapshot. Returned by GET /api/city, every city mutation, and the
  * `city:updated` socket event. The client predicts resources locally from it.
  */
+/** Stamina (Phase 11B-1c): exact value at `at`; the client predicts with staminaAt. */
+export const staminaViewSchema = z.object({ value: z.number(), at: z.string(), max: z.number(), regenPerHour: z.number() });
+export type StaminaView = z.infer<typeof staminaViewSchema>;
+
 export const cityStateSchema = z.object({
   cityId: z.string(),
   faction: factionSchema,
@@ -101,6 +105,8 @@ export const cityStateSchema = z.object({
   unreadReports: z.number().int(),
   /** ISO end of the city's shield, or null (expired shields are reported as null). */
   shieldUntil: z.string().nullable(),
+  /** Stamina for camp attacks (Phase 11B-1c). */
+  stamina: staminaViewSchema,
   /** Enemy attack marches on their way to this city. */
   incomingAttacks: z.array(incomingAttackSchema),
   /** Zone of the city (changes on migration). */

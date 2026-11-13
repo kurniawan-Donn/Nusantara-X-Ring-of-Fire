@@ -50,6 +50,8 @@ export const itemUseResultSchema = z.discriminatedUnion('kind', [
     overCapacity: z.boolean(),
   }),
   z.object({ kind: z.literal('chest'), items: z.array(itemStackSchema) }),
+  /** Phase 11B-1c: stamina added and the stamina after it. */
+  z.object({ kind: z.literal('stamina'), amount: z.number(), value: z.number() }),
 ]);
 export type ItemUseResult = z.infer<typeof itemUseResultSchema>;
 

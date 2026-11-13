@@ -7,6 +7,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Stamina untuk menyerang kamp Ash Walker:
+  - terisi ulang seiring waktu sampai batas maksimum;
+  - setiap serangan kamp memakai stamina sesuai level kamp;
+  - stamina dikembalikan kalau serangan tidak sempat bertempur (kamp sudah hilang, atau march dipanggil pulang);
+  - serangan ke pemain dan benteng, kumpul, dan intai tidak memakai stamina.
+- HUD menampilkan stamina dan kapan penuh lagi. Panel kirim march menampilkan biaya stamina dan alasan penolakan jika stamina kurang.
+- Ramuan Stamina Kecil dan Ramuan Stamina di inventori.
 - Inventori item: tombol Inventori di HUD dengan lencana item baru, tab per kategori (Percepatan, Sumber daya, Peti), detail item, pakai atau buka dengan jumlah pilihan, dan isi peti yang langsung ditampilkan.
 - Item pertama:
   - percepatan umum, bangun, latih, dan rawat (dipakai di antrean mulai fase berikutnya);

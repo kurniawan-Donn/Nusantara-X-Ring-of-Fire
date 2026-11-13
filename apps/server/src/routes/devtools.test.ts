@@ -99,6 +99,7 @@ describe('dev tools (Phase 8)', () => {
         ['POST', '/api/dev/city/finish'],
         ['POST', '/api/dev/camps'],
         ['GET', '/api/dev/metrics'],
+        ['POST', '/api/dev/stamina'],
       ] as const) {
         expect((await production.inject({ method, url, headers: { cookie }, ...(method === 'POST' ? { payload: {} } : {}) })).statusCode, url).toBe(404);
       }

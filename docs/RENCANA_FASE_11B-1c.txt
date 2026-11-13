@@ -1,0 +1,274 @@
+RENCANA FASE 11B-1c: Stamina dan hadiah kamp
+=============================================
+Status: DISETUJUI 2026-11-13 dengan C2, C3, C4. Fitur Stamina diterapkan (commit feat:). Angka balancing
+menunggu pilihan varian di C4.
+
+Keputusan:
+  C1 disetujui sebagian:
+    - isi ulang sama untuk semua pemain, biaya per level kamp;
+    - rentang biaya 2–55 terasa janggal (kapasitas 120 = dua serangan lv8, lalu menunggu ±4,5 jam).
+    Laporan membandingkan dua varian:
+      A. rentang biaya seperti rencana (±2–55);
+      B. rentang rapat: biaya termahal paling banyak ±3–5× yang termurah, dengan hadiah lv6–8
+         diratakan seperlunya (tetap minimal 2× biaya korban).
+    Untuk tiap varian ditampilkan:
+      - jumlah serangan dengan stamina penuh per zona;
+      - waktu sampai stamina penuh kembali;
+      - pendapatan raider per jam ÷ gatherer di Lombok, Sumbawa, dan Tambora;
+      - rasio hadiah ÷ biaya korban per level.
+    Disertai rekomendasi; pengguna memilih di C4.
+  C2, C3, C4 disetujui.
+  Tambahan: HUD menampilkan kapan stamina penuh. Bot raider tidak pernah mengirim serangan kamp saat
+  stamina kurang. Ramuan stamina dicatat di TODO sebagai calon hadiah 11E (anggaran).
+
+Latar belakang
+  - Model profil 9a (branch lokal wip/9a-hadiah-kamp, commit 9c7ab0b, belum di-merge) menunjukkan
+    raider mendapat 5×, 7×, dan 9× pendapatan luar kota gatherer di Lombok, Sumbawa, dan Tambora.
+    Ini terjadi bahkan dengan hadiah sekarang.
+  - Penyebabnya frekuensi serangan, bukan besarnya hadiah. Pasukan minimum ×1,2 rugi kecil, dan
+    kamp bisa diserang 1–8 kali per jam. Laju itu hanya dibatasi waktu latih ulang korban (×4),
+    waktu rawat (×3), dan jumlah march.
+  - Keputusan pengguna: menambah Stamina, seperti game SLG sejenis.
+  - Branch wip/9a-hadiah-kamp berisi:
+    - hadiah = dasar per level × pengali zona;
+    - batas rasio per zona (4/5/6, +1× paling banyak);
+    - chest_ash hanya berisi percepatan;
+    - expectedLootResources;
+    - campLevelZones;
+    - sim/profiles.ts.
+    11B-1c dimulai dengan me-rebase branch itu ke main. Isinya dipakai, lalu angka akhirnya
+    ditentukan ulang dengan stamina.
+
+Semua waktu dalam waktu game (TIME_SCALE = 1), kecuali disebut lain.
+
+1. ATURAN STAMINA
+  1.1 Per pemain. Kapasitas maksimum dan isi ulang ada di config/stamina.ts (STAMINA), tanpa angka
+      di logika.
+  1.2 Disimpan lazy seperti sumber daya: Player.stamina (Float) + Player.staminaUpdatedAt.
+      - Nilai sekarang dihitung oleh fungsi murni staminaAt(stored, updatedAt, now, timeScale):
+        isi ulang = regenPerHour × waktu game yang lewat (waktu nyata × TIME_SCALE). Isi ulang
+        berhenti di kapasitas.
+      - Nilai di atas kapasitas (dari ramuan atau pengembalian) disimpan dan tidak dipotong. Isi
+        ulang menunggu sampai nilainya turun di bawah kapasitas lagi. Polanya sama dengan
+        sumber daya di atas kapasitas Gudang (K2).
+      - Setiap baca/ubah memakai satu helper settleStamina(tx, playerId, at) yang menulis nilai
+        lazy-nya, mirip catchUpCity. Server otoritatif: client hanya memprediksi dengan rumus
+        yang sama.
+  1.3 Yang memakai stamina: HANYA march serang ke kamp Ash Walker. Biaya per level kamp ada di
+      STAMINA.campAttackCost[level] (lihat 3).
+      Serangan ke pemain, benteng, dan titik yang ditempati, intai, kumpul, dan garnisun tidak
+      memakai stamina.
+  1.4 Kapan dipotong: saat march serang ke kamp dikirim (POST /api/marches), di transaksi yang
+      sama dengan checkMarch.
+      - Alasan penolakan baru: march_blocked / insufficient_stamina, dengan cost dan stamina
+        sekarang.
+      - Biaya yang dibayar disimpan di March.staminaCost (Int, default 0) untuk pengembalian.
+  1.5 Pengembalian (penuh, sebesar March.staminaCost) hanya kalau TIDAK ada pertempuran:
+      - kamp sudah hilang saat march tiba (dikalahkan pemain lain atau berpindah) → laporan
+        attack_cancelled, march pulang;
+      - march dipanggil pulang (recall) sebelum tiba;
+      - march dibatalkan karena alasan lain sebelum pertempuran.
+      Tidak ada pengembalian kalau pertempuran terjadi, menang atau kalah. Kalah tetap memakai
+      stamina, supaya serangan coba-coba tidak gratis.
+      Pengembalian boleh membuat stamina melewati kapasitas (lihat 1.2).
+  1.6 TIME_SCALE: isi ulang ikut TIME_SCALE, seperti produksi. Pada TIME_SCALE 60, satu jam
+      waktu game = 1 menit nyata.
+
+2. ITEM RAMUAN STAMINA (config/items.ts)
+  - Efek baru { kind: 'stamina', amount }, kategori baru 'stamina' (tab inventori baru, ikon di
+    manifest dengan placeholder).
+  - stamina_s "Ramuan Stamina Kecil" +20% kapasitas.
+  - stamina_m "Ramuan Stamina" +50% kapasitas.
+    Angka tetap per item, dibulatkan dari kapasitas yang dipilih di 3.
+  - Bisa dipakai dari inventori: registri ITEM_EFFECTS mendapat handler 'stamina' yang memanggil
+    settleStamina lalu menambah nilainya, di dalam transaksi useItem yang sama.
+  - Belum masuk peti, loot, paket awal, atau paket pembaruan. Hanya bisa diberikan lewat Panel
+    Dev (DevItemTools).
+
+3. ANGKA: KAPASITAS, ISI ULANG, BIAYA (ditentukan dengan simulasi, 5)
+  Sasaran:
+    - Pendapatan luar kota raider per jam = 1–1,5× gatherer di ketiga tahap profil
+      (Lombok Markas 5, Sumbawa Markas 7, Tambora Markas 9).
+    - Hadiah per serangan memenuhi semua batas yang sudah disepakati:
+      - minimal 2× biaya korban (keputusan 10B-2);
+      - Lombok tetap: hadiah lv1–3 tidak berubah, batas 4×;
+      - batas zona: Sumbawa 5×, Tambora 6×. Batas ini dicek untuk setiap (level, zona), dengan
+        nilai harapan sumber daya peti dihitung (sekarang 0).
+  Bentuk yang diusulkan:
+    - Isi ulang tetap untuk semua pemain, misalnya 1 stamina per 5 menit (12/jam).
+    - Kapasitas sekitar 10 jam isi ulang (misalnya 120), supaya pemain yang masuk dua kali sehari
+      tidak kehilangan banyak.
+    - Biaya per LEVEL kamp naik dengan level (bukan per zona). Kamp level sama di zona yang lebih
+      sulit (lv5–6 di Tambora) memberi lebih banyak per stamina, sehingga pemain terdorong ke
+      zona sulit.
+  Perkiraan awal (dari angka per serangan model 9a, akan dihitung ulang):
+    - Laju serangan yang diizinkan = (1–1,5 × gatherer per jam) ÷ hadiah bersih per serangan.
+      - Lombok lv3 (bersih ±4.000): ±1,5–2,3 serangan/jam.
+      - Sumbawa lv4 (±14.600): ±0,9–1,3/jam.
+      - Tambora lv8 (±71.000 pada pengali 1,0): ±0,18–0,27/jam.
+    - Dengan 12 stamina/jam, biayanya kira-kira lv1 2, lv2 4, lv3 6, lv4 10, lv5 16, lv6 25,
+      lv7 38, lv8 55.
+    - Rentangnya lebar, karena hadiah bersih naik ±18× dari lv3 ke lv8, sedangkan pendapatan
+      gatherer hanya naik 2×.
+    - Kalau rentang biaya terlalu lebar untuk dibaca pemain, alternatifnya meratakan hadiah lv6–8
+      ke arah batas bawah 2×. Laporan menampilkan keduanya.
+  Hadiah, pengali zona, dan peti ditentukan ulang setelah stamina (4).
+
+4. HADIAH KAMP, PENGALI ZONA, PETI (dengan stamina)
+  - Hadiah = dasar per level × pengali zona (dari wip/9a). Pengali Lombok 1,0.
+  - Pengali Sumbawa dan Tambora, serta dasar lv4–8, dipilih dengan urutan ini:
+    1. Penuhi batas bawah 2× dan batas zona (5×/6×).
+    2. Penuhi sasaran raider 1–1,5× gatherer. Bersama biaya stamina, inilah yang diatur.
+    3. Batas zona boleh dilampaui paling banyak +1× (keputusan 9a-3) hanya kalau raider masih
+       < 1× gatherer.
+  - Peti kamp hanya berisi percepatan (dari wip/9a). Peluang drop per level tetap.
+    - Nilai harapan percepatannya dihitung dengan laju serangan BERSTAMINA dan masuk porsi 40%
+      anggaran percepatan sumber 11B.
+    - Kalau porsinya terlampaui, laporan mengusulkan peluang drop yang lebih rendah. Angka tidak
+      diubah sendiri.
+  - Tabel sebelum/sesudah per (level, zona):
+    - hadiah;
+    - rasio ÷ biaya korban (komposisi terburuk);
+    - biaya stamina;
+    - hadiah bersih per stamina;
+    - raider ÷ gatherer per tahap.
+  - Catatan yang sudah ada: kamp lv1 Lombok sudah 5,8× dengan Campuran rata T2. Angka ini
+    dikunci oleh aturan "Lombok tetap". Laporan menandainya sebagai pengecualian yang diketahui;
+    rasio Lombok dicek dengan komposisi T1 seperti di 10B-2 (lihat keputusan C3).
+
+5. SIMULASI (tools/balance/src/sim/profiles.ts)
+  - Laju serangan raider = minimum dari:
+    - march ÷ perjalanan pulang-pergi;
+    - 1 ÷ waktu latih korban gugur;
+    - 1 ÷ waktu rawat korban luka;
+    - isi ulang stamina ÷ biaya.
+    Laporan menyebut pembatas yang aktif per tahap.
+  - Raider memilih level kamp di zonanya dengan hadiah bersih per JAM terbesar, dihitung setelah
+    stamina.
+  - Skenario "habiskan sekali duduk":
+    - Mulai dengan stamina penuh. Seluruh stamina dipakai berturut-turut, dibatasi march dan
+      antrean latih/rawat.
+    - Dilaporkan: jumlah serangan, lama sesi, pendapatan sesi, dan pendapatan sesi dalam jam
+      gathering setara.
+    - Lalu rata-rata harian untuk pemain yang masuk 2× sehari, dengan stamina penuh di setiap
+      sesi. Hasilnya dibandingkan dengan gatherer yang aktif sama lamanya.
+  - Solver kecil (bukan pencarian buta): untuk setiap kandidat isi ulang dan kapasitas, biaya
+    per level = pembulatan dari laju yang diizinkan. Hasilnya dicek terhadap semua batas.
+    Laporan menampilkan kandidat terpilih dan dua alternatif.
+  - Test balance:
+    - setiap tahap memberi raider ÷ gatherer di 1–1,5;
+    - setiap (level, zona) di dalam batas;
+    - biaya naik monoton per level;
+    - skenario sekali duduk tidak melebihi kapasitas.
+
+6. BOT RAIDER (tools/bots)
+  - CityState membawa stamina (nilai, kapasitas, updatedAt). Bot memprediksinya dengan staminaAt
+    yang sama.
+  - Aturan sederhana:
+    - serang kamp hanya kalau stamina ≥ biaya;
+    - pilih level kamp tertinggi yang bisa dimenangkan (precheck seperti sekarang) DAN terjangkau
+      staminanya;
+    - kalau stamina kurang, lakukan aksi lain (latih, kumpul, bangun).
+  - checkMarch menolak insufficient_stamina, jadi bot yang salah prediksi hanya tercatat di baris
+    'lewati'.
+  - Test di decide.test.ts:
+    - stamina kurang → tidak menyerang kamp;
+    - stamina cukup → menyerang level yang terjangkau;
+    - serangan ke pemain tetap jalan tanpa stamina.
+
+7. UI (React)
+  - HUD kiri (slot left): "Stamina 84/120" dengan bilah dan waktu sampai penuh, diprediksi tiap
+    detik (city/StaminaStatus.tsx).
+  - SendMarchPanel, serangan ke kamp:
+    - baris "Biaya stamina: 10 (punya 84)";
+    - tombol nonaktif dengan alasan marchBlocked.insufficient_stamina ("Stamina kurang: butuh X,
+      punya Y. Penuh dalam Z.");
+    - info TileInfoPanel kamp menampilkan hadiah sesuai zonanya (dari wip/9a) dan biaya stamina.
+  - Inventori: tab Stamina, pakai ramuan.
+  - i18n id/en untuk semua teks baru (diaudit test i18n).
+  - Panel Dev: atur stamina (POST /api/dev/stamina {value}, hanya devTools, diuji 404).
+
+8. SKEMA DAN SERVER
+  - Migrasi "stamina":
+    - Player.stamina Float default = kapasitas;
+    - Player.staminaUpdatedAt DateTime;
+    - March.staminaCost Int default 0.
+    Pemain lama mulai penuh.
+  - Server:
+    - player/stamina.ts (settleStamina, spendStamina, refundStamina);
+    - sendMarch memotong stamina;
+    - cancel, recall, dan target_gone mengembalikannya;
+    - readCityState mengirim stamina;
+    - socket city:updated saat stamina berubah oleh pengembalian di catch-up.
+  - Shared:
+    - config/stamina.ts;
+    - formulas/stamina.ts (staminaAt, timeToFull, checkStamina);
+    - checkMarch menerima stamina (attackTarget kamp → cost);
+    - types: CityState.stamina, alasan baru, item effect 'stamina'.
+
+9. LAPORAN (BALANCING_REPORT.md)
+  - Bagian baru "Stamina dan hadiah kamp (11B-1c)":
+    - pendapatan per profil per tahap;
+    - pembatas laju;
+    - skenario sekali duduk;
+    - tabel hadiah dan biaya sebelum/sesudah;
+    - anggaran percepatan peti.
+  - Bagian terpisah "Catatan: pengumpulan di akhir permainan lemah":
+    - Satu hadiah kamp Tambora ≈ 10 jam pengumpulan (3 march, pasukan tahap lanjut, titik lv5).
+      Gatherer Markas 9 hanya ±1× produksi kota.
+    - Usulan (TIDAK diterapkan):
+      (a) titik level lebih tinggi di Tambora/Sumbawa Timur untuk pemain Markas 8+;
+      (b) laju kumpul naik per level titik lebih cepat (1,15 → misalnya 1,25);
+      (c) tahap profil "akhir" dengan pasukan T3.
+      Masing-masing dengan dampak hasil uji "bagaimana jika".
+  - Dokumen: GDD (bab Stamina baru, §7 Kamp, §9 March), CLAUDE.md (bagian 11B-1c + Status),
+    TODO.md (tutup tiga opsi DESIGN-TODO hadiah kamp dengan keputusan Stamina), CHANGELOG
+    [Unreleased] (Ditambahkan: Stamina, ramuan; Balancing: hadiah kamp, biaya stamina).
+
+10. TEST
+  - Shared:
+    - staminaAt (isi ulang, berhenti di kapasitas, nilai di atas kapasitas tidak dipotong,
+      TIME_SCALE);
+    - checkMarch insufficient_stamina hanya untuk kamp;
+    - campReward per zona;
+    - batas rasio per (level, zona);
+    - efek item stamina.
+  - Server:
+    - kirim serangan kamp memotong stamina;
+    - stamina kurang → 409 insufficient_stamina;
+    - serangan pemain/benteng dan kumpul tidak memotong;
+    - target hilang → pengembalian penuh dan laporan attack_cancelled;
+    - recall → pengembalian;
+    - kalah → tidak ada pengembalian;
+    - ramuan menambah stamina, idempoten dengan kunci yang sama;
+    - endpoint dev 404 tanpa devTools;
+    - migrasi: pemain lama mulai penuh.
+  - Bot: lihat 6. Balance: lihat 5. Client: i18n audit dan fungsi murni tampilan stamina.
+  - Manual: uji asap di browser dengan akun uji (script smoke-account, opsi baru --stamina):
+    HUD, biaya di panel kirim, penolakan, dan pakai ramuan.
+
+11. URUTAN DAN COMMIT
+  1. Rebase wip/9a-hadiah-kamp ke main.
+  2. Stamina (shared, migrasi, server, client, bot, test) → commit "feat: stamina untuk serangan
+     kamp Ash Walker dan ramuan stamina".
+  3. Simulasi, angka stamina, hadiah kamp, pengali zona, peti, laporan, dokumen → commit
+     "balance: ...". Angka ditunjukkan dulu dan menunggu persetujuan sebelum commit ini (lihat C4).
+  4. Push setelah disetujui, lalu laporkan CI.
+
+12. RISIKO
+  - Model profil adalah perkiraan (satu kota, tanpa PvP, tanpa persaingan kamp). Persaingan kamp
+    membuat raider nyata lebih lemah, jadi sasaran 1–1,5× adalah batas atas yang aman.
+  - Biaya stamina yang sangat berbeda per level (2 sampai ±55) bisa membingungkan. Alternatifnya
+    meratakan hadiah (lihat 3).
+  - Pengembalian stamina saat target hilang membuka "kirim lalu recall" tanpa rugi. Itu
+    disengaja: tanpa pertempuran tidak ada keuntungan.
+
+13. KEPUTUSAN YANG SAYA MINTA
+  C1. Isi ulang tetap untuk semua pemain (usulan ±12/jam, kapasitas ±10 jam), dengan biaya per
+      level kamp, bukan per zona?
+  C2. Pengembalian hanya tanpa pertempuran (target hilang, recall, batal). Kalah tidak
+      dikembalikan?
+  C3. Kamp lv1 Lombok yang sudah 5,8× dengan Campuran rata T2 dibiarkan sebagai pengecualian
+      (aturan Lombok tetap, cek Lombok memakai komposisi T1 seperti 10B-2)?
+  C4. Angka akhir (stamina, hadiah, pengali, peti) ditunjukkan dulu sebelum commit balance:,
+      atau langsung diterapkan kalau semua sasaran terpenuhi?

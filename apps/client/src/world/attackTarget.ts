@@ -13,7 +13,8 @@ export function attackTargetAt(world: World, data: WorldResponse, tile: TilePoin
   if (fort) {
     return { kind: 'fortress', ownedByMyAlliance: fort.owner?.isMine ?? false, ownedByAlliance: fort.owner !== null, garrisonUnits: fort.garrisonUnits ?? 0 };
   }
-  if (data.camps.some((c) => c.x === tile.x && c.y === tile.y)) return { kind: 'camp' };
+  const camp = data.camps.find((c) => c.x === tile.x && c.y === tile.y);
+  if (camp) return { kind: 'camp', level: camp.level };
   const city = data.cities.find((c) => coversCity(c, tile));
   if (city) return { kind: 'city', mine: city.isMine, shielded: city.shielded, zone: city.zone, ally: city.isAlly };
   const node = data.resourceNodes.find((n) => n.x === tile.x && n.y === tile.y);

@@ -98,6 +98,13 @@
       "title": "Incoming attack!",
       "item": "{{name}} arrives in {{time}}",
       "fortress": "{{fortress}} attacked by {{name}} in {{time}}"
+    },
+    "stamina": {
+      "label": "Stamina",
+      "value": "{{value}}/{{max}}",
+      "full": "Full",
+      "fullIn": "Full in {{time}} (at {{clock}})",
+      "hint": "Used to attack Ash Walker camps. Refills {{rate}} per game hour."
     }
   },
   "labels": {
@@ -165,7 +172,8 @@
       "zone": "Invalid zone.",
       "moveTarget": "Enter coordinates or pick a zone.",
       "minutes": "Invalid minutes.",
-      "level": "Level 1–10."
+      "level": "Level 1–10.",
+      "stamina": "Stamina 0–10,000."
     },
     "alliance": {
       "name": "Alliance name: 3–20 characters.",
@@ -546,6 +554,10 @@
     "fps": {
       "line": "FPS (last 5 s): average {{avg}} · minimum {{min}} · longest frame {{worst}} ms",
       "measuring": "FPS: measuring…"
+    },
+    "stamina": {
+      "label": "Stamina",
+      "set": "Set stamina"
     }
   },
   "terrain": {
@@ -702,7 +714,9 @@
       "attackNote": "Wounded travel home with the march and enter the hospital on arrival.",
       "garrisonTitle": "Reinforce {{target}}",
       "garrisonRoom": "Garrison room left",
-      "gatherBonus": "(+{{pct}}% territory bonus)"
+      "gatherBonus": "(+{{pct}}% territory bonus)",
+      "staminaCost": "Stamina cost",
+      "staminaValue": "{{cost}} (have {{have}})"
     },
     "defended": {
       "city": {
@@ -745,7 +759,8 @@
     "not_in_war_zone": "Your city must be in a war zone (Sumbawa) to attack a fortress.",
     "no_alliance": "You need an alliance to attack a fortress.",
     "not_own_fortress": "Garrisons can only go to a fortress your alliance holds.",
-    "garrison_full": "The fortress garrison is full."
+    "garrison_full": "The fortress garrison is full.",
+    "insufficient_stamina": "Not enough stamina: need {{cost}}, have {{have}}. Enough in {{time}}."
   },
   "reports": {
     "title": "Reports",
@@ -1084,6 +1099,14 @@
     "chest_ember": {
       "name": "Ember Chest",
       "desc": "From Eruption Material. Holds three items, at least one rare."
+    },
+    "stamina_s": {
+      "name": "Small Stamina Draught",
+      "desc": "A bitter draught of caldera roots. Restores a little strength for hunting Ash Walkers."
+    },
+    "stamina_m": {
+      "name": "Stamina Draught",
+      "desc": "The thick draught of Tambora hunters. Restores a lot of strength for hunting Ash Walkers."
     }
   },
   "inventory": {
@@ -1093,6 +1116,7 @@
     "category": {
       "speedup": "Speedups",
       "resource": "Resources",
+      "stamina": "Stamina",
       "chest": "Chests"
     },
     "rarity": {
@@ -1110,7 +1134,8 @@
         "heal": "Cuts {{time}} from healing."
       },
       "resource": "Adds {{amount}} {{resource}}.",
-      "chest": "Open it for random items."
+      "chest": "Open it for random items.",
+      "stamina": "Adds {{amount}} stamina (may go above the maximum)."
     },
     "useOnQueue": "Speedups are used directly on a queue (coming soon).",
     "count": "Amount",
@@ -1130,7 +1155,8 @@
       "resource_pack": "Resource pack: {{items}}",
       "speedup": "Speedup: {{items}}",
       "dev": "Items from the Dev Panel: {{items}}"
-    }
+    },
+    "staminaAdded": "+{{amount}} stamina. Now {{value}}."
   },
   "time": {
     "hoursMinutes": "{{hours}} h {{minutes}} min",

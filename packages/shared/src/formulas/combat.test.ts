@@ -209,8 +209,9 @@ describe('checkMarch — attack', () => {
     node: null,
     hasPath: true,
     bonuses: null,
-    attackTarget: { kind: 'camp' },
+    attackTarget: { kind: 'camp', level: 1 },
     attackerZone: 'lombok_west',
+    stamina: 100,
     ...overrides,
   });
   const enemyCity = { kind: 'city' as const, mine: false, shielded: false, zone: 'sumbawa_west' as const };

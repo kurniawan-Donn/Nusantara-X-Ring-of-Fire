@@ -60,7 +60,7 @@ describe('checkMarch', () => {
   });
 
   it('accepts a valid gather march and reports its carry', () => {
-    expect(checkMarch(base())).toEqual({ ok: true, troops: [{ unitType: 'infantry', tier: 1, count: 10 }], carry: 100 });
+    expect(checkMarch(base())).toEqual({ ok: true, troops: [{ unitType: 'infantry', tier: 1, count: 10 }], carry: 100, staminaCost: 0 });
   });
 
   it('explains every refusal', () => {
