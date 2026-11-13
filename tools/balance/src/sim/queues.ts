@@ -50,6 +50,7 @@ const EPS = 1e-6;
 const DAY = 24 * HOUR;
 
 export type DurationFn = (key: BuildingKey, level: number) => number;
+export type CostFn = (key: BuildingKey, level: number) => ResourceAmounts;
 
 export interface QueueSimOptions {
   bonuses?: FactionBonuses | null;
@@ -67,6 +68,8 @@ export interface QueueSimOptions {
   packsPerDay?: Partial<ResourceAmounts>;
   /** Build duration (game ms) of raising `key` to `level`; default = config. */
   durationMs?: DurationFn;
+  /** Cost of raising `key` to `level`; default = config (Phase 11B-1b, P5). */
+  cost?: CostFn;
   /** Stop at this HQ level (default 10). */
   targetHq?: number;
 }
@@ -102,6 +105,12 @@ export interface QueueSimResult {
   freeFinishSavedMs: number;
   /** Full build time queued per game day (sum of durations started, divided by days). */
   buildMsPerDay: number;
+  /** Resources (all kinds) spent on upgrades, produced by the city, and gathered. */
+  spent: number;
+  produced: number;
+  gathered: number;
+  /** Warehouse level at the end. */
+  warehouseLevel: number;
 }
 
 interface Slot {
@@ -117,14 +126,14 @@ interface Pick {
 
 const config: (bonuses: FactionBonuses | null) => DurationFn = (bonuses) => (key, level) => upgradeDurationMs(key, level, bonuses, 1);
 
-function choosePick(buildings: BuildingInstanceRef[], busy: ReadonlySet<string>, amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number, targetHq: number): Pick | null {
+function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: ReadonlySet<string>, amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number, targetHq: number): Pick | null {
   const hq = levelOf(buildings, 'hq');
   const rich = { food: 1e12, obsidian: 1e12, sulfur: 1e12, geothermal: 1e12 };
   const input = { buildings, queueBusy: false, amounts: rich };
   const free = (plotId: string) => !busy.has(plotId);
   const raise = (b: BuildingInstanceRef): Pick | null => (free(b.plotId) && checkUpgrade(input, b.id).ok ? { plotId: b.plotId, key: b.key, toLevel: b.level + 1 } : null);
   const warehouse = buildings.find((b) => b.key === 'warehouse') as BuildingInstanceRef;
-  const fits = (p: Pick) => RESOURCE_KEYS.every((r) => upgradeCost(p.key, p.toLevel)[r] <= capacity);
+  const fits = (p: Pick) => RESOURCE_KEYS.every((r) => costOf(p.key, p.toLevel)[r] <= capacity);
   const withWarehouse = (p: Pick): Pick | null => (fits(p) ? p : raise(warehouse));
 
   for (const plot of CITY_PLOTS) {
@@ -135,7 +144,7 @@ function choosePick(buildings: BuildingInstanceRef[], busy: ReadonlySet<string>,
       if (p) return p;
     }
   }
-  const hqCost = upgradeCost('hq', Math.min(ECONOMY.maxBuildingLevel, hq + 1));
+  const hqCost = costOf('hq', Math.min(ECONOMY.maxBuildingLevel, hq + 1));
   const need = (key: BuildingKey) => {
     const r = RESOURCE_OF[key] as ResourceKey;
     return rates[r] > 0 ? Math.max(0, hqCost[r] - amounts[r]) / rates[r] : Infinity;
@@ -199,6 +208,10 @@ function addTowards(amounts: ResourceAmounts, extra: number, resources: readonly
 export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   const bonuses = options.bonuses ?? null;
   const duration = options.durationMs ?? config(bonuses);
+  const costOf: CostFn = options.cost ?? upgradeCost;
+  let spent = 0;
+  let produced = 0;
+  let gathered = 0;
   const free = options.freeFinishMs ?? 0;
   const secondHq = options.secondQueueHq ?? 4;
   const targetHq = options.targetHq ?? ECONOMY.maxBuildingLevel;
@@ -271,9 +284,10 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     for (let i = 0; i < openSlots(); i++) {
       if (slots[i]) continue;
       const busy = new Set(slots.filter((s): s is Slot => s !== null).map((s) => s.step.plotId));
-      const pick = choosePick(buildings, busy, amounts, economy.productionPerHour, economy.capacity, targetHq);
+      const pick = choosePick(costOf, buildings, busy, amounts, economy.productionPerHour, economy.capacity, targetHq);
       if (!pick) break;
-      const cost = upgradeCost(pick.key, pick.toLevel);
+      const cost = costOf(pick.key, pick.toLevel);
+      for (const r of RESOURCE_KEYS) spent += cost[r];
       if (RESOURCE_KEYS.some((r) => cost[r] - amounts[r] > EPS)) {
         pending = pick;
         break;
@@ -289,7 +303,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     if (slots.some((s) => s !== null && s.endsAt <= t + 1e-6)) continue;
 
     const nextEnd = Math.min(...slots.map((s) => s?.endsAt ?? Infinity));
-    const affordAt = pending ? t + timeToAfford(amounts, economy.productionPerHour, economy.capacity, upgradeCost(pending.key, pending.toLevel), gather) : Infinity;
+    const affordAt = pending ? t + timeToAfford(amounts, economy.productionPerHour, economy.capacity, costOf(pending.key, pending.toLevel), gather) : Infinity;
     const next = Math.min(nextEnd, affordAt);
     if (!Number.isFinite(next)) throw new Error(`stuck at HQ ${levelOf(buildings, 'hq')}`);
     const dt = Math.max(0, next - t);
@@ -302,15 +316,18 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       stageQueue += dt;
     }
     // Advance: production, gathering towards the current goal, packs, speedup income.
-    const goal = pending ? upgradeCost(pending.key, pending.toLevel) : upgradeCost('hq', Math.min(ECONOMY.maxBuildingLevel, levelOf(buildings, 'hq') + 1));
+    const goal = pending ? costOf(pending.key, pending.toLevel) : costOf('hq', Math.min(ECONOMY.maxBuildingLevel, levelOf(buildings, 'hq') + 1));
+    const before = RESOURCE_KEYS.reduce((sum, r) => sum + amounts[r], 0);
     amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, dt, 1);
+    produced += RESOURCE_KEYS.reduce((sum, r) => sum + amounts[r], 0) - before;
+    gathered += gather.perHour * (dt / HOUR);
     amounts = addTowards(amounts, gather.perHour * (dt / HOUR), gather.resources, goal);
     for (const r of RESOURCE_KEYS) amounts[r] += ((packs[r] ?? 0) * dt) / DAY;
     bank += speedRate * dt;
     t = next;
   }
   const days = Math.max(1e-9, t / DAY);
-  return { steps, milestones, queueMs, resourceMs, totalMs: t, speedupUsedMs: speedupUsed, freeFinishSavedMs: freeSaved, buildMsPerDay: queuedBuild / days };
+  return { steps, milestones, queueMs, resourceMs, totalMs: t, speedupUsedMs: speedupUsed, freeFinishSavedMs: freeSaved, buildMsPerDay: queuedBuild / days, spent, produced, gathered, warehouseLevel: levelOf(buildings, 'warehouse') };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -325,15 +342,40 @@ export interface DurationCurve {
   atTen: number;
   /** Per-key extra factor (e.g. HQ vs others); default 1. */
   extra?: Partial<Record<BuildingKey, number>>;
+  /**
+   * Shape of the rise (default 1 = geometric). Below 1 the middle levels get relatively more of the
+   * factor (log multiplier grows like ((L − keepUpTo) / (10 − keepUpTo))^shape).
+   */
+  shape?: number;
 }
 
-export function curveMultiplier(curve: DurationCurve, level: number): number {
+export function curveMultiplier(curve: { keepUpTo: number; atTen: number; shape?: number }, level: number): number {
   if (level <= curve.keepUpTo) return 1;
-  const span = 10 - curve.keepUpTo;
-  const growth = curve.atTen ** (1 / span);
-  return growth ** (level - curve.keepUpTo);
+  const share = (level - curve.keepUpTo) / (10 - curve.keepUpTo);
+  return curve.atTen ** (share ** (curve.shape ?? 1));
 }
 
 export function curveDurations(curve: DurationCurve, bonuses: FactionBonuses | null = null): DurationFn {
   return (key, level) => Math.round(upgradeDurationMs(key, level, bonuses, 1) * curveMultiplier(curve, level) * (curve.extra?.[key] ?? 1));
+}
+
+/**
+ * Cost proposal (Phase 11B-1b, P5): current costs ×1 up to `keepUpTo`, then growing geometrically
+ * to ×`atTen` at level 10, for every building (production tables included). Rounded like config costs.
+ */
+export interface CostCurve {
+  keepUpTo: number;
+  atTen: number;
+}
+
+export function curveCosts(curve: CostCurve): CostFn {
+  return (key, level) => {
+    const base = upgradeCost(key, level);
+    const m = curveMultiplier({ keepUpTo: curve.keepUpTo, atTen: curve.atTen }, level);
+    // Unchanged levels keep their exact config cost (no re-rounding of the 11A-1 tables).
+    if (m === 1) return base;
+    const out = {} as ResourceAmounts;
+    for (const r of RESOURCE_KEYS) out[r] = Math.round((base[r] * m) / ECONOMY.costRounding) * ECONOMY.costRounding;
+    return out;
+  };
 }
