@@ -109,8 +109,8 @@ describe('training', () => {
     // 10 × T2 food 47 (30 × 1.55, rounded; Phase 10B-2: was 54 with ×1.8).
     expect(before.resources.food - started.resources.food).toBeCloseTo(470, 6);
     expect(before.resources.geothermal - started.resources.geothermal).toBeCloseTo(50, 6);
-    // T2 takes ×1.5: 10 × 9 s = 90 s → 9 s at TIME_SCALE 10.
-    expect(Date.parse(started.trainingQueue!.endsAt) - clock.getTime()).toBe(9_000);
+    // T2 takes ×1.5, all training ×4 (11B-1b): 10 × 36 s = 360 s → 36 s at TIME_SCALE 10.
+    expect(Date.parse(started.trainingQueue!.endsAt) - clock.getTime()).toBe(36_000);
   });
 
   it('enforces the batch limit (50 × Barracks level)', async () => {
@@ -131,7 +131,7 @@ describe('training', () => {
     expect(upgraded.queue).toMatchObject({ buildingKey: 'barracks', toLevel: 2 });
     expect(upgraded.trainingQueue).toMatchObject({ count: 50 });
 
-    // Barracks finishes first (43.5 s → 44 s → 4.4 s); training (300 s → 30 s) keeps going.
+    // Barracks finishes first (43.5 s → 44 s → 4.4 s); training (1,200 s → 120 s, ×4 since 11B-1b) keeps going.
     const barracksMs = upgradeDurationMs('barracks', 2, null, TIME_SCALE);
     expect(barracksMs).toBe(4_400);
     advance(barracksMs);
@@ -140,7 +140,7 @@ describe('training', () => {
     expect(levelIn(mid.buildings, 'barracks')).toBe(2);
     expect(mid.trainingQueue).toMatchObject({ count: 50 });
 
-    advance(30_000 - barracksMs);
+    advance(120_000 - barracksMs);
     await ctx.app.scheduler.runOnce();
     const done = await getCity();
     expect(done.trainingQueue).toBeNull();
@@ -223,7 +223,7 @@ describe('field hospital', () => {
     expect(started.healingQueue).toMatchObject({ items: [infantry(10)] });
     expect(started.hospital).toEqual({ capacity: 200, used: 34 });
     const duration = healingDurationMs([infantry(10)], TIME_SCALE);
-    expect(duration).toBe(1_800); // 60 s × 30% = 18 s → 1.8 s
+    expect(duration).toBe(5_400); // 60 s × 30% × 3 (11B-1b) = 54 s → 5.4 s
     expect(Date.parse(started.healingQueue!.endsAt) - clock.getTime()).toBe(duration);
     expect((await post('/api/city/healing', { items: [infantry(1)] })).json()).toEqual({
       error: 'healing_blocked',

@@ -1,0 +1,109 @@
+{
+  "label": "sebelum 11B-1b",
+  "takenAt": "2026-11-13T02:10:48.000Z",
+  "hq": {
+    "city": {
+      "5": 17240580.86914958,
+      "6": 27436944.79062037,
+      "10": 124731495.56401664
+    },
+    "gather": {
+      "5": 7122843.399058722,
+      "6": 12939942.01798183,
+      "10": 67168640.88544005
+    }
+  },
+  "dominant": {
+    "budget": [],
+    "power": []
+  },
+  "tierValue": {
+    "t2": 0.9745088143310717,
+    "t3": 0.874847894373208
+  },
+  "camps": [
+    {
+      "level": 1,
+      "ratio": 3.595505617977528,
+      "reward": 1600
+    },
+    {
+      "level": 2,
+      "ratio": 2.470059880239521,
+      "reward": 3300
+    },
+    {
+      "level": 3,
+      "ratio": 2.134471718249733,
+      "reward": 6000
+    },
+    {
+      "level": 4,
+      "ratio": 3.6968194960760017,
+      "reward": 17900
+    },
+    {
+      "level": 5,
+      "ratio": 3.357082477961599,
+      "reward": 27800
+    },
+    {
+      "level": 6,
+      "ratio": 3.327852165061467,
+      "reward": 42500
+    },
+    {
+      "level": 7,
+      "ratio": 3.3783783783783785,
+      "reward": 62500
+    },
+    {
+      "level": 8,
+      "ratio": 3.8775060586032164,
+      "reward": 88000
+    }
+  ],
+  "gather": [
+    {
+      "stage": "early",
+      "perHour": 2412.587271993749,
+      "cityPerHour": 1898
+    },
+    {
+      "stage": "mid",
+      "perHour": 3047.8651593193363,
+      "cityPerHour": 3415
+    },
+    {
+      "stage": "late",
+      "perHour": 4224.505261661359,
+      "cityPerHour": 7721
+    }
+  ],
+  "fortress": [
+    {
+      "zone": "sumbawa_west",
+      "attacks562": 2,
+      "attacks1127": 1
+    },
+    {
+      "zone": "sumbawa_east",
+      "attacks562": 3,
+      "attacks1127": 1
+    },
+    {
+      "zone": "tambora",
+      "attacks562": 8,
+      "attacks1127": 3
+    }
+  ],
+  "material": {
+    "gathererMs": [
+      1624048,
+      4504026
+    ],
+    "raiderWestMs": 1014836.5,
+    "raiderEastMs": 635809,
+    "windowMs": 1800000
+  }
+}

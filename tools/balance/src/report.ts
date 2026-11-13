@@ -2,7 +2,7 @@ import { ECONOMY, LEGACY_V1_PRODUCTION, PRODUCTION_TABLES, ERUPTION, FACTION_KEY
 import { DUEL_BUDGET, DUEL_POWER, PLAYER_GARRISONS, SIEGE_BUDGETS, STAGE_PRODUCTION_LEVEL, type Analysis } from './analysis';
 import { BUILDING_NAME, FACTION_NAME, hm, n0, n1, n2, pct, RESOURCE_NAME, table, UNIT_CLASS, UNIT_NAME, ZONE_NAME } from './format';
 import { proposals, STATUS_10B1 } from './proposals';
-import { changesSection } from './changes';
+import { changesSection11b } from './changes11b';
 import { citySection } from './cityReport';
 import type { Snapshot } from './snapshot';
 import { COMPOSITIONS } from './sim/battle';
@@ -416,7 +416,7 @@ export function buildReport(a: Analysis, generatedAt: Date, baseline: Snapshot |
     '',
     `Dibuat oleh \`npm run balance\` (\`tools/balance\`) pada ${generatedAt.toISOString().slice(0, 10)} dari rumus dan config \`@nusantarax/shared\`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.`,
     '',
-    ...(baseline ? [changesSection(a, baseline), ''] : []),
+    ...(baseline ? [changesSection11b(a, baseline), ''] : []),
     summary(a),
     '',
     citySection(),

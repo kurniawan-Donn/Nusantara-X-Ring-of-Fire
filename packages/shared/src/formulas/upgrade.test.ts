@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { startingBuildings } from '../config/cityLayout';
 import { PRODUCTION_TABLES } from '../config/productionTables';
+import { upgradeCost, warehouseLevelFor } from './buildings';
 import { checkBuild, checkUpgrade, type BuildingInstanceRef, type UpgradeCheckInput } from './upgrade';
 
 const rich = { food: 1e6, obsidian: 1e6, sulfur: 1e6, geothermal: 1e6 };
@@ -70,5 +71,34 @@ describe('checkBuild (empty plot → level 1)', () => {
   it('respects the single build queue and the cost', () => {
     expect(checkBuild(input({ queueBusy: true }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'queue_busy' });
     expect(checkBuild(input({ amounts: { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 } }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'insufficient_resources' });
+  });
+});
+
+describe('warehouse_too_small (Phase 11B-1b)', () => {
+  const none = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
+  const withWarehouse = (hq: number, warehouse: number) =>
+    withHq(hq).map((b) => (b.key === 'warehouse' ? { ...b, level: warehouse } : b));
+
+  it('names the smallest Warehouse level that holds the cost', () => {
+    // HQ 10 costs 92,790 Food: Warehouse lv7 holds 113,906 (lv6: 75,938).
+    expect(warehouseLevelFor(upgradeCost('hq', 10))).toBe(7);
+    expect(warehouseLevelFor(none)).toBe(0);
+    const result = checkUpgrade(input({ buildings: withWarehouse(9, 3), amounts: none }), 'b-hq');
+    expect(result).toMatchObject({ ok: false, reason: 'warehouse_too_small', targetLevel: 10, requiredWarehouseLevel: 7 });
+    expect(result.ok === false && result.missing?.food).toBe(92_790);
+  });
+
+  it('is plain insufficient_resources once the Warehouse is big enough', () => {
+    expect(checkUpgrade(input({ buildings: withWarehouse(9, 7), amounts: none }), 'b-hq')).toMatchObject({ reason: 'insufficient_resources' });
+  });
+
+  it('never blocks an affordable upgrade (stock above capacity from packs, K2)', () => {
+    expect(checkUpgrade(input({ buildings: withWarehouse(9, 1), amounts: rich }), 'b-hq')).toMatchObject({ ok: true, targetLevel: 10 });
+  });
+
+  it('every Warehouse level fits in the capacity of the level below, so it can always be raised', () => {
+    for (let level = 2; level <= 10; level++) {
+      expect(warehouseLevelFor(upgradeCost('warehouse', level)) ?? 99).toBeLessThanOrEqual(level - 1);
+    }
   });
 });

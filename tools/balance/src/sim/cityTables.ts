@@ -1,4 +1,7 @@
 import {
+  BUILD_CURVES,
+  buildCurveMultiplier,
+  curvedCost,
   LEGACY_V1_PRODUCTION,
   legacyUpgradeCost,
   openPlotCount,
@@ -144,7 +147,35 @@ function strictlyIncreasing(values: number[], step = 1): number[] {
   return out;
 }
 
+/**
+ * Phase 11B-1b (P5): the generated tables carry the build curves of BUILD_CURVES on top of the 11A-1
+ * solution. Production per hour and the cost of levels 1–5 stay exactly as solved in 11A-1; costs of
+ * levels 6–10 get the cost curve (rounded to 10 per resource), durations get the duration curve and
+ * ×productionDurationFactor at every level. Sequences are kept strictly increasing.
+ */
 export function solveProductionTables(): Record<ProductionBuildingKey, ProductionLevel[]> {
+  const base = solveBaseTables();
+  const result = {} as Record<ProductionBuildingKey, ProductionLevel[]>;
+  for (const key of PRODUCTION_BUILDING_KEYS) {
+    const rows = base[key];
+    const costs = rows.map((row, i) => curvedCost(row.cost, i + 1));
+    for (const resource of RESOURCE_KEYS) {
+      const values = costs.map((c) => c[resource]);
+      const firstPaid = values.findIndex((v) => v > 0);
+      if (firstPaid < 0) continue;
+      const fixed = [...values.slice(0, firstPaid), ...strictlyIncreasing(values.slice(firstPaid), 10)];
+      fixed.forEach((v, i) => ((costs[i] as ResourceAmounts)[resource] = v));
+    }
+    const durations = strictlyIncreasing(
+      rows.map((row, i) => Math.round(row.durationSec * buildCurveMultiplier(BUILD_CURVES.duration, i + 1) * BUILD_CURVES.productionDurationFactor)),
+    );
+    result[key] = rows.map((row, i) => ({ perHour: row.perHour, cost: costs[i] as ResourceAmounts, durationSec: durations[i] as number }));
+  }
+  return result;
+}
+
+/** The 11A-1 solution (before the 11B-1b curves): conditions 1–4 in the header. */
+export function solveBaseTables(): Record<ProductionBuildingKey, ProductionLevel[]> {
   const result = {} as Record<ProductionBuildingKey, ProductionLevel[]>;
   for (const key of PRODUCTION_BUILDING_KEYS) {
     const legacy = LEGACY_V1_PRODUCTION.buildings[key];

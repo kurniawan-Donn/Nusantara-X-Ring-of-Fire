@@ -1,0 +1,439 @@
+KEPUTUSAN AKHIR 2026-11-13 (diterapkan)
+=======================================
+E1. P5 dipakai, dengan latih x4 dan rawat x3.
+E2. Hadiah kamp lv4-8 dinaikkan sekarang, dengan batas keras hadiah <= 4x biaya korban
+    (keputusan 10B-2) untuk semua komposisi:
+      lv4 17.900 -> 18.260 (x1,02)   lv5 27.800 -> 29.750 (x1,07)   lv6 42.500 -> 47.600 (x1,12)
+      lv7 62.500 -> 70.000 (x1,12)   lv8 88.000 tetap (sudah 4,2x untuk Infanteri T1)
+    Usulan semula (x1,8-x4,5 mengikuti biaya Markas) membuat rasio 6,7-17,5x, jadi kedua sasaran
+    tidak bisa dipenuhi bersamaan. Akibatnya hadiah / biaya Markas di tahap pemain turun dari
+    1,6-2,5 menjadi 0,5-1,1. Pilihan lanjutan dicatat di docs/TODO.md (DESIGN-TODO).
+Tambahan: alasan warehouse_too_small (checkUpgrade/checkBuild) + UI 'Buka Gudang', bot menaikkan
+Gudang, laporan Gudang minimum per level Markas (BALANCING_REPORT 'Perubahan 11B-1b').
+checkProductionTables: pita investasi 0,9-1,25x sampai Markas 5; mulai Markas 6 0,75-1,25x
+terhadap acuan v1.0 berkurva, ditambah cek monoton.
+
+RENCANA FASE 11B-1b: Penyeimbangan durasi (dan biaya level tinggi)
+===================================================================
+Status: RENCANA, menunggu pilihan (E1/E2). Belum ada angka game yang diubah.
+Tanggal: 2026-11-13.
+
+Semua waktu dalam waktu game (TIME_SCALE = 1), kecuali disebut lain. Singkatan: j = jam,
+m = menit, d = detik.
+
+Hasil lengkap dibuat ulang dengan:
+  npm run balance -- --duration-study --out docs/STUDI_DURASI_11B-1b.md
+Isinya:
+  - tabel per level untuk semua bangunan;
+  - latih dan rawat per unit dan tier;
+  - pemulihan pasukan;
+  - 30 menit pertama pemain baru;
+  - waktu nyata pengujian.
+Simulatornya ada di tools/balance/src/sim/queues.ts (commit 48c0966). Dengan satu antrean dan
+durasi config, hasilnya sama persis dengan simulasi bagian a laporan balancing (34 j 39 m dan
+18 j 39 m sampai Markas lv10).
+
+
+REVISI 2026-11-13: VARIAN P5 (biaya + durasi) DAN REKOMENDASI
+==============================================================
+Keputusan sejauh ini:
+  - D2 setuju: latih ×4, rawat ×3; dipantau di bot run 11B-2.
+  - D3 setuju: TIME_SCALE 60 untuk uji bot jangka panjang.
+  - D4 ditunda ke 11B-2 sesuai K4 (anggaran Material Letusan).
+  - Kunci K1 dibuka sebagian: BIAYA upgrade boleh dinaikkan. Produksi (tabel 11A-1) dan migrasi
+    kota tetap dikunci.
+
+P5.1 Bentuk P5
+  Biaya:
+    - lv1–5 tetap persis (nilai config, tanpa pembulatan ulang);
+    - mulai lv6 naik geometris: ×1,35 / ×1,83 / ×2,47 / ×3,33 / ×4,50 (lv6 … lv10);
+    - berlaku untuk semua bangunan, termasuk kolom biaya di tabel produksi;
+    - biaya per level tetap naik monoton.
+  Durasi:
+    - lv1–5 tetap;
+    - lv6 … lv10: ×4,6 / ×8,6 / ×13,9 / ×20,9 / ×30. Kurvanya lebih landai di atas (bentuk 0,5),
+      sehingga level tengah mendapat bagian yang lebih besar;
+    - bangunan produksi mendapat ×6 lagi, di SEMUA level. Untuk lv1–5 artinya 1–10 menit; dengan
+      selesai gratis 5 menit, hampir semuanya tetap selesai seketika.
+  Latih ×4, rawat ×3 (D2).
+
+  Pencarian: 150 + 81 kombinasi (biaya lv10 ×1,5–×5; durasi lv10 ×10–×38; bentuk 0,4–1;
+  produksi ×1–×8). P5 berada di tengah wilayah kecil yang memenuhi semua sasaran.
+
+P5.2 Perbandingan ringkas (skenario c; sasaran dalam kurung)
+
+                 Markas lv10   Markas lv10   Antrean     Antrean     c vs a     c vs a     Satu upgrade   Biaya
+                 kota saja     kota+kumpul   kota saja   kota+kumpul kota saja  kota+kumpul Markas lv10   lv10
+                 (3–4 h)       (≥ 2,5 h)     (40–60%)    (50–70%)    (15–35%)   (15–35%)   (12–18 j)
+  sekarang       1,4 h         0,8 h          1%          2%          1%         2%        28 m           ×1
+  P1             3,0 h         2,5 h         73%         89%         25%        30%        28 j 20 m      ×1
+  P4             2,0 h         1,5 h         55%         77%         31%        41%        11 j 20 m      ×1
+  P5             3,8 h         2,6 h         41%         68%         23%        31%        14 j 10 m      ×4,5
+
+  P5 memenuhi semua sasaran. Porsi antrean berada di ujung yang berlawanan: kota saja 41% (dekat
+  batas bawah) dan kota + kumpul 68% (dekat batas atas). Ini bawaan, karena march kumpul
+  menggeser pemain ke arah dibatasi antrean. Menggeser satu varian ke tengah selalu mendorong
+  varian lain keluar rentang.
+
+P5.3 Hasil skenario P5 (Markas lv5 / lv6 / lv10; tunggu antrean / sumber daya)
+  kota saja      a  4 j 50 m / 8 j 42 m / 120 j 7 m   71% / 29%
+                 b  4 j 42 m / 8 j 31 m /  96 j 14 m  51% / 49%   20% lebih cepat
+                 c  4 j 42 m / 8 j 6 m  /  92 j 12 m  41% / 59%   23% lebih cepat (anggaran 4 j 14 m/hari)
+  kota + kumpul  a  2 j 4 m  / 4 j 34 m /  90 j 46 m  93% /  7%
+                 b  1 j 52 m / 4 j 19 m /  68 j 44 m  74% / 26%   24% lebih cepat
+                 c  1 j 52 m / 3 j 55 m /  62 j 26 m  68% / 32%   31% lebih cepat (anggaran 5 j 56 m/hari)
+  Markas lv5 tidak berubah, dan Markas lv6 hanya sedikit lebih lambat (+0,5 jam).
+
+P5.4 Durasi dan biaya P5 per level (biaya = total 4 sumber daya)
+  Markas       durasi  1 m / 1 m / 2 m / 3 m / 4 m / 29 m / 1 j 20 m / 3 j 8 m / 6 j 49 m / 14 j 10 m
+               biaya   600 / 960 / 1.540 / 2.460 / 4.140 / 8.950 / 19.270 / 41.700 / 90.100 / 194.850
+               (sekarang lv6–10: 6.620 / 10.560 / 16.910 / 27.050 / 43.300)
+  Gudang       durasi  25 d … 2 m / 12 m / 33 m / 1 j 18 m / 2 j 51 m / 5 j 54 m
+  Barak / Rumah Sakit
+               durasi  30 d … 2 m / 15 m / 40 m / 1 j 34 m / 3 j 25 m / 7 j 5 m
+  Ladang Abu   durasi  1 m ×4, 2 m / 12 m / 23 m / 1 j 11 m / 2 j 43 m / 5 j 39 m
+  Tambang Obsidian
+               durasi  1–3 m / 13 m / 40 m / 1 j 7 m / 2 j 58 m / 7 j 6 m
+  Kilang Sulfur
+               durasi  2–5 m / 24 m / 46 m / 1 j 18 m / 4 j 34 m / 10 j 39 m
+  Sumur Geotermal
+               durasi  2–10 m / 1 j 6 m / 3 j 0 m / 5 j 7 m / 8 j 6 m / 13 j 3 m
+  Tabel lengkap per level (durasi dan biaya, semua bangunan) ada di docs/STUDI_DURASI_11B-1b.md.
+  Latih dan rawat sama dengan bagian 2 (×4 / ×3).
+
+P5.5 Dampak kenaikan biaya
+  a. Kapasitas Gudang (sumber daya terbesar satu upgrade Markas → Gudang yang dibutuhkan):
+       Markas lv8   sekarang 8.050 (Gudang lv1)   P5 19.850 (lv3)
+       Markas lv9   sekarang 12.880 (lv2)         P5 42.900 (lv5)
+       Markas lv10  sekarang 20.620 (lv3)         P5 92.790 (lv7)
+     - Biaya tetap muat di Gudang yang wajar. Gudang tumbuh ×1,5 per level, sedangkan biaya
+       Markas tumbuh ±×2,2 per level di P5.
+     - Pemain sekarang harus menaikkan Gudang sampai sekitar lv7 (simulasi akhir: lv7, sekarang
+       lv3), jadi Gudang menjadi bagian jalur yang berarti.
+     - Kapasitas Gudang dan porsi terlindung (20%) tidak diubah.
+  b. Nilai march kumpul (kota + kumpul, skenario c):
+       porsi sumber daya dari kumpul                        sekarang 35%   P5 34%
+       Markas lv10 lebih cepat berkat kumpul                sekarang 47%   P5 32%
+       waktu tunggu sumber daya yang tersisa                sekarang 98%   P5 32%
+     - Kumpul tetap menyumbang sepertiga sumber daya dan mempercepat sekitar 1/3.
+     - Sumber daya tetap menjadi batasan nyata (32% waktu), jadi bonus produksi (Penyintas 11C),
+       Pasar (11D), bonus wilayah, dan Material Letusan tetap bermakna. Dengan P1, angka terakhir
+       ini hanya 11%.
+  c. Hadiah kamp ÷ biaya satu upgrade Markas pada tahap pemain itu:
+       kamp lv1–3 (Markas 4–5)    sama: 0,65 / 0,80 / 1,45
+       kamp lv3–6 (Markas 6–8)    0,91 / 1,70 / 1,64 / 2,51  →  0,67 / 0,93 / 0,67 / 1,02
+       kamp lv7–8 (Markas 9–10)   2,31 / 2,03                →  0,69 / 0,45
+     - Hadiah kamp lv4–8 menjadi relatif kecil (turun ±45–78%).
+     - USULAN (bukan bagian P5; perlu keputusan): naikkan hadiah kamp lv4–8 kira-kira dengan
+       pengali biaya Markas pembandingnya (lv4 ×1,8, lv5–6 ×2,5, lv7 ×3,3, lv8 ×4,5), sehingga
+       rasionya kembali ±1,7–2,5. Ini mengubah angka balancing 10B-2 (CAMPS.reward). Juga cek
+       ulang rasio hadiah ÷ korban di laporan balancing bagian d.
+  d. Bangunan produksi: produksi tetap, biaya lv6–10 naik ×1,35–×4,5. Waktu balik modal per
+     instans di level tinggi bertambah dengan pengali yang sama. Ini sesuai sasaran (sumber daya
+     bermakna), tetapi syarat 11A-1 "investasi kumulatif 0,9–1,25× v1.0" ikut dilepas untuk
+     lv6+. checkProductionTables akan disesuaikan: syarat produksi tetap, syarat biaya dan
+     waktu diganti cek kurva.
+
+P5.6 Militer (D2) dan ritme benteng
+  Sama dengan bagian 4: kekalahan sedang pulih 3–4 jam, kekalahan besar ±10,5 jam. Biaya latih
+  tidak diubah oleh P5. Barak dan Rumah Sakit level tinggi lebih mahal dan lebih lama, jadi
+  kapasitas latih dan tempat tidur level tinggi datang lebih lambat. Ini dipantau di bot run.
+
+P5.7 Pemain baru (30 menit pertama)
+  - Sama dengan sekarang: 14 bangunan selesai seketika (lv1–5 tetap, selesai gratis 5 menit).
+  - Timer pertama yang terasa: Markas 6 (29 m, sisa 24 m setelah selesai gratis) di sekitar
+    jam ke-8. Sekarang: Markas 6 (6 m) di jam ke-7,5.
+
+P5.8 Pengujian (waktu nyata sampai Markas lv10, skenario c)
+  TIME_SCALE 10: 9 j 14 m (kota saja), 6 j 15 m (kota + kumpul)
+  TIME_SCALE 60: 1 j 32 m, 1 j 2 m  →  uji bot 1–1,5 jam di TIME_SCALE 60 (D3)
+
+P5.9 Migrasi
+  - Sama dengan bagian 7: hanya config yang berubah.
+  - Antrean yang berjalan tetap memakai endsAt lama, dan refund memakai kolom paid*.
+  - Tambahan untuk biaya:
+    - Markas, Gudang, Barak, dan Rumah Sakit memakai rumus biaya dengan kurva baru di
+      config/economy.ts (BUILD_COST_CURVE).
+    - Kolom biaya lv6–10 di productionTables.ts dibuat ulang oleh
+      `npm run balance -- --production-tables`. Produksi dan kolom lv1–5 tidak berubah.
+    - Migrasi kota 11A-1 (planCityMigration, kompensasi) tidak memakai biaya upgrade, jadi tidak
+      terpengaruh. Kota lama yang belum dimigrasi tetap memakai rumus v1.0 sampai server start.
+
+P5.10 REKOMENDASI
+  P5, ditambah latih ×4 dan rawat ×3. P5 satu-satunya varian yang membuat kedua kelompok
+  sistem bermakna:
+    - antrean dan percepatan: kedua antrean dan percepatan memberi 23–31%;
+    - sumber daya: tunggu sumber daya 32–59%, kumpul tetap mempercepat ±1/3.
+  Sekaligus, Markas lv10 sekitar 3,8 hari (kota saja) / 2,6 hari (kota + kumpul), dan satu
+  upgrade Markas lv10 14 jam.
+  Keputusan tambahan yang saya minta:
+    E1. Pakai P5?
+    E2. Hadiah kamp lv4–8: naikkan sekarang (usulan P5.5c), tunda ke 11B-2, atau biarkan?
+
+Bagian 0–7 di bawah ini adalah versi pertama rencana (hanya durasi: P1 dan P4), disimpan sebagai
+pembanding.
+
+0. RINGKASAN DAN KEPUTUSAN YANG DIMINTA (versi pertama)
+---------------------------------------
+- Usulan P1 (rekomendasi):
+  - durasi bangun sekarang dikalikan sebuah kurva per level: ×1 untuk lv1–3, naik geometris
+    sampai ×60 di lv10;
+  - bangunan produksi mendapat tambahan ×3;
+  - latih ×4, rawat ×3;
+  - produksi dan biaya tidak berubah.
+- Hasil P1, skenario c (2 antrean + selesai gratis + percepatan):
+
+    Varian           Markas lv10           vs skenario a     Tunggu antrean / sumber daya
+    kota saja        71 j 48 m (≈ 3,0 h)   25% lebih cepat   73% / 27%
+    kota + kumpul    60 j 36 m (≈ 2,5 h)   30% lebih cepat   89% / 11%
+
+- Sasaran yang tercapai:
+  - Markas lv10 sekitar 3 hari (kota saja);
+  - Markas lv1–3 tetap hitungan menit;
+  - (c) 25–30% lebih cepat dari (a).
+- Sasaran yang TIDAK tercapai: porsi tunggu antrean 35–65%. Dengan produksi dan biaya 11A-1
+  yang dikunci, tidak ada kurva durasi yang memenuhi "≥ 3 hari" dan "antrean ≤ 65%" sekaligus
+  (lihat 1.4).
+- Keputusan yang saya minta:
+  D1. Pilih durasi:
+      - P1 (≈ 3 hari, antrean 73%; rekomendasi);
+      - P4 (Markas ×0,4: ≈ 2 hari, antrean 55%, seimbang);
+      - atau kurva lain.
+  D2. Latih ×4 dan rawat ×3: setuju?
+  D3. TIME_SCALE untuk uji bot jangka panjang: 60 (usulan).
+  D4. Anggaran percepatan: Peti Bara Letusan terlalu besar porsinya. Penyesuaian ditunda ke
+      11B-2 sesuai K4, atau diturunkan sekarang?
+
+
+1. METODE
+---------
+1.1 Model pemain
+    Pemain "rajin" bagian a (kota saja, serta kota + satu march kumpul yang terus berjalan):
+      1. membangun plot produksi yang terbuka;
+      2. Gudang kalau perlu;
+      3. instans produksi terendah di bawah Markas − 1;
+      4. Markas.
+    Simulator antrean (sim/queues.ts) berbasis event:
+      - setiap slot yang kosong langsung mengambil pilihan berikutnya begitu biayanya terjangkau;
+      - slot 2 terbuka di Markas 4;
+      - dua slot tidak pernah mengerjakan instans yang sama;
+      - batas level memakai Markas SAAT INI.
+    Pembagian waktu tunggu:
+      - "tunggu antrean" = semua slot sibuk;
+      - "tunggu sumber daya" = ada slot kosong, tetapi biaya pilihan berikutnya belum terjangkau.
+
+1.2 Skenario
+    a. 1 antrean, tanpa item (acuan).
+    b. 2 antrean (Markas 4) + selesai gratis 5 menit (pemain aktif menekan "Selesaikan gratis").
+    c. b + anggaran percepatan. Percepatan selalu dipakai pada slot yang paling lama selesai,
+       dengan mode tanpa pemborosan.
+
+1.3 Anggaran percepatan (per hari waktu game, pemain aktif; asumsi tertulis di studi)
+    Sumber 11B:
+      - kamp: 8 kemenangan per hari di lv3 × 0,25 peti × 15 m             =   30 m
+      - Material Letusan: 3 Peti Bara Letusan per hari × 1 j 55 m          = 5 j 46 m
+      - paket awal dibagi 7 hari                                           =   42 m
+      - jumlah sumber 11B                                                  = 6 j 58 m per hari
+    Rancangan total: sumber 11B = 40% dan quest 11E = 60%, jadi totalnya 17 j 25 m per hari.
+    Batas atas: 20% dari waktu bangun yang diantrekan per hari (rentang 15–25% yang disepakati).
+      - Dengan P1 batas ini yang berlaku: 5 j 20 m (kota saja) / 6 j 14 m (kota + kumpul) per hari.
+    Catatan untuk K4 / D4:
+      - Material menyumbang 83% sumber 11B. Peti Bara Letusan bernilai ±1 j 55 m percepatan per
+        peti.
+      - Tanpa batas atas, sumber 11B saja sudah melewati porsinya.
+      - Usulan untuk 11B-2: kurangi peti Material menjadi 1 per pengumpulan (tanpa bonus tuntas),
+        atau turunkan tabel loot chest_ember (item 3 j / 8 j lebih jarang).
+
+1.4 Kenapa sasaran porsi 35–65% bertabrakan dengan "≥ 3 hari"
+    Produksi dan biaya dikunci, jadi waktu yang dibutuhkan untuk MENGUMPULKAN sumber daya sampai
+    Markas lv10 tetap sekitar 34 jam (kota saja) atau 19 jam (kota + kumpul). Begitu durasi bangun
+    diperpanjang, sumber daya terkumpul SELAMA bangunan dibangun, sehingga porsi tunggu sumber
+    daya mengecil.
+    Penjelajahan 48 kurva (pengali lv10 ×40–×120; Markas ×0,25–×1; produksi ×1–×3):
+      - Markas lv10 ≥ 72 j selalu datang dengan porsi antrean ≥ 64% (kota saja);
+      - di kota + kumpul porsinya ≥ 80%;
+      - porsi 35–65% hanya tercapai kalau Markas lv10 ≤ ±2,5 hari (contohnya P4).
+    Untuk mendapat keduanya, produksi harus diturunkan atau biaya dinaikkan. Itu di luar
+    keputusan K1 (produksi dan biaya 11A-1 tetap).
+
+1.5 Bentuk kurva
+    - Pengali level L untuk bangunan apa pun: ×1 untuk L ≤ 3; untuk L > 3: 60^((L − 3) / 7).
+    - Per level: ×1,8 / ×3,2 / ×5,8 / ×10,4 / ×18,6 / ×33,4 / ×60 (lv4 … lv10).
+    - Produksi (Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal) mendapat ×3 lagi.
+      Alasannya, tabel 11A-1 memberi durasi sangat pendek (≤ 4 m di lv10), dan antrean kedua baru
+      berarti kalau pekerjaan di luar Markas juga memakan waktu.
+    - Markas, Gudang, Barak, dan Rumah Sakit memakai kurva saja.
+    - Durasi tetap naik monoton per level untuk setiap bangunan (dicek di test 11B-1b).
+    - Bonus faksi Orde Obsidian (−10% waktu bangun) tetap berlaku di atas durasi baru.
+    - Di config, kurva ditulis sebagai data (BUILD_DURATION_CURVE di config/economy.ts):
+      - Markas, Gudang, Barak, Rumah Sakit: baseDurationSec × durationGrowth^(n−1) × pengali kurva;
+      - bangunan produksi: kolom durationSec di productionTables.ts dibuat ulang oleh
+        `npm run balance -- --production-tables` dengan pengali yang sama. Produksi dan biaya di
+        tabel itu tidak berubah, hanya kolom durasi.
+
+
+2. TABEL DURASI USULAN (P1) PER LEVEL
+-------------------------------------
+Bangunan        lv1    lv2    lv3    lv4    lv5    lv6    lv7      lv8      lv9       lv10       total 1→10
+Markas  sekarang 1 m    1 m    2 m    3 m    4 m    6 m    9 m      13 m     20 m      28 m       1 j 29 m
+        P1       1 m    1 m    2 m    5 m    14 m   37 m   1 j 37 m 4 j 11 m 10 j 53 m 28 j 20 m  46 j 2 m
+Gudang  sekarang 25 d   36 d   53 d   1 m    2 m    3 m    4 m      6 m      8 m       12 m       37 m
+        P1       25 d   36 d   53 d   2 m    6 m    15 m   40 m     1 j 45 m 4 j 32 m  11 j 48 m  19 j 11 m
+Barak / Rumah Sakit (sama)
+        sekarang 30 d   44 d   1 m    2 m    2 m    3 m    5 m      7 m      10 m      14 m       45 m
+        P1       30 d   44 d   1 m    3 m    7 m    19 m   48 m     2 j 5 m  5 j 26 m  14 j 10 m  23 j 1 m
+Ladang Abu (per instans)
+        sekarang 10 d   12 d   13 d   14 d   15 d   26 d   27 d     51 d     1 m       2 m        6 m
+        P1       30 d   36 d   39 d   1 m    2 m    8 m    14 m     47 m     2 j 10 m  5 j 39 m   9 j 4 m
+Tambang Obsidian (per instans)
+        sekarang 10 d   15 d   21 d   24 d   25 d   29 d   47 d     48 d     1 m       2 m        7 m
+        P1       30 d   45 d   1 m    2 m    4 m    8 m    24 m     45 m     2 j 22 m  7 j 6 m    10 j 54 m
+Kilang Sulfur (per instans)
+        sekarang 15 d   22 d   32 d   46 d   50 d   52 d   53 d     56 d     2 m       4 m        11 m
+        P1       45 d   1 m    2 m    4 m    8 m    15 m   27 m     52 m     3 j 39 m  10 j 39 m  16 j 8 m
+Sumur Geotermal (per instans)
+        sekarang 23 d   33 d   47 d   1 m    2 m    2 m    3 m      4 m      4 m       4 m        22 m
+        P1       1 m    2 m    2 m    6 m    16 m   42 m   1 j 48 m 3 j 25 m 6 j 28 m  13 j 3 m   25 j 53 m
+
+Latih dan rawat (P1: latih ×4, rawat ×3; per 100 unit)
+  Unit        Tier   Latih sekarang   Latih P1    Rawat sekarang   Rawat P1
+  Infanteri   T1     10 m             40 m        3 m              9 m
+  Infanteri   T2     15 m             1 j 0 m     5 m              14 m
+  Infanteri   T3     22 m             1 j 28 m    7 m              20 m
+  Kendaraan / Artileri
+              T1     13 m             53 m        4 m              12 m
+              T2     20 m             1 j 20 m    6 m              18 m
+              T3     29 m             1 j 57 m    9 m              26 m
+  Pengintai   T1     5 m              20 m        2 m              5 m
+Ukuran batch latih tetap 50 × level Barak, dan kapasitas Rumah Sakit tetap 200 × level.
+Rawat dinaikkan lebih sedikit dari latih, supaya Rumah Sakit tetap menguntungkan (unit terluka
+pulih lebih cepat daripada dilatih ulang).
+
+
+3. HASIL SIMULASI (Markas lv5 / lv6 / lv10, porsi tunggu antrean / sumber daya)
+-------------------------------------------------------------------------------
+Durasi sekarang
+  kota saja      a  4 j 47 m / 7 j 37 m / 34 j 39 m   antrean  9% / sumber daya 91%
+                 b  4 j 42 m / 7 j 30 m / 34 j 26 m             3% / 97%     1% lebih cepat
+                 c  4 j 42 m / 7 j 28 m / 34 j 19 m             1% / 99%     1% lebih cepat
+  kota + kumpul  a  1 j 59 m / 3 j 36 m / 18 j 39 m            16% / 84%
+                 b  1 j 52 m / 3 j 28 m / 18 j 29 m             5% / 95%     1% lebih cepat
+                 c  1 j 52 m / 3 j 26 m / 18 j 17 m             2% / 98%     2% lebih cepat
+Usulan P1 (rekomendasi)
+  kota saja      a  4 j 58 m / 8 j 12 m / 95 j 58 m            88% / 12%
+                 b  4 j 51 m / 8 j 2 m  / 76 j 6 m             78% / 22%    21% lebih cepat
+                 c  4 j 42 m / 7 j 28 m / 71 j 48 m            73% / 27%    25% lebih cepat
+  kota + kumpul  a  2 j 12 m / 4 j 11 m / 86 j 43 m            97% /  3%
+                 b  2 j 1 m  / 4 j 0 m  / 65 j 0 m             92% /  8%    25% lebih cepat
+                 c  1 j 52 m / 3 j 26 m / 60 j 36 m            89% / 11%    30% lebih cepat
+Alternatif P4 (P1 dengan Markas ×0,4)
+  kota saja      a  4 j 49 m / 7 j 47 m / 69 j 41 m            82% / 18%
+                 b  4 j 42 m / 7 j 38 m / 51 j 3 m             62% / 38%    27% lebih cepat
+                 c  4 j 42 m / 7 j 28 m / 48 j 18 m            55% / 45%    31% lebih cepat
+  kota + kumpul  a  2 j 1 m  / 3 j 46 m / 59 j 34 m            95% /  5%
+                 b  1 j 53 m / 3 j 36 m / 38 j 39 m            83% / 17%    35% lebih cepat
+                 c  1 j 52 m / 3 j 26 m / 35 j 16 m            77% / 23%    41% lebih cepat (> 35%)
+Catatan:
+- Markas lv5 dan lv6 hampir tidak berubah, karena sampai sekitar lv6 pemain tetap dibatasi
+  sumber daya. Perpanjangan waktu terasa mulai Markas 7.
+- P4 memberi porsi yang seimbang, tetapi di kota + kumpul selisihnya terhadap (a) melewati 35%,
+  dan Markas lv10 hanya ±1,5–2 hari.
+
+
+4. DAMPAK KE MILITER DAN RITME BENTENG
+--------------------------------------
+Contoh pemulihan dengan Barak lv6 (batch 300) dan Rumah Sakit lv6 (1.200 tempat tidur). Latih
+dan rawat berjalan di antrean terpisah, jadi waktu pulih = yang lebih lama dari keduanya.
+
+  Kasus (campuran T2: Inf 50%, Ken 25%, Art 25%)            Pulih sekarang        Pulih P1
+  Penyerang kalah: rugi 600 (360 gugur, 240 luka)          1 j 3 m (latih)       4 j 12 m
+  Garnisun kalah: rugi 600 (240 gugur, 360 luka)           42 m                  2 j 48 m
+  Kekalahan besar: rugi 1.500 (900 gugur, 600 luka)        2 j 38 m              10 j 30 m
+
+- Sekarang, kekalahan di benteng pulih dalam ±1 jam. Akibatnya perebutan bisa diulang hampir
+  tanpa jeda, dan kemenangan benteng tidak punya bobot.
+- Dengan P1, kekalahan sedang pulih dalam 3–4 jam dan kekalahan besar dalam setengah hari. Ritme
+  ini wajar untuk SLG:
+  - aliansi bisa merebut atau mempertahankan benteng beberapa kali per hari waktu game;
+  - kekalahan besar terasa sampai sesi berikutnya;
+  - percepatan latih (item 15 m / 1 j / 3 j) dan rawat menjadi bermakna.
+- Pemulihan garnisun NPC (15 m) dan kembalinya NPC (config benteng) tidak diubah.
+- Risiko: aliansi yang menang bisa menekan lawan yang sedang pulih.
+  - Mitigasinya sudah ada (Rumah Sakit, rawat lebih murah dan lebih cepat dari latih).
+  - Kalau terasa terlalu keras, turunkan latih menjadi ×3 (pulih 3 j 9 m / 2 j 6 m / 7 j 53 m).
+  - Akan dipantau di bot run 11B-2.
+
+
+5. PENGALAMAN PEMAIN BARU (30 MENIT PERTAMA)
+--------------------------------------------
+Durasi lv1–3 tidak berubah. Dengan selesai gratis 5 menit, semua bangunan lv1–3 (dan lv4 untuk
+kebanyakan bangunan) selesai seketika.
+
+  Menit    Sekarang (1 antrean)                     P1 (2 antrean, selesai gratis)
+  0–5      8 bangunan (Tambang 1, Ladang 1,         14 bangunan sekaligus (semua di samping,
+           Markas 2, Kilang ×2, Markas 3,           ditambah Tambang 2, Ladang 2 ×3,
+           Ladang, Tambang 2)                       Kilang 2 ×2)
+  5–10     6 bangunan (Tambang 2, Ladang 2 ×3,      — (menunggu sumber daya)
+           Kilang 2 ×2)
+  10–30    — (menunggu sumber daya)                 — (menunggu sumber daya)
+
+- Bangunan selesai dalam 30 menit: sekarang 14, P1 14 (lebih cepat, karena tidak menunggu
+  timer).
+- Timer pertama yang terasa (≥ 5 menit):
+  - sekarang: Markas 6 di sekitar jam ke-7,5;
+  - P1: Markas 5 (14 m, sisa 9 m setelah selesai gratis) di sekitar jam ke-4,7.
+- Pemain baru tidak pernah menunggu timer di jam pertama. Yang ditunggu adalah sumber daya,
+  sama seperti sekarang; quest 11E nanti mengisinya.
+- Antrean kedua (Markas 4) terbuka di sekitar jam ke-1.
+
+
+6. DAMPAK KE PENGUJIAN
+----------------------
+Waktu nyata sampai Markas lv10 untuk P1, skenario c:
+
+  TIME_SCALE   kota saja    kota + kumpul
+  1            71 j 48 m    60 j 36 m
+  10           7 j 11 m     6 j 4 m
+  30           2 j 24 m     2 j 1 m
+  60           1 j 12 m     1 j 1 m
+  120          36 m         30 m
+
+- Sekarang: 3 j 28 m nyata di TIME_SCALE 10 (kota saja, 1 antrean).
+- Usulan:
+  - uji manual harian tetap di TIME_SCALE 10 (lv1–6 masih cepat);
+  - uji bot jangka panjang di TIME_SCALE 60: 1 jam nyata ≈ 2,5 hari game, cukup untuk mencapai
+    Markas lv10 dengan pemakaian antrean kedua dan percepatan;
+  - bot run 11B-2 ("1 jam, antrean kedua dan percepatan benar-benar terpakai") dijalankan di 60.
+- Panel Dev "Selesaikan semua timer" dan pengaturan sisa antrean (11B-2) tetap ada untuk uji
+  manual di level tinggi.
+- Test otomatis tidak terpengaruh, karena memakai jam palsu dan rumus dari config.
+
+
+7. CARA MIGRASI
+---------------
+- Hanya config yang berubah:
+  - kurva durasi di config/economy.ts;
+  - kolom durationSec di productionTables.ts;
+  - pengali latih dan rawat di config/military.ts.
+  Skema DB tidak berubah.
+- Antrean yang sedang berjalan (bangun, latih, rawat) menyimpan startsAt/endsAt di DB, jadi
+  semuanya tetap memakai endsAt lama. Durasi baru hanya berlaku untuk antrean yang dimulai
+  setelah pembaruan.
+- Refund batal tetap dari kolom paid*, tidak terpengaruh.
+- Bot memakai rumus dari shared, jadi otomatis ikut durasi baru. Bot builder menunggu lebih lama
+  di level tinggi, tanpa perubahan kode.
+- Laporan balancing (npm run balance) dibuat ulang:
+  - bagian a memakai durasi baru;
+  - bagian 11B-2 (antrean kedua dan percepatan) ditambahkan di fase berikutnya;
+  - snapshot "sebelum 11B-1b" disimpan untuk perbandingan.
+- CHANGELOG [Unreleased] → Balancing: durasi bangun lv4+ lebih lama (Markas lv10 ±28 jam,
+  sebelumnya 28 menit), latih ×4, rawat ×3, dengan catatan bahwa antrean yang sedang berjalan
+  tidak berubah.
+- Test baru:
+  - durasi monoton per level untuk setiap bangunan;
+  - lv1–3 sama dengan v1.0;
+  - pengali di lv10;
+  - antrean yang dimulai sebelum pembaruan tetap selesai pada endsAt lama (test server dengan
+    endsAt yang ditulis langsung).
+  - Kondisi 11A-1 "waktu bangun kumulatif 0,9–1,25× v1.0" di checkProductionTables dilepas
+    (sesuai K1) dan diganti dengan cek kurva.

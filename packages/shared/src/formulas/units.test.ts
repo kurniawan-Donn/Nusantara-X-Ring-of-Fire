@@ -59,17 +59,17 @@ describe('training cost', () => {
 });
 
 describe('training time', () => {
-  it('per unit: T1 ×1.0, T2 ×1.5, T3 ×2.2', () => {
-    expect(trainingSecondsPerUnit('infantry', 1)).toBe(6);
-    expect(trainingSecondsPerUnit('infantry', 2)).toBe(9);
-    expect(trainingSecondsPerUnit('infantry', 3)).toBeCloseTo(13.2);
-    expect(trainingSecondsPerUnit('scout', 1)).toBe(3);
+  it('per unit: T1 ×1.0, T2 ×1.5, T3 ×2.2, all ×4 since 11B-1b', () => {
+    expect(trainingSecondsPerUnit('infantry', 1)).toBe(24);
+    expect(trainingSecondsPerUnit('infantry', 2)).toBe(36);
+    expect(trainingSecondsPerUnit('infantry', 3)).toBeCloseTo(52.8);
+    expect(trainingSecondsPerUnit('scout', 1)).toBe(12);
   });
 
   it('batch = per unit × count in whole seconds, then TIME_SCALE', () => {
-    expect(trainingDurationMs('infantry', 1, 50, 1)).toBe(300_000);
-    expect(trainingDurationMs('infantry', 1, 50, 10)).toBe(30_000);
-    expect(trainingDurationMs('infantry', 3, 3, 1)).toBe(40_000); // 39.6 s
+    expect(trainingDurationMs('infantry', 1, 50, 1)).toBe(1_200_000);
+    expect(trainingDurationMs('infantry', 1, 50, 10)).toBe(120_000);
+    expect(trainingDurationMs('infantry', 3, 3, 1)).toBe(158_000); // 158.4 s
   });
 });
 
@@ -87,11 +87,11 @@ describe('healing', () => {
     ).toEqual({ food: 55, obsidian: 38, sulfur: 13, geothermal: 0 });
   });
 
-  it('takes 30% of the tier training time, whole seconds, at least 1 s', () => {
-    expect(healingDurationMs([{ unitType: 'infantry', tier: 1, count: 10 }], 1)).toBe(18_000);
-    expect(healingDurationMs([{ unitType: 'infantry', tier: 2, count: 10 }], 1)).toBe(27_000);
-    expect(healingDurationMs([{ unitType: 'scout', tier: 1, count: 1 }], 1)).toBe(1_000);
-    expect(healingDurationMs([{ unitType: 'infantry', tier: 1, count: 10 }], 10)).toBe(1_800);
+  it('takes 30% of the base tier training time ×3 (11B-1b), whole seconds, at least 1 s', () => {
+    expect(healingDurationMs([{ unitType: 'infantry', tier: 1, count: 10 }], 1)).toBe(54_000);
+    expect(healingDurationMs([{ unitType: 'infantry', tier: 2, count: 10 }], 1)).toBe(81_000);
+    expect(healingDurationMs([{ unitType: 'scout', tier: 1, count: 1 }], 1)).toBe(3_000); // 2.7 s
+    expect(healingDurationMs([{ unitType: 'infantry', tier: 1, count: 10 }], 10)).toBe(5_400);
   });
 });
 

@@ -1,9 +1,25 @@
 import { PRODUCTION_BUILDING_KEYS, BUILDINGS, type ProductionBuildingKey } from '../config/buildings';
 import { openPlotCount } from '../config/cityLayout';
-import { ECONOMY, LEGACY_V1_PRODUCTION } from '../config/economy';
+import { BUILD_CURVES, ECONOMY, LEGACY_V1_PRODUCTION } from '../config/economy';
+import { buildCurveMultiplier, curvedCost } from './buildings';
 import { PRODUCTION_TABLES, type ProductionLevel } from '../config/productionTables';
 import { RESOURCE_KEYS, type ResourceAmounts, type ResourceKey } from '../config/resources';
 import { legacyProductionPerHour, legacyUpgradeCost, legacyUpgradeSeconds } from './legacy';
+
+/**
+ * Phase 11B-1b: the v1.0 reference of the standard path gets the same build curves per level as the
+ * v1.1 tables (cost curve on levels 6+, duration curve × productionDurationFactor everywhere), so the
+ * 11A-1 investment band still compares like with like. Uncurved v1.0 numbers: `curved = false`.
+ */
+function referenceCost(key: ProductionBuildingKey, level: number, curved: boolean): ResourceAmounts {
+  const cost = legacyUpgradeCost(key, level);
+  return curved ? curvedCost(cost, level) : cost;
+}
+
+function referenceSeconds(key: ProductionBuildingKey, level: number, curved: boolean): number {
+  const seconds = legacyUpgradeSeconds(key, level);
+  return curved ? seconds * buildCurveMultiplier(BUILD_CURVES.duration, level) * BUILD_CURVES.productionDurationFactor : seconds;
+}
 
 /**
  * Phase 11A-1 balancing conditions of the production tables (GDD §5 "Bangunan produksi ganda").
@@ -12,7 +28,13 @@ import { legacyProductionPerHour, legacyUpgradeCost, legacyUpgradeSeconds } from
  */
 export const TABLE_CONDITIONS = {
   production: [0.9, 1.1],
+  /** Investment band of HQ 1–5 (cumulative cost and build time vs the v1.0 reference). */
   investment: [0.9, 1.25],
+  /**
+   * Phase 11B-1b: from HQ 6 the 11A-1 band is released; the tables only have to follow the curved
+   * v1.0 reference (same cost / duration curve per level) within this looser band, plus stay monotone.
+   */
+  curvedInvestment: [0.75, 1.25],
   /** Payback (cost ÷ hourly output) of one level this far from v1.0 is flagged in the report. */
   paybackFlag: [0.75, 1.25],
 } as const;
@@ -40,7 +62,7 @@ export interface StandardPathRow {
 }
 
 /** v1.0 and v1.1 totals of the standard path for HQ 1..10. */
-export function standardPath(tables: Tables = PRODUCTION_TABLES): StandardPathRow[] {
+export function standardPath(tables: Tables = PRODUCTION_TABLES, curved = true): StandardPathRow[] {
   const rows: StandardPathRow[] = [];
   for (let hq = 1; hq <= ECONOMY.maxBuildingLevel; hq++) {
     const row: StandardPathRow = {
@@ -57,9 +79,9 @@ export function standardPath(tables: Tables = PRODUCTION_TABLES): StandardPathRo
       if (opensAtV1(key, hq)) {
         v10.production[resource] = legacyProductionPerHour(key, hq, null);
         for (let l = 1; l <= hq; l++) {
-          const c = legacyUpgradeCost(key, l);
+          const c = referenceCost(key, l, curved);
           for (const r of RESOURCE_KEYS) v10.cost[r] += c[r];
-          v10.seconds += legacyUpgradeSeconds(key, l);
+          v10.seconds += referenceSeconds(key, l, curved);
         }
       }
       if (n > 0) {
@@ -116,14 +138,15 @@ export function checkProductionTables(tables: Tables = PRODUCTION_TABLES): strin
     }
   }
   for (const row of standardPath(tables)) {
+    const band = row.hq <= BUILD_CURVES.cost.keepUpTo ? TABLE_CONDITIONS.investment : TABLE_CONDITIONS.curvedInvestment;
     for (const r of RESOURCE_KEYS) {
       const p = ratio(row.v11.production[r], row.v10.production[r]);
       if (Number.isNaN(p) || !within(p, TABLE_CONDITIONS.production)) errors.push(`HQ ${row.hq}: ${r} production ×${p?.toFixed(3)}`);
       const c = ratio(row.v11.cost[r], row.v10.cost[r]);
-      if (Number.isNaN(c) || !within(c, TABLE_CONDITIONS.investment)) errors.push(`HQ ${row.hq}: ${r} investment ×${c?.toFixed(3)}`);
+      if (Number.isNaN(c) || !within(c, band)) errors.push(`HQ ${row.hq}: ${r} investment ×${c?.toFixed(3)}`);
     }
     const t = ratio(row.v11.seconds, row.v10.seconds);
-    if (Number.isNaN(t) || !within(t, TABLE_CONDITIONS.investment)) errors.push(`HQ ${row.hq}: build time ×${t?.toFixed(3)}`);
+    if (Number.isNaN(t) || !within(t, band)) errors.push(`HQ ${row.hq}: build time ×${t?.toFixed(3)}`);
   }
   return errors;
 }

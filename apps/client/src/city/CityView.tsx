@@ -68,6 +68,7 @@ export function CityView({
           serverNow={serverNow}
           onTab={(tab) => setPanel({ plotId: panel.plotId, tab })}
           onClose={() => setPanel(null)}
+          onOpenPlot={(plotId) => open({ plotId, tab: 'building' })}
         />
       )}
     </>

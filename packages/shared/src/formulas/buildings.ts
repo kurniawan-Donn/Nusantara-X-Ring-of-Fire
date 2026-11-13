@@ -1,5 +1,5 @@
 import { BUILDINGS, isProductionBuilding, type BuildingKey } from '../config/buildings';
-import { ECONOMY } from '../config/economy';
+import { BUILD_CURVES, ECONOMY, type BuildCurve } from '../config/economy';
 import type { FactionBonuses } from '../config/factions';
 import { PRODUCTION_TABLES } from '../config/productionTables';
 import { RESOURCE_KEYS, type ResourceAmounts, type ResourceKey } from '../config/resources';
@@ -20,6 +20,25 @@ function assertLevel(level: number): void {
   if (!Number.isInteger(level) || level < 1 || level > ECONOMY.maxBuildingLevel) {
     throw new RangeError(`level must be an integer 1..${ECONOMY.maxBuildingLevel}, got ${level}`);
   }
+}
+
+/**
+ * Multiplier of a level curve (Phase 11B-1b): 1 up to `keepUpTo`, then atTen^(share^shape) with
+ * share = (level − keepUpTo) / (10 − keepUpTo), so level 10 gets exactly ×atTen.
+ */
+export function buildCurveMultiplier(curve: BuildCurve, level: number): number {
+  if (level <= curve.keepUpTo) return 1;
+  const share = (level - curve.keepUpTo) / (ECONOMY.maxBuildingLevel - curve.keepUpTo);
+  return curve.atTen ** (share ** (curve.shape ?? 1));
+}
+
+/** Applies the 11B-1b cost curve to a level's cost (unchanged levels keep their exact cost). */
+export function curvedCost(cost: ResourceAmounts, level: number, curve: BuildCurve = BUILD_CURVES.cost): ResourceAmounts {
+  const m = buildCurveMultiplier(curve, level);
+  if (m === 1) return { ...cost };
+  const out = {} as ResourceAmounts;
+  for (const r of RESOURCE_KEYS) out[r] = roundTo(cost[r] * m, ECONOMY.costRounding);
+  return out;
 }
 
 /** Formula base of a non-production building. */
@@ -53,13 +72,15 @@ export function upgradeCost(key: BuildingKey, level: number): ResourceAmounts {
   if (level >= rule.fromLevel) {
     result.geothermal += roundTo(result.obsidian * rule.shareOfObsidianCost, ECONOMY.costRounding);
   }
-  return result;
+  // Phase 11B-1b: higher levels cost more (production tables carry the same curve already).
+  return curvedCost(result, level);
 }
 
 /** Game seconds of raising one instance TO `level`, before faction bonus. */
 function upgradeSeconds(key: BuildingKey, level: number): number {
   if (isProductionBuilding(key)) return (PRODUCTION_TABLES[key][level - 1] as { durationSec: number }).durationSec;
-  return formulaBase(key).baseDurationSec * ECONOMY.durationGrowth ** (level - 1);
+  // Phase 11B-1b: duration curve (production tables carry it already).
+  return formulaBase(key).baseDurationSec * ECONOMY.durationGrowth ** (level - 1) * buildCurveMultiplier(BUILD_CURVES.duration, level);
 }
 
 /**
@@ -97,6 +118,17 @@ export function warehouseCapacity(level: number): number {
   if (level <= 0) return 0;
   const { baseCapacity, capacityGrowth } = ECONOMY.warehouse;
   return Math.round(baseCapacity * capacityGrowth ** (level - 1));
+}
+
+/**
+ * Smallest Warehouse level whose capacity holds the largest single resource of `cost` (Phase 11B-1b:
+ * level 6+ costs can outgrow a small Warehouse). 0 when nothing is needed, null above level 10.
+ */
+export function warehouseLevelFor(cost: ResourceAmounts): number | null {
+  const largest = Math.max(...RESOURCE_KEYS.map((r) => cost[r]));
+  if (largest <= 0) return 0;
+  for (let level = 1; level <= ECONOMY.maxBuildingLevel; level++) if (warehouseCapacity(level) >= largest) return level;
+  return null;
 }
 
 /** Amount per resource that cannot be plundered. */

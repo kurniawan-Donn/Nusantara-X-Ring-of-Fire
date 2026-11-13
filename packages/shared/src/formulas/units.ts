@@ -54,10 +54,15 @@ export function trainingCost(unitType: UnitType, tier: Tier, count: number): Res
   return result;
 }
 
-/** Game seconds to train one unit at a tier (before TIME_SCALE). */
-export function trainingSecondsPerUnit(unitType: UnitType, tier: Tier): number {
+/** Game seconds of one unit before the 11B-1b multipliers (base of training and healing). */
+function baseTrainingSeconds(unitType: UnitType, tier: Tier): number {
   assertTier(unitType, tier);
   return UNITS[unitType].trainSecondsPerUnit * TIER_RULES[tier].trainTimeMultiplier;
+}
+
+/** Game seconds to train one unit at a tier (before TIME_SCALE), × MILITARY.trainingTimeMultiplier. */
+export function trainingSecondsPerUnit(unitType: UnitType, tier: Tier): number {
+  return baseTrainingSeconds(unitType, tier) * MILITARY.trainingTimeMultiplier;
 }
 
 /** Real-time duration of a training batch: per-unit time × count, whole seconds, then TIME_SCALE. */
@@ -76,11 +81,11 @@ export function healingCost(stacks: readonly UnitStack[]): ResourceAmounts {
   return total;
 }
 
-/** Healing time: share of the (tier-specific) training time of all stacks, whole seconds, min 1 s, then TIME_SCALE. */
+/** Healing time: share of the (tier-specific) base training time × healingTimeMultiplier, whole seconds, min 1 s, then TIME_SCALE. */
 export function healingDurationMs(stacks: readonly UnitStack[], timeScale: number): number {
   let seconds = 0;
-  for (const stack of stacks) seconds += trainingSecondsPerUnit(stack.unitType, stack.tier) * stack.count;
-  const healSeconds = Math.max(1, Math.round(seconds * MILITARY.healTimeShare));
+  for (const stack of stacks) seconds += baseTrainingSeconds(stack.unitType, stack.tier) * stack.count;
+  const healSeconds = Math.max(1, Math.round(seconds * MILITARY.healTimeShare * MILITARY.healingTimeMultiplier));
   return scaleDuration(healSeconds * 1000, timeScale);
 }
 

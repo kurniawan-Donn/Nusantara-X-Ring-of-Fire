@@ -80,8 +80,31 @@ function actionFor(city: CityState, amounts: ResourceAmounts, key: BuildingKey):
   return null;
 }
 
+/**
+ * Phase 11B-1b: the next choice of the priority list (the first type whose next action is waiting
+ * only for resources) costs more than the Warehouse can hold → true. Production alone would never
+ * pay it, so the Warehouse has to come first.
+ */
+export function nextChoiceNeedsWarehouse(city: CityState, amounts: ResourceAmounts, priority: readonly BuildingKey[]): boolean {
+  const input = { buildings: city.buildings, queueBusy: false, amounts };
+  for (const key of priority) {
+    const builds = plotsOfType(key).map((plot) => checkBuild(input, plot.id));
+    const lowest = city.buildings.filter((b) => b.key === key && b.level > 0).sort((a, b) => a.level - b.level);
+    const checks = [...builds, ...lowest.map((b) => checkUpgrade(input, b.id))];
+    if (checks.some((c) => c.ok)) return false;
+    const waiting = checks.find((c) => !c.ok && (c.reason === 'insufficient_resources' || c.reason === 'warehouse_too_small'));
+    if (waiting && !waiting.ok) return waiting.reason === 'warehouse_too_small';
+  }
+  return false;
+}
+
 /** First possible action in the priority list, or null. */
 export function chooseUpgrade(city: CityState, amounts: ResourceAmounts, priority: readonly BuildingKey[], only?: readonly BuildingKey[]): BuildAction | null {
+  // A too small Warehouse blocks the next choice for good: raise the Warehouse first.
+  if ((!only || only.includes('warehouse')) && nextChoiceNeedsWarehouse(city, amounts, priority)) {
+    const warehouse = actionFor(city, amounts, 'warehouse');
+    if (warehouse) return warehouse;
+  }
   for (const key of priority) {
     if (only && !only.includes(key)) continue;
     const action = actionFor(city, amounts, key);

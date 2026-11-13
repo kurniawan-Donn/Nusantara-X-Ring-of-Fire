@@ -355,7 +355,8 @@
       "locked": "Butuh Markas level {{level}}.",
       "empty": "Kosong, siap dibangun.",
       "constructing": "Sedang dibangun ke Lv {{level}}."
-    }
+    },
+    "openWarehouse": "Buka Gudang"
   },
   "upgradeBlocked": {
     "max_level": "Sudah level maksimal.",
@@ -363,6 +364,7 @@
     "exceeds_hq": "Upgrade Markas ke level {{level}} dulu.",
     "queue_busy": "Antrean pembangunan sedang dipakai.",
     "insufficient_resources": "Sumber daya belum cukup.",
+    "warehouse_too_small": "Kapasitas Gudang kurang: naikkan Gudang ke level {{level}}.",
     "plot_unavailable": "Plot ini belum bisa dibangun.",
     "plot_occupied": "Plot ini sudah terisi.",
     "not_found": "Bangunan atau plot tidak ditemukan."

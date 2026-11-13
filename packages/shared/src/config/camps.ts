@@ -52,15 +52,18 @@ export const CAMPS = {
    * Phase 10B-2: lv1–3 lowered to 1,600 / 3,300 / 6,000 in total (was 4,000 / 6,500 / 11,200,
    * same mix of resources) so reward ÷ casualty cost with the smallest winning army is 2–4×;
    * lv4–8 were already in that range and are unchanged.
+   * Phase 11B-1b: lv4–7 raised ×1.02 / ×1.07 / ×1.12 / ×1.12 (18,260 / 29,750 / 47,600 / 70,000),
+   * the most the 2–4× casualty rule allows for every composition; lv8 already reaches 4.2× and
+   * stays 88,000. They do NOT follow the higher HQ costs of P5 (that would mean 6.7–17.5×).
    */
   reward: [
     { food: 800, obsidian: 600, sulfur: 200, geothermal: 0 },
     { food: 1520, obsidian: 1270, sulfur: 510, geothermal: 0 },
     { food: 2680, obsidian: 2140, sulfur: 1070, geothermal: 110 },
-    { food: 8000, obsidian: 6500, sulfur: 3000, geothermal: 400 },
-    { food: 12000, obsidian: 10000, sulfur: 5000, geothermal: 800 },
-    { food: 18000, obsidian: 15000, sulfur: 8000, geothermal: 1500 },
-    { food: 26000, obsidian: 22000, sulfur: 12000, geothermal: 2500 },
+    { food: 8160, obsidian: 6630, sulfur: 3060, geothermal: 410 },
+    { food: 12840, obsidian: 10700, sulfur: 5350, geothermal: 860 },
+    { food: 20160, obsidian: 16800, sulfur: 8960, geothermal: 1680 },
+    { food: 29120, obsidian: 24640, sulfur: 13440, geothermal: 2800 },
     { food: 36000, obsidian: 30000, sulfur: 18000, geothermal: 4000 },
   ] as readonly ResourceAmounts[],
 } as const;

@@ -40,6 +40,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Alat render aset kota untuk pengembang: `npm run render:assets` (Blender), `npm run render:compare`, panduan di `docs/ASSET_PIPELINE.md`, dan kredit model CC0 di `docs/ASSET_CREDITS.md`.
 
 ### Diubah
+- Upgrade yang biayanya melebihi kapasitas Gudang kini ditolak dengan pesan "Kapasitas Gudang kurang: naikkan Gudang ke level X" dan tombol "Buka Gudang" (hanya jika sumber daya belum cukup).
+- Bot pembangun menaikkan Gudang lebih dulu saat upgrade berikutnya tidak muat di Gudang.
 - Barak lama kini menempati plot Barak Tombak di distrik barat.
 - Kota lama dipindah otomatis ke tata letak baru saat server start. Bangunan lama menempati plot #1, plot tambahan yang sudah terbuka langsung diisi, dan produksi per sumber daya tetap 0,99–1,10× dari sebelumnya.
 - Kota baru mulai dengan Ladang Abu #1 dan Tambang Obsidian #1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun.
@@ -61,7 +63,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Balancing
 - Produksi, biaya, dan waktu bangun bangunan produksi kini per instans dari tabel. Jika semua plot yang terbuka dibangun sampai level Markas, total produksi tetap 0,93–1,10× dan total investasi 0,91–1,13× dari v1.0.
-- Biaya dan waktu Markas, Gudang, Barak, dan Rumah Sakit tidak berubah.
+- Level tinggi kini lebih lama dan lebih mahal untuk semua bangunan (level 1–5 tidak berubah):
+  - durasi level 6–10 ×4,6 / ×8,6 / ×13,9 / ×20,9 / ×30 (Markas lv10: 28 menit → 14 j 10 m);
+  - biaya level 6–10 ×1,35 / ×1,83 / ×2,47 / ×3,33 / ×4,5 (Markas lv10: 43.300 → 194.850);
+  - bangunan produksi ×6 lebih lama di semua level (level 1–5: 1–10 menit);
+  - produksi per jam tidak berubah.
+- Waktu latih ×4 dan waktu rawat ×3 (100 Infanteri T1: 10 → 40 menit).
+- Hadiah kamp Ash Walker lv4–7 naik menjadi 18.260 / 29.750 / 47.600 / 70.000 (lv1–3 dan lv8 tetap).
+- Gudang menjadi bagian jalur: upgrade Markas ke lv8 / lv9 / lv10 butuh Gudang lv3 / lv5 / lv7.
+- Upgrade, latihan, dan perawatan yang sedang berjalan saat pembaruan tetap selesai pada waktu lamanya.
 
 ## [1.0.0] - 2026-11-12
 

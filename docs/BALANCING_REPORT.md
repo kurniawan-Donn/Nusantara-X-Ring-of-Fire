@@ -1,85 +1,108 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-12 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-13 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
 
-## Perubahan 10B-2
+## Perubahan 11B-1b
 
-Angka yang diubah di Fase 10B-2. Kolom "sebelum" berasal dari `tools/balance/data/baseline-10b1.json`, yang diambil dengan config Fase 10B-1 (2026-11-10). Kolom "sesudah" dihitung dari config saat ini. Laporan lengkap sebelum perubahan ada di `docs/BALANCING_REPORT_10B1.md`.
+Angka yang diubah di Fase 11B-1b (varian P5 dari `docs/STUDI_DURASI_11B-1b.md`, rencana di `docs/RENCANA_FASE_11B-1b.txt`). Kolom "sebelum" berasal dari `tools/balance/data/baseline-11b1a.json`, diambil dengan config Fase 11B-1 (2026-11-13). Kolom "sesudah" dihitung dari config saat ini. Laporan sebelum perubahan ada di `docs/BALANCING_REPORT_11B1.md`.
 
 | Angka | Sebelum | Sesudah |
 | --- | --- | --- |
-| Laju kumpul dasar (`MARCH.gather.baseRatePerHour`) | 6.000/jam | 2.500/jam |
-| Tambang Obsidian lv1 | 500/jam | 650/jam |
-| Pengali biaya T2 / T3 | ×1,80 / ×3,00 | ×1,55 / ×2,60 |
-| Biaya Rover Abu T1 (P / O / S) | 20 / 30 / 10 | 25 / 35 / 10 |
-| Garnisun NPC Sumbawa Barat / Timur / Tambora (unit) | 310 / 350 / 520 | 1.085 / 1.050 / 2.080 |
-| Hadiah kamp lv1 / lv2 / lv3 (total) | 4.000 / 6.500 / 11.200 | 1.600 / 3.300 / 6.000 (lv4–8 tetap) |
-| Jendela Material Letusan | 20 menit | 30 menit |
-| Level Material Letusan | 8 | 8 (tetap; lihat Usulan) |
+| Biaya upgrade lv1–5 (semua bangunan) | tetap | tetap |
+| Pengali biaya lv6 / 7 / 8 / 9 / 10 (`BUILD_CURVES.cost`) | ×1 | ×1,35 / ×1,83 / ×2,47 / ×3,33 / ×4,50 |
+| Pengali durasi lv6 / 7 / 8 / 9 / 10 (`BUILD_CURVES.duration`) | ×1 | ×4,58 / ×8,59 / ×13,94 / ×20,95 / ×30,00 |
+| Durasi bangunan produksi, semua level | ×1 | ×6 (di atas kurva) |
+| Produksi per jam | tetap | tetap |
+| Waktu latih (`MILITARY.trainingTimeMultiplier`) | ×1 | ×4 |
+| Waktu rawat (`MILITARY.healingTimeMultiplier`) | ×1 | ×3 |
+| Hadiah kamp lv4 / 5 / 6 / 7 / 8 (total) | 17.900 / 27.800 / 42.500 / 62.500 / 88.000 | 18.260 / 29.750 / 47.600 / 70.000 / 88.000 |
 
-**Waktu Markas** (waktu rilis, TIME_SCALE=1):
-
-|  | Sebelum | Sesudah |
-| --- | --- | --- |
-| Markas lv5, kota saja | 6 j 2 m | 4 j 47 m |
-| Markas lv5, kota + kumpul | 1 j 46 m | 1 j 59 m |
-| Markas lv6, kota saja | 10 j 36 m | 7 j 37 m |
-| Markas lv6, kota + kumpul | 3 j 17 m | 3 j 36 m |
-| Markas lv10, kota saja | 42 j 23 m | 34 j 39 m |
-| Markas lv10, kota + kumpul | 13 j 3 m | 18 j 39 m |
-
-**Komposisi dominan** (bagian c):
+**Waktu Markas** (simulasi ekonomi bagian b, TIME_SCALE=1: satu antrean tanpa percepatan, sama dengan skenario a studi. Dengan antrean kedua dan percepatan 11B-2, skenario c studi: 92 j 12 m kota saja, 62 j 26 m kota + kumpul):
 
 |  | Sebelum | Sesudah |
 | --- | --- | --- |
-| Biaya setara | Rover T1 | tidak ada |
-| Power setara | tidak ada | tidak ada |
-| Power per sumber daya T2 / T3 dibanding T1 | 85% / 77% | 97% / 87% |
+| Markas lv5, kota saja | 4 j 47 m | 4 j 50 m |
+| Markas lv5, kota + kumpul | 1 j 59 m | 2 j 4 m |
+| Markas lv6, kota saja | 7 j 37 m | 8 j 42 m |
+| Markas lv6, kota + kumpul | 3 j 36 m | 4 j 34 m |
+| Markas lv10, kota saja | 34 j 39 m | 120 j 7 m |
+| Markas lv10, kota + kumpul | 18 j 39 m | 90 j 46 m |
 
-**Hadiah kamp ÷ biaya korban** (campuran rata T1, pasukan minimum; format: hadiah → rasio):
+**Durasi satu upgrade** (lv1 / lv5 / lv6 / lv8 / lv10, tanpa bonus faksi):
+
+| Bangunan | Sebelum | Sesudah |
+| --- | --- | --- |
+| Markas | 1 m / 4 m / 6 m / 13 m / 28 m | 1 m / 4 m / 29 m / 3 j 8 m / 14 j 10 m |
+| Gudang | < 1 m / 2 m / 3 m / 6 m / 12 m | < 1 m / 2 m / 12 m / 1 j 18 m / 5 j 54 m |
+| Barak / Rumah Sakit | < 1 m / 2 m / 3 m / 7 m / 14 m | < 1 m / 2 m / 15 m / 1 j 34 m / 7 j 5 m |
+| Ladang Abu | < 1 m / < 1 m / < 1 m / < 1 m / 2 m | 1 m / 2 m / 12 m / 1 j 11 m / 5 j 39 m |
+| Sumur Geotermal | < 1 m / 2 m / 2 m / 4 m / 4 m | 2 m / 10 m / 1 j 6 m / 5 j 7 m / 13 j 3 m |
+
+**Biaya satu upgrade Markas** (total 4 sumber daya; "sebelum" lv6+ dihitung balik dari kurva, ±10):
 
 |  | Sebelum | Sesudah |
 | --- | --- | --- |
-| Kamp lv1 | 4.000 → 10,8× | 1.600 → 3,6× |
-| Kamp lv2 | 6.500 → 5,1× | 3.300 → 2,5× |
-| Kamp lv3 | 11.200 → 4,5× | 6.000 → 2,1× |
-| Kamp lv4 | 17.900 → 3,9× | 17.900 → 3,7× |
-| Kamp lv5 | 27.800 → 3,6× | 27.800 → 3,4× |
-| Kamp lv6 | 42.500 → 3,5× | 42.500 → 3,3× |
-| Kamp lv7 | 62.500 → 3,5× | 62.500 → 3,4× |
-| Kamp lv8 | 88.000 → 4,0× | 88.000 → 3,9× |
+| Markas lv6 | 6.625 | 8.950 |
+| Markas lv7 | 10.558 | 19.270 |
+| Markas lv8 | 16.913 | 41.700 |
+| Markas lv9 | 27.049 | 90.100 |
+| Markas lv10 | 43.300 | 194.850 |
 
-**Kumpul dibanding produksi kota** (march khas di titik khas tahapnya, bagian e):
+**Gudang minimum untuk upgrade Markas berikutnya** (sumber daya terbesar dari biaya, lalu level Gudang yang kapasitasnya memuat biaya itu). Upgrade yang tidak terjangkau dan tidak muat ditolak dengan `warehouse_too_small`:
 
-| Tahap | Sebelum | Sesudah |
+| Upgrade | Sebelum | Sesudah |
 | --- | --- | --- |
-| Awal | 4.726/jam ÷ 1.885/jam = 2,5× | 2.413/jam ÷ 1.898/jam = 1,3× |
-| Menengah | 6.593/jam ÷ 3.186/jam = 2,1× | 3.048/jam ÷ 3.415/jam = 0,9× |
-| Lanjut | 9.680/jam ÷ 6.999/jam = 1,4× | 4.225/jam ÷ 7.721/jam = 0,5× |
+| Markas lv1 → lv2 | 480 (lv1) | 480 (lv1) |
+| Markas lv2 → lv3 | 770 (lv1) | 770 (lv1) |
+| Markas lv3 → lv4 | 1.230 (lv1) | 1.230 (lv1) |
+| Markas lv4 → lv5 | 1.970 (lv1) | 1.970 (lv1) |
+| Markas lv5 → lv6 | 3.153 (lv1) | 4.260 (lv1) |
+| Markas lv6 → lv7 | 5.030 (lv1) | 9.180 (lv1) |
+| Markas lv7 → lv8 | 8.051 (lv1) | 19.850 (lv3) |
+| Markas lv8 → lv9 | 12.879 (lv2) | 42.900 (lv5) |
+| Markas lv9 → lv10 | 20.620 (lv3) | 92.790 (lv7) |
 
-**Serangan sampai benteng NPC jatuh** (campuran rata T2, serangan 562 unit / 1.127 unit; bagian f):
+**Hadiah kamp ÷ biaya korban** (campuran rata T1, pasukan minimum; format: hadiah → rasio). Sasaran 10B-2: 2–4×.
 
-| Benteng | Sebelum | Sesudah |
+|  | Sebelum | Sesudah |
 | --- | --- | --- |
-| Sumbawa Barat | 1 / 1 | 2 / 1 |
-| Sumbawa Timur | 1 / 1 | 3 / 1 |
-| Kaldera Tambora | 2 / 1 | 8 / 3 |
+| Kamp lv1 | 1.600 → 3,6× | 1.600 → 3,6× |
+| Kamp lv2 | 3.300 → 2,5× | 3.300 → 2,5× |
+| Kamp lv3 | 6.000 → 2,1× | 6.000 → 2,1× |
+| Kamp lv4 | 17.900 → 3,7× | 18.260 → 3,8× |
+| Kamp lv5 | 27.800 → 3,4× | 29.750 → 3,6× |
+| Kamp lv6 | 42.500 → 3,3× | 47.600 → 3,7× |
+| Kamp lv7 | 62.500 → 3,4× | 70.000 → 3,8× |
+| Kamp lv8 | 88.000 → 3,9× | 88.000 → 3,9× |
 
-**Material Letusan** (waktu mengisi muatan dibanding waktu tempuh raider, median; bagian g):
+**Hadiah kamp ÷ biaya satu upgrade Markas** pada tahap pemain yang menyerang kamp itu:
 
-|  | Ringkas |
-| --- | --- |
-| Sebelum | bot pengumpul 11 m, march lanjut 31 m; raider Sumbawa Barat 17 m, Sumbawa Timur 11 m; jendela 20 m |
-| Sesudah | bot pengumpul 27 m, march lanjut 1 j 15 m; raider Sumbawa Barat 17 m, Sumbawa Timur 11 m; jendela 30 m |
+|  | Sebelum | Sesudah |
+| --- | --- | --- |
+| Kamp lv1 ÷ Markas lv4 | 0,65 | 0,65 |
+| Kamp lv2 ÷ Markas lv5 | 0,80 | 0,80 |
+| Kamp lv3 ÷ Markas lv5 | 1,45 | 1,45 |
+| Kamp lv3 ÷ Markas lv6 | 0,91 | 0,67 |
+| Kamp lv4 ÷ Markas lv7 | 1,70 | 0,95 |
+| Kamp lv5 ÷ Markas lv8 | 1,64 | 0,71 |
+| Kamp lv6 ÷ Markas lv8 | 2,51 | 1,14 |
+| Kamp lv7 ÷ Markas lv9 | 2,31 | 0,78 |
+| Kamp lv8 ÷ Markas lv10 | 2,03 | 0,45 |
 
-Sekarang bot pengumpul butuh lebih lama dari perjalanan raider dari kedua zona, dan muatannya masih penuh sebelum Material hilang. Perebutan menjadi mungkin.
+Hadiah kamp lv4–7 hanya bisa naik ×1,02–×1,12 sebelum rasio hadiah ÷ korban komposisi terbaik melewati 4× (lv8 sudah 4,2×). Karena itu rasio terhadap biaya Markas di tahap lanjut tetap turun: kedua sasaran tidak bisa dipenuhi bersamaan tanpa mengubah biaya latih atau garnisun kamp (catatan di `docs/TODO.md`).
 
-Median waktu tempuh raider tidak berubah (17 m dari Sumbawa Barat): peta dan kecepatan march tidak diubah.
+**Latih dan rawat** (waktu game):
+
+|  | Sebelum | Sesudah |
+| --- | --- | --- |
+| Latih 100 Infanteri T1 | 10 m | 40 m |
+| Latih 100 Infanteri T2 | 15 m | 1 j 0 m |
+| Rawat 200 Infanteri T1 | 6 m | 18 m |
 
 ## Ringkasan temuan
 
-- **Markas lv5 (aliansi) dan lv6 (migrasi), waktu rilis (TIME_SCALE=1):** dengan kota saja, lv5 dicapai dalam **4 j 47 m** dan lv6 dalam **7 j 37 m**. Dengan kota + satu march kumpul, lv5 dalam **1 j 59 m** dan lv6 dalam **3 j 36 m**. Markas lv10: 34 j 39 m dengan kota saja, 18 j 39 m dengan kumpul (bagian a).
-- **Penghambat utama (kota saja):** Pangan 71%, Obsidian 29% dari seluruh waktu tunggu sampai Markas lv10. Lebih dari 90% waktu sebagian besar tahap dihabiskan menunggu sumber daya, bukan membangun, sehingga bonus waktu bangun Orde Obsidian hampir tidak terasa: Markas lv10 dalam 34 j 36 m vs 34 j 39 m tanpa faksi (bagian a).
+- **Markas lv5 (aliansi) dan lv6 (migrasi), waktu rilis (TIME_SCALE=1):** dengan kota saja, lv5 dicapai dalam **4 j 50 m** dan lv6 dalam **8 j 42 m**. Dengan kota + satu march kumpul, lv5 dalam **2 j 4 m** dan lv6 dalam **4 j 34 m**. Markas lv10: 120 j 7 m dengan kota saja, 90 j 46 m dengan kumpul (bagian a).
+- **Penghambat utama (kota saja):** Pangan 75%, Obsidian 25% dari seluruh waktu tunggu sampai Markas lv10. Lebih dari 90% waktu sebagian besar tahap dihabiskan menunggu sumber daya, bukan membangun, sehingga bonus waktu bangun Orde Obsidian hampir tidak terasa: Markas lv10 dalam 112 j 39 m vs 120 j 7 m tanpa faksi (bagian a).
 - **Kumpul dibanding produksi kota:** Awal 1,3×, Menengah 0,9×, Lanjut 0,5× (satu march khas ÷ seluruh produksi kota di tahap itu; bagian e).
 - **Pasukan:** T2 memberi 97% power per sumber daya dibanding T1 (bagian b).
 - **Komposisi dominan:** pada biaya setara tidak ada; pada power setara tidak ada (bagian c).
@@ -90,13 +113,13 @@ Median waktu tempuh raider tidak berubah (17 m dari Sumbawa Barat): peta dan kec
 
 ## Kota v1.1: bangunan produksi ganda (Fase 11A-1)
 
-Sejak v1.1 setiap jenis bangunan produksi punya beberapa plot. Angka per level per instans ada di `packages/shared/src/config/productionTables.ts`, dibuat oleh `npm run balance -- --production-tables`. Acuannya adalah v1.0 (satu bangunan per jenis, `LEGACY_V1_PRODUCTION`).
+Sejak v1.1 setiap jenis bangunan produksi punya beberapa plot. Angka per level per instans ada di `packages/shared/src/config/productionTables.ts`, dibuat oleh `npm run balance -- --production-tables`. Acuannya adalah v1.0 (satu bangunan per jenis, `LEGACY_V1_PRODUCTION`). Sejak Fase 11B-1b biaya dan waktu acuan v1.0 diberi kurva yang sama dengan tabel (`BUILD_CURVES`: biaya lv6+, waktu semua level ×6 ditambah kurva lv6+), jadi perbandingan investasi tetap setara.
 
 **Jalur standar:** pada Markas level L, semua plot produksi yang terbuka dibangun sampai level L. Investasi dihitung dari level 1, termasuk bangunan awal yang gratis, baik di v1.0 maupun v1.1.
 
 **Syarat:**
 1. Total produksi per sumber daya 0,90–1,10× v1.0.
-2. Biaya kumulatif per sumber daya dan total waktu bangun 0,90–1,25× v1.0.
+2. Biaya kumulatif per sumber daya dan total waktu bangun 0,90–1,25× v1.0 sampai Markas 5; mulai Markas 6 syarat ini dilepas (11B-1b) dan diganti 0,75–1,25× acuan berkurva.
 3. Produksi, biaya, dan waktu per level naik monoton.
 4. Instans #2 dan seterusnya memakai tabel yang sama dengan #1.
 
@@ -132,16 +155,16 @@ Penurunan di bawah 1,0 hanya muncul di level tepat sebelum plot ketiga terbuka (
 
 | Markas | Pangan | Obsidian | Sulfur | Geotermal | Waktu bangun |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 130 → 130 (×1,00) | 130 → 130 (×1,00) | — | — | < 1 m → < 1 m (×1,00) |
-| 2 | 600 → 586 (×0,98) | 600 → 580 (×0,97) | — | — | 3 m → 3 m (×0,98) |
-| 3 | 1.190 → 1.210 (×1,02) | 1.190 → 1.230 (×1,03) | — | — | 5 m → 6 m (×1,05) |
-| 4 | 3.980 → 3.893 (×0,98) | 3.980 → 3.914 (×0,98) | 930 → 926 (×1,00) | — | 15 m → 14 m (×0,99) |
-| 5 | 6.800 → 6.826 (×1,00) | 6.800 → 6.798 (×1,00) | 1.590 → 1.582 (×0,99) | 280 → 276 (×0,99) | 23 m → 24 m (×1,02) |
-| 6 | 11.310 → 11.593 (×1,03) | 11.310 → 11.591 (×1,02) | 2.640 → 2.630 (×1,00) | 730 → 748 (×1,02) | 35 m → 37 m (×1,04) |
-| 7 | 18.530 → 18.247 (×0,98) | 18.530 → 18.378 (×0,99) | 4.320 → 4.308 (×1,00) | 1.450 → 1.439 (×0,99) | 53 m → 53 m (×0,99) |
-| 8 | 30.070 → 29.365 (×0,98) | 30.070 → 29.274 (×0,97) | 7.000 → 6.364 (×0,91) | 2.610 → 2.539 (×0,97) | 1 j 19 m → 1 j 18 m (×0,99) |
-| 9 | 48.540 → 51.465 (×1,06) | 48.540 → 51.480 (×1,06) | 11.290 → 12.756 (×1,13) | 4.460 → 4.717 (×1,06) | 1 j 56 m → 2 j 5 m (×1,07) |
-| 10 | 78.090 → 78.077 (×1,00) | 78.090 → 78.097 (×1,00) | 18.160 → 18.162 (×1,00) | 7.410 → 7.418 (×1,00) | 2 j 51 m → 2 j 51 m (×1,00) |
+| 1 | 130 → 130 (×1,00) | 130 → 130 (×1,00) | — | — | 4 m → 4 m (×1,00) |
+| 2 | 600 → 586 (×0,98) | 600 → 580 (×0,97) | — | — | 17 m → 17 m (×0,98) |
+| 3 | 1.190 → 1.210 (×1,02) | 1.190 → 1.230 (×1,03) | — | — | 32 m → 34 m (×1,05) |
+| 4 | 3.980 → 3.893 (×0,98) | 3.980 → 3.914 (×0,98) | 930 → 926 (×1,00) | — | 1 j 27 m → 1 j 26 m (×0,99) |
+| 5 | 6.800 → 6.826 (×1,00) | 6.800 → 6.798 (×1,00) | 1.590 → 1.582 (×0,99) | 280 → 276 (×0,99) | 2 j 18 m → 2 j 21 m (×1,02) |
+| 6 | 12.890 → 13.006 (×1,01) | 12.890 → 13.018 (×1,01) | 3.010 → 3.002 (×1,00) | 890 → 888 (×1,00) | 7 j 55 m → 7 j 28 m (×0,94) |
+| 7 | 26.070 → 24.908 (×0,96) | 26.070 → 25.015 (×0,96) | 6.080 → 6.062 (×1,00) | 2.210 → 2.141 (×0,97) | 23 j 14 m → 20 j 0 m (×0,86) |
+| 8 | 54.520 → 49.530 (×0,91) | 54.520 → 49.541 (×0,91) | 12.690 → 11.122 (×0,88) | 5.070 → 4.703 (×0,93) | 59 j 14 m → 48 j 17 m (×0,82) |
+| 9 | 116.040 → 113.081 (×0,97) | 116.040 → 113.432 (×0,98) | 26.980 → 27.363 (×1,01) | 11.220 → 11.158 (×0,99) | 137 j 41 m → 126 j 2 m (×0,92) |
+| 10 | 249.020 → 232.801 (×0,93) | 249.020 → 233.212 (×0,94) | 57.900 → 51.693 (×0,89) | 24.510 → 23.338 (×0,95) | 300 j 38 m → 264 j 26 m (×0,88) |
 
 Waktu bangun adalah jumlah durasi semua upgrade bangunan produksi (tanpa bonus faksi). Dengan satu antrean, jumlah upgrade yang harus diklik lebih banyak walaupun totalnya hampir sama; antrean kedua menyusul di Fase 11B.
 
@@ -151,74 +174,74 @@ Waktu bangun adalah jumlah durasi semua upgrade bangunan produksi (tanpa bonus f
 
 | Level | Produksi/jam | Biaya | Waktu |
 | --- | --- | --- | --- |
-| 1 | 300 | Pangan 25, Obsidian 40 | < 1 m |
-| 2 | 363 | Pangan 34, Obsidian 55 | < 1 m |
-| 3 | 370 | Pangan 35, Obsidian 57 | < 1 m |
-| 4 | 439 | Pangan 53, Obsidian 86 | < 1 m |
-| 5 | 448 | Pangan 55, Obsidian 89, Geotermal 13 | < 1 m |
-| 6 | 557 | Pangan 119, Obsidian 190, Geotermal 20 | < 1 m |
-| 7 | 579 | Pangan 122, Obsidian 194, Geotermal 21 | < 1 m |
-| 8 | 753 | Pangan 256, Obsidian 409, Geotermal 43 | < 1 m |
-| 9 | 979 | Pangan 429, Obsidian 687, Geotermal 68 | 1 m |
-| 10 | 1.273 | Pangan 687, Obsidian 1.100, Geotermal 110 | 2 m |
+| 1 | 300 | Pangan 25, Obsidian 40 | 1 m |
+| 2 | 363 | Pangan 34, Obsidian 55 | 1 m |
+| 3 | 370 | Pangan 35, Obsidian 57 | 1 m |
+| 4 | 439 | Pangan 53, Obsidian 86 | 1 m |
+| 5 | 448 | Pangan 55, Obsidian 89, Geotermal 13 | 2 m |
+| 6 | 557 | Pangan 160, Obsidian 260, Geotermal 30 | 12 m |
+| 7 | 579 | Pangan 220, Obsidian 350, Geotermal 40 | 23 m |
+| 8 | 753 | Pangan 630, Obsidian 1.010, Geotermal 110 | 1 j 11 m |
+| 9 | 979 | Pangan 1.430, Obsidian 2.290, Geotermal 230 | 2 j 43 m |
+| 10 | 1.273 | Pangan 3.090, Obsidian 4.950, Geotermal 500 | 5 j 39 m |
 
 **Tambang Obsidian** (v1.0 lv1: 650/jam)
 
 | Level | Produksi/jam | Biaya | Waktu |
 | --- | --- | --- | --- |
-| 1 | 325 | Pangan 40, Obsidian 25 | < 1 m |
-| 2 | 423 | Pangan 64, Obsidian 40 | < 1 m |
-| 3 | 549 | Pangan 102, Obsidian 64 | < 1 m |
-| 4 | 664 | Pangan 131, Obsidian 82 | < 1 m |
-| 5 | 678 | Pangan 135, Obsidian 85, Geotermal 10 | < 1 m |
-| 6 | 804 | Pangan 229, Obsidian 143, Geotermal 17 | < 1 m |
-| 7 | 1.046 | Pangan 378, Obsidian 237, Geotermal 24 | < 1 m |
-| 8 | 1.067 | Pangan 389, Obsidian 243, Geotermal 25 | < 1 m |
-| 9 | 1.326 | Pangan 789, Obsidian 493, Geotermal 52 | 1 m |
-| 10 | 1.723 | Pangan 1.374, Obsidian 859, Geotermal 85 | 2 m |
+| 1 | 325 | Pangan 40, Obsidian 25 | 1 m |
+| 2 | 423 | Pangan 64, Obsidian 40 | 2 m |
+| 3 | 549 | Pangan 102, Obsidian 64 | 2 m |
+| 4 | 664 | Pangan 131, Obsidian 82 | 2 m |
+| 5 | 678 | Pangan 135, Obsidian 85, Geotermal 10 | 3 m |
+| 6 | 804 | Pangan 310, Obsidian 190, Geotermal 20 | 13 m |
+| 7 | 1.046 | Pangan 690, Obsidian 430, Geotermal 40 | 40 m |
+| 8 | 1.067 | Pangan 960, Obsidian 600, Geotermal 60 | 1 j 7 m |
+| 9 | 1.326 | Pangan 2.630, Obsidian 1.640, Geotermal 170 | 2 j 58 m |
+| 10 | 1.723 | Pangan 6.180, Obsidian 3.870, Geotermal 380 | 7 j 6 m |
 
 **Kilang Sulfur** (v1.0 lv1: 250/jam)
 
 | Level | Produksi/jam | Biaya | Waktu |
 | --- | --- | --- | --- |
-| 1 | 125 | Pangan 50, Obsidian 50 | < 1 m |
-| 2 | 163 | Pangan 80, Obsidian 80 | < 1 m |
-| 3 | 211 | Pangan 128, Obsidian 128 | < 1 m |
-| 4 | 275 | Pangan 205, Obsidian 205 | < 1 m |
-| 5 | 332 | Pangan 257, Obsidian 257, Geotermal 32 | < 1 m |
-| 6 | 339 | Pangan 262, Obsidian 262, Geotermal 33 | < 1 m |
-| 7 | 402 | Pangan 411, Obsidian 411, Geotermal 47 | < 1 m |
-| 8 | 410 | Pangan 425, Obsidian 425, Geotermal 48 | < 1 m |
-| 9 | 510 | Pangan 1.004, Obsidian 1.004, Geotermal 103 | 2 m |
-| 10 | 663 | Pangan 1.718, Obsidian 1.718, Geotermal 173 | 4 m |
+| 1 | 125 | Pangan 50, Obsidian 50 | 2 m |
+| 2 | 163 | Pangan 80, Obsidian 80 | 2 m |
+| 3 | 211 | Pangan 128, Obsidian 128 | 3 m |
+| 4 | 275 | Pangan 205, Obsidian 205 | 5 m |
+| 5 | 332 | Pangan 257, Obsidian 257, Geotermal 32 | 5 m |
+| 6 | 339 | Pangan 350, Obsidian 350, Geotermal 40 | 24 m |
+| 7 | 402 | Pangan 750, Obsidian 750, Geotermal 90 | 46 m |
+| 8 | 410 | Pangan 1.050, Obsidian 1.050, Geotermal 120 | 1 j 18 m |
+| 9 | 510 | Pangan 3.340, Obsidian 3.340, Geotermal 340 | 4 j 34 m |
+| 10 | 663 | Pangan 7.730, Obsidian 7.730, Geotermal 780 | 10 j 39 m |
 
 **Sumur Geotermal** (v1.0 lv1: 100/jam)
 
 | Level | Produksi/jam | Biaya | Waktu |
 | --- | --- | --- | --- |
-| 1 | 50 | Pangan 100, Obsidian 100, Sulfur 50 | < 1 m |
-| 2 | 65 | Pangan 160, Obsidian 160, Sulfur 80 | < 1 m |
-| 3 | 85 | Pangan 256, Obsidian 256, Sulfur 128 | < 1 m |
-| 4 | 110 | Pangan 410, Obsidian 410, Sulfur 205 | 1 m |
-| 5 | 143 | Pangan 655, Obsidian 655, Sulfur 328, Geotermal 65 | 2 m |
-| 6 | 186 | Pangan 1.049, Obsidian 1.049, Sulfur 524, Geotermal 105 | 2 m |
-| 7 | 241 | Pangan 1.678, Obsidian 1.678, Sulfur 839, Geotermal 170 | 3 m |
-| 8 | 292 | Pangan 2.055, Obsidian 2.055, Sulfur 1.028, Geotermal 215 | 4 m |
-| 9 | 298 | Pangan 2.140, Obsidian 2.140, Sulfur 1.070, Geotermal 221 | 4 m |
-| 10 | 353 | Pangan 3.603, Obsidian 3.603, Sulfur 1.802, Geotermal 373 | 4 m |
+| 1 | 50 | Pangan 100, Obsidian 100, Sulfur 50 | 2 m |
+| 2 | 65 | Pangan 160, Obsidian 160, Sulfur 80 | 3 m |
+| 3 | 85 | Pangan 256, Obsidian 256, Sulfur 128 | 5 m |
+| 4 | 110 | Pangan 410, Obsidian 410, Sulfur 205 | 7 m |
+| 5 | 143 | Pangan 655, Obsidian 655, Sulfur 328, Geotermal 65 | 10 m |
+| 6 | 186 | Pangan 1.420, Obsidian 1.420, Sulfur 710, Geotermal 140 | 1 j 6 m |
+| 7 | 241 | Pangan 3.060, Obsidian 3.060, Sulfur 1.530, Geotermal 310 | 3 j 0 m |
+| 8 | 292 | Pangan 5.070, Obsidian 5.070, Sulfur 2.530, Geotermal 530 | 5 j 7 m |
+| 9 | 298 | Pangan 7.130, Obsidian 7.130, Sulfur 3.560, Geotermal 740 | 8 j 6 m |
+| 10 | 353 | Pangan 16.210, Obsidian 16.210, Sulfur 8.110, Geotermal 1.680 | 13 j 3 m |
 
 ### Waktu balik modal per instans
 
-Biaya satu level (semua sumber daya) ÷ produksi per jam instans di level itu, dalam jam waktu game. Di kurung: rasio terhadap v1.0. Tanda ⚠ = di luar 0,75–1,25× (8 dari 40). Hanya ditandai, tidak diratakan (keputusan 2026-11-12).
+Biaya satu level (semua sumber daya) ÷ produksi per jam instans di level itu, dalam jam waktu game. Di kurung: rasio terhadap v1.0. Tanda ⚠ = di luar 0,75–1,25× (19 dari 40). Hanya ditandai, tidak diratakan (keputusan 2026-11-12).
 
 | Bangunan | lv1 | lv2 | lv3 | lv4 | lv5 | lv6 | lv7 | lv8 | lv9 | lv10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ladang Abu | 0,2 j (×1,00) | 0,2 j (×0,91) | 0,2 j (×0,76) | 0,3 j (×0,79) | 0,4 j (×0,67 ⚠) | 0,6 j (×0,91) | 0,6 j (×0,73 ⚠) | 0,9 j (×0,95) | 1,2 j (×1,00) | 1,5 j (×1,00) |
-| Tambang Obsidian | 0,2 j (×1,00) | 0,2 j (×0,99) | 0,3 j (×1,01) | 0,3 j (×0,86) | 0,3 j (×0,72 ⚠) | 0,5 j (×0,83) | 0,6 j (×0,85) | 0,6 j (×0,69 ⚠) | 1,0 j (×0,92) | 1,3 j (×1,00) |
-| Kilang Sulfur | 0,8 j (×1,00) | 1,0 j (×1,00) | 1,2 j (×0,99) | 1,5 j (×1,00) | 1,6 j (×0,84) | 1,6 j (×0,69 ⚠) | 2,2 j (×0,74 ⚠) | 2,2 j (×0,61 ⚠) | 4,1 j (×0,94) | 5,4 j (×1,00) |
-| Sumur Geotermal | 5,0 j (×1,00) | 6,2 j (×1,00) | 7,5 j (×0,99) | 9,3 j (×1,00) | 11,9 j (×1,00) | 14,7 j (×1,00) | 18,1 j (×1,00) | 18,3 j (×0,82) | 18,7 j (×0,68 ⚠) | 26,6 j (×0,79) |
+| Ladang Abu | 0,2 j (×1,00) | 0,2 j (×0,91) | 0,2 j (×0,76) | 0,3 j (×0,79) | 0,4 j (×0,67 ⚠) | 0,8 j (×1,25) | 1,1 j (×1,32 ⚠) | 2,3 j (×2,36 ⚠) | 4,0 j (×3,33 ⚠) | 6,7 j (×4,50 ⚠) |
+| Tambang Obsidian | 0,2 j (×1,00) | 0,2 j (×0,99) | 0,3 j (×1,01) | 0,3 j (×0,86) | 0,3 j (×0,72 ⚠) | 0,6 j (×1,11) | 1,1 j (×1,54 ⚠) | 1,5 j (×1,71 ⚠) | 3,3 j (×3,06 ⚠) | 6,1 j (×4,50 ⚠) |
+| Kilang Sulfur | 0,8 j (×1,00) | 1,0 j (×1,00) | 1,2 j (×0,99) | 1,5 j (×1,00) | 1,6 j (×0,84) | 2,2 j (×0,92) | 4,0 j (×1,35 ⚠) | 5,4 j (×1,51 ⚠) | 13,8 j (×3,12 ⚠) | 24,5 j (×4,50 ⚠) |
+| Sumur Geotermal | 5,0 j (×1,00) | 6,2 j (×1,00) | 7,5 j (×0,99) | 9,3 j (×1,00) | 11,9 j (×1,00) | 19,8 j (×1,35 ⚠) | 33,0 j (×1,82 ⚠) | 45,2 j (×2,03 ⚠) | 62,3 j (×2,28 ⚠) | 119,6 j (×3,55 ⚠) |
 
-Yang menyimpang jauh: Ladang Abu lv5 (×0,67), Ladang Abu lv7 (×0,73), Tambang Obsidian lv5 (×0,72), Tambang Obsidian lv8 (×0,69), Kilang Sulfur lv6 (×0,69), Kilang Sulfur lv7 (×0,74), Kilang Sulfur lv8 (×0,61), Sumur Geotermal lv9 (×0,68). Semuanya level di sekitar penambahan plot: investasi kumulatif di sana dibagi ke lebih banyak plot, sehingga satu level instans murah dibanding produksinya. Upgrade itu terasa sangat menguntungkan; amati saat bermain.
+Yang menyimpang jauh: Ladang Abu lv5 (×0,67), Ladang Abu lv7 (×1,32), Ladang Abu lv8 (×2,36), Ladang Abu lv9 (×3,33), Ladang Abu lv10 (×4,50), Tambang Obsidian lv5 (×0,72), Tambang Obsidian lv7 (×1,54), Tambang Obsidian lv8 (×1,71), Tambang Obsidian lv9 (×3,06), Tambang Obsidian lv10 (×4,50), Kilang Sulfur lv7 (×1,35), Kilang Sulfur lv8 (×1,51), Kilang Sulfur lv9 (×3,12), Kilang Sulfur lv10 (×4,50), Sumur Geotermal lv6 (×1,35), Sumur Geotermal lv7 (×1,82), Sumur Geotermal lv8 (×2,03), Sumur Geotermal lv9 (×2,28), Sumur Geotermal lv10 (×3,55). Semuanya level di sekitar penambahan plot: investasi kumulatif di sana dibagi ke lebih banyak plot, sehingga satu level instans murah dibanding produksinya. Upgrade itu terasa sangat menguntungkan; amati saat bermain.
 
 ## a. Progres ekonomi
 
@@ -238,26 +261,26 @@ Semua pilihan diperiksa dengan `checkBuild`/`checkUpgrade` dan memakai biaya, wa
 
 | Tahap | Kota saja | Tunggu | Penghambat (kota saja) | Kota + kumpul | Penghambat (kota + kumpul) | Lebih cepat |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Markas lv2** | 2 m | 0% | tidak ada (langsung terjangkau) | 2 m | tidak ada (langsung terjangkau) | 0% |
-| **Markas lv3** | 4 m | 0% | tidak ada (langsung terjangkau) | 4 m | tidak ada (langsung terjangkau) | 0% |
-| **Markas lv4** | 1 j 22 m | 93% | Obsidian 100% | 35 m | Obsidian 100% | 57% |
-| **Markas lv5** (aliansi) | 4 j 47 m | 95% | Obsidian 100% | 1 j 59 m | Pangan 88%, Obsidian 12% | 59% |
-| **Markas lv6** (migrasi) | 7 j 37 m | 92% | Pangan 63%, Obsidian 37% | 3 j 36 m | Pangan 83%, Obsidian 17% | 53% |
-| **Markas lv7** | 12 j 15 m | 93% | Pangan 100% | 5 j 44 m | Pangan 82%, Obsidian 18% | 53% |
-| **Markas lv8** | 17 j 7 m | 91% | Obsidian 70%, Pangan 30% | 8 j 32 m | Obsidian 83%, Pangan 11%, Geotermal 6% | 50% |
-| **Markas lv9** | 24 j 34 m | 91% | Pangan 91%, Obsidian 9% | 12 j 34 m | Pangan 98% | 49% |
-| **Markas lv10** | 34 j 39 m | 90% | Pangan 100% | 18 j 39 m | Pangan 80%, Obsidian 20% | 46% |
+| **Markas lv2** | 3 m | 0% | tidak ada (langsung terjangkau) | 3 m | tidak ada (langsung terjangkau) | 0% |
+| **Markas lv3** | 9 m | 0% | tidak ada (langsung terjangkau) | 9 m | tidak ada (langsung terjangkau) | 0% |
+| **Markas lv4** | 1 j 23 m | 80% | Obsidian 100% | 38 m | Obsidian 100% | 55% |
+| **Markas lv5** (aliansi) | 4 j 50 m | 81% | Obsidian 100% | 2 j 4 m | Obsidian 89%, Pangan 11% | 57% |
+| **Markas lv6** (migrasi) | 8 j 42 m | 68% | Pangan 82%, Obsidian 18% | 4 j 34 m | Pangan 100% | 47% |
+| **Markas lv7** | 16 j 27 m | 70% | Pangan 100% | 8 j 27 m | Pangan 100% | 49% |
+| **Markas lv8** | 29 j 9 m | 35% | Obsidian 100% | 17 j 55 m | Obsidian 100% | 39% |
+| **Markas lv9** | 58 j 6 m | 25% | Pangan 100% | 40 j 14 m | Pangan 100% | 31% |
+| **Markas lv10** | 120 j 7 m | 19% | Pangan 100% | 90 j 46 m | Obsidian 100% | 24% |
 
 Per faksi (varian kota saja):
 
 | Faksi | Markas lv5 | Markas lv6 | Markas lv10 |
 | --- | --- | --- | --- |
-| Tanpa faksi | 4 j 47 m | 7 j 37 m | 34 j 39 m |
-| Orde Obsidian | 4 j 47 m | 7 j 36 m | 34 j 36 m |
-| Klan Penjaga Bara | 4 j 47 m | 7 j 32 m | 32 j 32 m |
-| Serikat Maritim Krakatau | 4 j 47 m | 7 j 37 m | 34 j 39 m |
+| Tanpa faksi | 4 j 50 m | 8 j 42 m | 120 j 7 m |
+| Orde Obsidian | 4 j 49 m | 8 j 38 m | 112 j 39 m |
+| Klan Penjaga Bara | 4 j 50 m | 8 j 32 m | 117 j 38 m |
+| Serikat Maritim Krakatau | 4 j 50 m | 8 j 42 m | 120 j 7 m |
 
-Level akhir (kota saja): Markas Kaldera 10, Gudang 3, Tambang Obsidian #1 8, Ladang Abu #1 8, Tambang Obsidian #2 8, Ladang Abu #2 8, Kilang Sulfur #1 8, Kilang Sulfur #2 8, Ladang Abu #3 8, Sumur Geotermal #1 8, Sumur Geotermal #2 8, Tambang Obsidian #3 8, Ladang Abu #4 8, Kilang Sulfur #3 8, Ladang Abu #5 8, Tambang Obsidian #4 8, Kilang Sulfur #4 8, Sumur Geotermal #3 8. Barak dan Rumah Sakit tidak dibangun karena pemain ini tidak bertempur.
+Level akhir (kota saja): Markas Kaldera 10, Gudang 7, Tambang Obsidian #1 8, Ladang Abu #1 8, Tambang Obsidian #2 8, Ladang Abu #2 8, Kilang Sulfur #1 8, Kilang Sulfur #2 8, Ladang Abu #3 8, Sumur Geotermal #1 8, Sumur Geotermal #2 8, Tambang Obsidian #3 8, Ladang Abu #4 8, Kilang Sulfur #3 8, Ladang Abu #5 8, Tambang Obsidian #4 8, Kilang Sulfur #4 8, Sumur Geotermal #3 8. Barak dan Rumah Sakit tidak dibangun karena pemain ini tidak bertempur.
 
 ## b. Pasukan
 
@@ -268,24 +291,24 @@ Biaya dan waktu melatih 100 unit, dibanding produksi kota.
 
 | Unit | Biaya (P / O / S / G) | Latih 100 | Barak | Power | Power per 1.000 SD | Power per menit latih | Jam produksi lv1 | lv5 | lv10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Penjaga Kaldera T1 | 3.000 / 2.000 / 0 / 0 | 10 m | lv1 (2 batch) | 3.000 | 600 | 300 | 5 j 0 m | 1 j 40 m | 28 m |
-| Penjaga Kaldera T2 | 4.700 / 3.100 / 0 / 500 | 15 m | lv4 (1 batch) | 4.800 | 578 | 320 | — | 2 j 37 m | 44 m |
-| Penjaga Kaldera T3 | 7.800 / 5.200 / 0 / 1.500 | 22 m | lv7 (1 batch) | 7.500 | 517 | 341 | — | 5 j 15 m | 1 j 25 m |
-| Rover Abu T1 | 2.500 / 3.500 / 1.000 / 0 | 13 m | lv1 (2 batch) | 3.367 | 481 | 252 | — | 1 j 43 m | 30 m |
-| Rover Abu T2 | 3.900 / 5.400 / 1.600 / 500 | 20 m | lv4 (1 batch) | 5.387 | 473 | 269 | — | 2 j 39 m | 47 m |
-| Rover Abu T3 | 6.500 / 9.100 / 2.600 / 1.500 | 29 m | lv7 (1 batch) | 8.417 | 427 | 287 | — | 5 j 15 m | 1 j 25 m |
-| Pelontar Sulfur T1 | 2.000 / 1.500 / 2.500 / 0 | 13 m | lv1 (2 batch) | 3.033 | 506 | 227 | — | 3 j 46 m | 57 m |
-| Pelontar Sulfur T2 | 3.100 / 2.300 / 3.900 / 500 | 20 m | lv4 (1 batch) | 4.853 | 495 | 243 | — | 5 j 52 m | 1 j 28 m |
-| Pelontar Sulfur T3 | 5.200 / 3.900 / 6.500 / 1.500 | 29 m | lv7 (1 batch) | 7.583 | 443 | 259 | — | 9 j 47 m | 2 j 27 m |
-| Pengintai Abu T1 | 1.000 / 1.000 / 0 / 0 | 5 m | lv1 (2 batch) | — | — | — | 1 j 40 m | 33 m | 9 m |
+| Penjaga Kaldera T1 | 3.000 / 2.000 / 0 / 0 | 40 m | lv1 (2 batch) | 3.000 | 600 | 75 | 5 j 0 m | 1 j 40 m | 28 m |
+| Penjaga Kaldera T2 | 4.700 / 3.100 / 0 / 500 | 1 j 0 m | lv4 (1 batch) | 4.800 | 578 | 80 | — | 2 j 37 m | 44 m |
+| Penjaga Kaldera T3 | 7.800 / 5.200 / 0 / 1.500 | 1 j 28 m | lv7 (1 batch) | 7.500 | 517 | 85 | — | 5 j 15 m | 1 j 25 m |
+| Rover Abu T1 | 2.500 / 3.500 / 1.000 / 0 | 53 m | lv1 (2 batch) | 3.367 | 481 | 63 | — | 1 j 43 m | 30 m |
+| Rover Abu T2 | 3.900 / 5.400 / 1.600 / 500 | 1 j 20 m | lv4 (1 batch) | 5.387 | 473 | 67 | — | 2 j 39 m | 47 m |
+| Rover Abu T3 | 6.500 / 9.100 / 2.600 / 1.500 | 1 j 57 m | lv7 (1 batch) | 8.417 | 427 | 72 | — | 5 j 15 m | 1 j 25 m |
+| Pelontar Sulfur T1 | 2.000 / 1.500 / 2.500 / 0 | 53 m | lv1 (2 batch) | 3.033 | 506 | 57 | — | 3 j 46 m | 57 m |
+| Pelontar Sulfur T2 | 3.100 / 2.300 / 3.900 / 500 | 1 j 20 m | lv4 (1 batch) | 4.853 | 495 | 61 | — | 5 j 52 m | 1 j 28 m |
+| Pelontar Sulfur T3 | 5.200 / 3.900 / 6.500 / 1.500 | 1 j 57 m | lv7 (1 batch) | 7.583 | 443 | 65 | — | 9 j 47 m | 2 j 27 m |
+| Pengintai Abu T1 | 1.000 / 1.000 / 0 / 0 | 20 m | lv1 (2 batch) | — | — | — | 1 j 40 m | 33 m | 9 m |
 
 Rata-rata per tier (Penjaga, Rover, Pelontar):
 
 | Tier | Power per 1.000 SD | Power per menit latih | Biaya per unit |
 | --- | --- | --- | --- |
-| T1 | 529 | 260 | 60 |
-| T2 | 515 | 277 | 98 |
-| T3 | 463 | 295 | 171 |
+| T1 | 529 | 65 | 60 |
+| T2 | 515 | 69 | 98 |
+| T3 | 463 | 74 | 171 |
 
 ## c. Pertempuran
 
@@ -352,10 +375,10 @@ Pasukan minimum untuk menang dicari dengan pencarian biner pada anggaran latihan
 | lv1 | 20 / 602 | 18 / 560 | 9 / 3 | 445 | 1.600 | 3,6× |
 | lv2 | 45 / 1.390 | 45 / 1.399 | 26 / 10 | 1.336 | 3.300 | 2,5× |
 | lv3 | 80 / 2.480 | 80 / 2.489 | 52 / 22 | 2.811 | 6.000 | 2,1× |
-| lv4 | 135 / 4.368 | 139 / 4.328 | 89 / 38 | 4.842 | 17.900 | 3,7× |
-| lv5 | 140 / 6.976 | 232 / 7.224 | 152 / 65 | 8.281 | 27.800 | 3,4× |
-| lv6 | 220 / 10.944 | 360 / 11.210 | 235 / 100 | 12.771 | 42.500 | 3,3× |
-| lv7 | 310 / 16.202 | 535 / 16.658 | 340 / 145 | 18.500 | 62.500 | 3,4× |
+| lv4 | 135 / 4.368 | 139 / 4.328 | 89 / 38 | 4.842 | 18.260 | 3,8× |
+| lv5 | 140 / 6.976 | 232 / 7.224 | 152 / 65 | 8.281 | 29.750 | 3,6× |
+| lv6 | 220 / 10.944 | 360 / 11.210 | 235 / 100 | 12.771 | 47.600 | 3,7× |
+| lv7 | 310 / 16.202 | 535 / 16.658 | 340 / 145 | 18.500 | 70.000 | 3,8× |
 | lv8 | 240 / 18.700 | 636 / 19.802 | 417 / 178 | 22.695 | 88.000 | 3,9× |
 
 ### Campuran rata T1, 1,5 × pasukan minimum (lebih aman, korban lebih sedikit)
@@ -365,10 +388,10 @@ Pasukan minimum untuk menang dicari dengan pencarian biner pada anggaran latihan
 | lv1 | 20 / 602 | 26 / 809 | 7 / 2 | 316 | 1.600 | 5,1× |
 | lv2 | 45 / 1.390 | 68 / 2.117 | 17 / 7 | 901 | 3.300 | 3,7× |
 | lv3 | 80 / 2.480 | 122 / 3.798 | 31 / 14 | 1.732 | 6.000 | 3,5× |
-| lv4 | 135 / 4.368 | 208 / 6.475 | 57 / 23 | 3.026 | 17.900 | 5,9× |
-| lv5 | 140 / 6.976 | 349 / 10.867 | 94 / 39 | 5.047 | 27.800 | 5,5× |
-| lv6 | 220 / 10.944 | 540 / 16.813 | 147 / 62 | 7.952 | 42.500 | 5,3× |
-| lv7 | 310 / 16.202 | 802 / 24.972 | 214 / 92 | 11.670 | 62.500 | 5,4× |
+| lv4 | 135 / 4.368 | 208 / 6.475 | 57 / 23 | 3.026 | 18.260 | 6,0× |
+| lv5 | 140 / 6.976 | 349 / 10.867 | 94 / 39 | 5.047 | 29.750 | 5,9× |
+| lv6 | 220 / 10.944 | 540 / 16.813 | 147 / 62 | 7.952 | 47.600 | 6,0× |
+| lv7 | 310 / 16.202 | 802 / 24.972 | 214 / 92 | 11.670 | 70.000 | 6,0× |
 | lv8 | 240 / 18.700 | 954 / 29.703 | 256 / 111 | 14.011 | 88.000 | 6,3× |
 
 ### Campuran rata T2, pasukan minimum
@@ -378,10 +401,10 @@ Pasukan minimum untuk menang dicari dengan pencarian biner pada anggaran latihan
 | lv1 | 20 / 602 | 9 / 445 | 2 / 2 | 275 | 1.600 | 5,8× |
 | lv2 | 45 / 1.390 | 26 / 1.294 | 16 / 5 | 1.247 | 3.300 | 2,6× |
 | lv3 | 80 / 2.480 | 47 / 2.341 | 29 / 11 | 2.465 | 6.000 | 2,4× |
-| lv4 | 135 / 4.368 | 85 / 4.236 | 51 / 22 | 4.586 | 17.900 | 3,9× |
-| lv5 | 140 / 6.976 | 138 / 6.877 | 90 / 38 | 8.002 | 27.800 | 3,5× |
-| lv6 | 220 / 10.944 | 219 / 10.914 | 140 / 60 | 12.545 | 42.500 | 3,4× |
-| lv7 | 310 / 16.202 | 325 / 16.197 | 209 / 89 | 18.678 | 62.500 | 3,3× |
+| lv4 | 135 / 4.368 | 85 / 4.236 | 51 / 22 | 4.586 | 18.260 | 4,0× |
+| lv5 | 140 / 6.976 | 138 / 6.877 | 90 / 38 | 8.002 | 29.750 | 3,7× |
+| lv6 | 220 / 10.944 | 219 / 10.914 | 140 / 60 | 12.545 | 47.600 | 3,8× |
+| lv7 | 310 / 16.202 | 325 / 16.197 | 209 / 89 | 18.678 | 70.000 | 3,7× |
 | lv8 | 240 / 18.700 | 389 / 19.386 | 252 / 108 | 22.577 | 88.000 | 3,9× |
 
 ## e. Pengumpulan

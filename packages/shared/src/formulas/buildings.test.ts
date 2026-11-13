@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { startingBuildings } from '../config/cityLayout';
 import { PRODUCTION_TABLES } from '../config/productionTables';
 import { FACTIONS } from '../config/factions';
+import { BUILDING_KEYS } from '../config/buildings';
+import { BUILD_CURVES } from '../config/economy';
 import {
+  buildCurveMultiplier,
+  curvedCost,
   cityEconomy,
   levelOf,
   productionPerHour,
@@ -31,7 +35,8 @@ describe('upgradeCost', () => {
     expect(upgradeCost('hq', 4).geothermal).toBe(0);
     expect(upgradeCost('hq', 5)).toEqual({ food: 1970, obsidian: 1970, sulfur: 0, geothermal: 200 }); // 1966.08 → 197 → 200
     expect(upgradeCost('warehouse', 5)).toEqual({ food: 660, obsidian: 660, sulfur: 0, geothermal: 70 }); // 655.36 → 66 → 70
-    expect(upgradeCost('hq', 10)).toEqual({ food: 20620, obsidian: 20620, sulfur: 0, geothermal: 2060 });
+    // Level 10 carries the 11B-1b cost curve: (20,620 / 2,060) × 4.5.
+    expect(upgradeCost('hq', 10)).toEqual({ food: 92790, obsidian: 92790, sulfur: 0, geothermal: 9270 });
   });
 
   it('rejects levels outside 1..10', () => {
@@ -136,5 +141,43 @@ describe('cityEconomy', () => {
   it('levelOf returns the highest instance level (0 when none)', () => {
     expect(levelOf([{ key: 'ash_farm', level: 2 }, { key: 'ash_farm', level: 5 }], 'ash_farm')).toBe(5);
     expect(levelOf([], 'hq')).toBe(0);
+  });
+});
+
+const upgradeSeconds = (key: (typeof BUILDING_KEYS)[number], level: number) => upgradeDurationMs(key, level, null, 1) / 1000;
+
+describe('build curves (Phase 11B-1b, P5)', () => {
+  it('leaves levels 1–5 at ×1 and reaches ×atTen at level 10', () => {
+    for (const curve of [BUILD_CURVES.cost, BUILD_CURVES.duration]) {
+      for (let l = 1; l <= 5; l++) expect(buildCurveMultiplier(curve, l)).toBe(1);
+      expect(buildCurveMultiplier(curve, 10)).toBeCloseTo(curve.atTen, 10);
+    }
+  });
+
+  it('rises strictly from level 5 to level 10 (P5 multipliers)', () => {
+    const cost = [6, 7, 8, 9, 10].map((l) => buildCurveMultiplier(BUILD_CURVES.cost, l));
+    const duration = [6, 7, 8, 9, 10].map((l) => buildCurveMultiplier(BUILD_CURVES.duration, l));
+    expect(cost.map((m) => Number(m.toFixed(2)))).toEqual([1.35, 1.83, 2.47, 3.33, 4.5]);
+    expect(duration.map((m) => Number(m.toFixed(1)))).toEqual([4.6, 8.6, 13.9, 20.9, 30]);
+    for (const seq of [cost, duration]) seq.forEach((m, i) => i > 0 && expect(m).toBeGreaterThan(seq[i - 1] as number));
+  });
+
+  it('keeps level 1–5 costs and durations exact, and every building monotone', () => {
+    expect(upgradeCost('hq', 5)).toEqual({ food: 1970, obsidian: 1970, sulfur: 0, geothermal: 200 });
+    expect(curvedCost({ food: 33, obsidian: 0, sulfur: 7, geothermal: 1 }, 5)).toEqual({ food: 33, obsidian: 0, sulfur: 7, geothermal: 1 });
+    expect(upgradeSeconds('hq', 6) / upgradeSeconds('hq', 5)).toBeCloseTo(1.45 * buildCurveMultiplier(BUILD_CURVES.duration, 6), 1); // whole seconds
+    for (const key of BUILDING_KEYS) {
+      for (let l = 2; l <= 10; l++) {
+        const total = (lv: number) => Object.values(upgradeCost(key, lv)).reduce((s, v) => s + v, 0);
+        expect(total(l)).toBeGreaterThan(total(l - 1));
+        expect(upgradeSeconds(key, l)).toBeGreaterThan(upgradeSeconds(key, l - 1));
+      }
+    }
+  });
+
+  it('gives production instances ×6 build time at level 1 and the curve on top from level 6', () => {
+    // 11A-1 ash_farm lv1 took 10 s → 60 s; lv6 89 s × 4.6 × 6 ≈ 714 s.
+    expect(upgradeSeconds('ash_farm', 1)).toBe(60);
+    expect(upgradeSeconds('ash_farm', 6)).toBe(714);
   });
 });

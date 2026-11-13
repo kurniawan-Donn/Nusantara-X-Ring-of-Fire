@@ -355,7 +355,8 @@
       "locked": "Needs HQ level {{level}}.",
       "empty": "Empty, ready to build.",
       "constructing": "Being built to Lv {{level}}."
-    }
+    },
+    "openWarehouse": "Open Warehouse"
   },
   "upgradeBlocked": {
     "max_level": "Already at max level.",
@@ -363,6 +364,7 @@
     "exceeds_hq": "Upgrade the HQ to level {{level}} first.",
     "queue_busy": "The build queue is busy.",
     "insufficient_resources": "Not enough resources yet.",
+    "warehouse_too_small": "Warehouse too small: raise the Warehouse to level {{level}}.",
     "plot_unavailable": "This plot cannot be built yet.",
     "plot_occupied": "This plot is already taken.",
     "not_found": "Building or plot not found."

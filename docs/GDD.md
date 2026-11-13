@@ -125,6 +125,22 @@ Rumus awal (v1.0):
 
 Tambahan: upgrade level ≥ 5 butuh Geotermal sebesar 10% dari biaya Obsidian (dibulatkan ke 10 terdekat).
 
+### Kurva level tinggi (Fase 11B-1b, diputuskan: varian P5)
+Waktu dan sumber daya sama-sama menjadi batasan di level tinggi. Angkanya di `BUILD_CURVES` (`config/economy.ts`), rumusnya `buildCurveMultiplier` (`formulas/buildings.ts`).
+- **Level 1–5 tidak berubah** (biaya dan durasi persis seperti sebelumnya).
+- **Biaya level 6 / 7 / 8 / 9 / 10:** ×1,35 / ×1,83 / ×2,47 / ×3,33 / ×4,5 (geometris dari level 5, dibulatkan ke 10 per sumber daya). Berlaku untuk semua bangunan, termasuk kolom biaya tabel produksi.
+- **Durasi level 6 / 7 / 8 / 9 / 10:** ×4,6 / ×8,6 / ×13,9 / ×20,9 / ×30 (bentuk 0,5: level tengah mendapat bagian kenaikan yang lebih besar).
+- **Bangunan produksi** mendapat ×6 lagi di semua level (level 1–5 menjadi 1–10 menit; dengan selesai gratis 5 menit di 11B-2 hampir semuanya tetap seketika).
+- **Produksi per jam tidak berubah.** Satu upgrade Markas lv10: 14 j 10 m, biaya 194.850.
+- Sasaran (studi `docs/STUDI_DURASI_11B-1b.md`, skenario dengan antrean kedua dan percepatan 11B-2): Markas lv10 sekitar 3,8 hari kota saja dan 2,6 hari kota + kumpul; antrean dan percepatan memberi 23–31% lebih cepat; tunggu sumber daya tetap 32–59% dari waktu.
+- Antrean yang sudah berjalan saat angka berubah tetap selesai di `endsAt` lamanya, dan batal mengembalikan 50% dari biaya yang dibayar (kolom `paid*`).
+
+### Kapasitas Gudang dan biaya (Fase 11B-1b)
+Biaya Markas tumbuh lebih cepat (±×2,2 per level) dari kapasitas Gudang (×1,5 per level), jadi Gudang menjadi bagian jalur:
+- Upgrade yang **belum terjangkau** dan salah satu sumber daya biayanya **melebihi kapasitas Gudang** ditolak dengan alasan `warehouse_too_small` beserta level Gudang minimum (`warehouseLevelFor`). UI menampilkan "Kapasitas Gudang kurang: naikkan Gudang ke level X" dan tombol "Buka Gudang".
+- Upgrade yang sudah terjangkau (misalnya dari paket yang melebihi kapasitas, keputusan K2) tidak pernah ditolak oleh aturan ini (`DESIGN-TODO`).
+- Gudang minimum untuk upgrade Markas berikutnya: Markas lv1–6 → Gudang lv1; lv7 → lv8 butuh Gudang lv3; lv8 → lv9 butuh lv5; lv9 → lv10 butuh lv7. Setiap level Gudang muat di kapasitas level Gudang sebelumnya.
+
 Kota baru dimulai dengan Markas, Ladang Abu, Tambang Obsidian, dan Gudang di level 1. Bangunan lain level 0 (belum dibangun) dan bisa dibangun begitu syarat Markas terpenuhi. Membangun = naik dari level 0 ke 1 (biaya & waktu level 1).
 
 Antrean & batal: satu antrean pembangunan. Upgrade yang dibatalkan mengembalikan 50% biaya yang dibayar (dibulatkan ke bawah, boleh melebihi kapasitas gudang). Durasi dibulatkan ke detik utuh setelah bonus faksi, sebelum TIME_SCALE.
@@ -209,9 +225,9 @@ Setiap jenis dibuka **berpasangan**: lompatan 1 → 2 instans di antara dua leve
 - Produksi kota = jumlah semua instans. Bonus tetap berlaku di atas tabel: Pangan Penjaga Bara +10% per instans, waktu bangun Orde Obsidian −10%, dan bonus produksi zona Sumbawa Timur +5%.
 - **Jalur standar:** pada Markas level L, semua plot produksi yang terbuka dibangun sampai level L. Syarat tabel (diperiksa `checkProductionTables` di test):
   1. total produksi per sumber daya 0,9–1,1× v1.0 (satu bangunan level L) untuk L = 1..10;
-  2. biaya kumulatif per sumber daya dan total waktu bangun kumulatif 0,9–1,25× v1.0;
+  2. biaya kumulatif per sumber daya dan total waktu bangun kumulatif 0,9–1,25× v1.0 sampai Markas 5. **Sejak 11B-1b** acuan v1.0 diberi kurva yang sama dengan tabel, dan mulai Markas 6 syarat ini diganti 0,75–1,25× acuan berkurva;
   3. produksi, biaya, dan waktu per level naik monoton;
-  4. biaya Markas dan bangunan non-produksi tidak berubah.
+  4. biaya Markas dan bangunan non-produksi tidak berubah (di 11A-1; kurva 11B-1b berlaku untuk semua bangunan).
 - Produksi di bawah 1,0× hanya muncul di level tepat sebelum plot ketiga suatu jenis terbuka (×0,93): Ladang di Markas 2, Tambang di Markas 4, Kilang di Markas 5, Sumur di Markas 8.
 - Waktu balik modal per instans dilaporkan di `docs/BALANCING_REPORT.md`. Yang menyimpang jauh (< 0,75× v1.0) ada di sekitar level penambahan plot; ditandai saja, tidak diratakan.
 
@@ -300,6 +316,7 @@ Statistik T1:
 - Barak harus sudah dibangun. T1 terbuka di Barak lv1, T2 di lv4, T3 di lv7.
 - Batas per batch = 50 × level Barak (dicek saat latihan dimulai).
 - Waktu batch = waktu latih per unit (sesuai tier) × jumlah, dibulatkan ke detik, lalu TIME_SCALE.
+- **Sejak 11B-1b waktu latih ×4** (`MILITARY.trainingTimeMultiplier`): 100 Infanteri T1 = 40 menit. Kekalahan sedang butuh 3–4 jam untuk pulih, kekalahan besar ±10,5 jam.
 - **Satu antrean latihan**, terpisah dari antrean bangunan; keduanya berjalan bersamaan. Upgrade Barak tidak menghentikan latihan yang sedang berjalan.
 - Batal latihan mengembalikan 50% biaya (dibulatkan ke bawah), sama seperti bangunan.
 
@@ -307,7 +324,7 @@ Statistik T1:
 - Kapasitas terluka = 200 × level (0 jika belum dibangun).
 - Pasukan yang sedang dirawat **tetap memakai tempat tidur** sampai sembuh.
 - Jika pasukan terluka masuk melebihi tempat tidur kosong, tempat tidur dibagi **proporsional** antar jenis unit (sisa terbesar, deterministik); sisanya gugur.
-- Rawat sebagian atau semua: biaya 50% biaya latih (dibulatkan ke atas per jenis unit), waktu 30% waktu latih tier yang bersangkutan (dibulatkan ke detik, minimal 1 detik).
+- Rawat sebagian atau semua: biaya 50% biaya latih (dibulatkan ke atas per jenis unit), waktu 30% waktu latih dasar tier yang bersangkutan × 3 sejak 11B-1b (`MILITARY.healingTimeMultiplier`; dibulatkan ke detik, minimal 1 detik).
 - **Satu antrean perawatan**, terpisah dari antrean lain. Batal perawatan mengembalikan pasukan ke daftar terluka dan 50% biaya perawatan.
 
 ### Power
@@ -390,6 +407,7 @@ Rumus ada di `packages/shared/src/formulas/combat.ts` (`resolveBattle`, `splitCa
   - Tambora: 8 kamp, lv 5–8.
 - **Garnisun dan hadiah** per level ada di `config/camps.ts`.
 - **Hadiah (Fase 10B-2, diputuskan):** lv1 1.600, lv2 3.300, lv3 6.000 total sumber daya (sebelumnya jauh di bawah 2× biaya pasukan yang hilang). lv4–8 tidak berubah. Target: hadiah 2–4× nilai pasukan yang hilang untuk kemenangan minimum; batas "≤ 1 jam kumpul tahap awal" tidak bisa dipenuhi bersamaan untuk lv2–3, sehingga rasio yang diutamakan.
+- **Hadiah lv4–7 (Fase 11B-1b):** 18.260 / 29.750 / 47.600 / 70.000 (×1,02 / ×1,07 / ×1,12 / ×1,12); lv8 tetap 88.000. Ini kenaikan terbesar yang menjaga hadiah ≤ 4× biaya korban untuk semua komposisi. Hadiah terhadap biaya satu upgrade Markas di tahap pemain turun dari 1,6–2,5 menjadi 0,5–1,1, karena sasaran "mendekati rasio sebelum P5" tidak bisa dipenuhi bersamaan dengan batas 4× (`DESIGN-TODO`, lihat `docs/TODO.md`).
 - **Garnisun yang rusak tetap rusak**, lalu pulih penuh setelah 15 menit tanpa diserang.
 - **Kamp yang dikalahkan** hilang dan muncul lagi di petak valid acak di zona yang sama setelah 10 menit. Seeder tidak menggandakan kamp yang sedang menunggu muncul.
 - **Hadiah** dibawa pulang oleh march, di luar batas angkut.

@@ -29,6 +29,29 @@ export const ECONOMY = {
   cancelRefundShare: 0.5,
 } as const;
 
+/** A level curve: ×1 up to `keepUpTo`, then rising to ×`atTen` at level 10 (see buildCurveMultiplier). */
+export interface BuildCurve {
+  keepUpTo: number;
+  atTen: number;
+  /** 1 = geometric; below 1 the middle levels take a larger share of the rise. */
+  shape?: number;
+}
+
+/**
+ * Phase 11B-1b (P5, decided 2026-11-13): time and resources both matter at high levels. Levels 1–5
+ * keep their v1.1 durations and costs; from level 6 both rise (DURATIONS ×4.6 / ×8.6 / ×13.9 / ×20.9
+ * / ×30, COSTS ×1.35 / ×1.83 / ×2.47 / ×3.33 / ×4.5 at levels 6–10). Applies to every building:
+ * the formula buildings here (HQ, Warehouse, Barracks, Field Hospital) and, through the generated
+ * PRODUCTION_TABLES, the production instances, whose build time is also ×`productionDurationFactor`
+ * at every level (they were the shortest builds; a second queue needs work beside the HQ).
+ * Production per hour is unchanged. Study: docs/STUDI_DURASI_11B-1b.md.
+ */
+export const BUILD_CURVES = {
+  duration: { keepUpTo: 5, atTen: 30, shape: 0.5 } satisfies BuildCurve,
+  cost: { keepUpTo: 5, atTen: 4.5 } satisfies BuildCurve,
+  productionDurationFactor: 6,
+} as const;
+
 /**
  * v1.0 numbers of the production buildings (one building per type), FROZEN (Phase 11A-1).
  * Used only as the reference of the v1.1 tables (tools/balance), by the city migration

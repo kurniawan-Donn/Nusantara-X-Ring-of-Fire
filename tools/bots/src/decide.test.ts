@@ -9,6 +9,7 @@ import {
   choosePlayerTarget,
   chooseTraining,
   chooseUpgrade,
+  nextChoiceNeedsWarehouse,
   eruptionStageNow,
   isEruptionDanger,
   precheckMarch,
@@ -80,6 +81,21 @@ describe('bot decisions use the shared rules', () => {
     const queue = { buildingId: 'b-hq', plotId: 'hq', buildingKey: 'hq' as const, toLevel: 4, startsAt: '', endsAt: '' };
     expect(chooseUpgrade(city({ queue }), rich, UPGRADE_PRIORITY.builder)).toBeNull();
     expect(chooseUpgrade(city(), poor, UPGRADE_PRIORITY.builder)).toBeNull();
+  });
+
+  it('raises the Warehouse when the next choice costs more than it can hold (Phase 11B-1b)', () => {
+    // HQ 9 → 10 costs 92,790 Food: Warehouse lv3 (22,500) is too small, lv7 is needed.
+    const small = city({ buildings: buildings({ hq: 9, ash_farm: 9, warehouse: 3 }) });
+    const some = { food: 30_000, obsidian: 30_000, sulfur: 30_000, geothermal: 30_000 };
+    expect(nextChoiceNeedsWarehouse(small, some, ['hq'])).toBe(true);
+    expect(chooseUpgrade(small, some, ['hq', 'ash_farm'])).toEqual({ kind: 'upgrade', key: 'warehouse', buildingId: 'b-warehouse' });
+    // Big enough Warehouse: plain saving for the HQ, so the usual fallback applies.
+    const big = city({ buildings: buildings({ hq: 9, ash_farm: 9, warehouse: 7 }) });
+    expect(nextChoiceNeedsWarehouse(big, some, ['hq'])).toBe(false);
+    expect(chooseUpgrade(big, some, ['hq', 'warehouse'])).toEqual({ kind: 'upgrade', key: 'warehouse', buildingId: 'b-warehouse' });
+    expect(chooseUpgrade(big, some, ['hq'], ['hq'])).toBeNull();
+    // Affordable next choice: never detoured.
+    expect(chooseUpgrade(small, rich, ['hq'])).toEqual({ kind: 'upgrade', key: 'hq', buildingId: 'b-hq' });
   });
 
   it('builds a new farm plot before raising the existing farm (Food first, Phase 11A-1)', () => {

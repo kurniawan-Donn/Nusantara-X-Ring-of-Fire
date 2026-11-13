@@ -311,7 +311,7 @@ Penerapan balancing (Fase 10B-2):
   - Rover 25/35/10, pengali biaya T2 1,55 dan T3 2,6 (`units.ts`);
   - garnisun NPC benteng ×3,5 / ×3 / ×4 (`fortress.ts`), hadiah kamp lv1–3 1.600 / 3.300 / 6.000 (`camps.ts`);
   - jendela Material 30 menit, Material tetap level 8 (`eruption.ts`).
-- **Laporan:** `npm run balance` menulis bagian "Perubahan 10B-2" (`tools/balance/src/changes.ts`) dengan membandingkan `tools/balance/data/baseline-10b1.json` (snapshot angka lama, `snapshot.ts`). Snapshot baru: `npm run balance -- --write-baseline <file> "<label>"`. Laporan 10B-1 diarsipkan di `docs/BALANCING_REPORT_10B1.md`.
+- **Laporan:** `npm run balance` menulis bagian "Perubahan 10B-2" (sejak 11B-1b diganti "Perubahan 11B-1b"; versi 10B-2 diarsipkan di `docs/BALANCING_REPORT_11B1.md`) dengan membandingkan `tools/balance/data/baseline-10b1.json` (snapshot angka lama, `snapshot.ts`). Snapshot baru: `npm run balance -- --write-baseline <file> "<label>"`. Laporan 10B-1 diarsipkan di `docs/BALANCING_REPORT_10B1.md`.
   - Ringkasan dan usulan dihitung dari data. `STATUS_10B1` di `proposals.ts` mencatat nasib 9 usulan 10B-1; `proposals(a)` hanya memuat masalah yang masih tersisa.
   - Bagian h membandingkan `botrun.json` dengan `botrun-10b1.json` dan menghitung pertempuran/kumpul di titik Material dari tabel `Report` (read-only).
 - **`balance:botrun`** menerima `--credentials`, `--alliances`, `--seed`, `--out`, `--note`, serta `--server` + `--db` untuk menguji di server kedua (port lain) yang memakai salinan database, tanpa menyentuh `dev.db`.
@@ -398,6 +398,14 @@ Inventori item (Fase 11B-1):
   - `InventoryDrawer.tsx` dan `format.ts` (`formatGameDuration`: waktu game).
   - Ikon item ada di manifest (`itemAssets`, placeholder dari `assets:placeholders`), dan `dev/DevItemTools.tsx`.
 
+Penyeimbangan durasi (Fase 11B-1b):
+- **Config:** `BUILD_CURVES` (`config/economy.ts`: kurva durasi `{keepUpTo 5, atTen 30, shape 0.5}`, kurva biaya `{keepUpTo 5, atTen 4.5}`, `productionDurationFactor` 6), `MILITARY.trainingTimeMultiplier` 4 / `healingTimeMultiplier` 3, `CAMPS.reward` lv4–7 dinaikkan. Level 1–5 tidak berubah.
+- **Rumus:** `buildCurveMultiplier`, `curvedCost`, `warehouseLevelFor` (`formulas/buildings.ts`). `upgradeCost`/`upgradeSeconds` menerapkan kurva untuk bangunan non-produksi; bangunan produksi membawanya lewat `PRODUCTION_TABLES` (dibuat ulang: `solveProductionTables` = `solveBaseTables` 11A-1 + kurva). Waktu rawat dihitung dari waktu latih **dasar** (sebelum ×4).
+- **`checkProductionTables`:** acuan v1.0 di `standardPath(tables, curved = true)` diberi kurva yang sama; pita investasi 0,9–1,25× hanya sampai Markas 5, lalu `TABLE_CONDITIONS.curvedInvestment` 0,75–1,25×; monoton tetap.
+- **`warehouse_too_small`** (`checkUpgrade`/`checkBuild`, dengan `requiredWarehouseLevel`): hanya kalau upgrade belum terjangkau dan biaya melebihi kapasitas Gudang. Client: pesan `upgradeBlocked.warehouse_too_small` + tombol `city.openWarehouse` (`BuildingPanel` prop `onOpenPlot`). Bot: `nextChoiceNeedsWarehouse` di `chooseUpgrade`.
+- **Antrean lama** tetap memakai `endsAt` dan `paid*` yang tersimpan (test `routes/durations11b.test.ts`).
+- **Laporan:** `npm run balance` membandingkan dengan `tools/balance/data/baseline-11b1a.json` (`changes11b.ts`); laporan sebelumnya diarsipkan di `docs/BALANCING_REPORT_11B1.md`. `--duration-study` bersifat historis (P5 sudah di config) dan butuh `--force`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -420,5 +428,5 @@ Inventori item (Fase 11B-1):
   - [x] Fase 11A-2 — Tampilan kota baru (kamera, label, status plot, aset berbasis file)
   - [x] Fase 11A-3 — Prototipe alur aset Blender (render, metadata, latar, LFS)
   - [x] Fase 11B-1 — Inventori item dan sumber item
-  - [ ] Fase 11B-1b — Penyeimbangan durasi (rencana menunggu persetujuan)
+  - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [ ] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua

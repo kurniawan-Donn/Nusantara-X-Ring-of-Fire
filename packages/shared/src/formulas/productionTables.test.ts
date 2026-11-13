@@ -16,9 +16,11 @@ describe('production tables (Phase 11A-1)', () => {
         expect(value).toBeGreaterThanOrEqual(TABLE_CONDITIONS.production[0]);
         expect(value).toBeLessThanOrEqual(TABLE_CONDITIONS.production[1]);
       }
+      // v10 = curved v1.0 reference (11B-1b); the 11A-1 band holds up to HQ 5, the looser curve band after.
+      const band = row.hq <= 5 ? TABLE_CONDITIONS.investment : TABLE_CONDITIONS.curvedInvestment;
       const time = row.v11.seconds / row.v10.seconds;
-      expect(time).toBeGreaterThanOrEqual(TABLE_CONDITIONS.investment[0]);
-      expect(time).toBeLessThanOrEqual(TABLE_CONDITIONS.investment[1]);
+      expect(time).toBeGreaterThanOrEqual(band[0]);
+      expect(time).toBeLessThanOrEqual(band[1]);
     }
   });
 

@@ -28,7 +28,7 @@ import { HospitalTab } from './HospitalTab';
 import { formatClock } from './hooks';
 import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
 import { tabsFor, type PanelTab } from './panelTarget';
-import { plotName, ruinVersion } from './plots';
+import { firstPlot, plotName, ruinVersion } from './plots';
 import { TrainingTab } from './TrainingTab';
 import { TroopsTab } from './TroopsTab';
 
@@ -40,10 +40,12 @@ interface Props {
   serverNow: number;
   onTab: (tab: PanelTab) => void;
   onClose: () => void;
+  /** Open another plot's panel (e.g. the Warehouse when it is too small). */
+  onOpenPlot: (plotId: string) => void;
 }
 
 /** Panel of one plot (Phase 11A-1): its building instance, or the empty/locked/ruin plot. */
-export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, onClose }: Props) {
+export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, onClose, onOpenPlot }: Props) {
   const { t } = useTranslation();
   const plot = plotById(plotId);
   const building = city.buildings.find((b) => b.plotId === plotId) ?? null;
@@ -84,7 +86,15 @@ export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, on
         </>
       )}
       {active === 'building' && buildingKey && plot && (building || isPlotOpen(plot, levelOf(city.buildings, 'hq'))) && (
-        <UpgradeTab plotId={plotId} buildingKey={buildingKey} building={building} city={city} amounts={amounts} serverNow={serverNow} />
+        <UpgradeTab
+          plotId={plotId}
+          buildingKey={buildingKey}
+          building={building}
+          city={city}
+          amounts={amounts}
+          serverNow={serverNow}
+          onOpenPlot={onOpenPlot}
+        />
       )}
       {active === 'train' && <TrainingTab city={city} amounts={amounts} serverNow={serverNow} />}
       {active === 'troops' && <TroopsTab city={city} />}
@@ -106,6 +116,7 @@ function UpgradeTab({
   city,
   amounts,
   serverNow,
+  onOpenPlot,
 }: Omit<Props, 'tab' | 'onTab' | 'onClose'> & { buildingKey: BuildingKey; building: BuildingInstance | null }) {
   const { t, i18n } = useTranslation();
   const { upgrade, build, cancelUpgrade } = useCity();
@@ -143,7 +154,12 @@ function UpgradeTab({
 
   const cost = hasNext ? upgradeCost(buildingKey, nextLevel) : null;
   const durationMs = hasNext ? upgradeDurationMs(buildingKey, nextLevel, bonuses, city.timeScale) : 0;
-  const blockedText = !check.ok ? t(`upgradeBlocked.${check.reason}`, { level: check.requiredHqLevel ?? 0 }) : null;
+  const blockedText = !check.ok
+    ? t(`upgradeBlocked.${check.reason}`, { level: check.requiredWarehouseLevel ?? check.requiredHqLevel ?? 0 })
+    : null;
+  // Phase 11B-1b: a cost above the Warehouse capacity links to the Warehouse.
+  const warehouse = city.buildings.find((b) => b.key === 'warehouse') ?? null;
+  const showWarehouse = !check.ok && check.reason === 'warehouse_too_small' && buildingKey !== 'warehouse';
 
   return (
     <>
@@ -187,6 +203,11 @@ function UpgradeTab({
           <CostList cost={cost} amounts={amounts} />
           <p className="hud-muted">{t('city.duration', { time: formatClock(durationMs) })}</p>
           {blockedText && <p className="blocked-reason">{blockedText}</p>}
+          {showWarehouse && (
+            <button type="button" className="button" onClick={() => onOpenPlot(warehouse?.plotId ?? firstPlot('warehouse'))}>
+              {t('city.openWarehouse')}
+            </button>
+          )}
           <button
             type="button"
             className="button button-primary"

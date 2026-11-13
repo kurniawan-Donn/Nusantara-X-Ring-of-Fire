@@ -3,7 +3,7 @@ import { BUILDING_KEYS } from '../config/buildings';
 import { isPlotOpen, plotById, plotHqLevel } from '../config/cityLayout';
 import { ECONOMY } from '../config/economy';
 import type { ResourceAmounts } from '../config/resources';
-import { upgradeCost } from './buildings';
+import { levelOf, upgradeCost, warehouseLevelFor } from './buildings';
 import { canAfford, missingResources } from './resources';
 
 export const UPGRADE_BLOCK_REASONS = [
@@ -13,6 +13,11 @@ export const UPGRADE_BLOCK_REASONS = [
   'exceeds_hq',
   'queue_busy',
   'insufficient_resources',
+  /**
+   * Phase 11B-1b: not affordable, and some resource of the cost is above what the current Warehouse
+   * can store, so production alone can never pay it (see requiredWarehouseLevel).
+   */
+  'warehouse_too_small',
   /** Ruin, reserve, or a building of a later version. */
   'plot_unavailable',
   /** Something is already built (or being built) on the plot. */
@@ -48,8 +53,10 @@ export type UpgradeCheck =
       cost?: ResourceAmounts;
       /** HQ level needed (locked / exceeds_hq). */
       requiredHqLevel?: number;
-      /** Shortfall (insufficient_resources). */
+      /** Shortfall (insufficient_resources, warehouse_too_small). */
       missing?: ResourceAmounts;
+      /** Warehouse level whose capacity holds the cost (warehouse_too_small). */
+      requiredWarehouseLevel?: number;
     };
 
 function hqLevelOf(buildings: readonly BuildingInstanceRef[]): number {
@@ -59,7 +66,14 @@ function hqLevelOf(buildings: readonly BuildingInstanceRef[]): number {
 function affordable(input: UpgradeCheckInput, key: BuildingKey, targetLevel: number, cost: ResourceAmounts): UpgradeCheck {
   if (input.queueBusy) return { ok: false, reason: 'queue_busy', targetLevel, cost };
   if (!canAfford(input.amounts, cost)) {
-    return { ok: false, reason: 'insufficient_resources', targetLevel, cost, missing: missingResources(input.amounts, cost) };
+    const missing = missingResources(input.amounts, cost);
+    // DESIGN-TODO: only when the cost cannot be paid yet. Stock above capacity (packs, K2) may still
+    // pay a cost bigger than the Warehouse, so an affordable upgrade is never blocked by this rule.
+    const required = warehouseLevelFor(cost);
+    if (required !== null && required > levelOf(input.buildings, 'warehouse')) {
+      return { ok: false, reason: 'warehouse_too_small', targetLevel, cost, missing, requiredWarehouseLevel: required };
+    }
+    return { ok: false, reason: 'insufficient_resources', targetLevel, cost, missing };
   }
   return { ok: true, key, targetLevel, cost };
 }
