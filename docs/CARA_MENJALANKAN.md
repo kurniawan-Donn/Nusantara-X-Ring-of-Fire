@@ -210,6 +210,14 @@ Saat start, server mengisi ulang benteng, titik sumber daya, dan kamp, serta men
 - Prisma 7 tidak menjalankan `generate` setelah `migrate dev`. Kalau membuat migrasi sendiri, jalankan `npx prisma generate` di `apps/server` (atau `npm run dev`).
 - Error tipe seperti "property … does not exist on PrismaClient" biasanya berarti client belum di-generate ulang.
 
+**Checksum migrasi berbeda / `prisma migrate dev` minta reset (CRLF vs LF).** Prisma menyimpan sha256 isi `migration.sql` di tabel `_prisma_migrations` saat migrasi diterapkan. Repository dan CI selalu memakai LF (`.gitattributes`: `*.sql text eol=lf`). Kalau berkas migrasi di working tree pernah tersimpan dengan CRLF (misalnya ditulis alat Windows) lalu diterapkan ke `dev.db`, checksum di `dev.db` tidak cocok dengan berkas LF. Akibatnya `prisma migrate dev` menganggap migrasi itu diubah dan meminta reset.
+- Sekarang `predev` dan `db:migrate` menjalankan `scripts/check-migrations-eol.mjs` lebih dulu, dan menolak berkas migrasi yang mengandung CRLF. Test server memeriksa hal yang sama.
+- Perbaikan manual kalau sudah terlanjur (pernah terjadi di Fase 11B-2 pada `20261117090000_build_queues`):
+  1. Hentikan `npm run dev`, lalu buat cadangan `dev.db` (beserta `-wal`/`-shm`).
+  2. Pastikan berkasnya LF: `git add --renormalize apps/server/prisma/migrations` lalu `git checkout -- apps/server/prisma/migrations`, atau ubah ke LF di editor.
+  3. Bandingkan checksum: `sha256sum apps/server/prisma/migrations/<nama>/migration.sql` dengan `SELECT migration_name, checksum FROM _prisma_migrations` (Prisma Studio atau `better-sqlite3`).
+  4. Kalau yang berbeda hanya baris akhir (isi SQL sama), samakan checksum di `dev.db`: `UPDATE _prisma_migrations SET checksum = '<sha256 LF>' WHERE migration_name = '<nama>';`. Jangan lakukan ini kalau isi SQL-nya memang berbeda; dalam kasus itu, buat migrasi baru.
+
 **`database is locked` saat membuat migrasi.** Dev server memegang database (mode WAL). Hentikan `npm run dev`, jalankan migrasi, lalu nyalakan lagi.
 
 **"Versi peta berbeda" di layar Peta.** Client dan server memakai versi generator peta yang berbeda (misalnya server lama masih berjalan). Mulai ulang `npm run dev` dan muat ulang halaman.

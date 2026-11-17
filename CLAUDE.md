@@ -444,10 +444,15 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
   - `speedupMs` (game ms) di ketiga antrean.
   - Migrasi data mengisi `secondQueueUnlocked` untuk Markas ≥ 4. Antrean lama menjadi slot 1 dengan `endsAt`/`paid*` tetap.
   - Cek salinan DB: `npm run db:check-queues -w @nusantarax/server -- --db <salinan-sebelum-migrasi.db>` (menjalankan `migrate deploy` ke salinan lalu membandingkan; menolak `dev.db`).
+- **Aturan wajib (berkas migrasi LF):** Prisma menyimpan sha256 isi `migration.sql` saat migrasi diterapkan. Berkas migrasi harus selalu LF:
+  - `.gitattributes` memaksanya lewat `*.sql text eol=lf` dan `apps/server/prisma/migrations/** text eol=lf`;
+  - `scripts/check-migrations-eol.mjs` dijalankan sebelum `prisma migrate deploy` (`predev`) dan `db:migrate`, dan ikut diuji (`src/test/migrationsEol.test.ts`);
+  - jangan menulis migrasi dengan alat yang menghasilkan CRLF (misalnya Python `open(..., 'w')` di Windows tanpa `newline='\n'`).
+  - Perbaikan manual `dev.db` ada di `docs/CARA_MENJALANKAN.md` § "Masalah umum".
 - **API (K5, memutus kompatibilitas):**
   - `CityState.queues[]` (`slot`, `speedupMs`) dan `secondQueueUnlocked`; `trainingQueue`/`healingQueue` punya `speedupMs`;
   - `CompletedItem` bangunan punya `slot`, dan semua item antrean punya `via?: 'speedup' | 'free_finish'`;
-  - rute: `POST /api/city/queue/:slot/cancel` (rute tanpa slot dihapus), `POST /api/city/speedup/preview` (item atau mode, tanpa perubahan), `POST /api/city/speedup` (item pilihan), `POST /api/city/speedup/auto` (`mode`, `expect` = item pratinjau; berbeda → `plan_changed` tanpa memakai item), `POST /api/city/queue/:slot/free-finish`.
+  - rute: `POST /api/city/queue/:slot/cancel` (rute tanpa slot dihapus), `POST /api/city/speedup/preview` (item atau mode, tanpa perubahan), `POST /api/city/speedup` (item pilihan), `POST /api/city/speedup/auto` (`mode`, `expect` = item pratinjau; pilihan server sama dengan atau bagian dari `expect` → langsung dipakai, `withinPreview`; item di luar `expect` atau jumlah lebih banyak → `plan_changed` tanpa memakai item), `POST /api/city/queue/:slot/free-finish`.
   - Error `speedup_blocked` (`SPEEDUP_BLOCK_REASONS`, opsional `preview`), ditampilkan client lewat `speedupBlocked.*`.
 - **Server** `city/speedup.ts`, dipanggil lewat `createCityHandler` (`routes/speedup.ts`). Urutannya: catch-up dunia + kota (antrean yang sudah selesai → `queue_finished`, item tidak terpakai) → cek item → `ItemOperation` (`source` `speedup` / `free_finish`, kunci idempoten, hasil = pratinjau) + ledger → `endsAt` dipotong `scaleDuration` → kalau jatuh tempo, `catchUpCity` lagi.
   - `MutationContext.addCompleted` menambahkan penyelesaian itu sesudah `completed` dari catch-up, jadi `city:updated` tetap berurutan.

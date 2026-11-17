@@ -270,6 +270,36 @@ describe('speedups', () => {
     expect(await count('speed_build_15m')).toBe(1);
   });
 
+  it('auto: a pick that is part of the confirmed preview is used at once (time passed, fewer items needed)', async () => {
+    await setup({ hq: 4, unlocked: true });
+    await upgrade('hq');
+    await setEnds(1, at(3.2 * MIN)); // 32 game min left
+    const preview = (await post('/api/city/speedup/preview', { queue: { kind: 'build', slot: 1 }, mode: 'finish' })).json() as { preview: { items: { itemId: string; count: number }[] } };
+    expect(preview.preview.items).toEqual([
+      { itemId: 'speed_build_15m', count: 2 },
+      { itemId: 'speed_any_5m', count: 1 },
+    ]);
+    advance(12_000); // 2 game minutes later: 30 min left, 2 × 15 m is enough
+    const used = await post('/api/city/speedup/auto', { queue: { kind: 'build', slot: 1 }, mode: 'finish', expect: preview.preview.items, idempotencyKey: key() });
+    expect(used.statusCode).toBe(200);
+    expect((used.json() as { preview: { items: unknown[]; finishes: boolean } }).preview).toMatchObject({ items: [{ itemId: 'speed_build_15m', count: 2 }], finishes: true });
+    expect(await count('speed_build_15m')).toBe(1);
+    expect(await count('speed_any_5m')).toBe(5);
+  });
+
+  it('auto: a pick with more items than the confirmed preview is refused and uses nothing', async () => {
+    await setup({ hq: 4, unlocked: true });
+    await upgrade('hq');
+    await setEnds(1, at(1.5 * MIN)); // 15 game min left
+    const preview = (await post('/api/city/speedup/preview', { queue: { kind: 'build', slot: 1 }, mode: 'finish' })).json() as { preview: { items: { itemId: string; count: number }[] } };
+    expect(preview.preview.items).toEqual([{ itemId: 'speed_build_15m', count: 1 }]);
+    await setEnds(1, at(3.2 * MIN)); // the queue now needs more than the preview
+    const refused = await post('/api/city/speedup/auto', { queue: { kind: 'build', slot: 1 }, mode: 'finish', expect: preview.preview.items, idempotencyKey: key() });
+    expect(refused.json()).toMatchObject({ error: 'speedup_blocked', reason: 'plan_changed', preview: { items: [{ itemId: 'speed_build_15m', count: 2 }, { itemId: 'speed_any_5m', count: 1 }] } });
+    expect(await count('speed_build_15m')).toBe(3);
+    expect(await count('speed_any_5m')).toBe(5);
+  });
+
   it('speeds up training and healing too, with their own items', async () => {
     await setup({ hq: 4, unlocked: true });
     await setBuilding(ctx.prisma, cityId, 'barracks', 1);

@@ -69,6 +69,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Diubah
 - Membatalkan antrean bangun kini per antrean. Percepatan yang sudah dipakai tidak dikembalikan; sumber daya tetap kembali 50%.
+- "Pakai otomatis" tidak lagi meminta konfirmasi ulang kalau waktu berjalan membuat pilihan item sama atau lebih hemat dari pratinjau. Konfirmasi ulang hanya diminta kalau dibutuhkan item lain atau lebih banyak item.
 - Upgrade yang biayanya melebihi kapasitas Gudang kini ditolak dengan pesan "Kapasitas Gudang kurang: naikkan Gudang ke level X" dan tombol "Buka Gudang" (hanya jika sumber daya belum cukup).
 - Bot pembangun menaikkan Gudang lebih dulu saat upgrade berikutnya tidak muat di Gudang.
 - Barak lama kini menempati plot Barak Tombak di distrik barat.

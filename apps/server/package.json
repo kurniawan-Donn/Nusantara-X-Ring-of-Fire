@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "postinstall": "node ../../scripts/ensure-env.mjs && prisma generate",
-    "predev": "node ../../scripts/ensure-env.mjs && prisma generate && prisma migrate deploy",
+    "predev": "node ../../scripts/ensure-env.mjs && prisma generate && node scripts/check-migrations-eol.mjs && prisma migrate deploy",
     "dev": "node --watch --watch-preserve-output --import tsx src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "node scripts/check-migrations-eol.mjs && prisma migrate dev",
     "db:studio": "prisma studio",
     "db:reset-world": "node scripts/reset-dev-world.mjs",
     "db:check-layout": "tsx scripts/check-city-layout.ts",

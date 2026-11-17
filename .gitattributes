@@ -1,4 +1,7 @@
 * text=auto eol=lf
+# Prisma stores a checksum of every applied migration file: always LF, never auto-detected (Phase 11B-2).
+*.sql text eol=lf
+apps/server/prisma/migrations/** text eol=lf
 *.png binary
 *.jpg binary
 *.webp binary

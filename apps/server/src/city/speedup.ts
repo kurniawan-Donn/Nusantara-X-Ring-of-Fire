@@ -112,14 +112,14 @@ export async function previewSpeedup(
   return { ok: true, preview: previewOf(row, items, checked.seconds, ctx.at, ctx.timeScale), completed: [], replayed: false };
 }
 
-const sameItems = (a: readonly ItemStack[], b: readonly ItemStack[]) => {
-  const key = (x: readonly ItemStack[]) =>
-    mergeItemStacks(x)
-      .map((s) => `${s.itemId}:${s.count}`)
-      .sort()
-      .join(',');
-  return key(a) === key(b);
-};
+/**
+ * The server's new pick fits inside what the player confirmed: every item of `pick` was in the
+ * preview, never more of it. Equal or cheaper (time passed, less is needed) → use it at once.
+ */
+export function withinPreview(pick: readonly ItemStack[], preview: readonly ItemStack[]): boolean {
+  const allowed = new Map(mergeItemStacks(preview).map((s) => [s.itemId, s.count]));
+  return mergeItemStacks(pick).every((s) => s.count <= (allowed.get(s.itemId) ?? 0));
+}
 
 /** Replay of a stored speedup / free finish (same idempotency key): nothing happens again. */
 async function replay(ctx: SpeedupContext, idempotencyKey: string): Promise<SpeedupOutcome | null> {
@@ -172,7 +172,8 @@ export async function useSpeedup(ctx: SpeedupContext, queue: SpeedupQueue, items
 
 /**
  * POST /api/city/speedup/auto: the server picks the items (planSpeedup on the player's stock, never
- * a client list). `expect` must equal that pick, otherwise nothing is used (`plan_changed`).
+ * a client list). The pick is used when it is the confirmed preview (`expect`) or a part of it;
+ * an item that was not in the preview, or more of one, is refused (`plan_changed`) and nothing is used.
  */
 export async function useAutoSpeedup(
   ctx: SpeedupContext,
@@ -187,7 +188,7 @@ export async function useAutoSpeedup(
   if (!row) return { ok: false, reason: 'queue_finished' };
   const plan = await autoPlan(ctx, row, mode);
   const preview = previewOf(row, plan.items, plan.totalSeconds, ctx.at, ctx.timeScale);
-  if (!sameItems(plan.items, expect)) return { ok: false, reason: 'plan_changed', preview };
+  if (!withinPreview(plan.items, expect)) return { ok: false, reason: 'plan_changed', preview };
   if (plan.items.length === 0) return { ok: false, reason: 'nothing_to_use', preview };
   return useOnRow(ctx, row, plan.items, idempotencyKey);
 }

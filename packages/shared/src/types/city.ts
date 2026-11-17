@@ -237,7 +237,9 @@ export type SpeedupRequest = z.infer<typeof speedupRequestSchema>;
 
 /**
  * POST /api/city/speedup/auto: the server picks the items. `expect` = the items of the preview the
- * player confirmed; when the server's choice differs now, it refuses (`plan_changed`) and uses nothing.
+ * player confirmed. The server's pick now is used when it equals `expect` or is a part of it (time
+ * passed, fewer items are needed); an item not in `expect`, or more of one, is refused
+ * (`plan_changed`) and nothing is used.
  */
 export const speedupAutoRequestSchema = z.object({
   queue: speedupQueueSchema,
