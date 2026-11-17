@@ -9,6 +9,10 @@ import { tierSchema, unitStackSchema, unitTypeSchema } from './units';
 
 const point = z.object({ x: z.number(), y: z.number() });
 const tile = z.object({ x: z.number().int(), y: z.number().int() });
+/** Phase 11C: survivors a battle or a gathering march brought (rejected = Lodge full, not kept). */
+export const survivorGainSchema = z.object({ count: z.number().int(), rejected: z.number().int() });
+export type SurvivorGain = z.infer<typeof survivorGainSchema>;
+
 const amounts = z.object({ food: z.number(), obsidian: z.number(), sulfur: z.number(), geothermal: z.number() });
 const stack = z.object({ unitType: unitTypeSchema, tier: tierSchema, count: z.number().int() });
 
@@ -129,6 +133,8 @@ export const gatherReportSchema = z.object({
   pointExpired: z.boolean().default(false),
   /** Items earned (Eruption Material, Phase 11B-1). */
   items: z.array(itemStackSchema).default([]),
+  /** Survivors found on the way home (Phase 11C). */
+  survivors: survivorGainSchema.nullable().default(null),
 });
 
 export const scoutReportSchema = z.object({
@@ -197,6 +203,8 @@ export const battleReportSchema = z.object({
   owners: z.array(participant.extend({ army })).default([]),
   /** Items the report's owner earned (camp drop, Eruption Material taken; Phase 11B-1). */
   items: z.array(itemStackSchema).default([]),
+  /** Survivors rescued from an Ash Walker camp (Phase 11C). */
+  survivors: survivorGainSchema.nullable().default(null),
 });
 
 export const ATTACK_CANCEL_REASONS = [

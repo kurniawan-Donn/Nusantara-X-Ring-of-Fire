@@ -486,6 +486,37 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
   - Markas 6: tanpa tuas (cadangan T7 di `docs/TODO.md`).
 - **Konfigurasi preview (`.claude/launch.json`):** berkas lokal per mesin yang di-ignore git, dibuat dari `.claude/launch.example.json` oleh `scripts/ensure-launch.mjs` (`postinstall` root). Konfigurasi khusus mesin (misalnya `dev-node24` di mesin ini, karena `npm` di PATH runner preview adalah Node 22 sedangkan `better-sqlite3` dikompilasi untuk Node 24) hanya ditambahkan di berkas lokal. Jangan meng-commit `launch.json`.
 
+Penyintas dan Pondok Penyintas (Fase 11C-1):
+- **Config:** `config/survivors.ts` (`SURVIVORS`: kapasitas Pondok, `naturalShare`, `naturalIntervalSeconds`, `slotsByLevel`, `slotBuildings`, bonus per pekerja, latih/rawat −5%, tukang +1% maks +10%, `rescuePerWin`, `found`, `newCity`, `update`; `SURVIVOR_SOURCES`, `AUTO_ASSIGN_PRIORITIES`).
+  - `survivor_lodge` sekarang `BuildingKey`: kelas non-produksi P5, basis seperti Barak. Plot `survivor_lodge` dibuka `{ hqLevel: 1 }` dengan `startingLevel: 1`. `CITY_LAYOUT.version` tidak naik, dan `layoutHash` aset tidak berubah.
+- **Rumus murni:** `formulas/survivors.ts`:
+  - kapasitas dan slot: `lodgeCapacity`, `naturalCap`, `slotsFor`, `effectiveWorkers`;
+  - kedatangan alami: `naturalArrivals`, `naturalIntervalRealMs`;
+  - sumber: `expectedRescue`/`rescueRoll` (floor + sisa), `foundChance`/`foundRoll` (tanpa undian kalau muatan 0);
+  - bonus: `trainingTimeMultiplier`/`healingTimeMultiplier`, `idleBuildBonus`/`idleBuildDurationMultiplier`;
+  - penugasan: `checkAssign`, `planAutoAssign`.
+  - Rumus lama mendapat parameter yang hasilnya sama persis saat nilainya 1/0: `BuildingRef.workers?` di `cityEconomy` (bonus pekerja hanya untuk kota v1.1), `upgradeDurationMs(…, speedMultiplier)`, `trainingDurationMs(…, multiplier)`, `healingDurationMs(…, multiplier)`.
+- **Skema (migrasi `survivors`):**
+  - `City.survivors` + `City.survivorsNextAt` (null = batas alami tercapai);
+  - `Building.workers`;
+  - `BuildingUpgrade.buildSpeedMultiplier` dan `Training/HealingQueue.timeMultiplier`: bonus yang dikunci saat mulai (audit; `endsAt` sudah memuatnya);
+  - tabel `SurvivorLedger` (unik `[cityId, idempotencyKey]`).
+  - Cek salinan DB: `npm run db:check-survivors -w @nusantarax/server -- --db <salinan-sebelum-migrasi.db>`.
+- **Server:**
+  - `survivors/store.ts`: `grantSurvivors` = SATU pintu (camp, gather, quest, update, dev; kelebihan ditolak dan dikembalikan ke pemanggil untuk laporan), `changeSurvivorsDev`.
+  - `catchUpCity`: kedatangan alami sebagai kejadian berurutan waktu bersama antrean. Pondok yang selesai menjadwalkan ulang dari saat itu. Ledger alami satu baris per catch-up (K6).
+  - Rute `survivors/routes.ts`: `POST /api/city/survivors/assign` dan `/auto` (target mutlak, jadi pengulangan memberi hasil sama). Tolakan `survivors_blocked` (`SURVIVOR_BLOCK_REASONS`).
+  - Bonus dikunci di `routes/city.ts`: tukang (menganggur) saat bangun/upgrade mulai, pekerja Barak/RS saat latih/rawat mulai.
+  - Penyelamatan di `march/battle.ts` (setelah drop item; kota penyerang di-catch-up dulu) dan temuan di `arriveHome`. Hasilnya `CompletedItem` `{ kind: 'survivors' }` dan `survivors` di laporan battle/gather.
+  - Kota baru: `newCityLayout()` memberi 2 Penyintas (ledger `new_city`). Kota lama: `syncSurvivors` saat start (setelah `syncUpdateGifts`).
+  - Endpoint dev: `POST /api/dev/survivors {delta}`, `/survivors/next {inGameSeconds}`, `/survivors/workers`, `GET /api/dev/survivors/ledger`.
+- **Event 11E:** `events/gameEvents.ts` (`GameEventBus`, `app.gameEvents`), dipancarkan dari `app.notifyPlayer` (`eventsFromCompleted`) dan dari rute penugasan (`afterCommit`). Event tidak disimpan, jadi 11E menghitung kemajuan dari data tersimpan.
+- **Balance:**
+  - `sim/survivors.ts` berisi profil builder/gatherer/raider, `activityPerDay`, `productionWithWorkers`, `PROPOSED_SURVIVORS`/`PROPOSED_LODGE_COST`/`LODGE_RULE`;
+  - `sim/queues.ts` punya opsi `survivors` (kedatangan, penolakan, penugasan tiap jam, bonus tukang dikunci, aturan naik Pondok);
+  - `survivors11c.ts` berisi bagian laporan "Fase 11C".
+- Client 11C-1 hanya minimal: warna placeholder + sprite Pondok (`assets:placeholders`), toast `survivors.toast.*`. UI lengkap dan bot di 11C-2.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -511,3 +542,4 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
   - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
+  - [ ] Fase 11C — Penyintas dan Pondok Penyintas (11C-1 data/server/simulasi selesai; angka final menunggu persetujuan; 11C-2 UI dan bot)

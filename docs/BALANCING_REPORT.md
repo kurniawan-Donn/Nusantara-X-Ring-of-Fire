@@ -2,6 +2,72 @@
 
 Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-17 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
 
+## Fase 11C: Penyintas
+
+Simulasi kota skenario c 11B-2 (aturan antrean nyata, item percepatan) ditambah Penyintas (`tools/balance/src/sim/survivors.ts`, rumus sama dengan `formulas/survivors.ts`). Profil: builder (kedatangan alami saja), gatherer (alami + temuan saat kumpul, semua march sepanjang hari), raider (alami + penyelamatan, semua isi ulang stamina di kamp tahapnya). Penugasan memakai `planAutoAssign` (Seimbang) setiap jam waktu game. Strategi a: semua ditugaskan; b: sisakan 5 sebagai tukang (+1% kecepatan bangun per orang). Aturan pemain: Pondok dinaikkan (sebelum pilihan lain) begitu kedatangan alami berhenti, paling tinggi sampai level Markas. Bonus waktu dikunci saat antrean mulai. Pembanding = skenario c 11B-2 tanpa Penyintas. Tanda + = lebih cepat, − = lebih lambat.
+
+### Angka final usulan (BELUM di config; menunggu persetujuan sebelum commit `balance:`)
+
+| Angka | Draf rencana (config sekarang) | Usulan |
+| --- | --- | --- |
+| Kapasitas Pondok lv1–10 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 |
+| Batas kedatangan alami | 50% kapasitas | 50% kapasitas |
+| Kedatangan alami | 1 tiap 3 j 0 m | 1 tiap 3 j 0 m |
+| Bonus produksi per pekerja | 10% | 10% |
+| Penyelamatan per kemenangan kamp lv1–8 (per 100 stamina) | 0,04 / 0,04 / 0,07 / 0,14 / 0,25 / 0,36 / 0,50 / 0,60 | 0,03 (0,75) / 0,03 (0,75) / 0,05 (0,83) / 0,10 (1,00) / 0,19 (1,19) / 0,30 (1,76) / 0,38 (2,00) / 0,45 (2,25) |
+| Temuan saat kumpul | min(0,30, muatan ÷ 40.000) | min(0,30, muatan ÷ 55.000) |
+| Biaya Pondok (total 4 sumber daya) | basis Barak ×1: lv1 270 / lv5 1.850 / lv6 4.000 / lv8 18.670 / lv10 87.270 | ×0,50: lv1 140 / lv5 930 / lv6 2.000 / lv8 9.340 / lv10 43.640 |
+| Waktu Pondok | lv1 < 1 m, lv6 15 m, lv10 7 j 5 m | tetap |
+| Latih / rawat per pekerja Barak / RS | −5% / −5% | tetap |
+| Tukang menganggur | +1% kecepatan bangun per orang, maks +10% | tetap |
+
+### Sumber per tahap (laju di bawah kapasitas)
+
+Sasaran: separuh atas kapasitas (di atas batas alami) terisi dalam ±1–2 hari bermain aktif, raider ÷ gatherer 0,8–1,2. Pondok tiap tahap diasumsikan Markas − 1.
+
+| Tahap | Raider | Gatherer | Raider ÷ gatherer | Alami mengisi separuh bawah |
+| --- | --- | --- | --- | --- |
+| Markas 5 (Pondok lv4, separuh atas 5) | 2,40/hari → 2,08 hari (kamp lv3) | 2,66/hari → 1,88 hari | 0,90 | 15 j |
+| Markas 7 (Pondok lv6, separuh atas 8) | 5,08/hari → 1,57 hari (kamp lv6) | 5,53/hari → 1,45 hari | 0,92 | 21 j |
+| Markas 9 (Pondok lv8, separuh atas 11) | 5,76/hari → 1,91 hari (kamp lv7) | 5,53/hari → 1,99 hari | 1,04 | 33 j |
+
+Draf rencana (config sekarang) untuk pembanding:
+
+| Tahap | Raider | Gatherer | Raider ÷ gatherer | Alami mengisi separuh bawah |
+| --- | --- | --- | --- | --- |
+| Markas 5 (Pondok lv4, separuh atas 5) | 3,36/hari → 1,49 hari (kamp lv3) | 3,66/hari → 1,37 hari | 0,92 | 15 j |
+| Markas 7 (Pondok lv6, separuh atas 8) | 6,10/hari → 1,31 hari (kamp lv6) | 7,60/hari → 1,05 hari | 0,80 | 21 j |
+| Markas 9 (Pondok lv8, separuh atas 11) | 7,58/hari → 1,45 hari (kamp lv7) | 7,60/hari → 1,45 hari | 1,00 | 33 j |
+
+### Progres, produksi, dan penolakan (usulan)
+
+| Profil | Strategi | Markas 5 | Markas 6 | Markas 10 | Produksi (rata-rata waktu) | Masuk: alami / kegiatan | Ditolak (Pondok penuh) | Pondok, Penyintas di Markas 6 | di Markas 10 | Tunggu antrean: 11B-2 → 11C |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| builder (kota saja) | a (semua ditugaskan) | 4 j 32 m (+3%) | 8 j 28 m (−3%) | 96 j 37 m (−6%) | +7% | 11 / 0 | 0 dari 0 (0%) | lv4, 4 (4 kerja) | lv9, 13 (13 kerja) | 38% → 37% |
+| builder (kota saja) | b (sisakan 5 tukang) | 4 j 57 m (−6%) | 8 j 36 m (−5%) | 97 j 48 m (−7%) | +3% | 11 / 0 | 0 dari 0 (0%) | lv4, 4 (0 kerja) | lv9, 13 (8 kerja) | 38% → 33% |
+| gatherer (kota + kumpul) | a (semua ditugaskan) | 1 j 53 m (−1%) | 3 j 59 m (+0%) | 63 j 50 m (−4%) | +8% | 5 / 14 | 0 dari 14 (0%) | lv3, 3 (3 kerja) | lv9, 21 (21 kerja) | 65% → 65% |
+| gatherer (kota + kumpul) | b (sisakan 5 tukang) | 1 j 55 m (−3%) | 4 j 1 m (−1%) | 61 j 43 m (−1%) | +5% | 5 / 13 | 0 dari 13 (0%) | lv3, 3 (0 kerja) | lv9, 20 (15 kerja) | 65% → 64% |
+| raider (kota saja, hadiah kamp tidak dihitung) | a (semua ditugaskan) | 4 j 32 m (+3%) | 8 j 28 m (−3%) | 94 j 57 m (−4%) | +10% | 4 / 20 | 0 dari 20 (0%) | lv4, 4 (4 kerja) | lv9, 26 (26 kerja) | 38% → 40% |
+| raider (kota saja, hadiah kamp tidak dihitung) | b (sisakan 5 tukang) | 4 j 57 m (−6%) | 8 j 36 m (−5%) | 95 j 50 m (−5%) | +7% | 4 / 20 | 0 dari 20 (0%) | lv4, 4 (0 kerja) | lv9, 26 (21 kerja) | 38% → 34% |
+
+Acuan 11B-2 skenario c: Markas 6 3 j 59 m kota + kumpul; Markas 10 3,81 hari kota saja dan 2,55 hari kota + kumpul.
+
+### Grid tuas (strategi a)
+
+| Varian | Builder Markas 6 / 10 | Gatherer Markas 6 / 10 | Raider Markas 6 / 10 | Produksi b / g / r | Ditolak g / r | Separuh atas Markas 7: raider / gatherer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pondok ×1,00, sumber ×1,00 | −9% / −15% | −2% / −8% | −16% / −11% | +7% / +10% / +11% | 0% / 22% | 1,31 / 1,05 hari |
+| Pondok ×1,00, sumber ×0,75 | −9% / −15% | −2% / −8% | −9% / −12% | +7% / +9% / +10% | 0% / 0% | 1,75 / 1,40 hari |
+| Pondok ×0,50, sumber ×1,00 | −3% / −6% | +0% / −4% | −7% / −4% | +7% / +10% / +11% | 0% / 16% | 1,31 / 1,05 hari |
+| Pondok ×0,50, sumber ×0,75 | −3% / −6% | +0% / −4% | −3% / −4% | +7% / +9% / +10% | 0% / 0% | 1,75 / 1,40 hari |
+
+### Temuan
+
+- Bonus produksi Penyintas (+5–11% rata-rata waktu) terpakai untuk membayar Pondok, yang juga memakan slot antrean. Waktu ke Markas 6 dan Markas 10 tidak pernah turun lebih dari 10% di varian mana pun. Dengan Pondok berbiaya penuh, progres malah lebih lambat sampai ±15%, karena pemain di simulasi selalu menaikkan Pondok begitu kedatangan alami berhenti.
+- Pondok ×0,5 dan sumber ×0,75 membuat perlambatannya kecil (0–6%), penolakan hampir hilang, dan separuh atas kapasitas terisi dalam ±1,4–2 hari untuk kedua profil.
+- Kedatangan alami tiap 3 jam mengisi separuh bawah kapasitas dalam setengah sampai dua hari, tergantung level Pondok. Builder hanya mendapat Penyintas dari sini, jadi bonusnya paling kecil.
+- Raider di simulasi ini tidak menghitung hadiah sumber daya kamp (hanya Penyintas), jadi waktu Markas raider = kota saja. Rasio pendapatan raider ÷ gatherer (laporan 11B-1c) tidak berubah karena bonus produksi sama untuk keduanya. Pengurangan waktu latih/rawat (−5% per pekerja) tidak menambah laju serangan, karena serangan dibatasi stamina.
+
 ## Fase 11B-2: antrean kedua, percepatan, anggaran
 
 Simulasi kota (`tools/balance/src/sim/queues.ts`) kini memakai aturan game yang sebenarnya: `checkBuild`/`checkUpgrade` dengan dua slot (instans yang sama tidak boleh di dua antrean, batas level = Markas saat ini), antrean kedua terbuka saat upgrade Markas mencapai lv4 (`unlocksSecondQueue`), selesai gratis lewat `canFreeFinish` (≤ 5 m), dan percepatan berupa ITEM utuh yang dipilih `planSpeedup(…, 'no_waste')` pada slot yang selesai paling akhir, sampai ambang selesai gratis. Pemain diasumsikan selalu aktif (selesai gratis langsung ditekan). Waktu game, TIME_SCALE=1.
@@ -489,7 +555,7 @@ Per faksi (varian kota saja):
 | Klan Penjaga Bara | 4 j 50 m | 8 j 32 m | 117 j 38 m |
 | Serikat Maritim Krakatau | 4 j 50 m | 8 j 42 m | 120 j 7 m |
 
-Level akhir (kota saja): Markas Kaldera 10, Gudang 7, Tambang Obsidian #1 8, Ladang Abu #1 8, Tambang Obsidian #2 8, Ladang Abu #2 8, Kilang Sulfur #1 8, Kilang Sulfur #2 8, Ladang Abu #3 8, Sumur Geotermal #1 8, Sumur Geotermal #2 8, Tambang Obsidian #3 8, Ladang Abu #4 8, Kilang Sulfur #3 8, Ladang Abu #5 8, Tambang Obsidian #4 8, Kilang Sulfur #4 8, Sumur Geotermal #3 8. Barak dan Rumah Sakit tidak dibangun karena pemain ini tidak bertempur.
+Level akhir (kota saja): Markas Kaldera 10, Gudang 7, survivor_lodge 1, Tambang Obsidian #1 8, Ladang Abu #1 8, Tambang Obsidian #2 8, Ladang Abu #2 8, Kilang Sulfur #1 8, Kilang Sulfur #2 8, Ladang Abu #3 8, Sumur Geotermal #1 8, Sumur Geotermal #2 8, Tambang Obsidian #3 8, Ladang Abu #4 8, Kilang Sulfur #3 8, Ladang Abu #5 8, Tambang Obsidian #4 8, Kilang Sulfur #4 8, Sumur Geotermal #3 8. Barak dan Rumah Sakit tidak dibangun karena pemain ini tidak bertempur.
 
 ## b. Pasukan
 

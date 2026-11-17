@@ -16,6 +16,8 @@ export const BUILDING_KEYS = [
   'warehouse',
   'barracks',
   'field_hospital',
+  /** Phase 11C: Survivor Lodge (capacity in config/survivors.ts). */
+  'survivor_lodge',
 ] as const;
 export type BuildingKey = (typeof BUILDING_KEYS)[number];
 
@@ -66,6 +68,12 @@ export const BUILDINGS: Readonly<Record<BuildingKey, BuildingConfig>> = {
   field_hospital: {
     key: 'field_hospital',
     baseCost: cost(120, 100, 0),
+    baseDurationSec: 30,
+  },
+  // Phase 11C (decision K1): non-production class with the P5 curves, Barracks-like base.
+  survivor_lodge: {
+    key: 'survivor_lodge',
+    baseCost: cost(150, 120, 0),
     baseDurationSec: 30,
   },
 };

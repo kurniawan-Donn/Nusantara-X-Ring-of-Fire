@@ -10,7 +10,6 @@ import type { BuildingKey } from './buildings';
 
 /** Buildings planned for later versions; their plots show as ruins until then. */
 export const FUTURE_BUILDING_KEYS = [
-  'survivor_lodge',
   'ember_market',
   'spear_barracks',
   'cavalry_stable',
@@ -79,7 +78,8 @@ export const CITY_LAYOUT = {
     plot('hq', 'hq', 10, 10, 'center', hq(0), 1, { size: 3, startingLevel: 1 }),
     // Centre
     plot('warehouse', 'warehouse', 7, 8, 'center', hq(1), 1, { startingLevel: 1 }),
-    plot('survivor_lodge', 'survivor_lodge', 7, 13, 'center', ruin('1.1')),
+    // Phase 11C: open from the start (new cities get it at level 1; older cities via syncSurvivors).
+    plot('survivor_lodge', 'survivor_lodge', 7, 13, 'center', hq(1), 1, { startingLevel: 1 }),
     plot('ember_market', 'ember_market', 14, 13, 'center', ruin('1.1')),
     // DESIGN-TODO: districts of the Research Center, Embassy and Hero Hall are not in the GDD (placed per the 11A-1 map).
     plot('research_center', 'research_center', 14, 8, 'center', ruin('1.3')),

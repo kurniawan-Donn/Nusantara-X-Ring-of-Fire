@@ -56,7 +56,7 @@ describe('city layout', () => {
   });
 
   it('shows future buildings as ruins and hides reserve plots', () => {
-    for (const type of ['cavalry_stable', 'archery_range', 'scout_tower', 'research_center', 'embassy', 'hero_hall', 'survivor_lodge', 'ember_market'] as const) {
+    for (const type of ['cavalry_stable', 'archery_range', 'scout_tower', 'research_center', 'embassy', 'hero_hall', 'ember_market'] as const) {
       const [p] = plotsOfType(type);
       expect(p && isPlotOpen(p, 10)).toBe(false);
       expect(p && 'version' in p.unlock).toBe(true);
@@ -65,10 +65,11 @@ describe('city layout', () => {
     expect(plotsOfType('barracks')[0]).toMatchObject({ id: 'spear_barracks', district: 'west', convertsTo: { version: '1.2', type: 'spear_barracks' } });
   });
 
-  it('starts a city with HQ, Warehouse, Ash Farm #1 and Obsidian Mine #1 (farm #2 and mine #2 empty)', () => {
+  it('starts a city with HQ, Warehouse, Survivor Lodge, Ash Farm #1 and Obsidian Mine #1 (farm #2 and mine #2 empty)', () => {
     expect(startingBuildings()).toEqual([
       { plotId: 'hq', key: 'hq', level: 1 },
       { plotId: 'warehouse', key: 'warehouse', level: 1 },
+      { plotId: 'survivor_lodge', key: 'survivor_lodge', level: 1 },
       { plotId: 'obsidian_mine_1', key: 'obsidian_mine', level: 1 },
       { plotId: 'ash_farm_1', key: 'ash_farm', level: 1 },
     ]);

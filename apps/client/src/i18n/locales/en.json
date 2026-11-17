@@ -174,7 +174,8 @@
       "minutes": "Invalid minutes.",
       "level": "Level 1–10.",
       "stamina": "Stamina 0–10,000.",
-      "remaining": "Time left must be 0 to 30 days of game time."
+      "remaining": "Time left must be 0 to 30 days of game time.",
+      "survivors": "Survivor change must be −100 to 100."
     },
     "alliance": {
       "name": "Alliance name: 3–20 characters.",
@@ -194,6 +195,10 @@
     },
     "speedup": {
       "items": "Choose 1–20 kinds of speedup items."
+    },
+    "survivors": {
+      "workers": "Invalid worker count.",
+      "reserve": "Invalid reserve."
     }
   },
   "errors": {
@@ -225,7 +230,8 @@
     "migration_blocked": "Migration is not possible right now.",
     "eruption_active": "An eruption or its warning is already under way.",
     "item_blocked": "The item cannot be used.",
-    "speedup_blocked": "The speedup cannot be used."
+    "speedup_blocked": "The speedup cannot be used.",
+    "survivors_blocked": "Survivors cannot be assigned like that."
   },
   "buildings": {
     "hq": {
@@ -262,7 +268,7 @@
     },
     "survivor_lodge": {
       "name": "Survivor Lodge",
-      "description": "Home of the Survivors assigned to city buildings. Coming in a later v1.1 update."
+      "description": "Home of the survivors. Its capacity rises with each level. Assigned survivors boost buildings; idle ones speed up construction."
     },
     "ember_market": {
       "name": "Ember Market",
@@ -1241,5 +1247,12 @@
     "plan_changed": "The item choice changed. Check it and confirm again.",
     "nothing_to_use": "No item can be used for this mode.",
     "free_finish_too_early": "The time left is still above the free finish threshold."
+  },
+  "survivors": {
+    "toast": {
+      "camp": "{{count}} survivor(s) rescued from the camp.",
+      "gather": "{{count}} survivor(s) found while gathering.",
+      "full": "Lodge full: {{rejected}} survivor(s) could not be taken in."
+    }
   }
 }

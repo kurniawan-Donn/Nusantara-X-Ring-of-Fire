@@ -66,8 +66,9 @@ export function trainingSecondsPerUnit(unitType: UnitType, tier: Tier): number {
 }
 
 /** Real-time duration of a training batch: per-unit time × count, whole seconds, then TIME_SCALE. */
-export function trainingDurationMs(unitType: UnitType, tier: Tier, count: number, timeScale: number): number {
-  const seconds = Math.round(trainingSecondsPerUnit(unitType, tier) * count);
+export function trainingDurationMs(unitType: UnitType, tier: Tier, count: number, timeScale: number, multiplier = 1): number {
+  // Phase 11C: `multiplier` = Barracks workers (trainingTimeMultiplier), locked when the batch starts.
+  const seconds = Math.round(trainingSecondsPerUnit(unitType, tier) * count * multiplier);
   return scaleDuration(seconds * 1000, timeScale);
 }
 
@@ -82,10 +83,11 @@ export function healingCost(stacks: readonly UnitStack[]): ResourceAmounts {
 }
 
 /** Healing time: share of the (tier-specific) base training time × healingTimeMultiplier, whole seconds, min 1 s, then TIME_SCALE. */
-export function healingDurationMs(stacks: readonly UnitStack[], timeScale: number): number {
+export function healingDurationMs(stacks: readonly UnitStack[], timeScale: number, multiplier = 1): number {
   let seconds = 0;
   for (const stack of stacks) seconds += baseTrainingSeconds(stack.unitType, stack.tier) * stack.count;
-  const healSeconds = Math.max(1, Math.round(seconds * MILITARY.healTimeShare * MILITARY.healingTimeMultiplier));
+  // Phase 11C: `multiplier` = Hospital workers (healingTimeMultiplier), locked when the batch starts.
+  const healSeconds = Math.max(1, Math.round(seconds * MILITARY.healTimeShare * MILITARY.healingTimeMultiplier * multiplier));
   return scaleDuration(healSeconds * 1000, timeScale);
 }
 

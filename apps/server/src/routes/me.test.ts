@@ -39,9 +39,12 @@ describe('POST /api/me/faction', () => {
     expect(city.buildings.map((b) => [b.plotId, b.level])).toEqual([
       ['hq', 1],
       ['warehouse', 1],
+      ['survivor_lodge', 1],
       ['obsidian_mine_1', 1],
       ['ash_farm_1', 1],
     ]);
+    // Phase 11C: 2 idle survivors, at the level-1 natural limit (nothing scheduled).
+    expect(city.survivors).toMatchObject({ total: 2, idle: 2, capacity: 4, naturalCap: 2, nextArrivalAt: null });
   });
 
   it('allows exactly one free change and keeps the city', async () => {

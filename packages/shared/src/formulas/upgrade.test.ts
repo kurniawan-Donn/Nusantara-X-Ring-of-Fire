@@ -79,7 +79,9 @@ describe('checkBuild (empty plot → level 1)', () => {
   it('refuses occupied plots, ruins, reserve plots and unknown ids', () => {
     expect(checkBuild(input(), 'ash_farm_1')).toMatchObject({ ok: false, reason: 'plot_occupied' });
     expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'cavalry_stable')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
-    expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'survivor_lodge')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
+    // Phase 11C: the Survivor Lodge plot is a real building, occupied from the start.
+    expect(checkBuild(input(), 'survivor_lodge')).toMatchObject({ ok: false, reason: 'plot_occupied' });
+    expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'ember_market')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
     expect(checkBuild(input({ buildings: withHq(10), amounts: rich }), 'reserve_1')).toMatchObject({ ok: false, reason: 'plot_unavailable' });
     expect(checkBuild(input(), 'moon_base')).toMatchObject({ ok: false, reason: 'not_found' });
   });

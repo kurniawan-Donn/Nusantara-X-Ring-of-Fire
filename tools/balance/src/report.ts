@@ -5,6 +5,7 @@ import { proposals, STATUS_10B1 } from './proposals';
 import { changesSection11b } from './changes11b';
 import { staminaSection } from './stamina11c';
 import { speedupSection11b2 } from './speedup11b2';
+import { survivorSection11c } from './survivors11c';
 import { citySection } from './cityReport';
 import type { Snapshot } from './snapshot';
 import { COMPOSITIONS } from './sim/battle';
@@ -439,6 +440,8 @@ export function buildReport(a: Analysis, generatedAt: Date, baseline: Snapshot |
     '# Laporan balancing — Nusantara X: Ring of Fire',
     '',
     `Dibuat oleh \`npm run balance\` (\`tools/balance\`) pada ${generatedAt.toISOString().slice(0, 10)} dari rumus dan config \`@nusantarax/shared\`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.`,
+    '',
+    survivorSection11c(),
     '',
     speedupSection11b2(),
     '',

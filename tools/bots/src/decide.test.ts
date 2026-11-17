@@ -32,7 +32,7 @@ const poor = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
 function buildings(levels: Partial<Record<BuildingKey, number>>): CityState['buildings'] {
   return (Object.entries(levels) as [BuildingKey, number][])
     .filter(([, level]) => level > 0)
-    .map(([key, level]) => ({ id: `b-${key}`, plotId: plotsOfType(key)[0]?.id ?? key, key, level }));
+    .map(([key, level]) => ({ id: `b-${key}`, plotId: plotsOfType(key)[0]?.id ?? key, key, level, workers: 0 }));
 }
 
 function city(over: Partial<CityState> = {}): CityState {
@@ -55,6 +55,7 @@ function city(over: Partial<CityState> = {}): CityState {
     unreadReports: 0,
     shieldUntil: null,
     stamina: { value: 120, at: new Date().toISOString(), max: 120, regenPerHour: 12 },
+    survivors: { total: 2, idle: 2, capacity: 4, naturalCap: 2, nextArrivalAt: null, idleBuildBonus: 0.02 },
     incomingAttacks: [],
     zone: 'sumbawa_west',
     migrationUsed: true,
@@ -114,7 +115,7 @@ describe('bot decisions use the shared rules', () => {
     const max = city({ buildings: buildings({ hq: 10, ash_farm: 1, obsidian_mine: 1, warehouse: 1, barracks: 2 }) });
     expect(chooseUpgrade(max, rich, ['ash_farm'])).toEqual({ kind: 'build', key: 'ash_farm', plotId: 'ash_farm_2' });
     // Every open farm plot built: the lowest instance is raised.
-    const full = city({ buildings: [...buildings({ hq: 3, obsidian_mine: 1, warehouse: 1 }), ...[3, 1, 2].map((level, i) => ({ id: `f${i + 1}`, plotId: `ash_farm_${i + 1}`, key: 'ash_farm' as const, level }))] });
+    const full = city({ buildings: [...buildings({ hq: 3, obsidian_mine: 1, warehouse: 1 }), ...[3, 1, 2].map((level, i) => ({ id: `f${i + 1}`, plotId: `ash_farm_${i + 1}`, key: 'ash_farm' as const, level, workers: 0 }))] });
     expect(chooseUpgrade(full, rich, ['ash_farm'])).toEqual({ kind: 'upgrade', key: 'ash_farm', buildingId: 'f2' });
     // Builder picks the farm right after the HQ; with the HQ capped it builds farm #2.
     expect(chooseUpgrade(city(), rich, UPGRADE_PRIORITY.builder.filter((k) => k !== 'hq'))).toEqual({ kind: 'build', key: 'ash_farm', plotId: 'ash_farm_2' });

@@ -289,6 +289,7 @@ export const assetManifest = {
       warehouse: 0x8a7a5c,
       barracks: 0x6b7480,
       field_hospital: 0xb8b2a6,
+      survivor_lodge: 0x9c7a4f,
     } satisfies Record<BuildingKey, number>,
 
     /** World map placeholders (Phase 4). */

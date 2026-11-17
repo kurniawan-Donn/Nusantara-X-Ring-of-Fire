@@ -1,4 +1,5 @@
 import {
+  SURVIVORS,
   CITY_LAYOUT,
   CITY_MIGRATION,
   FACTION_KEYS,
@@ -18,7 +19,15 @@ import { catchUpCity, isBuildingKey, type Db } from './engine';
 
 /** Fields for `city.create`: the starting buildings on their plots, already on the current layout. */
 export function newCityLayout() {
-  return { layoutVersion: CITY_LAYOUT.version, buildings: { create: startingBuildings() } };
+  // Phase 11C: the Lodge comes with the starting buildings; 2 idle survivors (ledger starts there).
+  // Natural arrivals wait for Lodge level 2 (decision K2): the level-1 natural limit is 2.
+  const start = SURVIVORS.newCity.survivors;
+  return {
+    layoutVersion: CITY_LAYOUT.version,
+    buildings: { create: startingBuildings() },
+    survivors: start,
+    survivorLedger: { create: [{ delta: start, total: start, source: 'natural', idempotencyKey: SURVIVORS.newCity.grantKey }] },
+  };
 }
 
 export interface CityLayoutMigration {

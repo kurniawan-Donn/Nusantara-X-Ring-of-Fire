@@ -12,6 +12,8 @@ import { registerAllianceRoutes } from './routes/alliance';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
 import { registerSpeedupRoutes } from './routes/speedup';
+import { registerDevSurvivorRoutes, registerSurvivorRoutes } from './survivors/routes';
+import { eventsFromCompleted, GameEventBus } from './events/gameEvents';
 import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
 import { registerMarchRoutes } from './routes/marches';
@@ -58,6 +60,8 @@ declare module 'fastify' {
     notifyInventory: (playerId: string, event: InventoryChangedEvent) => void;
     /** Upgrade completion job; started by index.ts, driven manually in tests. */
     scheduler: UpgradeScheduler;
+    /** Phase 11C: in-process game events for 11E (emitted after commit, not stored). */
+    gameEvents: GameEventBus;
   }
 }
 
@@ -70,8 +74,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   await registerSession(app, { jwtSecret: deps.jwtSecret, secureCookies: deps.secureCookies ?? false });
 
+  app.decorate('gameEvents', new GameEventBus());
   app.decorate('notifyPlayer', (playerId: string, event: CityUpdatedEvent) => {
     app.io?.to(playerRoom(playerId)).emit('city:updated', event);
+    // Every city:updated push passes here (requests and scheduler), after the commit.
+    for (const e of eventsFromCompleted(playerId, event.completed)) app.gameEvents.emit(e);
   });
   app.decorate('notifyFog', (playerId: string, tiles: TilePoint[]) => {
     app.io?.to(playerRoom(playerId)).emit('world:fog', { tiles: tiles.map((t) => [t.x, t.y] as [number, number]) });
@@ -141,8 +148,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerAllianceRoutes(app, cityDeps);
   registerMigrationRoutes(app, cityDeps);
   registerItemRoutes(app, cityDeps);
+  registerSurvivorRoutes(app, cityDeps);
   if (deps.devTools) {
     registerDevRoutes(app, { ...cityDeps, passwords });
+    registerDevSurvivorRoutes(app, cityDeps);
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');
   }
 

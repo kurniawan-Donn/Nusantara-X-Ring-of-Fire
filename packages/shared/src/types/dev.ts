@@ -135,3 +135,21 @@ export type DevQueueRemainingRequest = z.infer<typeof devQueueRemainingRequestSc
 /** Development only (Phase 11B-2): open or close my second build slot. */
 export const devSecondQueueRequestSchema = z.object({ unlocked: z.boolean() });
 export type DevSecondQueueRequest = z.infer<typeof devSecondQueueRequestSchema>;
+
+/** Development only (Phase 11C): add (or remove, never below the workers) survivors of my city. */
+export const devSurvivorsRequestSchema = z.object({ delta: z.number({ error: 'validation.dev.survivors' }).int('validation.dev.survivors').min(-100, 'validation.dev.survivors').max(100, 'validation.dev.survivors') });
+/** Development only: next natural arrival in this many GAME seconds (null = none scheduled). */
+export const devSurvivorNextRequestSchema = z.object({ inGameSeconds: z.number({ error: 'validation.dev.remaining' }).int('validation.dev.remaining').min(0, 'validation.dev.remaining').max(30 * 24 * 3600, 'validation.dev.remaining').nullable() });
+/** Development only: set workers of one instance (slot and survivor rules not checked, dev tool). */
+export const devWorkersRequestSchema = z.object({ buildingId: z.string().min(1).max(40), workers: z.number().int().min(0).max(10) });
+
+export const SURVIVOR_LEDGER_SOURCES = ['natural', 'camp', 'gather', 'quest', 'update', 'dev'] as const;
+export const survivorLedgerEntrySchema = z.object({
+  at: z.string(),
+  delta: z.number().int(),
+  total: z.number().int(),
+  source: z.enum(SURVIVOR_LEDGER_SOURCES),
+  reference: z.string().nullable(),
+});
+export type SurvivorLedgerEntry = z.infer<typeof survivorLedgerEntrySchema>;
+export const devSurvivorLedgerResponseSchema = z.object({ entries: z.array(survivorLedgerEntrySchema) });

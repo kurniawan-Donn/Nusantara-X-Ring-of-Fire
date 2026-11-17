@@ -118,6 +118,10 @@ describe('dev tools (Phase 8)', () => {
         ['POST', '/api/dev/stamina'],
         ['POST', '/api/dev/city/queue-remaining'],
         ['POST', '/api/dev/city/second-queue'],
+        ['POST', '/api/dev/survivors'],
+        ['POST', '/api/dev/survivors/next'],
+        ['POST', '/api/dev/survivors/workers'],
+        ['GET', '/api/dev/survivors/ledger'],
       ] as const) {
         expect((await production.inject({ method, url, headers: { cookie }, ...(method === 'POST' ? { payload: {} } : {}) })).statusCode, url).toBe(404);
       }

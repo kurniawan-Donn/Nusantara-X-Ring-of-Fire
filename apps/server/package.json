@@ -14,7 +14,8 @@
     "db:reset-world": "node scripts/reset-dev-world.mjs",
     "db:check-layout": "tsx scripts/check-city-layout.ts",
     "db:check-items": "tsx scripts/check-update-gifts.ts",
-    "db:check-queues": "tsx scripts/check-build-queues.ts"
+    "db:check-queues": "tsx scripts/check-build-queues.ts",
+    "db:check-survivors": "tsx scripts/check-survivors.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

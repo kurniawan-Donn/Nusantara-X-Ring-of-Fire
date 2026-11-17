@@ -19,6 +19,10 @@ import {
   trainingDurationMs,
   trainRequestSchema,
   upgradeDurationMs,
+  effectiveWorkers,
+  healingTimeMultiplier,
+  idleBuildDurationMultiplier,
+  trainingTimeMultiplier,
   type ResourceAmounts,
   type UpgradeCheck,
 } from '@nusantarax/shared';
@@ -37,6 +41,12 @@ function paidColumns(cost: ResourceAmounts): Paid {
 
 function paidAmounts(row: Paid): ResourceAmounts {
   return { food: row.paidFood, obsidian: row.paidObsidian, sulfur: row.paidSulfur, geothermal: row.paidGeothermal };
+}
+
+/** Workers (within slots) of the single instance of a building type. */
+function workersOf(state: CityState, key: 'barracks' | 'field_hospital'): number {
+  const b = state.buildings.find((x) => x.key === key);
+  return b ? effectiveWorkers(b.key, b.level, b.workers) : 0;
 }
 
 /** Gives back the cancel refund share of what a queue item cost. */
@@ -58,7 +68,9 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
     // checkBuild/checkUpgrade already required a free slot; the lowest one is used.
     const slot = freeBuildSlot(state.queues.map((q) => q.slot), state.secondQueueUnlocked);
     if (slot === null) throw new Error('enqueue without a free build slot');
-    const durationMs = upgradeDurationMs(check.key, check.targetLevel, FACTIONS[state.faction].bonuses, timeScale);
+    // Phase 11C: idle builders' bonus is locked now; moving workers later does not change endsAt.
+    const speed = idleBuildDurationMultiplier(state.survivors.idle);
+    const durationMs = upgradeDurationMs(check.key, check.targetLevel, FACTIONS[state.faction].bonuses, timeScale, speed);
     await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
     await tx.buildingUpgrade.create({
       data: {
@@ -66,6 +78,7 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
         slot,
         buildingId,
         toLevel: check.targetLevel,
+        buildSpeedMultiplier: speed,
         startsAt: at,
         endsAt: new Date(at.getTime() + durationMs),
         ...paidColumns(check.cost),
@@ -133,7 +146,9 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
       );
       if (!check.ok) return refused(409, { error: 'training_blocked', reason: check.reason });
 
-      const durationMs = trainingDurationMs(body.unitType, body.tier, body.count, timeScale);
+      // Phase 11C: Barracks workers' bonus is locked when the batch starts.
+      const timeMultiplier = trainingTimeMultiplier(workersOf(state, 'barracks'));
+      const durationMs = trainingDurationMs(body.unitType, body.tier, body.count, timeScale, timeMultiplier);
       await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
       await tx.trainingQueue.create({
         data: {
@@ -141,6 +156,7 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
           unitType: body.unitType,
           tier: body.tier,
           count: body.count,
+          timeMultiplier,
           startsAt: at,
           endsAt: new Date(at.getTime() + durationMs),
           ...paidColumns(check.cost),
@@ -171,7 +187,9 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
       const check = checkHealing({ wounded, queueBusy: state.healingQueue !== null, amounts: state.resources }, body.items);
       if (!check.ok) return refused(409, { error: 'healing_blocked', reason: check.reason });
 
-      const durationMs = healingDurationMs(check.stacks, timeScale);
+      // Phase 11C: Hospital workers' bonus is locked when healing starts.
+      const timeMultiplier = healingTimeMultiplier(workersOf(state, 'field_hospital'));
+      const durationMs = healingDurationMs(check.stacks, timeScale, timeMultiplier);
       await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
       for (const stack of check.stacks) {
         await tx.troops.update({
@@ -182,6 +200,7 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
       await tx.healingQueue.create({
         data: {
           cityId,
+          timeMultiplier,
           startsAt: at,
           endsAt: new Date(at.getTime() + durationMs),
           ...paidColumns(check.cost),

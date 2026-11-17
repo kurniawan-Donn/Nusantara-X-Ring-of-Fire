@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BUILDING_KEYS, BUILDINGS, isProductionBuilding, PRODUCTION_BUILDING_KEYS } from './buildings';
 
 describe('buildings config', () => {
-  it('defines the 8 GDD buildings', () => {
-    expect(BUILDING_KEYS).toHaveLength(8);
+  it('defines the 8 GDD buildings plus the Survivor Lodge (Phase 11C)', () => {
+    expect(BUILDING_KEYS).toHaveLength(9);
     for (const key of BUILDING_KEYS) expect(BUILDINGS[key].key).toBe(key);
   });
 

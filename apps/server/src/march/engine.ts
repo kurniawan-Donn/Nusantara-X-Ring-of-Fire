@@ -1,5 +1,6 @@
 import { changeStamina, refundMarchStamina, staminaOf } from '../players/stamina';
-import { eruptionGatherItems, type ItemStack } from '@nusantarax/shared';
+import { eruptionGatherItems, foundRoll, type ItemStack, type SurvivorGain } from '@nusantarax/shared';
+import { grantSurvivors } from '../survivors/store';
 import { grantItems } from '../items/store';
 import {
   addResources,
@@ -224,6 +225,13 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
       await grantItems(db, m.playerId, items, 'eruption_material', at, { reference: m.id });
       out.gainItems(m.playerId, items, 'eruption_material');
     }
+    // Survivors found on the way home (Phase 11C): chance from the load delivered.
+    let survivors: SurvivorGain | null = null;
+    if (foundRoll(delivered, ctx.rng) > 0) {
+      const grant = await grantSurvivors(db, m.cityId, 1, 'gather', at, { reference: m.id });
+      survivors = { count: grant.granted, rejected: grant.rejected };
+      out.complete(m.playerId, { kind: 'survivors', source: 'gather', count: grant.granted, rejected: grant.rejected });
+    }
     await createReport(db, m.playerId, {
       kind: 'gather',
       target,
@@ -236,6 +244,7 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
       recalled: m.recalled,
       pointExpired: m.pointExpired,
       items,
+      survivors,
     });
   }
   await flushEruptionReport(db, m, ctx, false);

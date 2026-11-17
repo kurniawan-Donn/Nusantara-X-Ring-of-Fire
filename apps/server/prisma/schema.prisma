@@ -67,6 +67,11 @@ model City {
   layoutVersion Int @default(0)
   /// Phase 11B-2: the second build slot is open for good (HQ reached level 4; dev tools may toggle it).
   secondQueueUnlocked Boolean @default(false)
+  /// Phase 11C: survivors of the city (workers are counted on Building.workers; idle = rest).
+  survivors       Int       @default(0)
+  /// Next natural arrival; null = none scheduled (natural limit reached).
+  survivorsNextAt DateTime?
+  survivorLedger  SurvivorLedger[]
   createdAt DateTime @default(now())
 
   resources Resources?
@@ -107,6 +112,8 @@ model Building {
   key    String
   /// 0 = being constructed (its queue item exists).
   level  Int
+  /// Phase 11C: survivors working here (buildings with work slots only).
+  workers Int @default(0)
   upgrade  BuildingUpgrade?
 
   @@unique([cityId, plotId])
@@ -131,6 +138,8 @@ model BuildingUpgrade {
   paidGeothermal Int
   /// Game ms of speedups used on this row (Phase 11B-2); items are not given back on cancel.
   speedupMs      Int      @default(0)
+  /// Phase 11C: idle builders' duration multiplier locked when the build started (audit; endsAt has it).
+  buildSpeedMultiplier Float @default(1)
 
   @@unique([cityId, slot])
   @@index([endsAt])
@@ -168,6 +177,8 @@ model TrainingQueue {
   paidGeothermal Int
   /// Game ms of speedups used (Phase 11B-2).
   speedupMs      Int      @default(0)
+  /// Phase 11C: worker time multiplier locked when the batch started (audit; endsAt has it).
+  timeMultiplier Float    @default(1)
 
   @@index([endsAt])
 }
@@ -185,6 +196,8 @@ model HealingQueue {
   paidGeothermal Int
   /// Game ms of speedups used (Phase 11B-2).
   speedupMs      Int      @default(0)
+  /// Phase 11C: worker time multiplier locked when the batch started (audit; endsAt has it).
+  timeMultiplier Float    @default(1)
   items          HealingQueueItem[]
 
   @@index([endsAt])
@@ -492,4 +505,22 @@ model ItemLedger {
   createdAt   DateTime      @default(now())
 
   @@index([playerId, createdAt])
+}
+
+/// Phase 11C: every change of a city's survivors (natural arrivals: one row per catch-up).
+model SurvivorLedger {
+  id             String   @id @default(cuid())
+  cityId         String
+  city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  delta          Int
+  /// Survivors after the change.
+  total          Int
+  /// natural | camp | gather | quest | update | dev
+  source         String
+  reference      String?
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  @@unique([cityId, idempotencyKey])
+  @@index([cityId, createdAt])
 }

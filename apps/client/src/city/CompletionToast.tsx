@@ -34,6 +34,8 @@ export function CompletionToast({ notice }: { notice: CompletedNotice | null }) 
         return t('military.healingCompleted', { count: item.items.reduce((sum, s) => sum + s.count, 0) });
       case 'defended':
         return t(`march.defended.${item.where}.${item.won ? 'won' : 'lost'}`, { attacker: item.attacker });
+      case 'survivors':
+        return t(item.count > 0 ? `survivors.toast.${item.source}` : 'survivors.toast.full', { count: item.count, rejected: item.rejected });
       case 'march':
         return t(`march.event.${item.event}`, { x: item.target.x, y: item.target.y, kind: t(`march.kind.${item.marchKind}`) });
     }

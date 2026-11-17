@@ -335,6 +335,52 @@ Panel "Daftar plot" sementara (Fase 11A-1) sudah dihapus.
 
 ---
 
+### Penyintas dan Pondok Penyintas (Fase 11C)
+
+**Prinsip**
+- Penyintas hanya memberi BONUS. Bangunan tetap berjalan 100% tanpa pekerja.
+- Penyintas tidak makan Pangan dan tidak bisa hilang (tidak terbunuh, tidak dijarah).
+- Jumlahnya selalu lebih sedikit dari slot kerja, jadi pemain memilih prioritas.
+
+**Pondok Penyintas**
+- Satu instans di plot Pondok (Pusat). Kota baru mulai dengan Pondok lv1 dan 2 Penyintas menganggur.
+- Kota lama mendapat Pondok lv1 dan 4 Penyintas, sekali saja (tanpa level gratis).
+- Kelas bangunan non-produksi P5 dengan basis seperti Barak (keputusan K1). Level ≤ Markas.
+- Kapasitas lv1–10: 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30.
+
+**Sumber** (satu pintu `grantSurvivors`, semua tercatat di ledger Penyintas)
+1. Kedatangan alami: 1 orang tiap beberapa jam waktu game, sampai batas alami 50% kapasitas.
+   - Kota baru (2 dari batas 2) baru mendapat kedatangan alami setelah Pondok lv2 (keputusan K2).
+   - Ledger mencatat satu baris per catch-up (keputusan K6).
+2. Penyelamatan dari kamp Ash Walker yang dikalahkan: nilai harapan per kemenangan naik per level kamp. Hasilnya floor + sisa sebagai peluang (keputusan K3).
+3. Temuan saat march kumpul pulang: peluang = min(batas, muatan terkirim ÷ angka acuan).
+4. Hadiah quest 11E (fungsinya sudah siap).
+- Kelebihan di atas kapasitas ditolak dan dicatat di laporan pertempuran atau kumpul.
+- Angka kalibrasi di laporan balancing "Fase 11C". Sasarannya:
+  - separuh atas kapasitas terisi ±1–2 hari bermain aktif;
+  - raider ÷ gatherer 0,8–1,2;
+  - penolakan jarang bagi pemain yang menaikkan Pondok.
+
+**Slot kerja dan efek**
+- Slot per instans: 1 di lv1–3, 2 di lv4–7, 3 di lv8–10.
+- Bangunan dengan slot: Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (per instans), Barak, Rumah Sakit Lapangan. Markas, Gudang, Pondok, dan Pasar tidak punya slot.
+- Efek per pekerja:
+  - produksi instans +10% (dikalibrasi dalam rentang 6–10%);
+  - Barak −5% waktu latih;
+  - Rumah Sakit −5% waktu rawat.
+- Penyintas menganggur adalah tukang: +1% kecepatan bangun per orang (maks +10%) untuk kedua antrean.
+
+**Aturan teknis**
+- Bonus waktu (tukang, latih, rawat) dikunci saat antrean dimulai. Memindahkan pekerja tidak mengubah timer yang berjalan, dan percepatan 11B tetap memotong `endsAt`.
+- Setiap perubahan penugasan didahului settle produksi sampai saat itu dalam transaksi yang sama.
+- Validasi: pekerja ≤ slot instans, total pekerja ≤ total Penyintas. Pekerja boleh ditugaskan ke bangunan yang sedang di-upgrade; slot baru tersedia setelah upgrade selesai.
+- "Atur otomatis" (keputusan K4):
+  - Seimbang: Barak dan RS masing-masing 1 pekerja di akhir;
+  - Militer: Pangan dan Obsidian dulu, lalu Barak dan RS;
+  - satu sumber daya;
+  - opsi "sisakan N untuk tukang".
+- Event untuk 11E (bus internal, tanpa tabel, keputusan K5): `survivor_rescued`, `survivor_found`, `survivor_assigned`, `pondok_upgraded`.
+
 ## 6. Pasukan
 
 Tiga jenis tempur + satu pengintai. Tier T1/T2/T3.
@@ -577,6 +623,8 @@ Di MVP sudah ada **Kumpul**, **Intai**, **Kembali** (Fase 5), dan **Serang** ke 
 - March yang tiba, selesai kumpul, atau pulang saat server mati **diproses tepat waktu** saat server menyala, termasuk kabut di sepanjang jalurnya.
 
 ### Kumpul
+
+**Pembagian peran (keputusan 2026-11-17, disengaja):** berburu kamp untuk sesi aktif (dibatasi stamina), mengumpulkan untuk penghasilan saat pemain tidak aktif. Angka pengumpulan akhir permainan tidak diubah.
 - **Laju kumpul: 2.500/jam × 1,15^(levelTitik−1) per march** (waktu game). **Diputuskan di Fase 10B-2** (sebelumnya 6.000/jam, versi awal 300/jam): pada tahap awal kumpul ≈ 1,2× produksi kota, tahap menengah ≈ 0,9×, tahap lanjut ≈ 0,5× (diamati saat bermain, lihat TODO.md).
 - **Muatan** = total kapasitas angkut pasukan (angkut per unit × tier, Maritim +10%).
 - **Jumlah yang dikumpulkan ditetapkan saat march tiba** = min(kapasitas angkut, sisa titik saat tiba). Kalau sisa titik berubah antara berangkat dan tiba, yang dipakai adalah sisa saat tiba.

@@ -2,6 +2,8 @@ import { refundMarchStamina } from '../players/stamina';
 import {
   addResources,
   campItemDrop,
+  rescueRoll,
+  type SurvivorGain,
   campReward,
   ERUPTION_ITEM_REWARDS,
   carryCapacity,
@@ -33,6 +35,7 @@ import { areAllies } from '../alliance/store';
 import { addWounded } from '../city/military';
 import { campGarrisonAt, defeatCamp } from '../world/camps';
 import { grantItems } from '../items/store';
+import { grantSurvivors } from '../survivors/store';
 import { resolveFortressAttack } from './fortressBattle';
 import { flushEruptionReport, gatheredSoFar, gatheringEndsAt } from '../world/eruption';
 import { bonusesOf, coversCity, createReport, drainNode, startReturn, type MarchContext, type MarchOutbox } from './common';
@@ -130,6 +133,15 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
       await grantItems(db, m.playerId, items, 'camp_drop', at, { reference: m.id });
       out.gainItems(m.playerId, items, 'camp_drop');
     }
+    // Survivors rescued (Phase 11C): settled into the city at the battle; refused when the Lodge is full.
+    const rescued = won ? rescueRoll(camp.level, ctx.rng) : 0;
+    let survivors: SurvivorGain | null = null;
+    if (rescued > 0) {
+      await catchUpCity(db, m.cityId, at, ctx.timeScale);
+      const grant = await grantSurvivors(db, m.cityId, rescued, 'camp', at, { reference: m.id });
+      survivors = { count: grant.granted, rejected: grant.rejected };
+      out.complete(m.playerId, { kind: 'survivors', source: 'camp', count: grant.granted, rejected: grant.rejected });
+    }
 
     await createReport(db, m.playerId, {
       ...base,
@@ -145,6 +157,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
       loot: EMPTY,
       reward,
       items,
+      survivors,
     });
     await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, reward ?? EMPTY, ctx);
     out.complete(m.playerId, { kind: 'march', event: won ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });

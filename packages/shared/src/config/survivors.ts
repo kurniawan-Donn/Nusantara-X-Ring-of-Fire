@@ -1,0 +1,53 @@
+import type { BuildingKey } from './buildings';
+
+/**
+ * Survivors and the Survivor Lodge (Phase 11C, GDD §5 "Penyintas"). Every number lives here.
+ *
+ * Principles: survivors only give BONUSES (buildings run at 100% without workers), eat nothing,
+ * are always fewer than the work slots (the player picks priorities), and are never lost.
+ * Sources: natural arrival up to `naturalShare` of the Lodge capacity, rescues from Ash Walker
+ * camps, finds on gathering marches, quests (11E). All durations are GAME time.
+ *
+ * Calibration targets (decision 2026-11-17): filling the upper half of the capacity (above the
+ * natural limit) takes ±1–2 game days of active play at every Lodge level, for raiders and
+ * gatherers alike (raider ÷ gatherer 0.8–1.2); natural arrivals are rare (hours); "lodge full"
+ * rejections stay rare for a player who raises the Lodge. Report: BALANCING_REPORT "Fase 11C".
+ */
+export const SURVIVORS = {
+  /** Capacity per Lodge level 1–10. */
+  lodgeCapacity: [4, 6, 8, 10, 12, 15, 18, 22, 26, 30] as readonly number[],
+  /** Natural arrivals stop at floor(capacity × naturalShare). */
+  naturalShare: 0.5,
+  /** One natural arrival every this many game seconds while below the natural limit. */
+  naturalIntervalSeconds: 3 * 3600,
+  /** Work slots per instance by level band (index = level − 1). */
+  slotsByLevel: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3] as readonly number[],
+  /** Buildings with work slots (v1.2: every separate Barracks gets its own; Wall and Scout Tower are candidates). */
+  slotBuildings: ['ash_farm', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well', 'barracks', 'field_hospital'] as readonly BuildingKey[],
+  /** +share of the instance's production per worker (calibration band 0.06–0.10). */
+  productionBonusPerWorker: 0.1,
+  /** −share of training time per Barracks worker, −share of healing time per Hospital worker. */
+  trainingTimeReductionPerWorker: 0.05,
+  healingTimeReductionPerWorker: 0.05,
+  /** Idle survivors are builders: +share build speed each, up to the max (both build queues). */
+  idleBuildSpeedPerSurvivor: 0.01,
+  idleBuildSpeedMax: 0.1,
+  /**
+   * Expected survivors rescued per camp victory, by camp level 1–8 (floor + remainder as a chance,
+   * decision K3). Rises with the level (per win and per stamina).
+   */
+  rescuePerWin: [0.04, 0.04, 0.07, 0.14, 0.25, 0.36, 0.5, 0.6] as readonly number[],
+  /** A gathering march home finds one survivor with chance min(maxChance, delivered load ÷ loadForFull). */
+  found: { loadForFull: 40_000, maxChance: 0.3 },
+  /** A brand-new city: Lodge level 1 and this many idle survivors. */
+  newCity: { lodgeLevel: 1, survivors: 2, grantKey: 'new_city' },
+  /** Cities from before v1.1-11C get the Lodge at level 1 and this many survivors, once. */
+  update: { lodgeLevel: 1, survivors: 4, grantKey: 'update_v1_1_survivors' },
+} as const;
+
+export const SURVIVOR_SOURCES = ['natural', 'camp', 'gather', 'quest', 'update', 'dev'] as const;
+export type SurvivorSource = (typeof SURVIVOR_SOURCES)[number];
+
+/** Priorities of "Atur otomatis". */
+export const AUTO_ASSIGN_PRIORITIES = ['balanced', 'military', 'food', 'obsidian', 'sulfur', 'geothermal'] as const;
+export type AutoAssignPriority = (typeof AUTO_ASSIGN_PRIORITIES)[number];

@@ -7,6 +7,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Penyintas dan Pondok Penyintas:
+  - Pondok berdiri di plot Pusat; kota baru mulai dengan Pondok lv1 dan 2 Penyintas, dan setiap kota lama mendapat Pondok lv1 dan 4 Penyintas sekali;
+  - Penyintas datang sendiri sampai separuh kapasitas Pondok, diselamatkan dari kamp Ash Walker, dan ditemukan saat mengumpulkan; kelebihan di atas kapasitas ditolak dan dicatat di laporan;
+  - pekerja di bangunan produksi menambah produksi instans itu; di Barak mempercepat latihan, di Rumah Sakit mempercepat perawatan;
+  - Penyintas yang menganggur mempercepat pembangunan;
+  - bonus waktu dikunci saat antrean mulai;
+  - "Atur otomatis" dengan prioritas Seimbang, Militer, atau satu sumber daya, dan opsi menyisakan tukang.
+- Panel Dev (API): tambah/kurangi Penyintas, atur kedatangan berikutnya, atur pekerja per bangunan, lihat ledger Penyintas.
 - Antrean bangun kedua:
   - terbuka permanen saat Markas mencapai level 4 (kota yang Markasnya sudah level 4 atau lebih langsung mendapatkannya);
   - kedua antrean berjalan bersamaan, tetapi tidak boleh mengerjakan bangunan yang sama;

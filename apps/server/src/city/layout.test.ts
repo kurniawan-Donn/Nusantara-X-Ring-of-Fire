@@ -25,6 +25,7 @@ const PLOT_1: Record<BuildingKey, string> = {
   obsidian_mine: 'obsidian_mine_1',
   sulfur_refinery: 'sulfur_refinery_1',
   geothermal_well: 'geothermal_well_1',
+  survivor_lodge: 'survivor_lodge',
 };
 
 let ctx: TestContext;

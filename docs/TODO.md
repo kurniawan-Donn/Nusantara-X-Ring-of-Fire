@@ -16,7 +16,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [x] **Fase 11B-1b (2026-11-13):** penyeimbangan durasi dan biaya level tinggi (varian P5: biaya lv6–10 hingga ×4,5, durasi hingga ×30, produksi ×6, latih ×4, rawat ×3), hadiah kamp lv4–7, alasan `warehouse_too_small`, bot menaikkan Gudang. Rincian di GDD §5 "Kurva level tinggi", laporan balancing "Perubahan 11B-1b", `docs/RENCANA_FASE_11B-1b.txt`, `docs/STUDI_DURASI_11B-1b.md` (historis: dibuat dengan config 11B-1).
 - [x] **Hadiah kamp (keputusan 11B-1c, 2026-11-13):** tiga opsi di bawah ditutup. Garnisun tidak diubah; masalahnya frekuensi serangan, jadi ditambah Stamina (varian B). Batas rasio per zona (Lombok 4×, Sumbawa 5×, Tambora 6×) dipertahankan sebagai plafon, dan pengali zona 1,0. Peti kamp hanya berisi percepatan.
 - [x] **Peti kamp dan anggaran percepatan (diputuskan 2026-11-17, Fase 11B-2):** anggaran P2/P3 ditetapkan. Isi peti diubah: Peti Ash Walker 1 tarikan dengan peluang drop per level tetap; Peti Bara 2 tarikan, minimal 1 uncommon, tanpa 3 j dan 8 j, 1 j jarang. Kelebihan di Lombok dibiarkan. Rincian di laporan balancing "Fase 11B-2".
-- [ ] **Pengumpulan di akhir permainan lemah:** usulan (a) titik lv7 untuk Markas 8+ dan (b) laju ×1,25 per level titik TIDAK diterapkan. Keputusan menunggu sesi bermain dengan angka baru. Kalau salah satunya diterapkan, biaya stamina wajib dihitung ulang (sasaran raider = 1–1,5× gatherer, `tools/balance/src/sim/profiles.ts`).
+- [x] **Pengumpulan di akhir permainan (ditutup 2026-11-17, tidak diubah):** pembagian peran disengaja: berburu kamp untuk sesi aktif (dibatasi stamina), mengumpulkan untuk penghasilan saat pemain tidak aktif. Usulan (a) titik lv7 untuk Markas 8+ dan (b) laju ×1,25 per level titik tidak diterapkan. Catatan bermain: di Sumbawa berburu kamp terasa lebih menguntungkan, dan mengumpulkan tetap berguna saat game ditinggal.
 - [x] ~~`DESIGN-TODO` **Hadiah kamp vs biaya Markas (11B-1b):** batas hadiah ≤ 4× biaya korban hanya mengizinkan ×1,02–×1,12 untuk lv4–7, sehingga hadiah ÷ biaya satu upgrade Markas di tahap pemain turun dari 1,6–2,5 menjadi 0,5–1,1. Pilihan untuk dibahas di 11B-2: menaikkan garnisun kamp lv4–8 (korban lebih besar, hadiah boleh naik), melonggarkan batas 4× untuk kamp Sumbawa/Tambora, atau menambah hadiah item (peti) alih-alih sumber daya.~~ Ditutup oleh keputusan 11B-1c (Stamina).
 - [ ] **Ramuan stamina sebagai hadiah 11E** (Fase 11B-1c): `stamina_s` / `stamina_m` belum ada di peti, paket, atau loot. Calon hadiah quest dan misi harian; nilai stamina yang diberikan per hari harus masuk perhitungan anggaran 11E bersama percepatan (stamina setara serangan kamp tambahan, jadi juga setara pendapatan raider).
 - [ ] **11E: hadiah saat menyelesaikan bangunan dan membunuh monster** (ide 2026-11-16): bagian dari quest dan misi harian. Hadiahnya (sumber daya, percepatan, stamina) masuk anggaran 11E yang sama dengan ramuan stamina di atas.
@@ -42,7 +42,13 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] Produksi ×0,93 di level tepat sebelum plot ketiga terbuka (Ladang M2, Tambang M4, Kilang M5, Sumur M8). Konsekuensi syarat monoton; kota lama di posisi itu dibayar kompensasi sekali saat migrasi.
 - [ ] `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan (ditetapkan di peta 11A-1).
 
+- [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17 (data, server, migrasi, simulasi). Angka final di laporan balancing "Fase 11C" menunggu persetujuan sebelum commit `balance:`. Berikutnya 11C-2 (UI, bot, uji bot TIME_SCALE 60, FPS).
+- [ ] **11E: kemajuan quest dari data tersimpan** (keputusan K5, 11C): event bus `survivor_rescued` / `survivor_found` / `survivor_assigned` / `pondok_upgraded` hanya ada di memori dan dikirim setelah commit. Event bisa hilang kalau server mati tepat setelah commit. Kemajuan quest harus dihitung dari ledger, level bangunan, dan laporan; event hanya pemicu pembaruan.
+- [ ] **Gambar reruntuhan Pondok** (`ruins/survivor_lodge@2x.png`) tidak dipakai lagi sejak Pondok menjadi bangunan (11C). Hapus atau pakai ulang di render berikutnya. Gambar Pondok sendiri masih placeholder.
+
 ## v1.2 — Militer baru (rancangan)
+
+- [ ] **Slot kerja Penyintas di v1.2:** setiap Barak terpisah (Tombak, Kavaleri, Panah) mendapat slot sendiri. Tembok dan Menara Pengintai menjadi kandidat slot. Profesi Penyintas di v1.4.
 
 - [ ] **Tiga jenis pasukan baru:** Kavaleri (penunggang hewan mutasi), Pemanah (panah obsidian), Tombak. Segitiga keunggulan **Kavaleri > Pemanah > Tombak > Kavaleri**.
 - [ ] **Barak terpisah per jenis,** masing-masing dengan antrean latih sendiri: Barak Tombak (plot `spear_barracks`, tempat Barak v1.1 sekarang), Kandang Kavaleri (`cavalry_stable`), Lapangan Panah (`archery_range`). Usulan konversi Barak v1.1 ada di GDD §5.
@@ -101,6 +107,7 @@ Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`doc
 ## Sebelum online
 
 - [ ] **Perluasan peta ke Flores dan pulau lain** (jalur tersendiri, ide 2026-11-16): dikerjakan terpisah dari versi fitur, sebelum online. Menyentuh generator (`WORLD.generatorVersion`), zona, dermaga, benteng, dan penanda peta.
+- [ ] **Ledger Penyintas** (Fase 11C) juga tumbuh terus, walau kedatangan alami hanya satu baris per catch-up. Tentukan retensinya bersama ledger item.
 - [ ] **Ledger item tumbuh terus** (Fase 11B-1): tabel `ItemLedger` dan `ItemOperation` tidak pernah dipangkas. Tentukan retensi atau arsip, misalnya ringkasan per bulan, sebelum online.
 
 Wajib diselesaikan sebelum server bisa diakses orang lain (VPS / internet). Lihat juga **Kapasitas zona migrasi** di "Setelah MVP".

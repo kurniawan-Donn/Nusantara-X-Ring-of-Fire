@@ -20,6 +20,9 @@ import {
   speedupStock,
   unlocksSecondQueue,
   type ItemId,
+  planAutoAssign,
+  SURVIVORS,
+  type AutoAssignPriority,
   type ItemStack,
   type BuildingInstanceRef,
   type BuildingKey,
@@ -28,6 +31,7 @@ import {
   type ResourceKey,
 } from '@nusantarax/shared';
 import { gatherCycle, stageForHq } from './gather';
+import { activityPerDay, capacityOf, idleMultiplier, naturalCapOf, productionWithWorkers, sumAmounts, type SurvivorParams, type SurvivorProfile } from './survivors';
 
 /**
  * Phase 11B-1b — event-driven city simulation with build queues, free finish and a speedup budget
@@ -86,6 +90,36 @@ export interface QueueSimOptions {
   cost?: CostFn;
   /** Stop at this HQ level (default 10). */
   targetHq?: number;
+  /** Phase 11C: survivors (see SurvivorSim); absent = no survivors at all (11B-2 results). */
+  survivors?: SurvivorSim;
+}
+
+/** Phase 11C survivors in the run: profile sources, Lodge rule, assignment strategy, params. */
+export interface SurvivorSim {
+  params: SurvivorParams;
+  profile: SurvivorProfile;
+  /** Strategy (b): keep this many idle as builders (0 = strategy a, all assigned). */
+  reserveIdle: number;
+  priority?: AutoAssignPriority;
+  /** Raise the Lodge (before other picks) once survivors reach capacity − this… */
+  lodgeWhenFree: number;
+  /** …or, with 'natural', as soon as natural arrivals stop (survivors ≥ natural limit). */
+  lodgeTrigger?: 'full' | 'natural';
+  /** Keep the Lodge at most this many levels below the HQ… (0 = up to the HQ level, the game's rule). */
+  lodgeBelowHq?: number;
+}
+
+export interface SurvivorSimResult {
+  /** Survivors that came in, by source, and those refused because the Lodge was full. */
+  natural: number;
+  activity: number;
+  rejected: number;
+  /** Activity survivors offered (granted + refused). */
+  offered: number;
+  /** Time-weighted production with workers ÷ without − 1. */
+  productionUplift: number;
+  /** Survivors and Lodge level when each HQ level was reached. */
+  atHq: { hq: number; total: number; lodge: number; workers: number }[];
 }
 
 /** Speedup items of a simulated player: whole items at minute 0, then an expected flow per game day. */
@@ -151,6 +185,7 @@ export interface QueueSimResult {
   gathered: number;
   /** Warehouse level at the end. */
   warehouseLevel: number;
+  survivors?: SurvivorSimResult;
 }
 
 interface Slot {
@@ -166,7 +201,7 @@ interface Pick {
 
 const config: (bonuses: FactionBonuses | null) => DurationFn = (bonuses) => (key, level) => upgradeDurationMs(key, level, bonuses, 1);
 
-function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: ReadonlySet<string>, amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number, targetHq: number): Pick | null {
+function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: ReadonlySet<string>, amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number, targetHq: number, lodgeFirst = false): Pick | null {
   const hq = levelOf(buildings, 'hq');
   const rich = { food: 1e12, obsidian: 1e12, sulfur: 1e12, geothermal: 1e12 };
   // The game's slot rules: a busy instance is refused (same_building); `freeSlots` is checked by the caller.
@@ -176,6 +211,15 @@ function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: Read
   const warehouse = buildings.find((b) => b.key === 'warehouse') as BuildingInstanceRef;
   const fits = (p: Pick) => RESOURCE_KEYS.every((r) => costOf(p.key, p.toLevel)[r] <= capacity);
   const withWarehouse = (p: Pick): Pick | null => (fits(p) ? p : raise(warehouse));
+  // Phase 11C: a nearly full Lodge is raised first (level ≤ HQ, not already in a queue).
+  const lodge = buildings.find((b) => b.key === 'survivor_lodge');
+  if (lodgeFirst && lodge) {
+    const raised = raise(lodge);
+    if (raised) {
+      const p = withWarehouse(raised);
+      if (p) return p;
+    }
+  }
 
   for (const plot of CITY_PLOTS) {
     if (!plot.buildingType || !(PRODUCTION as readonly string[]).includes(plot.buildingType) || !isPlotOpen(plot, hq) || !free(plot.id)) continue;
@@ -278,6 +322,53 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   };
   if (!options.items?.startAtHq) grantStart();
   let t = 0;
+
+  // Phase 11C survivors: count, natural clock, activity fractions, workers per instance.
+  const sv = options.survivors;
+  let svTotal = sv ? SURVIVORS.newCity.survivors : 0;
+  let natAcc = 0;
+  let actFrac = 0;
+  const svStats = { natural: 0, activity: 0, rejected: 0, offered: 0 };
+  let prodWith = 0;
+  let prodBase = 0;
+  const svAtHq: SurvivorSimResult['atHq'] = [];
+  let workers = new Map<string, number>();
+  const lodgeLevel = () => levelOf(buildings, 'survivor_lodge');
+  const workerCount = () => [...workers.values()].reduce((a, b) => a + b, 0);
+  const withWorkers = () => buildings.map((b) => ({ ...b, workers: workers.get(b.id) ?? 0 }));
+  const assign = () => {
+    if (!sv) return;
+    const inst = buildings.map((b) => ({ id: b.id, plotId: b.plotId, key: b.key, level: b.level, workers: 0 }));
+    const base = productionWithWorkers(buildings, bonuses, 0).base;
+    workers = planAutoAssign(inst, svTotal, sv.priority ?? 'balanced', sv.reserveIdle, base);
+  };
+  assign();
+  /** Arrivals over `dt` game ms (natural while below its limit; activity refused above capacity). */
+  const arrive = (dt: number) => {
+    if (!sv) return;
+    const cap = capacityOf(sv.params, lodgeLevel());
+    const natural = naturalCapOf(sv.params, lodgeLevel());
+    const interval = sv.params.naturalIntervalSeconds * 1000;
+    if (svTotal < natural) {
+      natAcc += dt;
+      while (natAcc >= interval && svTotal < natural) {
+        svTotal++;
+        svStats.natural++;
+        natAcc -= interval;
+      }
+    }
+    if (svTotal >= natural) natAcc = 0;
+    actFrac += (activityPerDay(sv.params, sv.profile, levelOf(buildings, 'hq')) * dt) / DAY;
+    const whole = Math.floor(actFrac + 1e-9);
+    if (whole > 0) {
+      actFrac -= whole;
+      svStats.offered += whole;
+      const granted = Math.max(0, Math.min(whole, cap - svTotal));
+      svTotal += granted;
+      svStats.activity += granted;
+      svStats.rejected += whole - granted;
+    }
+  };
   let secondOpen = false;
   const slots: (Slot | null)[] = [null, null];
   const steps: QueueSimStep[] = [];
@@ -299,6 +390,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     slot.step.doneMs = t;
     steps.push(slot.step);
     if (slot.step.key === 'hq') {
+      if (sv) svAtHq.push({ hq: slot.step.toLevel, total: svTotal, lodge: lodgeLevel(), workers: workerCount() });
       if (unlocks(slot.step.toLevel)) secondOpen = true;
       if (options.items?.startAtHq === slot.step.toLevel) grantStart();
       const total = stageQueue + stageResource;
@@ -356,6 +448,11 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
 
     // Fill free slots.
     const economy = cityEconomy(buildings, bonuses);
+    assign();
+    const survivorRates = sv ? productionWithWorkers(withWorkers(), bonuses, sv.params.productionBonusPerWorker) : null;
+    const rates = survivorRates ? survivorRates.withWorkers : economy.productionPerHour;
+    const lodgeTrigger = sv && (sv.lodgeTrigger === 'natural' ? naturalCapOf(sv.params, lodgeLevel()) : capacityOf(sv.params, lodgeLevel()) - sv.lodgeWhenFree);
+    const lodgeFirst = sv !== undefined && svTotal >= (lodgeTrigger ?? Infinity) && lodgeLevel() < levelOf(buildings, 'hq') - (sv.lodgeBelowHq ?? 0);
     const stage = stageForHq(levelOf(buildings, 'hq'));
     const gather = options.withGather
       ? { perHour: gatherCycle(stage.troops, stage.pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour, resources: stage.resources }
@@ -364,7 +461,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     for (let i = 0; i < openSlots(); i++) {
       if (slots[i]) continue;
       const busy = new Set(slots.filter((s): s is Slot => s !== null).map((s) => s.step.plotId));
-      const pick = choosePick(costOf, buildings, busy, amounts, economy.productionPerHour, economy.capacity, targetHq);
+      const pick = choosePick(costOf, buildings, busy, amounts, rates, economy.capacity, targetHq, lodgeFirst);
       if (!pick) break;
       const cost = costOf(pick.key, pick.toLevel);
       if (RESOURCE_KEYS.some((r) => cost[r] - amounts[r] > EPS)) {
@@ -375,7 +472,8 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
         spent += cost[r];
         amounts[r] = Math.max(0, amounts[r] - cost[r]);
       }
-      const d = duration(pick.key, pick.toLevel);
+      // Phase 11C: idle builders' bonus locked at the start.
+      const d = sv ? Math.round((duration(pick.key, pick.toLevel) / 1000) * idleMultiplier(sv.params, svTotal - workerCount())) * 1000 : duration(pick.key, pick.toLevel);
       queuedBuild += d;
       slots[i] = { step: { key: pick.key, plotId: pick.plotId, toLevel: pick.toLevel, slot: i + 1, startMs: t, doneMs: -1, durationMs: d }, endsAt: t + d };
     }
@@ -383,10 +481,12 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     if (slots.some((s) => s !== null && freeDue(s))) continue;
 
     const nextEnd = Math.min(...slots.map((s) => (s ? readyAt(s) : Infinity)));
-    const affordAt = pending ? t + timeToAfford(amounts, economy.productionPerHour, economy.capacity, costOf(pending.key, pending.toLevel), gather) : Infinity;
+    const affordAt = pending ? t + timeToAfford(amounts, rates, economy.capacity, costOf(pending.key, pending.toLevel), gather) : Infinity;
     // Items arrive over time: while a slot runs, look at the stock again every game hour.
     const itemCheck = options.items && slots.some((s) => s !== null) ? t + HOUR : Infinity;
-    const next = Math.min(nextEnd, affordAt, itemCheck);
+    // Survivors arrive over time: look again every game hour so workers follow them.
+    const survivorCheck = sv ? t + HOUR : Infinity;
+    const next = Math.min(nextEnd, affordAt, itemCheck, survivorCheck);
     if (!Number.isFinite(next)) throw new Error(`stuck at HQ ${levelOf(buildings, 'hq')}`);
     const dt = Math.max(0, next - t);
     if (dt === 0 && !slots.some((s) => s !== null && readyAt(s) <= next)) throw new Error(`no progress at HQ ${levelOf(buildings, 'hq')}`);
@@ -400,7 +500,12 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     // Advance: production, gathering towards the current goal, packs, speedup income.
     const goal = pending ? costOf(pending.key, pending.toLevel) : costOf('hq', Math.min(ECONOMY.maxBuildingLevel, levelOf(buildings, 'hq') + 1));
     const before = RESOURCE_KEYS.reduce((sum, r) => sum + amounts[r], 0);
-    amounts = accrueResources(amounts, economy.productionPerHour, economy.capacity, dt, 1);
+    amounts = accrueResources(amounts, rates, economy.capacity, dt, 1);
+    if (survivorRates) {
+      prodWith += (sumAmounts(survivorRates.withWorkers) * dt) / HOUR;
+      prodBase += (sumAmounts(survivorRates.base) * dt) / HOUR;
+    }
+    arrive(dt);
     produced += RESOURCE_KEYS.reduce((sum, r) => sum + amounts[r], 0) - before;
     gathered += gather.perHour * (dt / HOUR);
     amounts = addTowards(amounts, gather.perHour * (dt / HOUR), gather.resources, goal);
@@ -427,6 +532,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     produced,
     gathered,
     warehouseLevel: levelOf(buildings, 'warehouse'),
+    ...(sv ? { survivors: { ...svStats, productionUplift: prodBase > 0 ? prodWith / prodBase - 1 : 0, atHq: svAtHq } } : {}),
   };
 }
 

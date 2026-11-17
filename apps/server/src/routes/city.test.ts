@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cityStateSchema, PRODUCTION_TABLES, upgradeDurationMs, type BuildingKey, type CityState } from '@nusantarax/shared';
+import { cityStateSchema, idleBuildDurationMultiplier, PRODUCTION_TABLES, upgradeDurationMs, type BuildingKey, type CityState } from '@nusantarax/shared';
 import { buildApp } from '../app';
 import { levelIn, plotOf } from '../test/buildings';
 import { createTestContext, registerPlayer, TEST_JWT_SECRET, type TestContext } from '../test/context';
@@ -10,6 +10,8 @@ const HOUR = 3_600_000;
 const FARM = PRODUCTION_TABLES.ash_farm;
 const MINE = PRODUCTION_TABLES.obsidian_mine;
 const farm = (level: number) => FARM[level - 1]?.perHour ?? 0;
+/** Phase 11C: a new city has 2 idle survivors, so every build is locked at +2% speed. */
+const IDLE = idleBuildDurationMultiplier(2);
 
 let ctx: TestContext;
 let cookie: string;
@@ -71,6 +73,7 @@ describe('GET /api/city', () => {
     expect(city.buildings.map((b) => [b.plotId, b.key, b.level])).toEqual([
       ['hq', 'hq', 1],
       ['warehouse', 'warehouse', 1],
+      ['survivor_lodge', 'survivor_lodge', 1],
       ['obsidian_mine_1', 'obsidian_mine', 1],
       ['ash_farm_1', 'ash_farm', 1],
     ]);
@@ -101,8 +104,9 @@ describe('upgrades', () => {
     expect(response.statusCode).toBe(200);
     const city = cityStateSchema.parse(response.json());
     expect(city.resources).toMatchObject({ food: 1520, obsidian: 1520 });
-    const duration = upgradeDurationMs('hq', 2, null, TIME_SCALE);
-    expect(duration).toBe(8_700);
+    const duration = upgradeDurationMs('hq', 2, null, TIME_SCALE, IDLE);
+    expect(upgradeDurationMs('hq', 2, null, TIME_SCALE)).toBe(8_700);
+    expect(duration).toBe(8_500); // 87 s / 1.02 → 85 s, / TIME_SCALE
     expect(city.queues[0]).toEqual({
       slot: 1,
       speedupMs: 0,
@@ -128,7 +132,7 @@ describe('upgrades', () => {
   it('applies the Obsidian Order upgrade-time bonus', async () => {
     await setup('obsidian_order');
     const city = cityStateSchema.parse((await upgrade('hq')).json());
-    expect(Date.parse(city.queues[0]!.endsAt) - T0.getTime()).toBe(7_800); // 78 s / 10
+    expect(Date.parse(city.queues[0]!.endsAt) - T0.getTime()).toBe(7_700); // 87 s × 0.9 / 1.02 → 77 s, / 10
   });
 
   it('allows only one upgrade at a time', async () => {
@@ -301,7 +305,7 @@ describe('plots and several production instances (Phase 11A-1)', () => {
     await setup('obsidian_order');
     const city = cityStateSchema.parse((await build('obsidian_mine_2')).json());
     const seconds = MINE[0]?.durationSec ?? 0;
-    expect(Date.parse(city.queues[0]!.endsAt) - T0.getTime()).toBe((Math.round(seconds * 0.9) * 1000) / TIME_SCALE);
+    expect(Date.parse(city.queues[0]!.endsAt) - T0.getTime()).toBe((Math.round(seconds * 0.9 * IDLE) * 1000) / TIME_SCALE);
   });
 
   it('Ember Clan: +10% food on every farm instance', async () => {

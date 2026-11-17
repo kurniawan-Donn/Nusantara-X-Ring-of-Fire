@@ -12,6 +12,8 @@ import { ZONE_KEYS } from '../config/zones';
 import { eruptionViewSchema } from './eruption';
 import { idempotencyKeySchema, itemStackSchema } from './items';
 import { QUEUES } from '../config/queues';
+import { AUTO_ASSIGN_PRIORITIES } from '../config/survivors';
+import { SURVIVOR_BLOCK_REASONS } from '../formulas/survivors';
 
 const amountsSchema = z.object({
   food: z.number(),
@@ -30,6 +32,8 @@ export const buildingInstanceSchema = z.object({
   plotId: z.string(),
   key: buildingKeySchema,
   level: z.number().int().min(0),
+  /** Survivors working here (Phase 11C; buildings with work slots only). */
+  workers: z.number().int().min(0).default(0),
 });
 export type BuildingInstance = z.infer<typeof buildingInstanceSchema>;
 
@@ -85,6 +89,19 @@ export type HealingQueueView = z.infer<typeof healingQueueSchema>;
 export const staminaViewSchema = z.object({ value: z.number(), at: z.string(), max: z.number(), regenPerHour: z.number() });
 export type StaminaView = z.infer<typeof staminaViewSchema>;
 
+/** Survivors of a city (Phase 11C): idle = total − workers. */
+export const survivorsViewSchema = z.object({
+  total: z.number().int(),
+  idle: z.number().int(),
+  capacity: z.number().int(),
+  naturalCap: z.number().int(),
+  /** ISO next natural arrival, or null at the natural limit. */
+  nextArrivalAt: z.string().nullable(),
+  /** Build speed bonus share of the idle builders (locked into a build when it starts). */
+  idleBuildBonus: z.number(),
+});
+export type SurvivorsView = z.infer<typeof survivorsViewSchema>;
+
 export const cityStateSchema = z.object({
   cityId: z.string(),
   faction: factionSchema,
@@ -117,6 +134,8 @@ export const cityStateSchema = z.object({
   shieldUntil: z.string().nullable(),
   /** Stamina for camp attacks (Phase 11B-1c). */
   stamina: staminaViewSchema,
+  /** Survivors (Phase 11C). */
+  survivors: survivorsViewSchema,
   /** Enemy attack marches on their way to this city. */
   incomingAttacks: z.array(incomingAttackSchema),
   /** Zone of the city (changes on migration). */
@@ -198,6 +217,8 @@ export type CompletedItem =
   | { kind: 'building'; buildingKey: BuildingKey; plotId: string; level: number; slot?: number; via?: CompletedVia }
   | { kind: 'training'; unitType: UnitType; tier: Tier; count: number; via?: CompletedVia }
   | { kind: 'healing'; items: UnitStack[]; via?: CompletedVia }
+  /** Phase 11C: survivors rescued (camp) or found (gathering). Natural arrivals only update the HUD. */
+  | { kind: 'survivors'; source: 'camp' | 'gather'; count: number; rejected: number }
   /** This player's city or gathering march was attacked (defender side). */
   | { kind: 'defended'; won: boolean; attacker: string; where: 'city' | 'gather' | 'fortress' }
   | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned' | 'battle_won' | 'battle_lost' | 'attack_cancelled' | 'fortress_captured' | 'garrisoned'; marchKind: MarchKind; target: { x: number; y: number } };
@@ -291,3 +312,23 @@ export const speedupResponseSchema = z.object({
   replayed: z.boolean(),
 });
 export type SpeedupResponse = z.infer<typeof speedupResponseSchema>;
+
+// ---- Survivors (Phase 11C) ----
+
+/** POST /api/city/survivors/assign */
+export const assignWorkersRequestSchema = z.object({
+  buildingId: z.string().min(1).max(40),
+  workers: z.number({ error: 'validation.survivors.workers' }).int('validation.survivors.workers').min(0, 'validation.survivors.workers').max(10, 'validation.survivors.workers'),
+  idempotencyKey: idempotencyKeySchema,
+});
+export type AssignWorkersRequest = z.infer<typeof assignWorkersRequestSchema>;
+
+/** POST /api/city/survivors/auto */
+export const autoAssignRequestSchema = z.object({
+  priority: z.enum(AUTO_ASSIGN_PRIORITIES),
+  reserveIdle: z.number({ error: 'validation.survivors.reserve' }).int('validation.survivors.reserve').min(0, 'validation.survivors.reserve').max(100, 'validation.survivors.reserve').default(0),
+  idempotencyKey: idempotencyKeySchema,
+});
+export type AutoAssignRequest = z.infer<typeof autoAssignRequestSchema>;
+
+export const survivorsBlockedSchema = z.object({ error: z.literal('survivors_blocked'), reason: z.enum(SURVIVOR_BLOCK_REASONS) });

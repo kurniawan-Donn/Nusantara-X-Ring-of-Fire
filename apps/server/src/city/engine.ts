@@ -10,6 +10,13 @@ import {
   FACTIONS,
   hospitalCapacity,
   productionSegments,
+  naturalArrivals,
+  lodgeCapacity,
+  idleBuildBonus,
+  totalWorkers,
+  type SurvivorsView,
+  naturalCap,
+  naturalIntervalRealMs,
   QUEUE_ORDER,
   unlocksSecondQueue,
   UNIT_TYPES,
@@ -98,10 +105,10 @@ function loadCity(db: Db, cityId: string) {
 const PLOT_ORDER = new Map(CITY_PLOTS.map((p, i) => [p.id, i]));
 
 /** Stored building rows as instances (unknown keys dropped), in layout order. */
-export function instancesOf(buildings: { id: string; plotId: string; key: string; level: number }[]): BuildingInstance[] {
+export function instancesOf(buildings: { id: string; plotId: string; key: string; level: number; workers?: number }[]): BuildingInstance[] {
   return buildings
     .filter((b): b is typeof b & { key: BuildingKey } => isBuildingKey(b.key))
-    .map((b) => ({ id: b.id, plotId: b.plotId, key: b.key, level: b.level }))
+    .map((b) => ({ id: b.id, plotId: b.plotId, key: b.key, level: b.level, workers: b.workers ?? 0 }))
     .sort((a, b) => (PLOT_ORDER.get(a.plotId) ?? 999) - (PLOT_ORDER.get(b.plotId) ?? 999));
 }
 
@@ -228,16 +235,47 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
     at = target;
   };
 
+  // Phase 11C: natural survivor arrivals, in time order with the queues (a Lodge finishing raises the
+  // limit). Arrivals do not change production (newcomers are idle), so only the count moves.
+  let survivors = city.survivors;
+  let nextAt = city.survivorsNextAt?.getTime() ?? null;
+  const naturalStart = survivors;
+  const lodgeLevel = () => levelOf(buildings, 'survivor_lodge');
+  const advanceArrivals = (target: number) => {
+    const cap = naturalCap(lodgeLevel());
+    const run = naturalArrivals(survivors, nextAt, target, cap, timeScale);
+    survivors += run.arrivals.length;
+    nextAt = run.nextAtMs;
+  };
+  /** Below the natural limit with nothing scheduled (Lodge raised, or a fresh city): start counting at `from`. */
+  const schedule = (from: number) => {
+    if (nextAt === null && survivors < naturalCap(lodgeLevel())) nextAt = from + naturalIntervalRealMs(timeScale);
+  };
+  if (!legacy) schedule(city.resources.lastUpdatedAt.getTime());
+
   const completed: CompletedItem[] = [];
   for (const event of events) {
     settleTo(event.at);
+    if (!legacy) advanceArrivals(event.at);
     const item = await event.apply();
     if (item) completed.push(item);
+    if (!legacy && item?.kind === 'building' && item.buildingKey === 'survivor_lodge') schedule(event.at);
   }
   settleTo(nowMs);
+  if (!legacy) advanceArrivals(nowMs);
 
   await db.resources.update({ where: { cityId }, data: { ...amounts, lastUpdatedAt: new Date(at) } });
-  if (unlockSecond) await db.city.update({ where: { id: cityId }, data: { secondQueueUnlocked: true } });
+  const survivorData = {
+    ...(survivors !== city.survivors ? { survivors } : {}),
+    ...(nextAt !== (city.survivorsNextAt?.getTime() ?? null) ? { survivorsNextAt: nextAt === null ? null : new Date(nextAt) } : {}),
+  };
+  if (unlockSecond || Object.keys(survivorData).length > 0) {
+    await db.city.update({ where: { id: cityId }, data: { ...(unlockSecond ? { secondQueueUnlocked: true } : {}), ...survivorData } });
+  }
+  // Decision K6: one ledger row per catch-up for natural arrivals.
+  if (survivors > naturalStart) {
+    await db.survivorLedger.create({ data: { cityId, delta: survivors - naturalStart, total: survivors, source: 'natural', createdAt: now } });
+  }
   return { playerId: city.player.id, completed };
 }
 
@@ -303,6 +341,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     unreadReports: await db.report.count({ where: { playerId: city.player.id, read: false } }),
     shieldUntil: city.shieldUntil && city.shieldUntil.getTime() > now.getTime() ? city.shieldUntil.toISOString() : null,
     stamina: staminaView(city.player, now, timeScale),
+    survivors: survivorsView(city, buildings),
     incomingAttacks: await readIncomingAttacks(db, city.player.id),
     zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
     migrationUsed: city.player.migrationUsed,
@@ -311,6 +350,21 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     eruption: { ...(await readEruptionView(db, now)), cityInArea: city.x !== null && city.y !== null && withinEruptionRadius(city.x, city.y) },
     timeScale,
     serverTime: now.toISOString(),
+  };
+}
+
+/** Survivors of a city for CityState (Phase 11C). */
+export function survivorsView(city: { survivors: number; survivorsNextAt: Date | null }, buildings: readonly BuildingInstance[]): SurvivorsView {
+  const lodge = levelOf(buildings, 'survivor_lodge');
+  const working = totalWorkers(buildings);
+  const idle = Math.max(0, city.survivors - working);
+  return {
+    total: city.survivors,
+    idle,
+    capacity: lodgeCapacity(lodge),
+    naturalCap: naturalCap(lodge),
+    nextArrivalAt: city.survivorsNextAt ? city.survivorsNextAt.toISOString() : null,
+    idleBuildBonus: idleBuildBonus(idle),
   };
 }
 

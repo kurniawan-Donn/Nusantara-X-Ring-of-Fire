@@ -272,6 +272,42 @@
       "halo": 0,
       "source": "placeholder"
     },
+    "cityart.b.survivor_lodge.1": {
+      "height": 111,
+      "box": {
+        "x0": 157,
+        "y0": 273,
+        "x1": 387,
+        "y1": 449
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.survivor_lodge.4": {
+      "height": 171,
+      "box": {
+        "x0": 157,
+        "y0": 213,
+        "x1": 416,
+        "y1": 464
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
+    "cityart.b.survivor_lodge.7": {
+      "height": 251,
+      "box": {
+        "x0": 157,
+        "y0": 133,
+        "x1": 438,
+        "y1": 475
+      },
+      "borderAlpha": 0,
+      "halo": 0,
+      "source": "placeholder"
+    },
     "cityart.b.warehouse.1": {
       "height": 111,
       "box": {

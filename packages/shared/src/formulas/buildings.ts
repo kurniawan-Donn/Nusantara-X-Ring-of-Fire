@@ -3,6 +3,7 @@ import { BUILD_CURVES, ECONOMY, type BuildCurve } from '../config/economy';
 import type { FactionBonuses } from '../config/factions';
 import { PRODUCTION_TABLES } from '../config/productionTables';
 import { RESOURCE_KEYS, type ResourceAmounts, type ResourceKey } from '../config/resources';
+import { SURVIVORS } from '../config/survivors';
 import { legacyProductionPerHour } from './legacy';
 import { scaleDuration } from './time';
 
@@ -10,6 +11,16 @@ import { scaleDuration } from './time';
 export interface BuildingRef {
   key: BuildingKey;
   level: number;
+  /** Phase 11C: survivors working here (production instances: +bonus each; capped at the slots). */
+  workers?: number;
+}
+
+/** Production multiplier of an instance's workers (Phase 11C; kept here to avoid an import cycle with survivors.ts). */
+function workersMultiplier(building: BuildingRef): number {
+  const w = building.workers ?? 0;
+  if (w <= 0 || !SURVIVORS.slotBuildings.includes(building.key) || building.level <= 0) return 1;
+  const slots = SURVIVORS.slotsByLevel[Math.min(SURVIVORS.slotsByLevel.length, building.level) - 1] ?? 0;
+  return 1 + Math.min(w, slots) * SURVIVORS.productionBonusPerWorker;
 }
 
 function roundTo(value: number, step: number): number {
@@ -92,10 +103,12 @@ export function upgradeDurationMs(
   level: number,
   bonuses: Pick<FactionBonuses, 'buildingUpgradeTimeMultiplier'> | null,
   timeScale: number,
+  /** Phase 11C: idle builders (idleBuildDurationMultiplier), locked when the build starts. */
+  speedMultiplier = 1,
 ): number {
   assertLevel(level);
   // DESIGN-TODO: rounded to whole seconds before TIME_SCALE.
-  const withBonus = Math.round(upgradeSeconds(key, level) * (bonuses?.buildingUpgradeTimeMultiplier ?? 1));
+  const withBonus = Math.round(upgradeSeconds(key, level) * (bonuses?.buildingUpgradeTimeMultiplier ?? 1) * speedMultiplier);
   return scaleDuration(withBonus * 1000, timeScale);
 }
 
@@ -164,7 +177,8 @@ export function cityEconomy(
     const perHour = legacy
       ? legacyProductionPerHour(building.key, building.level, bonuses)
       : (productionPerHour(building.key, building.level, bonuses)?.perHour ?? 0);
-    rates[resource] += perHour * productionMultiplier;
+    // Workers count only for v1.1 cities (legacy cities have no Lodge yet).
+    rates[resource] += perHour * productionMultiplier * (legacy ? 1 : workersMultiplier(building));
   }
   const warehouse = levelOf(buildings, 'warehouse');
   return {

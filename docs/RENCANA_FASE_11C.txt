@@ -1,0 +1,352 @@
+RENCANA FASE 11C: Sistem Penyintas dan Pondok Penyintas
+=======================================================
+Status: DISETUJUI (2026-11-17) dengan perubahan:
+  - Temuan 0.1: JANGAN menyeimbangkan hanya lewat kapasitas/biaya Pondok. Sasaran kalibrasi baru:
+    * sumber diperlambat: mengisi separuh atas kapasitas (di atas batas alami) di setiap level
+      Pondok butuh ±1–2 hari waktu game bermain aktif, untuk raider maupun gatherer;
+    * kedatangan alami jauh lebih jarang (hitungan jam; angka final dari simulasi);
+    * penolakan karena penuh jarang bagi pemain yang menaikkan Pondok secara wajar; simulasi
+      melaporkan persen Penyintas yang ditolak per profil;
+    * raider : gatherer 0,8–1,2 tetap (kini di bawah kapasitas).
+    Disesuaikan: E(L), loadForFull/maxChance, interval alami, lalu kapasitas Pondok kalau perlu.
+  - K1, K2, K4 setuju. K3 setuju (floor + sisa), angka E(L) dari kalibrasi baru.
+  - K5 setuju (event bus tanpa tabel). TODO 11E: kemajuan quest dihitung dari data tersimpan
+    (ledger, level bangunan, laporan); event hanya pemicu pembaruan.
+  - K6: ledger kedatangan alami SATU baris per catch-up (delta = jumlah kedatangan).
+  - Pengumpulan akhir permainan: keputusan ditutup, tidak diubah. Pembagian peran disengaja:
+    kamp untuk sesi aktif (dibatasi stamina), kumpul untuk penghasilan saat tidak aktif.
+  - Alur: kerjakan 11C-1, BERHENTI sebelum commit balance:, tunjukkan angka final + persen
+    ditolak per profil. Tidak push tanpa persetujuan.
+Dasar: brief 11C, GDD §5, config/cityLayout.ts, config/economy.ts (P5), laporan balancing
+(P5, stamina 11B-1c, 11B-2), kode catchUpCity, antrean 11B-2, kamp (march/battle.ts), march kumpul
+(march/engine.ts arriveHome), dan ledger item (items/store.ts).
+Semua waktu dalam waktu game (TIME_SCALE = 1), kecuali disebut lain.
+
+Dikerjakan dalam dua bagian dengan commit di antaranya:
+  11C-1  data, server, migrasi, balancing (tools/balance), Panel Dev minimal lewat API
+  11C-2  UI (panel bangunan, panel Pondok, HUD, laporan, notifikasi), bot, uji bot, FPS
+Commit: 11C-1 `feat:` lalu `balance:` (angka final); 11C-2 `feat:`.
+
+
+0. TEMUAN AWAL (dihitung dari config sekarang)
+----------------------------------------------
+0.1 Laju sumber jauh di atas kapasitas Pondok.
+    - Raider aktif memakai isi ulang stamina 12/jam × 24 = 288 stamina per hari. Dengan sasaran
+      draf 3–5 Penyintas per 100 stamina, raider mendapat ±8,6–14,4 Penyintas per hari.
+    - Kedatangan alami 1 per 45 m = ±32 per hari (sampai batas alami).
+    - Kapasitas Pondok draf: 4 → 30.
+    Akibatnya: kecuali di Pondok level tinggi, Penyintas hampir selalu PENUH dalam satu hari.
+    Kecepatan naik level Pondok (biaya dan waktu) adalah pembatas utama, bukan peluang sumber.
+    Sumber kamp/kumpul terutama mengisi separuh atas kapasitas (di atas batas alami 50%), dan
+    "Penyintas per hari" raider vs gatherer hanya bermakna selama belum penuh.
+    Konsekuensi untuk balancing (bagian 4):
+    - sasaran raider ÷ gatherer 0,8–1,2 diukur sebagai LAJU di bawah kapasitas;
+    - efek nyata pada progres diukur lewat jumlah Penyintas yang benar-benar dipakai tiap saat.
+
+0.2 Kota baru: Pondok lv1 (kapasitas 4, batas alami 2) + 2 Penyintas.
+    Batas alami sudah tercapai, jadi kedatangan alami baru jalan setelah Pondok lv2 (batas 3).
+    Ini sesuai draf: pemain diajak menaikkan Pondok. Lihat K2.
+
+0.3 Slot jauh lebih banyak dari Penyintas (prinsip "pemain harus memilih" terpenuhi):
+    - Markas 5: 11 instans produksi + Barak + RS ≈ 26 slot, Pondok maks lv5 = 12 Penyintas.
+    - Markas 10: 16 instans + Barak + RS = 54 slot, Pondok lv10 = 30 Penyintas.
+
+0.4 Pondok di plot `survivor_lodge` (Pusat, 7,13). Plot ini sekarang reruntuhan `{ version: '1.1' }`.
+    - Diubah menjadi `{ hqLevel: 1 }` dengan `startingLevel: 1`.
+    - `layoutHash` aset hanya membaca posisi plot, jadi latar tidak perlu dirender ulang.
+    - `CITY_LAYOUT.version` TIDAK dinaikkan (posisi plot tidak berubah). Kota lama mendapat Pondok
+      lewat migrasi tersendiri (bagian 1.4), bukan lewat syncCityLayout.
+
+
+1. SKEMA DATA DAN MIGRASI
+-------------------------
+1.1 Shared
+  - `BUILDING_KEYS` + `survivor_lodge` (dikeluarkan dari `FUTURE_BUILDING_KEYS`).
+    `BUILDINGS.survivor_lodge`: kelas non-produksi, kurva P5 (`BUILD_CURVES`), lihat K1 untuk
+    baseCost/baseDurationSec. Level ≤ Markas seperti bangunan lain.
+  - config/survivors.ts (BARU), semua angka:
+      SURVIVORS = {
+        lodgeCapacity: [4, 6, 8, 10, 12, 15, 18, 22, 26, 30],
+        naturalShare: 0.5,                 // batas alami = floor(kapasitas × 0,5)
+        naturalIntervalSeconds: 45 × 60,
+        slotsByLevel: { 1–3: 1, 4–7: 2, 8–10: 3 },
+        slotBuildings: ash_farm, obsidian_mine, sulfur_refinery, geothermal_well, barracks, field_hospital,
+        productionBonusPerWorker: 0.10,    // dikalibrasi 0,06–0,10 di bagian 4
+        trainingTimeReductionPerWorker: 0.05,
+        healingTimeReductionPerWorker: 0.05,
+        idleBuildSpeedPerSurvivor: 0.01, idleBuildSpeedMax: 0.10,
+        rescue: { perCampLevel: [...] },    // nilai harapan per kemenangan, lihat 2.2
+        found:  { loadForFull: …, maxChance: … },   // lihat 2.3
+        newCity: { lodgeLevel: 1, survivors: 2 },
+        update:  { lodgeLevel: 1, survivors: 4, grantKey: 'update_v1_1_survivors' },
+      }
+  - formulas/survivors.ts (BARU, murni): lodgeCapacity, naturalCap, slotsFor(key, level),
+    naturalArrivals(total, nextAtMs, untilMs, cap, timeScale) → { arrivals[], nextAtMs },
+    rescueRoll / expectedRescue, foundChance / foundRoll, workerProductionMultiplier,
+    trainingTimeMultiplier / healingTimeMultiplier (dari pekerja), idleBuildSpeedMultiplier,
+    checkAssign (validasi), planAutoAssign (bagian 3).
+  - Rumus yang ada mendapat parameter, tanpa mengubah perilaku saat pekerja = 0:
+      - `cityEconomy(buildings[], …)`: `BuildingRef.workers?` → produksi instans × (1 + w × bonus).
+      - `upgradeDurationMs(key, level, bonuses, timeScale, speedMultiplier = 1)`
+      - `trainingDurationMs(…, multiplier = 1)`, `healingDurationMs(…, multiplier = 1)`
+  - Tipe: `BuildingInstance.workers`, `CityState.survivors = { total, idle, capacity, naturalCap,
+    nextArrivalAt | null, idleBuildBonus }`, laporan `battle.survivors` / `gather.survivors`
+    = { rescued | found, rejected }, `CompletedItem` kind `survivors` (rescue/found saja).
+
+1.2 Prisma (migrasi `survivors`)
+  - `City.survivors Int @default(0)` dan `City.survivorsNextAt DateTime?`
+    (null = tidak ada kedatangan terjadwal, karena batas alami tercapai).
+  - `Building.workers Int @default(0)`.
+  - `BuildingUpgrade.buildSpeedMultiplier Float @default(1)`, juga di `TrainingQueue` dan
+    `HealingQueue` (`timeMultiplier`): bonus yang DIKUNCI saat antrean mulai, untuk laporan dan
+    audit. `endsAt` sudah memuatnya; kolom ini tidak dihitung ulang.
+  - `SurvivorLedger` (BARU): id, cityId, delta, total (sesudah), source
+    (natural | camp | gather | quest | update | dev), reference?, idempotencyKey?, createdAt;
+    `@@unique([cityId, idempotencyKey])`, `@@index([cityId, createdAt])`.
+    Kedatangan alami ikut tercatat (satu baris per kedatangan) agar ledger lengkap.
+    Catatan: ledger tumbuh terus; dicatat bersama retensi ledger item di TODO "Sebelum online".
+  - Diuji pada salinan DB dengan script `db:check-survivors` (pola db:check-queues).
+
+1.3 Server
+  - `survivors/store.ts`: `grantSurvivors(tx, cityId, amount, source, at, { idempotencyKey?, reference? })`
+    = SATU pintu masuk. Hasilnya { granted, rejected, total }. Kelebihan di atas kapasitas
+    ditolak (tidak disimpan), dan pemanggil mencatatnya di laporan. Kunci yang sama →
+    hasil lama.
+  - `catchUpCity`: kedatangan alami menjadi kejadian dalam loop `endsAt` yang sama dengan
+    antrean (urut waktu), karena kapasitas naik saat upgrade Pondok selesai.
+    - Batas alami tercapai → `survivorsNextAt = null`.
+    - Batas naik (Pondok selesai) atau total turun di bawah batas → jadwal baru dari saat itu
+      (`+ scaleDuration(45 m)`).
+    - Kedatangan tidak mengubah produksi (Penyintas baru menganggur), jadi segmen produksi
+      tetap sama.
+  - Produksi dihitung dengan `workers` per instans. Pekerja di atas slot (hanya mungkin lewat
+    alat dev yang menurunkan level) dipotong ke slot saat dihitung.
+  - Rute `routes/survivors.ts` (createCityHandler, jadi catch-up = settle sampai saat itu):
+      POST /api/city/survivors/assign { buildingId, workers, idempotencyKey }
+      POST /api/city/survivors/auto   { priority, reserveIdle, idempotencyKey }
+    Validasi: workers ≤ slot instans, total pekerja ≤ total Penyintas, bangunan punya slot,
+    level ≥ 1. Penolakan `survivors_blocked` dengan alasan:
+    `no_slots | over_slots | not_enough_survivors | not_found`.
+  - Bonus waktu dikunci saat mulai:
+    - upgrade/build: speed = idleBuildSpeedMultiplier(idle saat itu) → durasi ÷ (1 + bonus);
+    - latih/rawat: × (1 − 0,05 × pekerja Barak/RS saat itu).
+    Memindahkan pekerja tidak mengubah `endsAt` yang berjalan. Percepatan 11B tetap memotong
+    `endsAt`.
+  - Kamp (`march/battle.ts`): saat menang, `rescueRoll(level, rng)` → `grantSurvivors(…, 'camp')`,
+    lalu dicatat di laporan (`survivors.rescued/rejected`), `out.gainSurvivors(...)`.
+  - Kumpul (`arriveHome`): `foundRoll(muatan terkirim, rng)` → `grantSurvivors(…, 'gather')`,
+    lalu dicatat di laporan kumpul.
+  - Event untuk 11E: event bus internal bertipe (`events/gameEvents.ts`):
+    `survivor_rescued`, `survivor_found`, `survivor_assigned`, `pondok_upgraded`. Dikirim
+    setelah commit, belum ada pendengar. 11E mendaftar di sini. Test memeriksa event keluar.
+    Lihat K5.
+
+1.4 Kota baru dan migrasi
+  - Kota baru (`newCityLayout`): Pondok lv1 + `grantSurvivors(2, 'natural', { idempotencyKey:
+    'new_city' })`, agar ledger dimulai dari 2. `survivorsNextAt = null` (batas alami lv1 = 2
+    sudah tercapai).
+  - Kota lama: `syncSurvivors` saat server start (setelah syncUpdateGifts):
+    - bangun Pondok lv1 di plot `survivor_lodge` kalau belum ada (tidak menyentuh Pondok yang
+      sudah lebih tinggi);
+    - `grantSurvivors(4, 'update', { idempotencyKey: 'update_v1_1_survivors' })`.
+    Aman dijalankan dua kali (kunci ledger + cek Pondok). Berlaku untuk semua akun yang punya
+    kota, termasuk dony dan bot. Tidak ada level Pondok gratis.
+  - Script `npm run db:check-survivors -w @nusantarax/server -- --db <salinan.db>`:
+    - menolak dev.db;
+    - menjalankan `migrate deploy` + `syncSurvivors` dua kali pada salinan;
+    - memeriksa: Pondok lv1, total 4 per kota lama, satu baris ledger `update`, kota yang punya
+      antrean berjalan tetap utuh.
+  - Urutan: cadangkan dev.db → salinan → check → baru `npm run dev`.
+  - Berkas migrasi dicek LF (pengaman 11B-2).
+
+
+2. RUMUS SUMBER PENYINTAS
+-------------------------
+2.1 Kedatangan alami
+  - Batas = floor(kapasitas × 0,5): lv1–10 → 2, 3, 4, 5, 6, 7, 9, 11, 13, 15.
+  - Selama total < batas: 1 orang tiap `scaleDuration(45 m)` sejak `survivorsNextAt`.
+  - Catch-up: n = min(batas − total, floor((now − nextAt) / interval) + 1) kedatangan pada
+    waktu nextAt + k × interval. Setelah itu nextAt += n × interval, atau null kalau batas
+    tercapai.
+  - Catch-up panjang (server mati berhari-hari) memberi tepat sampai batas, tidak lebih.
+
+2.2 Penyelamatan dari kamp (per kemenangan)
+  - Nilai harapan per kemenangan E(L) = sasaran per 100 stamina × biaya stamina level L / 100.
+  - Sasaran draf 3 (lv1–3) naik ke 5 (lv7–8), monoton:
+      L          1     2     3     4     5     6     7     8
+      stamina    4     4     6    10    16    17    19    20
+      per 100    3,0   3,0   3,0   3,5   4,0   4,5   5,0   5,0
+      E(L)       0,12  0,12  0,18  0,35  0,64  0,77  0,95  1,00
+  - Undian: jumlah = floor(E) + (rng < E − floor(E) ? 1 : 0). Untuk E = 1,00 hasilnya selalu 1.
+  - Catatan: "per 100 stamina" lv1 dan lv2 sama (biaya stamina sama). Monoton per level
+    terjaga di nilai harapan per kemenangan.
+
+2.3 Temuan saat mengumpulkan (march kumpul yang tiba di kota)
+  - Peluang = min(maxChance, muatan terkirim ÷ loadForFull); 0 kalau muatan 0.
+  - Tanpa sasaran tambahan per jenis titik. Material Letusan dihitung sama (muatannya juga
+    sumber daya).
+  - Kalibrasi awal (gatherer aktif, semua march):
+    - Lombok (Markas 5): 2 march, siklus 51 m, muatan 2.600 → ±56 kepulangan/hari.
+    - Sumbawa (Markas 7): 3 march, siklus 1 j 58 m, muatan 8.320 → ±37 kepulangan/hari.
+    - Agar 0,8–1,2× raider (8,6 dan 13,0 per hari), peluangnya ±0,15 di 2.600 dan ±0,35 di 8.320.
+      Itu cocok dengan `loadForFull` ≈ 20.000 dan `maxChance` 0,5. Angka final dari simulasi.
+
+2.4 Quest (11E): `grantSurvivors(…, 'quest', { idempotencyKey })` sudah siap; belum dipanggil.
+
+
+3. ALGORITMA ATUR OTOMATIS (formulas/survivors.ts → planAutoAssign, murni)
+------------------------------------------------------------------------
+Input: instans + level + pekerja sekarang, total Penyintas, `reserveIdle` (sisakan N untuk
+tukang), prioritas, dan laju produksi kota per sumber daya. Output: target pekerja per instans
+dan perubahannya. Server menerapkannya dalam satu transaksi (satu idempotencyKey).
+
+Langkah:
+  1. Pekerja yang tersedia A = max(0, total − reserveIdle). Semua penugasan disusun ulang dari 0.
+     Hasilnya deterministik dan tidak bergantung pada urutan klik sebelumnya.
+  2. Setiap slot kosong adalah kandidat dengan nilai:
+       produksi: perHour(instans, level) × bonusPerWorker × bobot(resource)
+       Barak: nilaiMiliter (lihat prioritas); RS: idem.
+     Slot diisi rakus, nilai tertinggi lebih dulu. Seri dipecah dengan level lebih tinggi, lalu
+     urutan plot. Karena bonus per pekerja linier per instans, rakus = optimal untuk tujuan ini.
+  3. Bobot per prioritas:
+     - Seimbang: bobot(r) = 1 ÷ produksi kota r (setiap sumber daya naik sebanding).
+       Barak dan RS mendapat 1 pekerja masing-masing di akhir kalau masih ada sisa. Lihat K4.
+     - Militer (Pangan + Obsidian): bobot Pangan = Obsidian = 1 ÷ produksi masing-masing;
+       Sulfur/Geotermal 0 sampai semua slot Pangan dan Obsidian penuh. Barak dan RS diisi
+       sebelum Sulfur/Geotermal.
+     - Satu sumber daya (food | obsidian | sulfur | geothermal): bobot 1 untuk sumber itu, 0 untuk
+       yang lain sampai slotnya penuh. Sisanya mengikuti Seimbang.
+  4. `reserveIdle` > total → semua menganggur (bukan error).
+Test: setiap prioritas, sisakan N, total < slot dan total > slot, seri, dan hasilnya tidak
+pernah melanggar slot/total.
+
+
+4. METODE SIMULASI DAN KALIBRASI (tools/balance)
+------------------------------------------------
+4.1 Simulator kota (sim/queues.ts, implementasi nyata 11B-2) diperluas:
+  - Pondok jadi bangunan di jalur pemain rajin. Aturan "naikkan Pondok saat Penyintas penuh
+    dan Pondok < Markas − 1", diuji dengan beberapa varian.
+  - Penyintas dihitung dengan rumus shared yang sama:
+    - kedatangan alami: `naturalArrivals`;
+    - sumber per profil: builder (alami saja), gatherer (alami + temuan, laju dari gatherCycle
+      dan foundChance), raider (alami + penyelamatan, laju dari stamina dan E(L)).
+  - Penugasan memakai `planAutoAssign` setiap ada perubahan (Penyintas datang, instans naik level).
+    - Strategi (a): semua ditugaskan, prioritas Seimbang.
+    - Strategi (b): sisakan 5 untuk tukang (bonus bangun +5%), sisanya Seimbang.
+  - Bonus waktu dikunci saat antrean mulai, sama seperti server.
+4.2 Skenario: c 11B-2 (anggaran final) ditambah Penyintas, untuk kota saja dan kota + kumpul,
+  × profil builder/gatherer/raider, × strategi a/b.
+4.3 Dilaporkan:
+  - waktu ke Markas 5, 6, 10 dan selisih terhadap 11B-2 (acuan: Markas 6 3 j 59 m kota + kumpul;
+    Markas 10 3,81 hari kota saja dan 2,55 hari kota + kumpul);
+  - kenaikan total produksi (rata-rata tertimbang waktu) terhadap tanpa Penyintas;
+  - Penyintas per hari di bawah kapasitas: raider vs gatherer (0,8–1,2), dan pendapatan profil
+    11B-1c dengan bonus produksi (rasio tetap 0,8–1,2);
+  - porsi waktu menunggu sumber daya vs antrean, sebelum dan sesudah;
+  - selisih strategi a vs b.
+4.4 Kalibrasi, dengan urutan tuas:
+  1. bonus produksi per pekerja 0,06–0,10;
+  2. kapasitas Pondok;
+  3. E(L) penyelamatan dan `loadForFull`/`maxChance` temuan;
+  4. biaya/waktu Pondok (K1).
+  Pencarian grid kecil, lalu dipilih kombinasi yang memenuhi semua sasaran dengan bonus
+  terbesar. Hasilnya bagian baru "Fase 11C: Penyintas" di BALANCING_REPORT.md, dengan angka
+  final + `balance:` commit tersendiri.
+4.5 Profil 11B-1c (tools/balance/src/sim/profiles.ts): bonus produksi Penyintas dimasukkan ke
+  produksi kota ketiga profil, dan pengurangan waktu latih/rawat ke laju raider. Ini dicek
+  terhadap sasaran raider ÷ gatherer.
+
+
+5. DAFTAR FILE
+--------------
+Shared: config/survivors.ts (baru), config/buildings.ts (+survivor_lodge), config/cityLayout.ts
+  (plot Pondok terbuka, startingLevel 1), formulas/survivors.ts (baru), formulas/buildings.ts
+  (workers di cityEconomy, speedMultiplier di durasi), formulas/units.ts (multiplier latih/rawat),
+  types/city.ts (survivors, workers, laporan, request assign/auto, alasan), types/dev.ts,
+  types/errors.ts, index.ts, tes.
+Server: prisma/schema.prisma + migrasi `survivors`, src/survivors/{store,assign,sync,routes,
+  devRoutes}.ts, src/events/gameEvents.ts, city/engine.ts (kedatangan dalam loop, workers),
+  city/layout.ts (kota baru), routes/city.ts (bonus terkunci saat mulai), march/battle.ts,
+  march/engine.ts, march/common.ts (outbox), march/notify.ts (notifikasi rescue/found),
+  index.ts (syncSurvivors), scripts/check-survivors.ts, tes.
+Client (11C-2): city/WorkerRow.tsx (baris "Pekerja 1/2 [−][+]" + efek), city/LodgePanel.tsx
+  (total/menganggur/kapasitas, batas alami + kedatangan berikutnya, bonus tukang, daftar instans,
+  Atur otomatis + prioritas + "sisakan N"), BuildingPanel (baris pekerja; Pondok membuka
+  LodgePanel), CitySummary (Penyintas 12/30 + penanda slot kosong), laporan battle/gather,
+  CompletionToast (rescued/found saja), DevSurvivorTools.tsx, manifest (ikon + sprite Pondok
+  placeholder lewat assets:placeholders), i18n id/en.
+Bot (11C-2): decide.ts (chooseAutoPriority: sumber daya paling kurang untuk rencana berikutnya;
+  chooseLodgeUpgrade), bot.ts (Atur otomatis setelah Penyintas bertambah; Seimbang untuk raider
+  dan gatherer), stats.
+Balance: sim/queues.ts, sim/survivors.ts (baru), sim/profiles.ts, survivors11c.ts (bagian
+  laporan), report.ts.
+Docs: GDD (§5 Pondok, Penyintas), CLAUDE.md, TODO.md (v1.2: slot per Barak terpisah, Tembok dan
+  Menara Pengintai kandidat slot; ledger Penyintas sebelum online), CHANGELOG [Unreleased].
+
+
+6. RENCANA TEST
+---------------
+Shared (Vitest):
+  - lodgeCapacity/naturalCap per level; slotsFor (1/2/3, bangunan tanpa slot = 0).
+  - naturalArrivals: interval tepat, batas 50%, catch-up panjang tidak melewati batas, jadwal
+    lanjut setelah kapasitas naik, TIME_SCALE.
+  - E(L) monoton; rescueRoll dan foundRoll dengan rng palsu; muatan 0 → 0.
+  - cityEconomy dengan pekerja (0 pekerja = sama persis seperti sebelumnya; pekerja di atas slot
+    dipotong).
+  - Durasi dengan speedMultiplier/multiplier = 1 sama persis seperti sebelumnya.
+  - planAutoAssign: setiap prioritas, sisakan N, batas slot/total, determinisme, seri.
+Server (SQLite sementara):
+  - Catch-up kedatangan alami: batas 50%, catch-up panjang, Pondok selesai naik di tengah
+    catch-up (jadwal lanjut dari saat itu).
+  - Settle sebelum perubahan penugasan: produksi sebelum assign memakai pekerja lama, sesudahnya
+    yang baru (cek angka sumber daya).
+  - Bonus terkunci: assign/unassign di tengah antrean tidak mengubah `endsAt`; upgrade baru
+    memakai bonus tukang saat mulai; latih/rawat memakai pekerja Barak/RS saat mulai; percepatan
+    11B tetap memotong.
+  - Validasi slot dan total; kunci idempoten assign/auto.
+  - Penyelamatan dan temuan dengan rng palsu, termasuk penolakan saat penuh (laporan berisi
+    rejected, total tidak melewati kapasitas).
+  - grantSurvivors idempoten (kunci sama dua kali = sekali).
+  - Migrasi syncSurvivors dua kali = sekali; kota baru Pondok lv1 + 2.
+  - Event bus: event yang tepat keluar setelah commit.
+  - Endpoint dev 404 tanpa devTools.
+Client: i18n audit, fungsi murni tampilan (ringkasan Penyintas, teks efek pekerja), uji aset ikon.
+Bot: decide (prioritas sumber daya paling kurang, aturan naik Pondok).
+Manual: UI 1280 px dan ±1000 px; uji bot TIME_SCALE 60 di server kedua dengan salinan DB
+  (Penyintas terkumpul dan tertugaskan, tanpa error); FPS kota di Chrome (cara 11B-2).
+
+
+7. RISIKO
+---------
+- Kapasitas cepat penuh (0.1). Sumber kamp/kumpul terasa "terbuang" saat penuh; penolakan
+  dicatat di laporan agar terlihat. Kalibrasi lewat kapasitas dan biaya Pondok, bukan dengan
+  menaikkan peluang.
+- Bonus produksi berlipat dengan bonus faksi, wilayah, dan jendela letusan (semua pengali).
+  Urutan perkalian diuji; batas +20% dicek di simulasi tanpa bonus wilayah.
+- `cityEconomy` dipakai di banyak tempat (client prediksi, bot, balance). `workers` opsional
+  dengan default 0 menjaga hasil lama, dan dikunci oleh test.
+- Prediksi client harus memakai pekerja yang sama. Penugasan selalu kembali sebagai state kota
+  baru.
+- Migrasi menambah bangunan ke semua kota lama. Kota yang plot Pondoknya terisi (tidak mungkin
+  menurut aturan, karena plot itu reruntuhan) dilewati dan dilaporkan oleh script.
+- Event bus tanpa pendengar bisa membusuk sebelum 11E. Dikunci oleh test.
+- Penyintas tidak bisa hilang: tidak ada jalur pengurangan selain alat dev (dicatat di ledger).
+- Bot gatherer belum membangun Sumur Geotermal (TODO 11B-2). Uji bot fokus pada Penyintas,
+  bukan level Markas gatherer.
+
+
+8. KEPUTUSAN YANG SAYA MINTA
+----------------------------
+K1. Biaya dan waktu Pondok: kelas non-produksi P5 dengan basis seperti Barak (Pangan 150,
+    Obsidian 120, 30 detik di lv1; lv6 2.120 / 1.700 / 180 Geotermal, 15 m; lv10 46.400 /
+    37.130 / 3.740 Geotermal, 7 j 5 m), level ≤ Markas. Setuju, atau basis lain?
+K2. Kota baru mulai tepat di batas alami lv1 (2 dari 2), jadi kedatangan alami baru jalan
+    setelah Pondok lv2. Setuju?
+K3. Penyelamatan per kemenangan memakai nilai harapan E(L) di 2.2 (lv8 = 1,00, selalu 1 orang).
+    Setuju dengan pola "floor + sisa sebagai peluang"?
+K4. Atur otomatis: Barak dan RS di prioritas Seimbang hanya mendapat 1 pekerja masing-masing
+    sesudah produksi; di Militer diisi sebelum Sulfur/Geotermal. Setuju?
+K5. Event 11E lewat event bus internal tanpa tabel (11E menambah penyimpanan kalau perlu).
+    Setuju, atau langsung dicatat ke tabel?
+K6. Kedatangan alami tercatat di ledger satu baris per orang (bisa ±30 baris per hari per kota
+    sampai penuh). Setuju, atau diringkas per catch-up?

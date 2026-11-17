@@ -27,6 +27,7 @@ export const API_ERROR_CODES = [
   'eruption_active',
   'item_blocked',
   'speedup_blocked',
+  'survivors_blocked',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
