@@ -496,6 +496,16 @@ Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** 
   - Kabut yang dilihat pemain = gabungan (OR) bitset semua anggota aliansinya, dihitung saat dibaca. Gabungan ini dipakai untuk menampilkan peta dan untuk cek visibilitas target march.
   - Setiap pemain tetap menyimpan bitset-nya sendiri. Event `world:fog` dikirim ke semua anggota.
   - Saat keluar atau dikeluarkan dari aliansi, pemain langsung kembali hanya melihat kabutnya sendiri.
+- **Penanda benteng menembus kabut:**
+  - Posisi, nama, dan zona ketiga Benteng Wilayah selalu terlihat di peta dunia dan minimap, juga di dalam kabut. Datanya statis dari config shared (`config/mapMarkers.ts`), bukan dari server.
+  - **Kepemilikan zona bersifat publik** (aturan Fase 7B, dipertahankan): tag aliansi pemilik dan warna wilayah dikirim untuk semua benteng. Alasannya, kepemilikan adalah informasi strategis publik dan dibutuhkan sistem perebutan benteng v1.4.
+  - **Kekuatan pertahanan hanya lewat intai:** garnisun, keberadaan penjaga NPC, perisai, dan status perebutan tidak dikirim selama petak benteng masih berkabut bagi pemain itu.
+  - Dua keadaan saja, karena petak yang terbuka tetap terbuka dan mengintai benteng membuka kabut di sekitarnya:
+    - **Terbuka:** benteng digambar seperti biasa dengan informasi langsung.
+    - **Tertutup:** penanda tersamar di atas lapisan kabut. Panelnya berisi nama, zona, "Dikuasai [TAG]" atau "Belum dikuasai", bonus zona, status "Belum diintai", dan tombol Intai.
+  - Benteng yang tertutup lagi setelah pemain keluar dari aliansi memakai keadaan tertutup biasa.
+  - Label penanda dan label benteng berukuran tetap di layar pada semua zoom.
+  - Lapisan penanda bersifat umum (jenis `fortress` sekarang); dermaga Selat Alas adalah kandidat berikutnya.
 
 ---
 

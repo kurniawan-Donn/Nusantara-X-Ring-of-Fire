@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FACTIONS, isRevealed, terrainAt, tileToScreen, type World, type WorldResponse } from '@nusantarax/shared';
 import { assetManifest, cssColor } from '../assets/manifest';
+import type { MapMarkerView } from '../game/mapMarkers';
 import { worldBridge, type CameraRect } from '../game/worldBridge';
 
 const style = assetManifest.placeholders.world;
@@ -19,6 +20,8 @@ interface Props {
   world: World;
   fog: Uint8Array;
   data: WorldResponse;
+  /** Fortress markers (shown through the fog). */
+  markers: readonly MapMarkerView[];
   camera: CameraRect | null;
 }
 
@@ -26,7 +29,7 @@ interface Props {
  * The isometric map shrunk (each tile ≈ 2×1 px): revealed terrain, cities, and the camera
  * rectangle. Click to move the camera there.
  */
-export function MiniMap({ world, fog, data, camera }: Props) {
+export function MiniMap({ world, fog, data, markers, camera }: Props) {
   const { t } = useTranslation();
   const baseRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -66,7 +69,33 @@ export function MiniMap({ world, fog, data, camera }: Props) {
       ctx.fillStyle = city.isMine ? cssColor(style.minimap.ownCity) : FACTIONS[city.faction].color;
       ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
     }
-  }, [world, fog, data, extent, w, h]);
+    // Map markers (fortresses): always shown. Hollow while veiled by the fog; the colour is the
+    // public owner of the zone (ally / enemy) or the neutral fortress colour.
+    const ms = style.marker.minimap;
+    for (const marker of markers) {
+      const p = tileToScreen(marker.x, marker.y, TW, TH);
+      const cx = Math.round((p.x - extent.minX) * S) + 0.5;
+      const cy = Math.round((p.y + TH / 2) * S) + 0.5;
+      const color = marker.owner === 'mine' ? style.fortressOwned.ally : marker.owner === 'other' ? style.fortressOwned.enemy : marker.veiled ? ms.veiled : ms.neutral;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ms.size);
+      ctx.lineTo(cx + ms.size, cy);
+      ctx.lineTo(cx, cy + ms.size);
+      ctx.lineTo(cx - ms.size, cy);
+      ctx.closePath();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = ms.outline;
+      ctx.stroke();
+      if (marker.veiled) {
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = cssColor(color);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = cssColor(color);
+        ctx.fill();
+      }
+    }
+  }, [world, fog, data, markers, extent, w, h]);
 
   useEffect(() => {
     const ctx = overlayRef.current?.getContext('2d');

@@ -18,6 +18,7 @@ import {
 import { assetManifest } from '../../assets/manifest';
 import { hudInsets } from '../hudInsets';
 import { worldBridge, type WorldViewModel } from '../worldBridge';
+import { markerLabelScale, markerSignature } from '../mapMarkers';
 
 export const WORLD_SCENE_KEY = 'World';
 
@@ -122,6 +123,12 @@ export class WorldScene extends Phaser.Scene {
     // Between terrain (0) and fog (1): fogged tiles stay dark.
     this.territory = this.add.graphics().setDepth(0.5);
     this.territoryKey = '';
+    // Map markers of fogged tiles: above the fog (1) and the eruption area (1.4), below objects (2).
+    this.markerLayer = this.add.graphics().setDepth(1.6);
+    this.markerKey = '';
+    this.markerLabels = [];
+    this.scaledLabels = [];
+    this.labelZoom = 0;
     this.marchPaths = this.add.graphics().setDepth(2.5);
     this.marchIcons = new Map();
     this.marches = [];
@@ -213,6 +220,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.cullPending = pending;
     for (const label of this.nodeLabels) label.setVisible(camera.zoom >= style.zoom.nodeLabelsFrom);
+    this.scaleMarkerLabels(camera.zoom);
     worldBridge.camera.emit({ x: view.x, y: view.y, width: view.width, height: view.height });
   }
 
@@ -222,6 +230,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.world !== view.world) this.setupWorld(view.world);
     this.applyFog(view.fog);
     this.drawTerritory(view);
+    this.drawMarkers(view);
     this.drawEruptionArea(view.world);
     this.eruptionCycles = view.eruptionCycles;
     this.drawObjects(view);
@@ -580,6 +589,68 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- Objects ----------
 
+  // ---------- Map markers (fortresses through the fog) ----------
+
+  private markerLayer!: Phaser.GameObjects.Graphics;
+  private markerKey = '';
+  private markerLabels: Phaser.GameObjects.Text[] = [];
+  /** Labels that keep their on-screen size: veiled markers and revealed fortresses. */
+  private scaledLabels: Phaser.GameObjects.Text[] = [];
+  private labelZoom = 0;
+
+  /** Veiled markers only; a revealed fortress is drawn by drawObjects with its live data. */
+  private drawMarkers(view: WorldViewModel): void {
+    const key = markerSignature(view.markers);
+    if (key === this.markerKey) return;
+    this.markerKey = key;
+    const g = this.markerLayer;
+    g.clear();
+    for (const text of this.markerLabels) text.destroy();
+    this.markerLabels = [];
+    const m = style.marker;
+    for (const marker of view.markers) {
+      if (!marker.veiled) continue;
+      const v = m[marker.kind].veiled;
+      const color = marker.owner === 'mine' ? v.ally : marker.owner === 'other' ? v.enemy : v.neutral;
+      const [top, right, bottom, left] = tileDiamond(marker.x, marker.y, TW, TH) as [ScreenPoint, ScreenPoint, ScreenPoint, ScreenPoint];
+      const up = (p: ScreenPoint) => ({ x: p.x, y: p.y - v.height });
+      // Ghost of the fortress block: faint fill, bright outline, and a pennant on top.
+      g.fillStyle(color, v.fillAlpha);
+      tracePolygon(g, [up(top), up(right), right, bottom, left, up(left)]);
+      g.fillPath();
+      g.lineStyle(v.outlineWidth, color, v.outlineAlpha);
+      tracePolygon(g, [up(top), up(right), right, bottom, left, up(left)]);
+      g.strokePath();
+      tracePolygon(g, [up(left), up(bottom), up(right)]);
+      g.strokePath();
+      const mast = { x: (left.x + right.x) / 2, y: top.y - v.height };
+      g.lineBetween(mast.x, mast.y + TH / 2, mast.x, mast.y - 10);
+      g.fillStyle(color, v.outlineAlpha);
+      g.fillTriangle(mast.x, mast.y - 10, mast.x + 9, mast.y - 6, mast.x, mast.y - 2);
+      const label = this.add
+        .text(mast.x, mast.y - 12, marker.label, {
+          fontFamily: 'system-ui, "Segoe UI", sans-serif',
+          fontSize: `${m.label.fontSize}px`,
+          color: m.label.veiledColor,
+          stroke: style.objectLabel.stroke,
+          strokeThickness: 3,
+          align: 'center',
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(3.2);
+      this.markerLabels.push(label);
+    }
+    this.labelZoom = 0; // rescale with the new labels
+  }
+
+  /** Marker and fortress labels keep their on-screen size; recomputed only when the zoom changes. */
+  private scaleMarkerLabels(zoom: number): void {
+    if (zoom === this.labelZoom) return;
+    this.labelZoom = zoom;
+    const scale = markerLabelScale(zoom, style.marker.label.scale);
+    for (const label of [...this.markerLabels, ...this.scaledLabels]) label.setScale(scale);
+  }
+
   private drawTerritory(view: WorldViewModel): void {
     const key = view.territories.map((t) => '' + t.zone + ':' + t.isMine).sort().join('|');
     if (key === this.territoryKey) return;
@@ -605,6 +676,8 @@ export class WorldScene extends Phaser.Scene {
     for (const text of [...this.labels, ...this.nodeLabels]) text.destroy();
     this.labels = [];
     this.nodeLabels = [];
+    this.scaledLabels = [];
+    this.labelZoom = 0;
     const labelStyle = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
       fontFamily: 'system-ui, "Segoe UI", sans-serif',
       fontSize: `${size}px`,
@@ -693,6 +766,7 @@ export class WorldScene extends Phaser.Scene {
       const fortLabel = this.add.text(topPoint.x, topPoint.y - 4, fort.label, labelStyle(style.objectLabel.fontSize)).setOrigin(0.5, 1).setDepth(3);
       if (fort.owner === 'mine') fortLabel.setColor(style.objectLabel.allyColor);
       this.labels.push(fortLabel);
+      this.scaledLabels.push(fortLabel);
     }
     // Draw farther cities first (painter's order).
     for (const city of [...view.cities].sort((a, b) => a.x + a.y - (b.x + b.y))) {

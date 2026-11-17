@@ -636,7 +636,14 @@
     "garrisonUnits": "Garnisun {{units}} / {{capacity}} unit",
     "garrisonEmpty": "Belum ada garnisun.",
     "you": "kamu",
-    "campReward": "Hadiah menang: {{amount}} sumber daya (sesuai zona) · Biaya stamina {{cost}}"
+    "campReward": "Hadiah menang: {{amount}} sumber daya (sesuai zona) · Biaya stamina {{cost}}",
+    "marker": {
+      "heldBy": "Dikuasai [{{tag}}]",
+      "unheld": "Belum dikuasai aliansi mana pun.",
+      "unscouted": "Belum diintai.",
+      "unscoutedNote": "Kekuatan pertahanan (garnisun, penjaga NPC) baru terlihat setelah petak ini terbuka. Kirim Pengintai untuk membukanya.",
+      "live": "Informasi langsung (petak terlihat)."
+    }
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",

@@ -7,6 +7,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Penanda benteng yang menembus Kabut Abu:
+  - posisi dan nama ketiga Benteng Wilayah selalu terlihat di peta dunia dan minimap, juga dari Lombok;
+  - benteng yang masih berkabut tampil tersamar, dengan warna pemilik kalau zonanya sudah dikuasai;
+  - panelnya menampilkan nama, zona, "Dikuasai [TAG]" atau "Belum dikuasai", bonus zona, status "Belum diintai", dan tombol Intai;
+  - garnisun dan penjaga NPC tetap baru terlihat setelah benteng diintai.
+- Label benteng kini berukuran tetap di layar pada semua zoom peta.
 - Stamina untuk menyerang kamp Ash Walker:
   - terisi ulang seiring waktu sampai batas maksimum;
   - setiap serangan kamp memakai stamina sesuai level kamp;

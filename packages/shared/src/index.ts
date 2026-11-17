@@ -9,6 +9,7 @@ export * from './config/eruption';
 export * from './config/factions';
 export * from './config/fortress';
 export * from './config/items';
+export * from './config/mapMarkers';
 export * from './config/military';
 export * from './config/productionTables';
 export * from './config/languages';

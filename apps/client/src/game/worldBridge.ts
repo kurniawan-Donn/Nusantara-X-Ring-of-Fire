@@ -1,3 +1,4 @@
+import type { MapMarkerView } from './mapMarkers';
 import type { EruptionTimes, ResourceKey, TilePoint, World, ZoneKey } from '@nusantarax/shared';
 
 /** A march as the scene draws it: position comes from path + times + the corrected server clock. */
@@ -30,6 +31,8 @@ export interface WorldViewModel {
   /** Ring of Fire cycles (epoch ms, server clock); the scene derives the stage every frame. */
   eruptionCycles: EruptionTimes[];
   fortresses: Array<TilePoint & { id: string; label: string; /** Held by my alliance, another one, or NPC. */ owner: 'mine' | 'other' | 'npc' }>;
+  /** Fixed public points (fortresses) with their fog state; veiled ones are drawn above the fog. */
+  markers: MapMarkerView[];
   /** Zones held by an alliance (tinted). */
   territories: Array<{ zone: ZoneKey; isMine: boolean }>;
   /** Ash Walker camps [NPC]; label already includes the [NPC] tag and level. */

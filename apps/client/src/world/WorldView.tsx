@@ -23,6 +23,7 @@ import { worldBridge, type CameraRect, type MarchViewModel, type WorldViewModel 
 import { socket } from '../net/socket';
 import { FormError } from '../ui/FormError';
 import { HudSlot } from '../ui/HudLayout';
+import { markerViews } from './markers';
 import { MiniMap } from './MiniMap';
 import { SendMarchPanel } from './SendMarchPanel';
 import { TileInfoPanel } from './TileInfoPanel';
@@ -184,6 +185,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
         label: `${t('world.fortress', { zone: t(`zones.${fort.zone}`) })}\n${fort.owner ? `[${fort.owner.tag}]` : t(fort.npcPresent ? 'world.npcGarrison' : 'world.npcAwayShort')}`,
       })),
       territories: data.territories.map((tr) => ({ zone: tr.zone, isMine: tr.isMine })),
+      markers: markerViews(world, fog, data, t),
     };
   }, [data, world, fog, city, selected, clockOffsetMs, t]);
 
@@ -209,7 +211,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
       <CityHud onOpen={onOpenInCity} onFocusMarch={(tile) => worldBridge.centerOnTile.emit(tile)} />
 
       <HudSlot name="leftBottom">
-      {data && world && fog && <MiniMap world={world} fog={fog} data={data} camera={camera} />}
+      {data && world && fog && <MiniMap world={world} fog={fog} data={data} markers={view?.markers ?? []} camera={camera} />}
       <div className="hud world-bottom-left">
         {data?.myCity && (
           <button

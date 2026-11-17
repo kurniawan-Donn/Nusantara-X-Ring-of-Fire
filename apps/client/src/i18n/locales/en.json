@@ -636,7 +636,14 @@
     "garrisonUnits": "Garrison {{units}} / {{capacity}} units",
     "garrisonEmpty": "No garrison yet.",
     "you": "you",
-    "campReward": "Victory reward: {{amount}} resources (by zone) · Stamina cost {{cost}}"
+    "campReward": "Victory reward: {{amount}} resources (by zone) · Stamina cost {{cost}}",
+    "marker": {
+      "heldBy": "Held by [{{tag}}]",
+      "unheld": "Not held by any alliance.",
+      "unscouted": "Not scouted.",
+      "unscoutedNote": "Its defence (garrison, NPC guards) shows only once this tile is revealed. Send a Scout to reveal it.",
+      "live": "Live information (tile visible)."
+    }
   },
   "devMap": {
     "title": "World map preview (dev)",

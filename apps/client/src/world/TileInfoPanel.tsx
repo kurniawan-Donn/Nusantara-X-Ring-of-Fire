@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Drawer } from '../ui/Drawer';
+import { markerOwner } from './markers';
 import {
   campAttackStaminaCost,
   campReward,
@@ -11,6 +12,7 @@ import {
   zoneAt,
   isPassableAt,
   isFortressZone,
+  mapMarkerAt,
   type MarchKind,
   type TilePoint,
   type World,
@@ -43,6 +45,9 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
   const fortress = data.fortresses.find((f) => f.x === tile.x && f.y === tile.y);
   const camp = data.camps.find((c) => c.x === tile.x && c.y === tile.y);
   const port = world.ports.flatMap((p) => (['lombok', 'sumbawa'] as const).map((side) => ({ key: p.key, side, ...p[side] }))).find((p) => p.x === tile.x && p.y === tile.y);
+  // Fortress marker on this tile: public data (name, zone, owner, zone bonus) even inside the fog.
+  const marker = mapMarkerAt(tile.x, tile.y);
+  const markerOwnership = marker ? markerOwner(marker, data) : null;
   const landmarks = world.landmarks.filter((l) => Math.hypot(l.x - tile.x, l.y - tile.y) <= l.radius);
 
   return (
@@ -53,7 +58,25 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
       subtitle={t(`zones.${zone}`)}
       onClose={onClose}
     >
-      {!revealed ? (
+      {!revealed && marker && markerOwnership ? (
+        <section className="panel-section" data-testid="marker-panel">
+          <h3>{t('world.fortress', { zone: t(`zones.${marker.zone}`) })}</h3>
+          <p>
+            {markerOwnership.tag ? (
+              <>
+                <span className={`badge ${markerOwnership.owner === 'mine' ? 'badge-ally' : 'badge-enemy'}`}>[{markerOwnership.tag}]</span>{' '}
+                {t('world.marker.heldBy', { tag: markerOwnership.tag })}
+              </>
+            ) : (
+              t('world.marker.unheld')
+            )}
+          </p>
+          {isFortressZone(marker.zone) && <p className="hud-muted small">{t(`territory.bonus.${marker.zone}`)}</p>}
+          <p className="fog-note">
+            <strong>{t('world.marker.unscouted')}</strong> {t('world.marker.unscoutedNote')}
+          </p>
+        </section>
+      ) : !revealed ? (
         <p className="fog-note">{t('world.fogged')}</p>
       ) : (
         <>
@@ -130,6 +153,7 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
                 </p>
               )}
               {isFortressZone(fortress.zone) && <p className="hud-muted small">{t(`territory.bonus.${fortress.zone}`)}</p>}
+              <p className="hud-muted small">{t('world.marker.live')}</p>
               {fortress.garrison && (
                 <>
                   <p className="hud-muted small">

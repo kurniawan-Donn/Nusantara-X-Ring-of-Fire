@@ -418,6 +418,18 @@ Stamina dan hadiah kamp (Fase 11B-1c):
 - **dev.db:** sebelum menjalankan sesuatu yang mengubah `dev.db` (termasuk `npm run dev` dengan migrasi baru), buat cadangan dulu, dan uji migrasi baru pada salinan (`--db`/salinan) sebelum ke `dev.db`.
 - **Uji asap:** `node apps/server/scripts/smoke-account.mjs` membuat akun uji (bukan bot, bukan dony) dengan server dev berjalan; kredensial di `apps/server/.smoke-account.local.json` (di-ignore).
 
+Penanda benteng menembus Kabut Abu (fase kecil sebelum 11B-2):
+- **Nama di kode: "map marker"**, karena `World.landmarks` sudah berarti nama tempat geografis (Rinjani dll.).
+- **Shared:** `config/mapMarkers.ts` (`MAP_MARKER_KINDS` = `fortress`, `MAP_MARKERS` dari `WORLD.fortresses`, `mapMarkerAt`). Data statis ini publik dan tidak dikirim server.
+- **Aturan informasi:** kepemilikan zona publik (`territories` di `GET /api/world` untuk semua benteng, aturan 7B). Garnisun, `npcPresent`, perisai, dan status perebutan hanya ada di entri `fortresses[]`, yang disaring kabut. Tidak ada event socket yang membawa data benteng ke pemain lain. Dikunci oleh `routes/mapMarkers.test.ts` (REST dan Socket.IO; endpoint dev aliansi membuka benteng bagi pemanggilnya, jadi test memakai akun dev terpisah).
+- **Dua keadaan saja:** terbuka (informasi langsung) atau tertutup ("Belum diintai"). Kabut tidak pernah menutup kembali, kecuali pemain yang keluar dari aliansi (kembali ke kabutnya sendiri).
+- **Client:**
+  - `game/mapMarkers.ts` (murni: `MapMarkerView`, `markerLabelScale`, `markerSignature`) dan `world/markers.ts` (`markerViews`, `markerOwner`);
+  - `WorldViewModel.markers`; `WorldScene.drawMarkers` menggambar hanya penanda tersamar di depth 1,6 (di atas kabut dan area letusan, di bawah objek), digambar ulang hanya kalau tanda tangannya berubah;
+  - label penanda dan label benteng terbuka memakai skala 1/zoom yang dibatasi (`scaleMarkerLabels`, dihitung ulang hanya saat zoom berubah);
+  - `MiniMap` menerima `markers`; `TileInfoPanel` punya bagian penanda untuk petak berkabut dan baris "Informasi langsung" untuk benteng terbuka;
+  - gaya `world.marker` di manifest, teks `world.marker.*`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi

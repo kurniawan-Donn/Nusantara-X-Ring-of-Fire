@@ -1,0 +1,132 @@
+RENCANA: Penanda benteng menembus Kabut Abu (fase kecil sebelum 11B-2)
+======================================================================
+Status: DISETUJUI 2026-11-16 dengan koreksi di bawah; sedang diterapkan.
+
+KEPUTUSAN PENGGUNA (2026-11-16)
+  P1: TIDAK. Aturan 7B "kepemilikan zona publik" dipertahankan: `territories` (tag pemilik dan
+      warna wilayah) tetap dikirim untuk semua benteng. Yang disembunyikan selama benteng tertutup
+      kabut: garnisun, npcPresent, perisai, dan status perebutan.
+      - Panel benteng tertutup: "Dikuasai [TAG]" / "Belum dikuasai", lalu "Belum diintai" untuk
+        informasi pertahanan.
+      - Minimap: benteng tertutup boleh memakai warna pemilik dengan gaya tersamar.
+      - Test kebocoran difokuskan pada garnisun, npcPresent, perisai, dan status perebutan.
+        Test socket seperti rencana.
+      - GDD §8 mencatat alasannya. Tidak ada entri CHANGELOG "Diubah (warna wilayah)".
+  P2: YA. Keadaan TERTUTUP biasa; dicatat di TODO.
+  Bagian 1, 3 (server), dan 5 di bawah yang menyebut penyaringan `territories` tidak berlaku lagi.
+  Catatan penamaan: di kode lapisan ini bernama "map marker" (config/mapMarkers.ts), karena
+  World.landmarks sudah berarti nama tempat geografis.
+  Jangan push sebelum pengguna memeriksa.
+
+0. HASIL MEMBACA KODE KABUT (konfirmasi aturan)
+  - Kabut pemain hanya pernah BERTAMBAH terbuka. Satu-satunya penulisan ke PlayerFog adalah
+    revealArea (apps/server/src/world/fog.ts), dan revealTiles (shared map/fog.ts) hanya menyalakan
+    bit. Tidak ada kode yang menutup kembali atau menghapus baris PlayerFog.
+  - Intai boleh dikirim ke petak berkabut (checkMarch tidak mensyaratkan targetVisible untuk
+    intai). March membuka kabut radius 3 sepanjang jalurnya, jadi benteng yang diintai pasti
+    terbuka dan tetap terbuka.
+  - Jadi dua keadaan cukup: TERBUKA (informasi langsung) dan TERTUTUP ("Belum diintai").
+  - Satu pengecualian yang perlu diketahui: kabut yang DILIHAT adalah gabungan kabut satu aliansi
+    (loadVisibleFog). Pemain yang keluar dari aliansi kembali ke kabutnya sendiri, jadi benteng
+    yang dulu hanya terlihat lewat sekutu bisa tertutup lagi. Dalam keadaan itu penanda memakai
+    keadaan TERTUTUP biasa (lihat keputusan P2). Tidak ada tampilan data intai lama.
+
+1. TEMUAN YANG PERLU KEPUTUSAN: kepemilikan zona sekarang publik
+  - GET /api/world mengirim `territories` (zona, tag aliansi pemilik, isMine) untuk SEMUA benteng
+    yang dimiliki, terlihat atau tidak. Komentar kodenya: "ownership is public" (keputusan 7B).
+    Lapisan warna wilayah digambar di bawah kabut (kabut 90% pekat), jadi samar-samar tetap
+    terlihat.
+  - Ini bertentangan dengan permintaan baru (pemilik/aliansi tersembunyi selama benteng di
+    dalam kabut). Usulan: `territories` hanya dikirim untuk benteng yang petaknya terbuka bagi
+    pemain itu (P1).
+  - Tidak ada event Socket.IO yang membawa data benteng ke pemain lain: city:updated,
+    world:fog, attack:incoming, dan inventory:changed dikirim per pemain; alliance:changed per
+    aliansi; eruption:changed global tetapi tanpa data benteng. Test akan mengunci hal ini.
+
+2. PERILAKU
+  - Posisi, nama ("Benteng <zona>"), jenis, dan zona ketiga benteng selalu tampil di peta dunia
+    dan minimap, juga di dalam kabut. Sumbernya WORLD.fortresses di config shared (sudah ada),
+    bukan payload server.
+  - Benteng terbuka: digambar dan diberi informasi persis seperti sekarang (pemilik, [NPC],
+    garnisun untuk aliansi pemilik).
+  - Benteng tertutup: penanda "tersamar" di atas lapisan kabut + label nama. Klik membuka panel:
+    nama, zona, bonus zona (TERRITORY_BONUSES, aturan game), status "Belum diintai", dan tombol
+    Intai kalau pemain punya Pengintai (alur kirim march intai yang sudah ada).
+  - Panel benteng terbuka mendapat baris status "Informasi langsung" dan bonus zona yang sama.
+
+3. TEKNIS
+  Shared
+    - config/landmarks.ts: LANDMARK_KINDS = ['fortress'] (nanti 'port'), fungsi murni
+      worldLandmarks() dari WORLD.fortresses → { kind, key, x, y, zone }.
+    - formulas atau map: landmarkAt(x, y), isLandmarkVeiled(landmark, fog, size).
+    - Tidak ada perubahan skema, tidak ada migrasi.
+  Server
+    - routes/world.ts: `territories` disaring dengan `visible(f)` (P1). Daftar `fortresses` sudah
+      disaring kabut dan tidak berubah.
+    - Test kebocoran (routes/world.test.ts atau file baru):
+      - pemain Lombok dengan benteng milik aliansi lain + garnisun + NPC: payload REST tidak
+        memuat id benteng, tag/nama pemilik, garnisun, npcPresent, atau territories zona itu
+        (dicek juga dengan mencari string tag di seluruh JSON);
+      - setelah petak benteng dibuka, datanya muncul;
+      - socket pemain berkabut direkam selama benteng direbut dan digarnisun: tidak ada event
+        yang memuat tag pemilik, id benteng, atau jumlah garnisun.
+  Client
+    - Manifest: gaya `world.landmark` (warna tersamar, garis, ukuran label, skala minimap) dan
+      kunci ikon landmark. Placeholder digambar seperti objek peta lain.
+    - worldBridge: WorldViewModel.landmarks = [{ kind, x, y, label, veiled }], dibuat React
+      (teks sudah diterjemahkan).
+    - WorldScene: lapisan `landmarks` umum di depth 1,6 (di atas kabut 1 dan area letusan 1,4,
+      di bawah objek 2). Hanya landmark tersamar yang digambar di lapisan ini; benteng terbuka
+      tetap digambar drawObjects. Label landmark memakai skala 1/zoom dengan batas, jadi
+      terbaca di semua zoom; skala hanya dihitung ulang saat zoom berubah. Digambar ulang hanya
+      kalau daftar atau status tersamar berubah (kunci tanda tangan seperti drawTerritory).
+    - Fungsi murni game/landmarks.ts (skala label, kunci tanda tangan) dengan test.
+    - MiniMap: penanda belah ketupat untuk semua benteng; tersamar kalau berkabut, warna pemilik
+      kalau terbuka.
+    - TileInfoPanel: bagian landmark (nama, zona, bonus zona, status, tombol Intai). Petak
+      berkabut lain tetap seperti sekarang.
+    - i18n id/en untuk semua teks baru; audit i18n yang ada ikut memeriksa.
+  Bot: tidak berubah.
+
+4. UJI
+  - npm test, typecheck, lint.
+  - Browser: akun uji di Lombok (script smoke-account; bukan dony). Cadangan dev.db dibuat dulu.
+    Diperiksa pada lebar 1280 px dan ±1000 px: tiga penanda di peta dan minimap, panel
+    "Belum diintai", tombol Intai, lalu benteng yang dibuka menampilkan informasi langsung.
+  - FPS peta dibandingkan sebelum dan sesudah lewat window.__nxFps (Panel Dev).
+
+5. DOKUMEN
+  - GDD §8 (Kabut Abu, objek peta): aturan penanda dan informasi publik vs dinamis.
+  - GDD roadmap + TODO.md, pemetaan ide:
+      11E   hadiah saat menyelesaikan bangunan dan membunuh monster (quest/misi harian)
+      v1.2  pertempuran terasa kurang seru (masukan perombakan militer)
+      v1.4  rancangan awal perebutan benteng baru (bersama rally): dibuka berkala, dijaga
+            pemberontak lemah, bertahan 10 menit (diulang tiap direbut), pemenang menguasai
+            2 hari dengan hadiah dan buff, jenis benteng berbeda memberi hadiah dan buff
+            berbeda; PERTANYAAN TERBUKA: durasi jendela perebutan
+      v1.4 dan v1.6  jenis monster lebih banyak (boss Titan Abu di v1.4)
+      v1.6  event letusan dikaitkan dengan event lain
+      sebelum online (jalur tersendiri)  perluasan peta ke Flores dan pulau lain
+  - TODO: unit Pengintai diganti Menara Pengintai di v1.2 → alur intai di panel penanda perlu
+    disesuaikan; dermaga Selat Alas sebagai kandidat landmark berikutnya; tampilan data intai
+    lama baru diperlukan kalau kabut suatu saat bisa menutup kembali (badai abu, letusan).
+  - CHANGELOG [Unreleased] ### Ditambahkan (penanda) dan ### Diubah (warna wilayah, kalau P1).
+  - CLAUDE.md: bagian singkat fase ini.
+
+6. COMMIT
+  - feat: penanda benteng menembus Kabut Abu (kode, test, GDD §8, CHANGELOG, CLAUDE.md).
+  - docs: pemetaan ide ke roadmap (GDD roadmap, TODO).
+  - Tidak di-push tanpa persetujuan.
+
+7. RISIKO
+  - P1 mengubah perilaku 7B: pemain yang belum melihat benteng tidak lagi melihat warna wilayah
+    zona itu.
+  - Penanda di atas kabut tidak boleh menutupi kedip peringatan letusan Tambora (benteng
+    Tambora ada di dekat area letusan); depth 1,6 menaruhnya di atas, ukurannya kecil.
+
+8. KEPUTUSAN YANG SAYA MINTA
+  P1. `territories` (warna wilayah + tag pemilik) hanya dikirim untuk benteng yang petaknya
+      terbuka bagi pemain itu? (usulan: ya; ini mengganti aturan 7B "kepemilikan zona publik")
+  P2. Benteng yang tertutup lagi setelah pemain keluar dari aliansi memakai keadaan TERTUTUP
+      biasa dengan label "Belum diintai"? (usulan: ya, dicatat di TODO bersama catatan kabut
+      yang menutup kembali)

@@ -331,6 +331,21 @@ export const assetManifest = {
       fortressOwned: { ally: 0x3f9a4f, enemy: 0x8c2a2a },
       /** Faint tint over zones held by an alliance (Phase 7). */
       territory: { ally: 0x5cc26b, enemy: 0xe5645f, alpha: 0.14 },
+      /**
+       * Map markers through the Ash Fog (fortresses; ports later). `veiled` = the tile is still
+       * fogged: a ghost outline of the block with a pennant, in the owner's colour when the zone
+       * is held (ownership is public). Labels keep their on-screen size (scale 1 / zoom, limited).
+       */
+      marker: {
+        fortress: {
+          /** Placeholder icon drawn by the scene / minimap (key kept for a real sprite later). */
+          iconKey: 'worldart.marker.fortress',
+          veiled: { neutral: 0xd9cdb6, ally: 0x8fe39a, enemy: 0xf08a84, fillAlpha: 0.16, outlineAlpha: 0.95, outlineWidth: 2, height: 20 },
+        },
+        label: { veiledColor: '#d9cdb6', fontSize: 12, scale: { min: 1, max: 4 } },
+        /** Minimap marker (px): a diamond, hollow while veiled. */
+        minimap: { size: 4, neutral: 0xc0392b, veiled: 0xd9cdb6, outline: '#0d0b09' },
+      },
       /** Ash Walker camp [NPC] (Phase 6): a low dark block. */
       camp: { color: 0x5a2a2a, height: 12, outline: 0xe0602a },
       /**
