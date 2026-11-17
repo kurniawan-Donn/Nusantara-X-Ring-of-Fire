@@ -19,6 +19,11 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Pengumpulan di akhir permainan lemah:** usulan (a) titik lv7 untuk Markas 8+ dan (b) laju ×1,25 per level titik TIDAK diterapkan. Keputusan menunggu sesi bermain dengan angka baru. Kalau salah satunya diterapkan, biaya stamina wajib dihitung ulang (sasaran raider = 1–1,5× gatherer, `tools/balance/src/sim/profiles.ts`).
 - [x] ~~`DESIGN-TODO` **Hadiah kamp vs biaya Markas (11B-1b):** batas hadiah ≤ 4× biaya korban hanya mengizinkan ×1,02–×1,12 untuk lv4–7, sehingga hadiah ÷ biaya satu upgrade Markas di tahap pemain turun dari 1,6–2,5 menjadi 0,5–1,1. Pilihan untuk dibahas di 11B-2: menaikkan garnisun kamp lv4–8 (korban lebih besar, hadiah boleh naik), melonggarkan batas 4× untuk kamp Sumbawa/Tambora, atau menambah hadiah item (peti) alih-alih sumber daya.~~ Ditutup oleh keputusan 11B-1c (Stamina).
 - [ ] **Ramuan stamina sebagai hadiah 11E** (Fase 11B-1c): `stamina_s` / `stamina_m` belum ada di peti, paket, atau loot. Calon hadiah quest dan misi harian; nilai stamina yang diberikan per hari harus masuk perhitungan anggaran 11E bersama percepatan (stamina setara serangan kamp tambahan, jadi juga setara pendapatan raider).
+- [ ] **11E: hadiah saat menyelesaikan bangunan dan membunuh monster** (ide 2026-11-16): bagian dari quest dan misi harian. Hadiahnya (sumber daya, percepatan, stamina) masuk anggaran 11E yang sama dengan ramuan stamina di atas.
+- [ ] **Ukur FPS peta dengan penanda benteng** (dilewati di fase penanda, 2026-11-17): pada sesi uji browser berikutnya, dengan panel browser **terlihat** (panel tersembunyi membatasi frame), buka Panel Dev → FPS dan baca `window.__nxFps` saat menggeser peta di sekitar penanda. Pembanding: 59,9 FPS (11A-3).
+- [ ] **Warna pemilik pada penanda tersamar** (fase penanda): sekarang hanya diuji lewat test unit (`apps/client/test/mapMarkers.test.ts`). Cek di browser saat ada benteng yang berpindah kepemilikan di dunia dev: penanda berkabut berwarna sekutu/musuh di peta dan minimap, panel "Dikuasai [TAG]".
+- [ ] **Penanda peta: dermaga Selat Alas** (kandidat berikutnya untuk lapisan penanda, `config/mapMarkers.ts` + gaya `world.marker` di manifest). Sekarang hanya benteng.
+- [ ] **Tampilan data intai lama belum dibuat** (keputusan 2026-11-16): petak yang terbuka tetap terbuka, jadi benteng hanya punya dua keadaan (terbuka, atau tertutup "Belum diintai"). Tampilan "data terakhir + usia data" baru diperlukan kalau kabut suatu saat bisa menutup kembali (badai abu, letusan). Sudah ada satu kasus tertutup lagi: pemain yang keluar dari aliansi kembali ke kabutnya sendiri; benteng itu memakai keadaan tertutup biasa.
 - [ ] **Pantau di bot run 11B-2 (TIME_SCALE 60):** latih ×4 / rawat ×3 (ritme benteng, pulih 3–4 jam), Gudang lv7 sebelum Markas lv10, porsi waktu antrean 40–60% (kota saja) dan 50–70% (kota + kumpul).
 - [ ] `DESIGN-TODO` `warehouse_too_small` hanya dipakai saat upgrade belum terjangkau; stok di atas kapasitas (paket, K2) tetap boleh membayar biaya yang lebih besar dari Gudang.
 - [ ] 11B: inventori dan sumber item selesai di 11B-1 (2026-11-13), penyeimbangan durasi di 11B-1b (2026-11-13). Berikutnya 11B-2 (percepatan pada antrean, selesai gratis, antrean bangun kedua; rencana di `docs/RENCANA_FASE_11B.txt`). Sesudahnya 11C Penyintas + Pondok Penyintas, 11D Pasar Bara, 11E quest dan misi harian. Plot Pondok dan Pasar sudah ada (reruntuhan `{ version: '1.1' }`); ganti `unlock` ke `{ hqLevel }` saat bangunannya dibuat.
@@ -34,6 +39,20 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Varian pasukan per faksi** dengan tier.
 - [ ] **Unit Pengintai dihapus,** diganti **Menara Pengintai** (`scout_tower`, slot intai 1–4) yang digabung dengan fungsi Menara Pengawas: peringatan serangan dan jarak pandang Kabut Abu.
 - [ ] **Tembok** di cincin tepi kota (petak 0 dan 23 sudah dikosongkan di `CITY_LAYOUT`).
+- [ ] **Alur intai di panel penanda benteng** (penanda menembus Kabut Abu): tombol Intai di panel benteng "Belum diintai" sekarang membuka kirim march Pengintai. Saat unit Pengintai diganti Menara Pengintai, alur ini perlu disesuaikan (slot intai menara, bukan march).
+- [ ] **Pertempuran terasa kurang seru** (masukan bermain 2026-11-16): masukan untuk perombakan militer v1.2.
+
+## v1.4 dan sesudahnya (ide yang sudah dipetakan, 2026-11-16)
+
+- [ ] **v1.4 (bersama rally): rancangan awal sistem perebutan benteng baru.**
+  - Benteng dibuka berkala dan awalnya dijaga pemberontak lemah.
+  - Penguasa harus bertahan 10 menit; hitungan diulang setiap kali benteng direbut pihak lain.
+  - Pemenang menguasai benteng selama 2 hari dengan hadiah dan buff.
+  - Jenis benteng berbeda memberi hadiah dan buff berbeda.
+  - **PERTANYAAN TERBUKA:** durasi jendela perebutan.
+  - Kepemilikan zona tetap publik (GDD §8), karena sistem ini membutuhkannya.
+- [ ] **v1.4 dan v1.6: jenis monster lebih banyak** (boss Titan Abu di v1.4).
+- [ ] **v1.6: event letusan dikaitkan dengan event lain.**
 
 ## Fase 10B (balancing)
 
@@ -71,6 +90,7 @@ Angka game hanya diubah di `packages/shared/src/config/`. Laporan terbaru: [`doc
 
 ## Sebelum online
 
+- [ ] **Perluasan peta ke Flores dan pulau lain** (jalur tersendiri, ide 2026-11-16): dikerjakan terpisah dari versi fitur, sebelum online. Menyentuh generator (`WORLD.generatorVersion`), zona, dermaga, benteng, dan penanda peta.
 - [ ] **Ledger item tumbuh terus** (Fase 11B-1): tabel `ItemLedger` dan `ItemOperation` tidak pernah dipangkas. Tentukan retensi atau arsip, misalnya ringkasan per bulan, sebelum online.
 
 Wajib diselesaikan sebelum server bisa diakses orang lain (VPS / internet). Lihat juga **Kapasitas zona migrasi** di "Setelah MVP".

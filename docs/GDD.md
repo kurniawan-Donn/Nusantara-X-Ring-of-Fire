@@ -899,4 +899,17 @@ Urutan versi (diperbarui di Fase 11A-1):
 
 Rincian v1.2 yang sudah dirancang ada di `docs/TODO.md`.
 
-**Belum direncanakan (jangan dikerjakan dulu):** gacha, toko & monetisasi, kapal perang, perubahan peta permanen, Flores dan pulau lain, versi mobile, server ganda, konsumsi Pangan oleh pasukan.
+**Ide yang sudah dipetakan ke versi (2026-11-16; rincian di `docs/TODO.md`):**
+- **11E (v1.1):** hadiah saat menyelesaikan bangunan dan membunuh monster, sebagai bagian dari quest dan misi harian.
+- **v1.2:** pertempuran terasa kurang seru; masukan untuk perombakan militer.
+- **v1.4 (bersama rally):** rancangan awal sistem perebutan benteng baru.
+  - Benteng dibuka berkala dan awalnya dijaga pemberontak lemah.
+  - Penguasa harus bertahan 10 menit, dan hitungan diulang setiap kali benteng direbut pihak lain.
+  - Pemenang menguasai benteng selama 2 hari dengan hadiah dan buff.
+  - Jenis benteng berbeda memberi hadiah dan buff berbeda.
+  - **Pertanyaan terbuka:** durasi jendela perebutan.
+- **v1.4 dan v1.6:** jenis monster lebih banyak (boss Titan Abu di v1.4).
+- **v1.6:** event letusan dikaitkan dengan event lain.
+- **Jalur tersendiri sebelum online:** perluasan peta ke Flores dan pulau lain.
+
+**Belum direncanakan (jangan dikerjakan dulu):** gacha, toko & monetisasi, kapal perang, perubahan peta permanen, versi mobile, server ganda, konsumsi Pangan oleh pasukan.
