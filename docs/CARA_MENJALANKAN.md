@@ -14,7 +14,9 @@ Panduan menjalankan game di komputer sendiri (development lokal), memakai Panel 
 npm install
 ```
 
-Perintah ini memasang dependensi semua workspace, membuat `apps/server/.env` dari `.env.example` kalau belum ada (lengkap dengan `JWT_SECRET` acak), dan menjalankan `prisma generate`.
+Perintah ini memasang dependensi semua workspace, membuat `apps/server/.env` dari `.env.example` kalau belum ada (lengkap dengan `JWT_SECRET` acak), dan menjalankan `prisma generate`. Perintah ini juga membuat `.claude/launch.json` dari `.claude/launch.example.json` kalau belum ada.
+
+**Konfigurasi preview aplikasi Claude (`.claude/launch.json`).** Berkas ini lokal per mesin dan di-ignore git, sama seperti `.env`. Contohnya ada di `.claude/launch.example.json` (`dev` = `npm run dev`). Konfigurasi khusus mesin ditambahkan hanya di berkas lokal. Contohnya: kalau `npm` di PATH runner preview memakai Node lain dari yang dipakai untuk `npm install` (modul native `better-sqlite3` gagal dimuat), tambahkan konfigurasi dengan `runtimeExecutable` berisi path lengkap `npm` dari Node yang benar. Perubahan yang berguna untuk semua orang masuk ke berkas contoh.
 
 ## 3. Berkas `.env` (`apps/server/.env`)
 

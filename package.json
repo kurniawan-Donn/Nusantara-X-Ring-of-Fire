@@ -16,6 +16,7 @@
     "tools/release"
   ],
   "scripts": {
+    "postinstall": "node scripts/ensure-launch.mjs",
     "dev": "concurrently -k -n server,client -c cyan,magenta \"npm run dev -w @nusantarax/server\" \"npm run dev -w @nusantarax/client\"",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

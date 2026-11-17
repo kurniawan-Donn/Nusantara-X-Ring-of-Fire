@@ -49,7 +49,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - Jangan push ke GitHub atau membuat tag tanpa persetujuan pengguna.
 
 ## Perintah
-- `npm install` — pasang dependensi; otomatis membuat `apps/server/.env` dari `.env.example` (jika belum ada) dan menjalankan `prisma generate`
+- `npm install` — pasang dependensi; otomatis membuat `apps/server/.env` dari `.env.example` dan `.claude/launch.json` dari `.claude/launch.example.json` (jika belum ada), lalu menjalankan `prisma generate`
 - `npm run dev` — jalankan server (http://127.0.0.1:3000, `node --watch` + tsx) dan client Vite (http://localhost:5173) bersamaan; sebelum start otomatis `prisma generate` + `prisma migrate deploy`
 - `npm test` — jalankan semua test (Vitest per workspace)
 - `npm run typecheck` — cek tipe semua workspace (`tsc --noEmit`)
@@ -484,7 +484,7 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
   - `CAMP_ITEM_DROPS` tetap.
   - Anggaran: umum + bangun ≤ 20% waktu bangun harian; latih + rawat ≤ 25% (usulan); sumber 11B 40% (paket awal 25 / kamp 40 / Material 35).
   - Markas 6: tanpa tuas (cadangan T7 di `docs/TODO.md`).
-- **Preview dev di mesin ini:** `.claude/launch.json` punya konfigurasi `dev-node24` (npm dari nvm Node 24), karena `npm` di PATH runner preview adalah Node 22 (Laragon). Modul native `better-sqlite3` dikompilasi untuk Node 24.
+- **Konfigurasi preview (`.claude/launch.json`):** berkas lokal per mesin yang di-ignore git, dibuat dari `.claude/launch.example.json` oleh `scripts/ensure-launch.mjs` (`postinstall` root). Konfigurasi khusus mesin (misalnya `dev-node24` di mesin ini, karena `npm` di PATH runner preview adalah Node 22 sedangkan `better-sqlite3` dikompilasi untuk Node 24) hanya ditambahkan di berkas lokal. Jangan meng-commit `launch.json`.
 
 ## Status
 - [x] Fase 0 — Fondasi proyek
