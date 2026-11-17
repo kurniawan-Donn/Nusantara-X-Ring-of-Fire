@@ -471,6 +471,8 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
 - **Bot:**
   - `decide.ts`: `chooseFreeFinish`, `chooseHqSpeedup` (no_waste, sisa > 1 jam), `choosePack`, `chooseChest`, `requestKey`; `actionFor` memakai `buildQueueInput`.
   - `bot.ts`: `itemStep` (free finish dan percepatan Markas hanya untuk builder; paket dan peti hanya saat perlu), inventori dibaca tiap 3 siklus.
+  - Tabungan Markas: `spendableAfterHqReserve` (latihan builder; gatherer di bawah Markas 6) dan `chooseBuilderUpgrade` (Markas dulu, upgrade lain dari sisa). Tanpa `--boost`, bot lama macet di Markas 4.
+  - `msUntilFreeFinish`: builder bangun lebih awal untuk jendela selesai gratis.
   - Statistik `state:two_build_slots` / `state:speedup_game_minutes` (baris `keadaan`).
 - **Balance:**
   - `sim/queues.ts` memakai aturan nyata: `checkUpgrade` dua slot, `unlocksSecondQueue`, `canFreeFinish`, dan model `items` (stok diskret + `planSpeedup` no_waste; `openChestsExpected`, `flowFromHq`, `startAtHq`). Model anggaran kontinu (`speedupPerDayMs`) tetap untuk studi historis.

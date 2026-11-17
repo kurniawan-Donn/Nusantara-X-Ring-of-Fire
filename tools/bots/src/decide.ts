@@ -19,6 +19,8 @@ import {
   checkUpgrade,
   buildQueueInput,
   canFreeFinish,
+  freeFinishRealMs,
+  upgradeCost,
   ITEMS,
   planSpeedup,
   QUEUES,
@@ -421,4 +423,50 @@ export function chooseChest(strategy: Strategy, inventory: readonly InventoryEnt
 /** Idempotency key for one item intent (bots never retry with another key). */
 export function requestKey(rng: Rng): string {
   return Array.from({ length: 24 }, () => Math.floor(rng() * 36).toString(36)).join('');
+}
+
+/**
+ * Resources a bot may spend on training: what is left after keeping the next HQ upgrade's cost
+ * (Phase 11B-2 bot run: without --boost, training every cycle ate the Food the HQ needed).
+ */
+export function spendableAfterHqReserve(city: CityState, amounts: ResourceAmounts): ResourceAmounts {
+  const hq = levelOf(city.buildings, 'hq');
+  if (hq >= 10) return amounts;
+  const cost = upgradeCost('hq', hq + 1);
+  return {
+    food: Math.max(0, amounts.food - cost.food),
+    obsidian: Math.max(0, amounts.obsidian - cost.obsidian),
+    sulfur: Math.max(0, amounts.sulfur - cost.sulfur),
+    geothermal: Math.max(0, amounts.geothermal - cost.geothermal),
+  };
+}
+
+/**
+ * Real ms until the next build slot enters the free finish window (0 = in it now), or null.
+ * At TIME_SCALE 60 the window is 5 real seconds, shorter than a bot cycle, so the builder wakes up
+ * for it instead of waiting for its next random cycle.
+ */
+export function msUntilFreeFinish(city: CityState, nowMs: number, clockOffsetMs = 0): number | null {
+  const now = nowMs + clockOffsetMs;
+  const window = freeFinishRealMs(city.timeScale);
+  let best: number | null = null;
+  for (const q of city.queues) {
+    const end = Date.parse(q.endsAt);
+    if (end <= now) continue;
+    const wait = Math.max(0, end - window - now);
+    if (best === null || wait < best) best = wait;
+  }
+  return best;
+}
+
+/**
+ * Builder (Phase 11B-2 bot run): the HQ first when affordable; otherwise other upgrades only from
+ * what is left after the HQ's cost, like the simulated diligent player (tools/balance), so the HQ is
+ * never starved of Geothermal or Food by side upgrades. While the HQ is already in a queue, no reserve.
+ */
+export function chooseBuilderUpgrade(city: CityState, amounts: ResourceAmounts): BuildAction | null {
+  const hq = chooseUpgrade(city, amounts, ['hq'], ['hq']);
+  if (hq) return hq;
+  const hqBusy = city.queues.some((q) => q.buildingKey === 'hq');
+  return chooseUpgrade(city, hqBusy ? amounts : spendableAfterHqReserve(city, amounts), UPGRADE_PRIORITY.builder);
 }

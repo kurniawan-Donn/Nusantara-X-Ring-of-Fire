@@ -21,7 +21,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Panel Dev: atur sisa waktu antrean dan buka/tutup antrean bangun kedua.
 - Bot penguji:
   - builder memakai antrean kedua, selalu menekan "Selesaikan gratis", dan mempercepat upgrade Markas yang lama;
-  - semua bot memakai paket sumber daya dan membuka peti hanya saat perlu.
+  - semua bot memakai paket sumber daya dan membuka peti hanya saat perlu;
+  - builder menabung untuk upgrade Markas berikutnya (tanpa `--boost`, latihan dan upgrade lain tidak lagi menghabiskan sumber daya Markas).
 - Penanda benteng yang menembus Kabut Abu:
   - posisi dan nama ketiga Benteng Wilayah selalu terlihat di peta dunia dan minimap, juga dari Lombok;
   - benteng yang masih berkabut tampil tersamar, dengan warna pemilik kalau zonanya sudah dikuasai;

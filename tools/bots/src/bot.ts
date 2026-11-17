@@ -51,7 +51,10 @@ import {
   chooseUpgrade,
   chooseChest,
   chooseFreeFinish,
+  chooseBuilderUpgrade,
+  msUntilFreeFinish,
   requestKey,
+  spendableAfterHqReserve,
   chooseHqSpeedup,
   choosePack,
   combatTroops,
@@ -71,6 +74,8 @@ const WORLD_EVERY = 3;
 const REPORTS_EVERY = 4;
 /** Re-read the inventory every N cycles (Phase 11B-2), and after every item use. */
 const INVENTORY_EVERY = 3;
+/** Wake-up margin into the free finish window (real ms). */
+const FREE_FINISH_MARGIN_MS = 400;
 /** Scout estimates older than this are not trusted (real ms). */
 const ESTIMATE_FRESH_MS = 3 * 60_000;
 const BOOST = { food: 100_000, obsidian: 100_000, sulfur: 50_000, geothermal: 20_000 };
@@ -206,7 +211,13 @@ export class Bot {
         this.stats.add(`error:${err instanceof ApiFailure ? err.key : 'client'}`);
         if (!(err instanceof ApiFailure)) console.error(`[${this.username}]`, err);
       }
-      await sleep(CYCLE_MS[0] + this.rng() * (CYCLE_MS[1] - CYCLE_MS[0]), signal);
+      let delay = CYCLE_MS[0] + this.rng() * (CYCLE_MS[1] - CYCLE_MS[0]);
+      // Phase 11B-2: the builder wakes up for a free finish window (5 real s at TIME_SCALE 60).
+      if (this.strategy === 'builder' && this.city) {
+        const wait = msUntilFreeFinish(this.city, Date.now());
+        if (wait !== null && wait + FREE_FINISH_MARGIN_MS < delay) delay = wait + FREE_FINISH_MARGIN_MS;
+      }
+      await sleep(delay, signal);
     }
   }
 
@@ -333,6 +344,11 @@ export class Bot {
     }
   }
 
+  private builderUpgrade(city: CityState, amounts: ReturnType<typeof resourcesNow>) {
+    const action = chooseBuilderUpgrade(city, amounts);
+    return action ? this.act(action.kind, () => this.client.call('POST', buildActionPath(action), null, {})) : Promise.resolve(null);
+  }
+
   private upgrade(city: CityState, amounts: ReturnType<typeof resourcesNow>, only?: readonly (typeof PRODUCTION_KEYS)[number][]) {
     const action = chooseUpgrade(city, amounts, UPGRADE_PRIORITY[this.strategy], only);
     return action ? this.act(action.kind, () => this.client.call('POST', buildActionPath(action), null, {})) : Promise.resolve(null);
@@ -358,8 +374,10 @@ export class Bot {
   }
 
   private async builder(city: CityState, amounts: ReturnType<typeof resourcesNow>) {
-    if (this.rng() < 0.75) return (await this.upgrade(city, amounts)) ?? this.train(city, amounts, 'infantry');
-    return (await this.train(city, amounts, 'infantry')) ?? this.upgrade(city, amounts);
+    // Training never eats the next HQ upgrade (no --boost: Food is the bottleneck).
+    const spare = spendableAfterHqReserve(city, amounts);
+    if (this.rng() < 0.75) return (await this.builderUpgrade(city, amounts)) ?? this.train(city, spare, 'infantry');
+    return (await this.train(city, spare, 'infantry')) ?? this.builderUpgrade(city, amounts);
   }
 
   private async gatherer(city: CityState, amounts: ReturnType<typeof resourcesNow>, preparingMigration: boolean) {
@@ -378,8 +396,10 @@ export class Bot {
         if (done) return done;
       }
     }
-    if (this.rng() < 0.5) return (await this.upgrade(city, amounts, PRODUCTION_KEYS)) ?? this.train(city, amounts, 'infantry');
-    return (await this.train(city, amounts, 'infantry')) ?? this.upgrade(city, amounts, PRODUCTION_KEYS);
+    // Below HQ 6 (the HQ step of every bot) training keeps the next HQ upgrade's cost.
+    const spare = levelOf(city.buildings, 'hq') < 6 ? spendableAfterHqReserve(city, amounts) : amounts;
+    if (this.rng() < 0.5) return (await this.upgrade(city, amounts, PRODUCTION_KEYS)) ?? this.train(city, spare, 'infantry');
+    return (await this.train(city, spare, 'infantry')) ?? this.upgrade(city, amounts, PRODUCTION_KEYS);
   }
 
   private async raider(city: CityState, amounts: ReturnType<typeof resourcesNow>, preparingMigration: boolean) {

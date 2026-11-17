@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { campAttackStaminaCost, campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
+import { upgradeCost, campAttackStaminaCost, campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
 import {
   chooseChest,
+  msUntilFreeFinish,
+  chooseBuilderUpgrade,
+  spendableAfterHqReserve,
   chooseFreeFinish,
   chooseHqSpeedup,
   choosePack,
@@ -319,5 +322,36 @@ describe('Phase 11B-2: free finish, HQ speedups, packs and chests', () => {
     expect(chooseChest('gatherer', [{ itemId: 'chest_ember', quantity: 1 }], false)).toBeNull();
     expect(chooseChest('builder', [{ itemId: 'chest_ash', quantity: 1 }], false)).toBe('chest_ash');
     expect(chooseChest('builder', [{ itemId: 'chest_ash', quantity: 1 }, { itemId: 'speed_any_1h', quantity: 1 }], false)).toBeNull();
+  });
+});
+
+describe('Phase 11B-2 bot run fixes', () => {
+  it('keeps the next HQ upgrade when choosing what to train', () => {
+    const c = city({ buildings: buildings({ hq: 4, ash_farm: 4, warehouse: 4 }) });
+    // HQ 4 → 5 costs 1,970 Food / 1,970 Obsidian / 200 Geothermal.
+    expect(spendableAfterHqReserve(c, { food: 2_500, obsidian: 1_000, sulfur: 300, geothermal: 500 })).toEqual({ food: 530, obsidian: 0, sulfur: 300, geothermal: 300 });
+  });
+
+  it('wakes the builder for the free finish window (TIME_SCALE 60: 5 real s)', () => {
+    const NOW = Date.parse('2026-11-17T10:00:00.000Z');
+    const q = (slot: number, endsInMs: number) => ({ slot, buildingId: `b${slot}`, plotId: 'hq', buildingKey: 'hq' as const, toLevel: 5, startsAt: new Date(NOW).toISOString(), endsAt: new Date(NOW + endsInMs).toISOString(), speedupMs: 0 });
+    expect(msUntilFreeFinish(city({ timeScale: 60, queues: [q(1, 12_000), q(2, 30_000)] }), NOW)).toBe(7_000);
+    expect(msUntilFreeFinish(city({ timeScale: 60, queues: [q(1, 3_000)] }), NOW)).toBe(0);
+    expect(msUntilFreeFinish(city({ timeScale: 60, queues: [] }), NOW)).toBeNull();
+  });
+});
+
+describe('builder saves for the HQ (Phase 11B-2 bot run)', () => {
+  it('raises the HQ when affordable, otherwise only spends what the HQ does not need', () => {
+    const c = city({ buildings: buildings({ hq: 4, ash_farm: 3, warehouse: 4, obsidian_mine: 4, sulfur_refinery: 4, geothermal_well: 4, barracks: 4, field_hospital: 4 }) });
+    expect(chooseBuilderUpgrade(c, rich)).toMatchObject({ key: 'hq' });
+    // HQ 5 needs 200 Geothermal: with 250 nothing may take it below 200.
+    const short = { food: 1_000, obsidian: 50_000, sulfur: 50_000, geothermal: 250 };
+    const pick = chooseBuilderUpgrade(c, short);
+    expect(pick?.key).not.toBe('hq');
+    if (pick && pick.kind === 'upgrade') {
+      const b = c.buildings.find((x) => x.id === pick.buildingId)!;
+      expect(upgradeCost(b.key, b.level + 1).geothermal).toBeLessThanOrEqual(50);
+    }
   });
 });
