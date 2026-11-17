@@ -510,4 +510,4 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
   - [x] Fase 11B-1 — Inventori item dan sumber item
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
-  - [ ] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua (fitur selesai; menunggu keputusan isi peti dan uji bot TIME_SCALE 60)
+  - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
