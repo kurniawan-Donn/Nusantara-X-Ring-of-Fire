@@ -22,6 +22,7 @@ import { FormError } from '../ui/FormError';
 import { useCity } from './CityContext';
 import { formatClock } from './hooks';
 import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
+import { QueueActions } from './QueueActions';
 
 interface Props {
   city: CityState;
@@ -70,7 +71,9 @@ export function TrainingTab({ city, amounts, serverNow }: Props) {
             serverNow={serverNow}
             busy={busy}
             onCancel={() => void run(cancelTraining)}
-          />
+          >
+            <QueueActions city={city} queue={{ kind: 'train' }} serverNow={serverNow} />
+          </QueueStatus>
           <RefundHint cost={trainingCost(queued.unitType, queued.tier, queued.count)} />
         </>
       )}

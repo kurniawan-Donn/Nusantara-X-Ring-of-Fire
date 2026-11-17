@@ -27,6 +27,10 @@ import {
   type World,
   type WorldResponse,
   levelOf,
+  buildQueueInput,
+  inventoryResponseSchema,
+  type InventoryEntry,
+  type ItemId,
 } from '@nusantarax/shared';
 import { allianceTag, type BotOptions, type Strategy } from './cli';
 import { ApiFailure, GameClient } from './client';
@@ -45,6 +49,11 @@ import {
   chooseTraining,
   buildActionPath,
   chooseUpgrade,
+  chooseChest,
+  chooseFreeFinish,
+  requestKey,
+  chooseHqSpeedup,
+  choosePack,
   combatTroops,
   precheckMarch,
   resourcesNow,
@@ -60,6 +69,8 @@ const CYCLE_MS: [number, number] = [5_000, 15_000];
 /** Re-read the map every N cycles (it changes slowly). */
 const WORLD_EVERY = 3;
 const REPORTS_EVERY = 4;
+/** Re-read the inventory every N cycles (Phase 11B-2), and after every item use. */
+const INVENTORY_EVERY = 3;
 /** Scout estimates older than this are not trusted (real ms). */
 const ESTIMATE_FRESH_MS = 3 * 60_000;
 const BOOST = { food: 100_000, obsidian: 100_000, sulfur: 50_000, geothermal: 20_000 };
@@ -99,6 +110,8 @@ export class Bot {
   /** Last attack per player city (tile key) — raiders give a target a break between raids. */
   private lastRaid = new Map<string, number>();
   private lastRefill = 0;
+  private inventory: InventoryEntry[] = [];
+  private inventoryCycle = -INVENTORY_EVERY;
 
   constructor(
     readonly index: number,
@@ -220,13 +233,21 @@ export class Bot {
     }
   }
 
+  private async refreshInventory(): Promise<void> {
+    this.inventoryCycle = this.cycleCount;
+    this.inventory = (await this.client.call('GET', '/api/inventory', inventoryResponseSchema)).items;
+  }
+
   /** One decision: read state, then at most one action. */
   async cycle(): Promise<void> {
     this.cycleCount++;
     await this.refreshCity();
     if (!this.data || this.cycleCount % WORLD_EVERY === 0) await this.refreshWorld();
     if (this.strategy === 'raider' && this.cycleCount % REPORTS_EVERY === 0) await this.refreshReports();
+    if (this.cycleCount - this.inventoryCycle >= INVENTORY_EVERY) await this.refreshInventory();
     await this.boost(false);
+    // Phase 11B-2: how often both build slots are busy (second queue really used).
+    if ((this.city?.queues.length ?? 0) >= 2) this.stats.add('state:two_build_slots');
     const action = await this.decide();
     if (action) this.stats.add(`action:${action}`);
   }
@@ -236,6 +257,10 @@ export class Bot {
   private async decide(): Promise<string | null> {
     const city = this.city as CityState;
     const amounts = resourcesNow(city, Date.now());
+
+    // Phase 11B-2: builder free finish / HQ speedups; packs and chests only when needed (everyone).
+    const item = await this.itemStep(city, amounts);
+    if (item) return item;
 
     const heal = chooseHealing(city, amounts);
     if (heal) return this.act('heal', () => this.client.call('POST', '/api/city/healing', null, { items: heal }));
@@ -257,13 +282,45 @@ export class Bot {
 
     // Everyone grows the HQ until migration is possible.
     const hq = city.buildings.find((b) => b.key === 'hq');
-    if (hq && hq.level < 6 && checkUpgrade({ buildings: city.buildings, queueBusy: city.queue !== null, amounts }, hq.id).ok) {
+    if (hq && hq.level < 6 && checkUpgrade({ buildings: city.buildings, ...buildQueueInput(city), amounts }, hq.id).ok) {
       return this.act('upgrade', () => this.client.call('POST', `/api/city/buildings/${hq.id}/upgrade`, null, {}));
     }
 
     if (this.strategy === 'builder') return this.builder(city, amounts);
     if (this.strategy === 'gatherer') return this.gatherer(city, amounts, preparingMigration);
     return this.raider(city, amounts, preparingMigration);
+  }
+
+  /**
+   * Phase 11B-2 item step. Builder: free finish, then `no_waste` auto speedup on an HQ upgrade with
+   * more than an hour left, then a chest when short of build speedups. Everyone: a resource pack or
+   * a Peti Bara only when the next choice waits for resources. Never more than one action.
+   */
+  private async itemStep(city: CityState, amounts: ReturnType<typeof resourcesNow>): Promise<string | null> {
+    if (this.strategy === 'builder') {
+      const slot = chooseFreeFinish(city, Date.now());
+      if (slot !== null) return this.act('free_finish', () => this.client.call('POST', `/api/city/queue/${slot}/free-finish`, null, { idempotencyKey: requestKey(this.rng) }));
+      const hq = chooseHqSpeedup(city, this.inventory, Date.now());
+      if (hq) {
+        const done = await this.act('speedup_hq', () =>
+          this.client.call('POST', '/api/city/speedup/auto', null, { queue: { kind: 'build', slot: hq.slot }, mode: 'no_waste', expect: hq.plan.items, idempotencyKey: requestKey(this.rng) }),
+        );
+        if (done) this.stats.add('state:speedup_game_minutes', Math.round(hq.plan.totalSeconds / 60));
+        await this.refreshInventory();
+        return done;
+      }
+    }
+    const pack = choosePack(city, amounts, this.inventory, UPGRADE_PRIORITY[this.strategy]);
+    if (pack) return this.useItem('use_pack', pack);
+    const chest = chooseChest(this.strategy, this.inventory, pack === null && chooseUpgrade(city, amounts, UPGRADE_PRIORITY[this.strategy]) === null);
+    if (chest) return this.useItem('open_chest', chest);
+    return null;
+  }
+
+  private async useItem(label: string, itemId: ItemId): Promise<string | null> {
+    const done = await this.act(label, () => this.client.call('POST', '/api/inventory/use', null, { itemId, count: 1, idempotencyKey: requestKey(this.rng) }));
+    await this.refreshInventory();
+    return done;
   }
 
   private async act(name: string, fn: () => Promise<unknown>): Promise<string | null> {

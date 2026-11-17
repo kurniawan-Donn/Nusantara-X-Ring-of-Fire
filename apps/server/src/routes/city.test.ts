@@ -37,7 +37,7 @@ async function upgrade(key: BuildingKey, index = 1) {
   return ctx.app.inject({ method: 'POST', url: `/api/city/buildings/${id}/upgrade`, headers: { cookie } });
 }
 const build = (plotId: string) => ctx.app.inject({ method: 'POST', url: `/api/city/plots/${plotId}/build`, headers: { cookie } });
-const cancel = () => ctx.app.inject({ method: 'POST', url: '/api/city/queue/cancel', headers: { cookie } });
+const cancel = () => ctx.app.inject({ method: 'POST', url: '/api/city/queue/1/cancel', headers: { cookie } });
 
 /** Sets exact amounts (test helper; real code never writes resources directly). */
 async function setResources(amounts: Partial<Record<'food' | 'obsidian' | 'sulfur' | 'geothermal', number>>) {
@@ -63,7 +63,8 @@ describe('GET /api/city', () => {
       productionPerHour: { food: farm(1), obsidian: MINE[0]?.perHour, sulfur: 0, geothermal: 0 },
       capacity: 10_000,
       protectedAmount: 2_000,
-      queue: null,
+      queues: [],
+      secondQueueUnlocked: false,
       timeScale: TIME_SCALE,
       serverTime: T0.toISOString(),
     });
@@ -102,7 +103,9 @@ describe('upgrades', () => {
     expect(city.resources).toMatchObject({ food: 1520, obsidian: 1520 });
     const duration = upgradeDurationMs('hq', 2, null, TIME_SCALE);
     expect(duration).toBe(8_700);
-    expect(city.queue).toEqual({
+    expect(city.queues[0]).toEqual({
+      slot: 1,
+      speedupMs: 0,
       buildingId: city.buildings.find((b) => b.key === 'hq')?.id,
       plotId: 'hq',
       buildingKey: 'hq',
@@ -119,13 +122,13 @@ describe('upgrades', () => {
     expect(await ctx.app.scheduler.runOnce()).toBe(1);
     const done = await getCity();
     expect(levelIn(done.buildings, 'hq')).toBe(2);
-    expect(done.queue).toBeNull();
+    expect(done.queues).toEqual([]);
   });
 
   it('applies the Obsidian Order upgrade-time bonus', async () => {
     await setup('obsidian_order');
     const city = cityStateSchema.parse((await upgrade('hq')).json());
-    expect(Date.parse(city.queue!.endsAt) - T0.getTime()).toBe(7_800); // 78 s / 10
+    expect(Date.parse(city.queues[0]!.endsAt) - T0.getTime()).toBe(7_800); // 78 s / 10
   });
 
   it('allows only one upgrade at a time', async () => {
@@ -133,7 +136,7 @@ describe('upgrades', () => {
     expect((await upgrade('hq')).statusCode).toBe(200);
     const second = await build('spear_barracks');
     expect(second.statusCode).toBe(409);
-    expect(second.json()).toEqual({ error: 'upgrade_blocked', reason: 'queue_busy' });
+    expect(second.json()).toEqual({ error: 'upgrade_blocked', reason: 'no_free_slot' });
   });
 
   it('never lets a building exceed the HQ level', async () => {
@@ -152,7 +155,7 @@ describe('upgrades', () => {
     await ctx.app.scheduler.runOnce();
 
     const queued = cityStateSchema.parse((await build('sulfur_refinery_1')).json());
-    expect(queued.queue).toMatchObject({ buildingKey: 'sulfur_refinery', plotId: 'sulfur_refinery_1', toLevel: 1 });
+    expect(queued.queues[0]).toMatchObject({ buildingKey: 'sulfur_refinery', plotId: 'sulfur_refinery_1', toLevel: 1 });
     // The plot under construction holds a level-0 instance.
     expect(queued.buildings.find((b) => b.plotId === 'sulfur_refinery_1')).toMatchObject({ key: 'sulfur_refinery', level: 0 });
     expect(queued.productionPerHour.sulfur).toBe(0);
@@ -203,7 +206,7 @@ describe('upgrades', () => {
 
     await setResources({ food: 1000, obsidian: 1000 });
     const queued = cityStateSchema.parse((await upgrade('ash_farm')).json());
-    const endsAt = Date.parse(queued.queue!.endsAt);
+    const endsAt = Date.parse(queued.queues[0]!.endsAt);
     const duration = endsAt - clock.getTime();
     const foodAfterPaying = queued.resources.food;
 
@@ -223,7 +226,7 @@ describe('upgrades', () => {
     advance(8_700);
     await ctx.app.scheduler.runOnce();
     expect(events).toHaveLength(1);
-    expect(events[0]?.completed).toEqual([{ kind: 'building', buildingKey: 'hq', plotId: 'hq', level: 2 }]);
+    expect(events[0]?.completed).toEqual([{ kind: 'building', buildingKey: 'hq', plotId: 'hq', level: 2, slot: 1 }]);
     expect(levelIn(events[0]?.city.buildings ?? [], 'hq')).toBe(2);
   });
 });
@@ -235,7 +238,7 @@ describe('cancel', () => {
     const response = await cancel();
     expect(response.statusCode).toBe(200);
     const city = cityStateSchema.parse(response.json());
-    expect(city.queue).toBeNull();
+    expect(city.queues).toEqual([]);
     expect(city.resources).toMatchObject({ food: 1760, obsidian: 1760 });
     expect(levelIn(city.buildings, 'hq')).toBe(1);
     expect((await build('spear_barracks')).statusCode).toBe(200);
@@ -298,7 +301,7 @@ describe('plots and several production instances (Phase 11A-1)', () => {
     await setup('obsidian_order');
     const city = cityStateSchema.parse((await build('obsidian_mine_2')).json());
     const seconds = MINE[0]?.durationSec ?? 0;
-    expect(Date.parse(city.queue!.endsAt) - T0.getTime()).toBe((Math.round(seconds * 0.9) * 1000) / TIME_SCALE);
+    expect(Date.parse(city.queues[0]!.endsAt) - T0.getTime()).toBe((Math.round(seconds * 0.9) * 1000) / TIME_SCALE);
   });
 
   it('Ember Clan: +10% food on every farm instance', async () => {

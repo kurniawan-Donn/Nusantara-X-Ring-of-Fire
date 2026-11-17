@@ -65,12 +65,14 @@ model City {
   /// CITY_LAYOUT.version the buildings follow (Phase 11A-1). 0 = v1.0 city not moved onto plots yet:
   /// production is settled with LEGACY_V1_PRODUCTION until syncCityLayout migrates it.
   layoutVersion Int @default(0)
+  /// Phase 11B-2: the second build slot is open for good (HQ reached level 4; dev tools may toggle it).
+  secondQueueUnlocked Boolean @default(false)
   createdAt DateTime @default(now())
 
   resources Resources?
   buildings Building[]
-  /// The single build queue slot (MVP): at most one upgrade per city.
-  upgrade   BuildingUpgrade?
+  /// Build queue slots (Phase 11B-2): one row per busy slot.
+  upgrades  BuildingUpgrade[]
   troops       Troops[]
   /// One training slot, independent of the build queue.
   trainingQueue TrainingQueue?
@@ -105,18 +107,19 @@ model Building {
   key    String
   /// 0 = being constructed (its queue item exists).
   level  Int
-  upgrades BuildingUpgrade[]
+  upgrade  BuildingUpgrade?
 
   @@unique([cityId, plotId])
 }
 
 model BuildingUpgrade {
   id             String   @id @default(cuid())
-  /// Unique: enforces the single build queue.
-  cityId         String   @unique
+  cityId         String
   city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  /// The instance being built or upgraded (Phase 11A-1).
-  buildingId     String
+  /// Build slot 1 or 2 (Phase 11B-2); unique per city.
+  slot           Int      @default(1)
+  /// The instance being built or upgraded (Phase 11A-1). Unique: two slots never work on the same instance.
+  buildingId     String   @unique
   building       Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   toLevel        Int
   startsAt       DateTime
@@ -126,7 +129,10 @@ model BuildingUpgrade {
   paidObsidian   Int
   paidSulfur     Int
   paidGeothermal Int
+  /// Game ms of speedups used on this row (Phase 11B-2); items are not given back on cancel.
+  speedupMs      Int      @default(0)
 
+  @@unique([cityId, slot])
   @@index([endsAt])
 }
 
@@ -160,6 +166,8 @@ model TrainingQueue {
   paidObsidian   Int
   paidSulfur     Int
   paidGeothermal Int
+  /// Game ms of speedups used (Phase 11B-2).
+  speedupMs      Int      @default(0)
 
   @@index([endsAt])
 }
@@ -175,6 +183,8 @@ model HealingQueue {
   paidObsidian   Int
   paidSulfur     Int
   paidGeothermal Int
+  /// Game ms of speedups used (Phase 11B-2).
+  speedupMs      Int      @default(0)
   items          HealingQueueItem[]
 
   @@index([endsAt])

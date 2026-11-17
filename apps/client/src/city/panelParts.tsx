@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cancelRefund, ECONOMY, RESOURCE_KEYS, type ResourceAmounts } from '@nusantarax/shared';
 import { ApiError } from '../api/client';
@@ -52,16 +52,19 @@ interface QueueStatusProps {
   serverNow: number;
   busy: boolean;
   onCancel: () => void;
+  /** Speedup / free finish buttons (Phase 11B-2). */
+  children?: ReactNode;
 }
 
 /** Countdown of a running queue item with a two-step cancel (refund share shown). */
-export function QueueStatus({ title, endsAt, serverNow, busy, onCancel }: QueueStatusProps) {
+export function QueueStatus({ title, endsAt, serverNow, busy, onCancel, children }: QueueStatusProps) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   return (
     <section className="panel-section">
       <h3>{title}</h3>
       <p className="countdown">{formatClock(Date.parse(endsAt) - serverNow)}</p>
+      {children}
       {confirming ? (
         <div className="confirm">
           <p>{t('city.cancelConfirm', { percent: Math.round(ECONOMY.cancelRefundShare * 100) })}</p>

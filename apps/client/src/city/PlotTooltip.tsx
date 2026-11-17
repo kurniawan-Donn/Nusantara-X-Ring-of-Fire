@@ -16,8 +16,9 @@ export function PlotTooltip({ city, hover }: { city: CityState; hover: CityHover
   const version = ruinVersion(plot);
   const name = plotName(t, plot);
   let line: string;
+  const queued = city.queues.find((q) => q.plotId === plot.id);
   if (version) line = t('city.tooltip.ruin', { version });
-  else if (city.queue?.plotId === plot.id) line = t('city.tooltip.constructing', { level: city.queue.toLevel });
+  else if (queued) line = t('city.tooltip.constructing', { level: queued.toLevel });
   else if (building && building.level > 0) line = t('city.level', { level: building.level });
   else if (!isPlotOpen(plot, levelOf(city.buildings, 'hq'))) line = t('city.tooltip.locked', { level: plotHqLevel(plot) ?? 0 });
   else line = t('city.tooltip.empty');

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Drawer } from '../ui/Drawer';
 import {
   BUILDINGS,
+  buildQueueInput,
   checkBuild,
   checkUpgrade,
   ECONOMY,
@@ -27,6 +28,7 @@ import { useCity } from './CityContext';
 import { HospitalTab } from './HospitalTab';
 import { formatClock } from './hooks';
 import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
+import { QueueActions } from './QueueActions';
 import { tabsFor, type PanelTab } from './panelTarget';
 import { firstPlot, plotName, ruinVersion } from './plots';
 import { TrainingTab } from './TrainingTab';
@@ -128,8 +130,8 @@ function UpgradeTab({
   const level = building?.level ?? 0;
   const nextLevel = level + 1;
   const hasNext = nextLevel <= ECONOMY.maxBuildingLevel;
-  const queued = city.queue?.plotId === plotId ? city.queue : null;
-  const input = { buildings: city.buildings, queueBusy: city.queue !== null, amounts };
+  const queued = city.queues.find((q) => q.plotId === plotId) ?? null;
+  const input = { buildings: city.buildings, ...buildQueueInput(city), amounts };
   const check = building && level > 0 ? checkUpgrade(input, building.id) : checkBuild(input, plotId);
 
   // What this building does now vs. after the next level.
@@ -193,8 +195,10 @@ function UpgradeTab({
             endsAt={queued.endsAt}
             serverNow={serverNow}
             busy={busy}
-            onCancel={() => void run(cancelUpgrade)}
-          />
+            onCancel={() => void run(() => cancelUpgrade(queued.slot))}
+          >
+            <QueueActions city={city} queue={{ kind: 'build', slot: queued.slot }} serverNow={serverNow} />
+          </QueueStatus>
           <RefundHint cost={upgradeCost(queued.buildingKey, queued.toLevel)} />
         </>
       ) : hasNext && cost ? (

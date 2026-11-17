@@ -39,6 +39,9 @@ import {
   type ZoneKey,
   BUILDING_KEYS,
   devPlotLevelRequestSchema,
+  devQueueRemainingRequestSchema,
+  devSecondQueueRequestSchema,
+  unlocksSecondQueue,
   plotById,
   plotHqLevel,
 } from '@nusantarax/shared';
@@ -127,13 +130,14 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
    * alone (they would jump across the map). DESIGN-TODO: queues only.
    */
   app.post('/api/dev/city/finish', (request, reply) =>
-    handle(request, reply, async ({ tx, cityId, at }) => {
+    handle(request, reply, async ({ tx, cityId, at, addCompleted }) => {
       const where = { cityId, endsAt: { gt: at } };
       const updated =
         (await tx.buildingUpgrade.updateMany({ where, data: { endsAt: at } })).count +
         (await tx.trainingQueue.updateMany({ where, data: { endsAt: at } })).count +
         (await tx.healingQueue.updateMany({ where, data: { endsAt: at } })).count;
       const { completed } = await catchUpCity(tx, cityId, at, deps.timeScale);
+      addCompleted(completed);
       return { ok: true, extra: { finished: updated, completed } };
     }),
   );
@@ -220,6 +224,8 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
     return handle(request, reply, async ({ tx, cityId }) => {
       await tx.building.update({ where: { cityId_plotId: { cityId, plotId: 'hq' } }, data: { level: body.level } });
       await tx.buildingUpgrade.deleteMany({ where: { cityId, building: { plotId: 'hq' } } });
+      // Same permanence as a real HQ upgrade (Phase 11B-2); never closes it.
+      if (unlocksSecondQueue(body.level)) await tx.city.update({ where: { id: cityId }, data: { secondQueueUnlocked: true } });
       return { ok: true };
     });
   });
@@ -248,6 +254,38 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
           update: { level: body.level },
         });
       }
+      if (key === 'hq' && unlocksSecondQueue(body.level)) await tx.city.update({ where: { id: cityId }, data: { secondQueueUnlocked: true } });
+      return { ok: true };
+    });
+  });
+
+  /**
+   * Phase 11B-2: sets the GAME time left on one of my queues (endsAt = now + scaleDuration).
+   * 0 makes it due; the catch-up of this request does not see it, the next request finishes it.
+   */
+  app.post('/api/dev/city/queue-remaining', async (request, reply) => {
+    const body = parseInput(devQueueRemainingRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, cityId, at }) => {
+      const endsAt = new Date(at.getTime() + scaleDuration(body.remainingGameSeconds * 1000, deps.timeScale));
+      const q = body.queue;
+      const updated =
+        q.kind === 'build'
+          ? await tx.buildingUpgrade.updateMany({ where: { cityId, slot: q.slot }, data: { endsAt } })
+          : q.kind === 'train'
+            ? await tx.trainingQueue.updateMany({ where: { cityId }, data: { endsAt } })
+            : await tx.healingQueue.updateMany({ where: { cityId }, data: { endsAt } });
+      if (updated.count === 0) return refused(409, { error: 'queue_empty' });
+      return { ok: true };
+    });
+  });
+
+  /** Phase 11B-2: opens or closes my second build slot (a busy slot 2 keeps running when closed). */
+  app.post('/api/dev/city/second-queue', async (request, reply) => {
+    const body = parseInput(devSecondQueueRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, cityId }) => {
+      await tx.city.update({ where: { id: cityId }, data: { secondQueueUnlocked: body.unlocked } });
       return { ok: true };
     });
   });

@@ -95,10 +95,6 @@ export function speedupSeconds(stacks: readonly ItemStack[]): number {
   return total;
 }
 
-/**
- * Expected speedup seconds of one opening of a loot table (no guarantee adjustment beyond the
- * plain weights; balancing estimate).
- */
 /** Expected resources (all four summed) of one opened chest: resource packs in its table (Phase 11B-2, 9a). */
 export function expectedLootResources(tableId: LootTableId): number {
   const table = LOOT_TABLES[tableId];
@@ -114,13 +110,45 @@ export function expectedLootResources(tableId: LootTableId): number {
 /** Expected resources from the chests of one camp victory (counted in the zone reward ratio). */
 export const expectedCampChestResources = (level: number): number => expectedCampChests(level) * expectedLootResources('chest_ash');
 
-export function expectedLootSpeedupSeconds(tableId: LootTableId): number {
-  const table = LOOT_TABLES[tableId];
+/**
+ * Exact expected count of every item in one opening of a loot table (Phase 11B-2), guarantee
+ * included: when the first `rolls − 1` draws and the last draw all miss the rarity, the last draw is
+ * redrawn among the entries that reach it (rollLoot).
+ */
+export function expectedLootItems(tableId: LootTableId): Partial<Record<ItemId, number>> {
+  return expectedLootItemsOf(LOOT_TABLES[tableId]);
+}
+
+/** Same for any table (balancing what-ifs on a table that is not in the config). */
+export function expectedLootItemsOf(table: LootTable): Partial<Record<ItemId, number>> {
   const total = table.entries.reduce((sum, e) => sum + e.weight, 0);
-  let perDraw = 0;
+  const min = table.guaranteeRarity ? rarityRank(table.guaranteeRarity) : -1;
+  const reaches = (id: ItemId) => rarityRank(ITEMS[id].rarity) >= min;
+  const better = table.entries.filter((e) => reaches(e.itemId));
+  const betterWeight = better.reduce((sum, e) => sum + e.weight, 0);
+  const missP = table.guaranteeRarity && betterWeight > 0 ? (total - betterWeight) / total : 0;
+  // Probability that the earlier draws all missed (only then can the last one be redrawn).
+  const earlierMiss = missP ** (table.rolls - 1);
+  const out: Partial<Record<ItemId, number>> = {};
   for (const e of table.entries) {
-    const effect = ITEMS[e.itemId].effect;
-    if (effect.kind === 'speedup') perDraw += (e.weight / total) * effect.seconds * (e.count ?? 1);
+    const p = e.weight / total;
+    const count = e.count ?? 1;
+    let last = p;
+    if (missP > 0) {
+      if (reaches(e.itemId)) last = p + earlierMiss * missP * (e.weight / betterWeight);
+      else last = p * (1 - earlierMiss);
+    }
+    out[e.itemId] = ((out[e.itemId] ?? 0) + ((table.rolls - 1) * p + last) * count);
   }
-  return perDraw * table.rolls;
+  return out;
+}
+
+/** Expected speedup seconds (game time) of one opening of a loot table, guarantee included. */
+export function expectedLootSpeedupSeconds(tableId: LootTableId): number {
+  let total = 0;
+  for (const [id, n] of Object.entries(expectedLootItems(tableId))) {
+    const effect = ITEMS[id as ItemId].effect;
+    if (effect.kind === 'speedup') total += effect.seconds * (n ?? 0);
+  }
+  return total;
 }

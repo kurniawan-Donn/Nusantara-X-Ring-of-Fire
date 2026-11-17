@@ -9,6 +9,12 @@ import {
   type EruptionChangedEvent,
   type EruptionStage,
   type SendMarchRequest,
+  type ItemStack,
+  speedupPreviewSchema,
+  speedupResponseSchema,
+  type SpeedupMode,
+  type SpeedupPreview,
+  type SpeedupQueue,
   type TrainRequest,
   type UnitStack,
 } from '@nusantarax/shared';
@@ -39,7 +45,16 @@ export interface CityApi {
   upgrade: (buildingId: string) => Promise<void>;
   /** Construct the building of an empty plot. */
   build: (plotId: string) => Promise<void>;
-  cancelUpgrade: () => Promise<void>;
+  /** Cancels one build slot (Phase 11B-2). */
+  cancelUpgrade: (slot: number) => Promise<void>;
+  /** What chosen items or an automatic mode would do now (server preview; changes nothing). */
+  previewSpeedup: (queue: SpeedupQueue, choice: { items: ItemStack[] } | { mode: SpeedupMode }) => Promise<SpeedupPreview>;
+  /** Uses chosen items on a queue; the same `requestKey` is safe to send again. */
+  speedup: (queue: SpeedupQueue, items: ItemStack[], requestKey: string) => Promise<SpeedupPreview>;
+  /** Server-chosen items; `expect` = the confirmed preview's items (refused when they changed). */
+  autoSpeedup: (queue: SpeedupQueue, mode: SpeedupMode, expect: ItemStack[], requestKey: string) => Promise<SpeedupPreview>;
+  /** Finishes a build with at most QUEUES.freeFinishSeconds of game time left. */
+  freeFinish: (slot: number, requestKey: string) => Promise<void>;
   /** Re-reads the city from the server. */
   refresh: () => Promise<void>;
   train: (request: TrainRequest) => Promise<void>;
@@ -119,7 +134,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
 
   // Safety net: if a completion event is missed, ask the server shortly after the next endsAt.
   const nextEndsAt = useMemo(() => {
-    const ends = [city?.queue?.endsAt, city?.trainingQueue?.endsAt, city?.healingQueue?.endsAt, ...(city?.marches ?? []).map((m) => m.endsAt)]
+    const ends = [...(city?.queues ?? []).map((q) => q.endsAt), city?.trainingQueue?.endsAt, city?.healingQueue?.endsAt, ...(city?.marches ?? []).map((m) => m.endsAt)]
       .filter((value): value is string => Boolean(value))
       .map((value) => Date.parse(value));
     return ends.length > 0 ? Math.min(...ends) : null;
@@ -133,6 +148,11 @@ export function CityProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CityApi>(() => {
     const post = async (url: string, body?: unknown) => accept(await api('POST', url, cityStateSchema, body));
+    const postSpeedup = async (url: string, body: unknown) => {
+      const response = await api('POST', url, speedupResponseSchema, body);
+      accept(response.city);
+      return response.preview;
+    };
     return {
       city,
       clockOffsetMs,
@@ -142,7 +162,17 @@ export function CityProvider({ children }: { children: ReactNode }) {
       refresh: refetch,
       upgrade: (buildingId) => post(`/api/city/buildings/${encodeURIComponent(buildingId)}/upgrade`),
       build: (plotId) => post(`/api/city/plots/${encodeURIComponent(plotId)}/build`),
-      cancelUpgrade: () => post('/api/city/queue/cancel'),
+      cancelUpgrade: (slot) => post(`/api/city/queue/${slot}/cancel`),
+      previewSpeedup: async (queue, choice) => {
+        const response = await api('POST', '/api/city/speedup/preview', speedupResponseSchema, { queue, ...choice });
+        accept(response.city);
+        return speedupPreviewSchema.parse(response.preview);
+      },
+      speedup: (queue, items, requestKey) => postSpeedup('/api/city/speedup', { queue, items, idempotencyKey: requestKey }),
+      autoSpeedup: (queue, mode, expect, requestKey) => postSpeedup('/api/city/speedup/auto', { queue, mode, expect, idempotencyKey: requestKey }),
+      freeFinish: async (slot, requestKey) => {
+        await postSpeedup(`/api/city/queue/${slot}/free-finish`, { idempotencyKey: requestKey });
+      },
       train: (request) => post('/api/city/training', request),
       cancelTraining: () => post('/api/city/training/cancel'),
       heal: (items) => post('/api/city/healing', { items }),

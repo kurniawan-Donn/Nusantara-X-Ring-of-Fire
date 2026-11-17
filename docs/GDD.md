@@ -81,7 +81,7 @@ Pemain menyimpan item di **inventori**. Data item ada di `packages/shared/src/co
   - kelebihannya tidak terlindung (bisa dijarah);
   - produksi jenis itu berhenti sampai jumlahnya turun di bawah kapasitas;
   - UI memperingatkan sebelum dipakai.
-- **Percepatan** dipakai pada antrean, bukan dari inventori (Fase 11B-2).
+- **Percepatan** dipakai pada antrean (bangun, latih, rawat), bukan dari inventori. Aturannya di §5 "Antrean bangun kedua, percepatan, selesai gratis (Fase 11B-2)".
 - **Sumber item (11B-1):**
   - **Kamp Ash Walker:** peluang 1 Peti Ash Walker per kemenangan, 15% (lv1) sampai 80% (lv8). Mulai lv6 ada tambahan 10% untuk peti kedua. Peti langsung masuk inventori saat pertempuran dan dicatat di laporan.
   - **Material Letusan:**
@@ -103,7 +103,7 @@ Pemain menyimpan item di **inventori**. Data item ada di `packages/shared/src/co
 
 ## 5. Bangunan
 
-Semua bangunan level 1–10. Tidak ada bangunan yang boleh melebihi level Markas. **Satu antrean pembangunan** (antrean kedua menyusul di Fase 11B).
+Semua bangunan level 1–10. Tidak ada bangunan yang boleh melebihi level Markas. **Dua antrean pembangunan** sejak Fase 11B-2: antrean kedua terbuka permanen saat Markas mencapai lv4.
 
 > **Sejak v1.1 (Fase 11A-1):** bangunan produksi (Ladang, Tambang, Kilang, Sumur) bisa dibangun beberapa kali di plotnya masing-masing, dan angkanya per instans diambil dari tabel (lihat "Tata letak kota dan plot" dan "Bangunan produksi ganda" di bawah). Rumus dan tabel di bawah ini tetap berlaku untuk Markas, Gudang, Barak, dan Rumah Sakit, dan menjadi acuan v1.0 untuk bangunan produksi.
 
@@ -143,7 +143,46 @@ Biaya Markas tumbuh lebih cepat (±×2,2 per level) dari kapasitas Gudang (×1,5
 
 Kota baru dimulai dengan Markas, Ladang Abu, Tambang Obsidian, dan Gudang di level 1. Bangunan lain level 0 (belum dibangun) dan bisa dibangun begitu syarat Markas terpenuhi. Membangun = naik dari level 0 ke 1 (biaya & waktu level 1).
 
-Antrean & batal: satu antrean pembangunan. Upgrade yang dibatalkan mengembalikan 50% biaya yang dibayar (dibulatkan ke bawah, boleh melebihi kapasitas gudang). Durasi dibulatkan ke detik utuh setelah bonus faksi, sebelum TIME_SCALE.
+Antrean & batal: dua antrean pembangunan (yang kedua dari Markas lv4), dibatalkan per antrean. Upgrade yang dibatalkan mengembalikan 50% biaya yang dibayar (dibulatkan ke bawah, boleh melebihi kapasitas gudang); percepatan yang sudah dipakai tidak kembali. Durasi dibulatkan ke detik utuh setelah bonus faksi, sebelum TIME_SCALE.
+
+### Antrean bangun kedua, percepatan, selesai gratis (Fase 11B-2)
+
+**Antrean kedua**
+- Terbuka permanen saat upgrade Markas mencapai lv4 (`QUEUES.secondBuildQueueHqLevel`). Markas yang diturunkan tidak menutupnya lagi. Kota lama dengan Markas ≥ 4 langsung mendapatkannya lewat migrasi.
+- Kedua antrean setara. Bangunan baru memakai antrean kosong dengan nomor terkecil.
+- Dua antrean tidak boleh mengerjakan instans bangunan yang sama (`same_building`). Aturan ini juga dijaga oleh indeks unik di database.
+- Batas level memakai level Markas **saat ini**: Markas yang sedang naik 4 → 5 di antrean 1 belum menaikkan batas antrean 2.
+- Biaya dan syarat Gudang (`warehouse_too_small`) dicek per antrean saat mulai. Semua antrean penuh: `no_free_slot`.
+
+**Percepatan**
+- Bisa dipakai di antrean bangun, latih, dan rawat. Item umum cocok untuk semua; item bangun/latih/rawat hanya untuk antreannya (`wrong_target`).
+- Urutan dalam satu transaksi:
+  1. catch-up dunia dan kota sampai saat pemakaian (antrean yang sudah selesai tidak memakan item: `queue_finished`);
+  2. `endsAt` dipotong sebesar `scaleDuration(durasi item)`;
+  3. kalau `endsAt` ≤ sekarang, antrean selesai saat itu juga, setelah semua yang selesai di catch-up;
+  4. event `city:updated` mengirim semuanya berurutan.
+  Kalau beberapa antrean selesai bersamaan, urutannya bangun → latih → rawat, lalu nomor antrean.
+- Sisa durasi yang berlebih hangus. Pemilih memperingatkan kalau pemborosan > 25% nilai item dan > 5 menit waktu game.
+- **Pakai otomatis** dihitung server (`planSpeedup`), dengan dua mode:
+  - **Selesaikan**: total ≥ sisa, dengan pemborosan terkecil, lalu item khusus sebelum umum, lalu jumlah item paling sedikit;
+  - **Tanpa pemborosan**: total ≤ sisa sebesar mungkin, dengan urutan prioritas yang sama.
+  Pemain melihat pratinjau dulu, lalu mengonfirmasi. Kalau kombinasi server berubah karena waktu berjalan, server menolak dengan `plan_changed` tanpa memakai item, dan pemain mengonfirmasi lagi.
+- Setiap pemakaian membawa kunci idempoten, jadi klik ganda tidak memakai item dua kali.
+- Batal setelah percepatan tidak mengembalikan item.
+
+**Selesai gratis**
+- Hanya untuk antrean bangun, saat sisa ≤ 5 menit waktu game (`QUEUES.freeFinishSeconds`, calon bonus riset v1.3).
+- Dengan TIME_SCALE 10 ambangnya 30 detik nyata, dengan TIME_SCALE 60 5 detik nyata.
+
+**Tampilan waktu (keputusan K3)**
+- Hitung mundur antrean di HUD memakai waktu nyata, sesuai jam.
+- Durasi item, ambang selesai gratis, pratinjau sisa waktu, dan pemborosan memakai waktu game.
+
+**Anggaran percepatan (keputusan P2/P3, laporan balancing "Fase 11B-2")**
+- Percepatan umum + bangun per hari ≤ 20% (rentang 15–25%) dari waktu bangun harian pemain aktif.
+- Sumber 11B mendapat 40% dari anggaran itu: paket awal 25%, kamp 40%, Material 35%. Sisanya 60% untuk quest dan misi harian 11E.
+- Percepatan latih + rawat dihitung terpisah terhadap waktu latih + rawat harian (batas usulan 25%).
+- Item umum dibagi di antara kedua sisi sebanding dengan waktu tunggunya.
 
 Fitur yang terbuka oleh Markas:
 - Lv 2: Kilang Sulfur · Lv 4: Sumur Geotermal · Lv 5: Aliansi · Lv 6: Migrasi ke Sumbawa
@@ -213,8 +252,8 @@ Setiap jenis dibuka **berpasangan**: lompatan 1 → 2 instans di antara dua leve
 **Kota baru** mulai dengan Markas, Gudang, Ladang Abu #1, dan Tambang Obsidian #1 di level 1. Ladang Abu #2 dan Tambang Obsidian #2 kosong dan siap dibangun (nanti dipandu quest 11E).
 
 **Bangun dan tingkatkan:**
-- **Bangun di plot** (`POST /api/city/plots/:plotId/build`): plot kosong, terbuka menurut Markas, bukan reruntuhan, dan antrean bebas. Instans dibuat di level 0 bersama antreannya lalu menjadi level 1 saat selesai. Batal = plot kosong lagi (refund 50%).
-- **Tingkatkan** (`POST /api/city/buildings/:buildingId/upgrade`): per instans, level ≤ Markas, satu antrean.
+- **Bangun di plot** (`POST /api/city/plots/:plotId/build`): plot kosong, terbuka menurut Markas, bukan reruntuhan, dan ada antrean bebas. Instans dibuat di level 0 bersama antreannya lalu menjadi level 1 saat selesai. Batal = plot kosong lagi (refund 50%).
+- **Tingkatkan** (`POST /api/city/buildings/:buildingId/upgrade`): per instans, level ≤ Markas, ada antrean bebas, instans itu belum ada di antrean lain.
 - Tolakan `upgrade_blocked` dengan alasan tambahan `plot_unavailable` (reruntuhan/cadangan), `plot_occupied`, dan `not_found`. Plot yang belum terbuka memakai `locked`.
 
 **Barak v1.1 → v1.2 (usulan):** di v1.1 plot Barak Tombak ditempati Barak biasa (`convertsTo: { version: '1.2', type: 'spear_barracks' }`). Saat v1.2, migrasi data mengganti kuncinya menjadi `spear_barracks` dengan level dan antrean latihan tetap. Kandang Kavaleri dan Lapangan Panah terbuka dari level 0. Konversi pasukan lama ditentukan di desain v1.2 (usulan awal: Infanteri → Tombak, Kendaraan → Kavaleri, Artileri → Pemanah, tier tetap).
@@ -786,6 +825,7 @@ Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yan
 - **Pengecekan sebelum aksi:** bot memakai fungsi dari `@nusantarax/shared` (`checkUpgrade`, `checkTraining`, `checkHealing`, `checkMarch` lengkap dengan jalur A*, `checkMigration`, `checkCreateAlliance`), supaya tidak membanjiri server dengan request yang pasti ditolak. Sumber daya diprediksi dengan `accrueResources`, sama seperti client.
 - **Siklus keputusan:** setiap bot berjalan dengan jeda acak 5–15 detik waktu nyata, dan **paling banyak satu aksi per siklus**. Pilihan acak memakai `createRng(seed)`, jadi bisa diulang dengan `--seed`.
 - **Prioritas yang sama untuk semua bot:**
+  0. Langkah item (Fase 11B-2): builder selalu menekan "Selesaikan gratis" dan memakai pakai otomatis mode tanpa pemborosan untuk upgrade Markas dengan sisa > 1 jam waktu game (`QUEUES.botAutoSpeedupMinSeconds`). Semua bot memakai paket sumber daya hanya kalau pilihan berikutnya menunggu sumber daya dan paketnya muat di Gudang. Peti hanya dibuka saat perlu: builder saat percepatan bangunnya < 1 jam; bot lain membuka Peti Bara saat menunggu sumber daya tanpa paket.
   1. Rawat pasukan terluka.
   2. Migrasi ke Sumbawa saat Markas lv6. Sejak Markas lv6, bot tidak mengirim march baru sampai migrasi selesai.
   3. Dirikan atau bergabung ke aliansi bot yang ditentukan.
@@ -827,6 +867,7 @@ Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yan
 **Panel developer (hanya saat `NODE_ENV=development`):**
 Tambahan Fase 8:
 - "Selesaikan semua timer" (`POST /api/dev/city/finish`): hanya antrean bangunan, latihan, dan perawatan; march tidak, `DESIGN-TODO`.
+- Fase 11B-2: "Atur sisa waktu" antrean bangun 1/2, latih, atau rawat dalam menit waktu game (`POST /api/dev/city/queue-remaining`), dan buka/tutup antrean bangun kedua (`POST /api/dev/city/second-queue`; antrean 2 yang sedang berjalan tetap selesai).
 - "Munculkan kamp" di petak tertentu (`POST /api/dev/camps {x, y, level}`), dengan aturan petak dan jarak seperti kamp biasa.
 - Ringkasan metrik server, dimuat ulang tiap 5 detik.
 

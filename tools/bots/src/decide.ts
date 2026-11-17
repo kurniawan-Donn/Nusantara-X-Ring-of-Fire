@@ -17,6 +17,16 @@ import {
   checkTraining,
   checkBuild,
   checkUpgrade,
+  buildQueueInput,
+  canFreeFinish,
+  ITEMS,
+  planSpeedup,
+  QUEUES,
+  remainingGameMs,
+  speedupStock,
+  type InventoryEntry,
+  type ItemId,
+  type SpeedupPlan,
   levelOf,
   plotsOfType,
   isPvpSafeZone,
@@ -78,7 +88,8 @@ export function buildActionPath(action: BuildAction): string {
  * cheapest production gain), then the lowest instance that may be raised.
  */
 function actionFor(city: CityState, amounts: ResourceAmounts, key: BuildingKey): BuildAction | null {
-  const input = { buildings: city.buildings, queueBusy: city.queue !== null, amounts };
+  // Phase 11B-2: two build slots; never the same instance twice, cap = current HQ.
+  const input = { buildings: city.buildings, ...buildQueueInput(city), amounts };
   for (const plot of plotsOfType(key)) {
     if (checkBuild(input, plot.id).ok) return { kind: 'build', key, plotId: plot.id };
   }
@@ -93,7 +104,7 @@ function actionFor(city: CityState, amounts: ResourceAmounts, key: BuildingKey):
  * pay it, so the Warehouse has to come first.
  */
 export function nextChoiceNeedsWarehouse(city: CityState, amounts: ResourceAmounts, priority: readonly BuildingKey[]): boolean {
-  const input = { buildings: city.buildings, queueBusy: false, amounts };
+  const input = { buildings: city.buildings, freeSlots: 1, busyBuildingIds: [], amounts };
   for (const key of priority) {
     const builds = plotsOfType(key).map((plot) => checkBuild(input, plot.id));
     const lowest = city.buildings.filter((b) => b.key === key && b.level > 0).sort((a, b) => a.level - b.level);
@@ -337,4 +348,77 @@ export function precheckMarch(
   if (!check.ok) return { ok: false, reason: check.reason };
   if (avoidEruption && (isInEruptionArea(world, target.x, target.y) || (path !== null && pathTouchesEruptionArea(world, path)))) return { ok: false, reason: 'eruption_area' };
   return { ok: true };
+}
+
+// ---------- Phase 11B-2: free finish, speedups, chests and packs ----------
+
+/** Lowest build slot that may be finished for free right now (server checks again), or null. */
+export function chooseFreeFinish(city: CityState, nowMs: number, clockOffsetMs = 0): number | null {
+  const now = nowMs + clockOffsetMs;
+  for (const q of [...city.queues].sort((a, b) => a.slot - b.slot)) {
+    const end = Date.parse(q.endsAt);
+    if (end > now && canFreeFinish(end, now, city.timeScale)) return q.slot;
+  }
+  return null;
+}
+
+/**
+ * Builder: an HQ upgrade with more than QUEUES.botAutoSpeedupMinSeconds of GAME time left gets the
+ * automatic `no_waste` choice (same planSpeedup as the server; the bot sends it as `expect`).
+ */
+export function chooseHqSpeedup(city: CityState, inventory: readonly InventoryEntry[], nowMs: number, clockOffsetMs = 0): { slot: number; plan: SpeedupPlan } | null {
+  const hq = city.queues.find((q) => q.buildingKey === 'hq');
+  if (!hq) return null;
+  const left = remainingGameMs(Date.parse(hq.endsAt), nowMs + clockOffsetMs, city.timeScale);
+  if (left <= QUEUES.botAutoSpeedupMinSeconds * 1000) return null;
+  const plan = planSpeedup(left, speedupStock(inventory, 'build'), 'no_waste');
+  return plan.items.length > 0 ? { slot: hq.slot, plan } : null;
+}
+
+/**
+ * A resource pack to use "only when needed": the first choice of the priority list waits for
+ * resources and a pack of a missing resource fits under the Warehouse capacity. Null otherwise.
+ */
+export function choosePack(city: CityState, amounts: ResourceAmounts, inventory: readonly InventoryEntry[], priority: readonly BuildingKey[]): ItemId | null {
+  const input = { buildings: city.buildings, ...buildQueueInput(city), amounts };
+  if (input.freeSlots === 0) return null;
+  for (const key of priority) {
+    const checks = [
+      ...plotsOfType(key).map((plot) => checkBuild(input, plot.id)),
+      ...city.buildings.filter((b) => b.key === key && b.level > 0).map((b) => checkUpgrade(input, b.id)),
+    ];
+    if (checks.some((c) => c.ok)) return null;
+    const waiting = checks.find((c) => !c.ok && c.reason === 'insufficient_resources');
+    if (!waiting || waiting.ok || !waiting.missing) continue;
+    const missing = waiting.missing;
+    for (const entry of inventory) {
+      const effect = ITEMS[entry.itemId].effect;
+      if (effect.kind !== 'resource' || missing[effect.resource] <= 0) continue;
+      if (amounts[effect.resource] + effect.amount <= city.capacity) return entry.itemId;
+    }
+    return null;
+  }
+  return null;
+}
+
+/**
+ * A chest to open "only when needed": a builder with less than one hour of build speedups, or
+ * anyone waiting for resources with no pack left (Peti Bara may hold packs). Null otherwise.
+ */
+export function chooseChest(strategy: Strategy, inventory: readonly InventoryEntry[], waitingForResources: boolean): ItemId | null {
+  const owned = (id: ItemId) => inventory.some((e) => e.itemId === id && e.quantity > 0);
+  const buildSpeedupS = speedupStock(inventory, 'build').reduce((s, k) => s + k.seconds * k.count, 0);
+  const packs = inventory.some((e) => ITEMS[e.itemId].effect.kind === 'resource' && e.quantity > 0);
+  if (strategy === 'builder' && buildSpeedupS < 3600) {
+    if (owned('chest_ash')) return 'chest_ash';
+    if (owned('chest_ember')) return 'chest_ember';
+  }
+  // Only the Peti Bara can hold resource packs.
+  if (waitingForResources && !packs && owned('chest_ember')) return 'chest_ember';
+  return null;
+}
+
+/** Idempotency key for one item intent (bots never retry with another key). */
+export function requestKey(rng: Rng): string {
+  return Array.from({ length: 24 }, () => Math.floor(rng() * 36).toString(36)).join('');
 }

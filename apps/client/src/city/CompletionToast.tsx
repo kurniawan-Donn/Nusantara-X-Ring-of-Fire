@@ -20,6 +20,11 @@ export function CompletionToast({ notice }: { notice: CompletedNotice | null }) 
   if (!notice || hiddenId === notice.id) return null;
 
   const message = (item: CompletedItem): string => {
+    const text = baseMessage(item);
+    // Phase 11B-2: finished early with a speedup or for free.
+    return 'via' in item && item.via ? `${text} ${t(`city.completedVia.${item.via}`)}` : text;
+  };
+  const baseMessage = (item: CompletedItem): string => {
     switch (item.kind) {
       case 'building':
         return t('city.completed', { name: plotName(t, item.plotId), level: item.level });

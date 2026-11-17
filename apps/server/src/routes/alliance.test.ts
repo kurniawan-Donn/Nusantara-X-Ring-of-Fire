@@ -384,7 +384,7 @@ describe('migration', () => {
     await req('POST', '/api/dev/resources', me.cookie, { food: 50_000, obsidian: 50_000 });
     const warehouseId = (await getCity(me)).buildings.find((b) => b.key === 'warehouse')?.id;
     const upgrading = cityStateSchema.parse((await req('POST', `/api/city/buildings/${warehouseId}/upgrade`, me.cookie)).json());
-    expect(upgrading.queue).not.toBeNull();
+    expect(upgrading.queues).toHaveLength(1);
 
     const r = await migrate();
     expect(r.statusCode, r.body).toBe(200);
@@ -394,7 +394,7 @@ describe('migration', () => {
     expect(zoneAt(world, body.position.x, body.position.y)).toBe('sumbawa_west');
     expect(city.migrationUsed).toBe(true);
     expect(Date.parse(city.shieldUntil!)).toBe(clock.getTime() + scaleDuration(SHIELD.newcomerMs, TIME_SCALE));
-    expect(city.queue).toMatchObject({ buildingKey: 'warehouse' });
+    expect(city.queues[0]).toMatchObject({ buildingKey: 'warehouse' });
     const fog = decodeFog(worldResponseSchema.parse((await req('GET', '/api/world', me.cookie)).json()).fog, world);
     expect(isRevealed(fog, world, body.position.x, body.position.y)).toBe(true);
     expect(isRevealed(fog, world, home.x, home.y)).toBe(true); // old fog stays

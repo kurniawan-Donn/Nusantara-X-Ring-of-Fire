@@ -1950,3 +1950,100 @@ body {
 .cost-short {
   color: #e86a5a;
 }
+
+/* ---- Phase 11B-2: build slots, speedup picker ---- */
+.queue-row {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.queue-row .queue {
+  flex: 1;
+  min-width: 0;
+}
+
+.queue-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+}
+
+.queue-row .queue-actions .button-small {
+  white-space: nowrap;
+}
+
+.panel-section .queue-actions {
+  margin: 6px 0;
+  align-items: flex-start;
+}
+
+.queue-locked::before {
+  content: '\1F512';
+  margin-right: 4px;
+}
+
+.speedup-remaining {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedup-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 8px;
+  list-style: none;
+}
+
+.speedup-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.speedup-item-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stepper {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.stepper-value {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedup-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.speedup-mode {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.speedup-mode > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.speedup-preview {
+  margin: 6px 0;
+}

@@ -96,7 +96,7 @@ function nextPick(buildings: BuildingInstanceRef[], amounts: ResourceAmounts, ra
   const hq = levelOf(buildings, 'hq');
   if (hq >= ECONOMY.maxBuildingLevel) return null;
   const rich = { food: 1e12, obsidian: 1e12, sulfur: 1e12, geothermal: 1e12 };
-  const input = { buildings, queueBusy: false, amounts: rich };
+  const input = { buildings, freeSlots: 1, busyBuildingIds: [], amounts: rich };
   const raise = (b: BuildingInstanceRef): Pick | null => (checkUpgrade(input, b.id).ok ? { plotId: b.plotId, key: b.key, toLevel: b.level + 1 } : null);
   const warehouse = buildings.find((b) => b.key === 'warehouse') as BuildingInstanceRef;
   const fits = (p: Pick) => {

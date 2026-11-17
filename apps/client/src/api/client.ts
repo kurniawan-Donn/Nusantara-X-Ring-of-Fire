@@ -9,6 +9,8 @@ export class ApiError extends Error {
     readonly issues: ApiIssue[] = [],
     /** Extra detail, e.g. the UpgradeBlockReason of `upgrade_blocked`. */
     readonly reason?: string,
+    /** `speedup_blocked`: what the speedup would do now (Phase 11B-2). */
+    readonly preview?: unknown,
   ) {
     super(code);
   }
@@ -22,6 +24,7 @@ export class ApiError extends Error {
     if (this.code === 'alliance_blocked' && this.reason) return `allianceBlocked.${this.reason}`;
     if (this.code === 'migration_blocked' && this.reason) return `migrationBlocked.${this.reason}`;
     if (this.code === 'item_blocked' && this.reason) return `itemBlocked.${this.reason}`;
+    if (this.code === 'speedup_blocked' && this.reason) return `speedupBlocked.${this.reason}`;
     return `errors.${this.code}`;
   }
 }
@@ -51,7 +54,7 @@ export async function api(method: Method, path: string, schema: z.ZodType | null
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = (data ?? {}) as Partial<ApiErrorBody>;
-    throw new ApiError(response.status, error.error ?? 'internal', error.issues ?? [], error.reason);
+    throw new ApiError(response.status, error.error ?? 'internal', error.issues ?? [], error.reason, error.preview);
   }
   return schema ? schema.parse(data) : undefined;
 }

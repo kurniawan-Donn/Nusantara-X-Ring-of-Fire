@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ZONE_KEYS } from '../config/zones';
 import { factionSchema, usernameSchema } from './auth';
 import { unitStackSchema } from './units';
+import { speedupQueueSchema } from './city';
 
 /** Development-only endpoints (registered only when NODE_ENV=development). */
 
@@ -123,3 +124,14 @@ export const devPlotLevelRequestSchema = z.object({
   plotId: z.string().min(1).max(40),
   level: z.number().int().min(0).max(10),
 });
+
+/** Development only (Phase 11B-2): set the GAME time left on one of my queues. */
+export const devQueueRemainingRequestSchema = z.object({
+  queue: speedupQueueSchema,
+  remainingGameSeconds: z.number({ error: 'validation.dev.remaining' }).int('validation.dev.remaining').min(0, 'validation.dev.remaining').max(30 * 24 * 3600, 'validation.dev.remaining'),
+});
+export type DevQueueRemainingRequest = z.infer<typeof devQueueRemainingRequestSchema>;
+
+/** Development only (Phase 11B-2): open or close my second build slot. */
+export const devSecondQueueRequestSchema = z.object({ unlocked: z.boolean() });
+export type DevSecondQueueRequest = z.infer<typeof devSecondQueueRequestSchema>;

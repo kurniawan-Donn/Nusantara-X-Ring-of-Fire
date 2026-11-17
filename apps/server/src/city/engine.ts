@@ -10,6 +10,8 @@ import {
   FACTIONS,
   hospitalCapacity,
   productionSegments,
+  QUEUE_ORDER,
+  unlocksSecondQueue,
   UNIT_TYPES,
   withinEruptionRadius,
   ZONE_KEYS,
@@ -75,7 +77,7 @@ function loadCity(db: Db, cityId: string) {
     include: {
       resources: true,
       buildings: true,
-      upgrade: { include: { building: true } },
+      upgrades: { include: { building: true }, orderBy: { slot: 'asc' } },
       troops: true,
       trainingQueue: true,
       healingQueue: { include: { items: true } },
@@ -125,8 +127,10 @@ export async function addTroops(db: Db, cityId: string, stack: UnitStack, field:
 /** One due queue item; `apply` must be idempotent-safe (conditional delete first). */
 interface DueEvent {
   at: number;
-  /** Tie-break order when several finish at the same instant. */
+  /** Tie-break order when several finish at the same instant (QUEUE_ORDER), then slot, then id. */
   order: number;
+  slot: number;
+  id: string;
   apply: () => Promise<CompletedItem | null>;
 }
 
@@ -151,19 +155,24 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   const nowMs = now.getTime();
   const events: DueEvent[] = [];
 
-  const upgrade = city.upgrade;
-  if (upgrade && upgrade.endsAt.getTime() <= nowMs && isBuildingKey(upgrade.building.key)) {
+  // Phase 11B-2: every busy build slot. The second slot opens for good when the HQ reaches level 4.
+  let unlockSecond = false;
+  for (const upgrade of city.upgrades) {
+    if (upgrade.endsAt.getTime() > nowMs || !isBuildingKey(upgrade.building.key)) continue;
     const buildingKey = upgrade.building.key;
     const instance = buildings.find((b) => b.id === upgrade.buildingId);
     events.push({
       at: upgrade.endsAt.getTime(),
-      order: 0,
+      order: QUEUE_ORDER.build,
+      slot: upgrade.slot,
+      id: upgrade.id,
       apply: async () => {
         const removed = await db.buildingUpgrade.deleteMany({ where: { id: upgrade.id } });
         if (removed.count !== 1) return null;
         await db.building.update({ where: { id: upgrade.buildingId }, data: { level: upgrade.toLevel } });
         if (instance) instance.level = upgrade.toLevel;
-        return { kind: 'building', buildingKey, plotId: upgrade.building.plotId, level: upgrade.toLevel };
+        if (buildingKey === 'hq' && unlocksSecondQueue(upgrade.toLevel) && !city.secondQueueUnlocked) unlockSecond = true;
+        return { kind: 'building', buildingKey, plotId: upgrade.building.plotId, level: upgrade.toLevel, slot: upgrade.slot };
       },
     });
   }
@@ -173,7 +182,9 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   if (training && trainingStack && training.endsAt.getTime() <= nowMs) {
     events.push({
       at: training.endsAt.getTime(),
-      order: 1,
+      order: QUEUE_ORDER.train,
+      slot: 1,
+      id: training.id,
       apply: async () => {
         const removed = await db.trainingQueue.deleteMany({ where: { id: training.id } });
         if (removed.count !== 1) return null;
@@ -188,7 +199,9 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
     const stacks = healing.items.map(toStack).filter((s): s is UnitStack => s !== null);
     events.push({
       at: healing.endsAt.getTime(),
-      order: 2,
+      order: QUEUE_ORDER.heal,
+      slot: 1,
+      id: healing.id,
       apply: async () => {
         // Items cascade with the queue row; healed units rejoin the healthy count.
         const removed = await db.healingQueue.deleteMany({ where: { id: healing.id } });
@@ -199,7 +212,7 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
     });
   }
 
-  events.sort((a, b) => a.at - b.at || a.order - b.order);
+  events.sort((a, b) => a.at - b.at || a.order - b.order || a.slot - b.slot || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   let amounts = amountsOf(city.resources);
   let at = city.resources.lastUpdatedAt.getTime();
@@ -224,6 +237,7 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   settleTo(nowMs);
 
   await db.resources.update({ where: { cityId }, data: { ...amounts, lastUpdatedAt: new Date(at) } });
+  if (unlockSecond) await db.city.update({ where: { id: cityId }, data: { secondQueueUnlocked: true } });
   return { playerId: city.player.id, completed };
 }
 
@@ -236,7 +250,6 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
   const buildings = instancesOf(city.buildings);
   const territory = await bonusesForPlayer(db, city.player.id);
   const economy = cityEconomy(buildings, FACTIONS[city.player.faction].bonuses, territory.production, isLegacyCity(city));
-  const upgrade = city.upgrade && isBuildingKey(city.upgrade.building.key) ? city.upgrade : null;
 
   const troops = city.troops
     .filter((row) => (row.count > 0 || row.wounded > 0) && isUnitType(row.unitType) && isTier(row.tier))
@@ -259,23 +272,26 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     productionPerHour: economy.productionPerHour,
     capacity: economy.capacity,
     protectedAmount: economy.protectedAmount,
-    queue: upgrade
-      ? {
-          buildingId: upgrade.buildingId,
-          plotId: upgrade.building.plotId,
-          buildingKey: upgrade.building.key as BuildingKey,
-          toLevel: upgrade.toLevel,
-          startsAt: upgrade.startsAt.toISOString(),
-          endsAt: upgrade.endsAt.toISOString(),
-        }
-      : null,
+    queues: city.upgrades
+      .filter((u) => isBuildingKey(u.building.key))
+      .map((u) => ({
+        slot: u.slot,
+        buildingId: u.buildingId,
+        plotId: u.building.plotId,
+        buildingKey: u.building.key as BuildingKey,
+        toLevel: u.toLevel,
+        startsAt: u.startsAt.toISOString(),
+        endsAt: u.endsAt.toISOString(),
+        speedupMs: u.speedupMs,
+      })),
+    secondQueueUnlocked: city.secondQueueUnlocked,
     troops,
     trainingQueue:
       training && trainingStack
-        ? { ...trainingStack, startsAt: training.startsAt.toISOString(), endsAt: training.endsAt.toISOString() }
+        ? { ...trainingStack, startsAt: training.startsAt.toISOString(), endsAt: training.endsAt.toISOString(), speedupMs: training.speedupMs }
         : null,
     healingQueue: healing
-      ? { items: healingItems, startsAt: healing.startsAt.toISOString(), endsAt: healing.endsAt.toISOString() }
+      ? { items: healingItems, startsAt: healing.startsAt.toISOString(), endsAt: healing.endsAt.toISOString(), speedupMs: healing.speedupMs }
       : null,
     hospital: { capacity: hospitalCapacity(levelOf(buildings, 'field_hospital')), used: woundedWaiting + beingHealed },
     marches: await Promise.all(

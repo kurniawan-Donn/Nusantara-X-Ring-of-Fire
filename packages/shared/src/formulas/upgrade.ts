@@ -11,7 +11,10 @@ export const UPGRADE_BLOCK_REASONS = [
   /** The plot opens at a higher HQ level. */
   'locked',
   'exceeds_hq',
-  'queue_busy',
+  /** Phase 11B-2: every open build slot is busy. */
+  'no_free_slot',
+  /** Phase 11B-2: this instance is already in a build queue (the other slot). */
+  'same_building',
   'insufficient_resources',
   /**
    * Phase 11B-1b: not affordable, and some resource of the cost is above what the current Warehouse
@@ -38,8 +41,10 @@ export interface BuildingInstanceRef {
 export interface UpgradeCheckInput {
   /** Every building instance of the city (built or being built). */
   buildings: readonly BuildingInstanceRef[];
-  /** True while the single build queue is occupied. */
-  queueBusy: boolean;
+  /** Phase 11B-2: build slots that are open and empty (0, 1 or 2). */
+  freeSlots: number;
+  /** Instances currently in a build queue (any slot). */
+  busyBuildingIds: readonly string[];
   amounts: ResourceAmounts;
 }
 
@@ -64,7 +69,7 @@ function hqLevelOf(buildings: readonly BuildingInstanceRef[]): number {
 }
 
 function affordable(input: UpgradeCheckInput, key: BuildingKey, targetLevel: number, cost: ResourceAmounts): UpgradeCheck {
-  if (input.queueBusy) return { ok: false, reason: 'queue_busy', targetLevel, cost };
+  if (input.freeSlots <= 0) return { ok: false, reason: 'no_free_slot', targetLevel, cost };
   if (!canAfford(input.amounts, cost)) {
     const missing = missingResources(input.amounts, cost);
     // DESIGN-TODO: only when the cost cannot be paid yet. Stock above capacity (packs, K2) may still
@@ -97,7 +102,7 @@ export function checkBuild(input: UpgradeCheckInput, plotId: string): UpgradeChe
   return affordable(input, key, 1, cost);
 }
 
-/** Whether a built instance can be raised one level right now (level ≤ HQ, single queue, cost). */
+/** Whether a built instance can be raised one level right now (level ≤ current HQ, free slot, not already queued, cost). */
 export function checkUpgrade(input: UpgradeCheckInput, buildingId: string): UpgradeCheck {
   const building = input.buildings.find((b) => b.id === buildingId);
   if (!building) return { ok: false, reason: 'not_found', targetLevel: 1 };
@@ -106,6 +111,8 @@ export function checkUpgrade(input: UpgradeCheckInput, buildingId: string): Upgr
   const cost = upgradeCost(building.key, targetLevel);
   // A plot being constructed (level 0) is upgraded through its queue only.
   if (building.level === 0) return { ok: false, reason: 'plot_occupied', targetLevel, cost };
+  if (input.busyBuildingIds.includes(building.id)) return { ok: false, reason: 'same_building', targetLevel, cost };
+  // The cap is the CURRENT HQ level: an HQ under construction in the other slot does not count yet.
   if (building.key !== 'hq' && targetLevel > hqLevelOf(input.buildings)) {
     return { ok: false, reason: 'exceeds_hq', targetLevel, cost, requiredHqLevel: targetLevel };
   }

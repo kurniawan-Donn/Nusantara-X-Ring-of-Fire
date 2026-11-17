@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { campAttackStaminaCost, campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
 import {
+  chooseChest,
+  chooseFreeFinish,
+  chooseHqSpeedup,
+  choosePack,
   chooseCamp,
   staminaNow,
   chooseFortressTarget,
@@ -38,7 +42,8 @@ function city(over: Partial<CityState> = {}): CityState {
     productionPerHour: poor,
     capacity: 1e7,
     protectedAmount: 0,
-    queue: null,
+    queues: [],
+    secondQueueUnlocked: false,
     troops: [],
     trainingQueue: null,
     healingQueue: null,
@@ -80,8 +85,10 @@ function data(over: Partial<WorldResponse> = {}): WorldResponse {
 describe('bot decisions use the shared rules', () => {
   it('upgrades by priority, skipping what checkUpgrade/checkBuild refuse (busy queue, money, HQ cap)', () => {
     expect(chooseUpgrade(city(), rich, UPGRADE_PRIORITY.builder)).toEqual({ kind: 'upgrade', key: 'hq', buildingId: 'b-hq' });
-    const queue = { buildingId: 'b-hq', plotId: 'hq', buildingKey: 'hq' as const, toLevel: 4, startsAt: '', endsAt: '' };
-    expect(chooseUpgrade(city({ queue }), rich, UPGRADE_PRIORITY.builder)).toBeNull();
+    const queue = { slot: 1, buildingId: 'b-hq', plotId: 'hq', buildingKey: 'hq' as const, toLevel: 4, startsAt: '', endsAt: '', speedupMs: 0 };
+    expect(chooseUpgrade(city({ queues: [queue] }), rich, UPGRADE_PRIORITY.builder)).toBeNull();
+    // Phase 11B-2: with the second slot open, the next pick goes there (never the HQ again).
+    expect(chooseUpgrade(city({ queues: [queue], secondQueueUnlocked: true }), rich, UPGRADE_PRIORITY.builder)).toMatchObject({ key: 'ash_farm' });
     expect(chooseUpgrade(city(), poor, UPGRADE_PRIORITY.builder)).toBeNull();
   });
 
@@ -283,3 +290,34 @@ function findHome(): { x: number; y: number } {
   }
   throw new Error('no home');
 }
+
+describe('Phase 11B-2: free finish, HQ speedups, packs and chests', () => {
+  const NOW = Date.parse('2026-11-17T10:00:00.000Z');
+  const iso = (ms: number) => new Date(NOW + ms).toISOString();
+  const row = (slot: number, key: BuildingKey, endsInMs: number) => ({ slot, buildingId: `b-${key}`, plotId: plotsOfType(key)[0]!.id, buildingKey: key, toLevel: 5, startsAt: iso(-1), endsAt: iso(endsInMs), speedupMs: 0 });
+
+  it('free finish: the lowest slot at ≤ 5 game minutes (TIME_SCALE 10: 30 s)', () => {
+    expect(chooseFreeFinish(city({ queues: [row(1, 'hq', 60_000), row(2, 'ash_farm', 30_000)] }), NOW)).toBe(2);
+    expect(chooseFreeFinish(city({ queues: [row(1, 'hq', 31_000)] }), NOW)).toBeNull();
+  });
+
+  it('HQ speedup: no_waste only above one game hour left', () => {
+    const inv = [{ itemId: 'speed_any_1h' as const, quantity: 2 }, { itemId: 'speed_any_15m' as const, quantity: 3 }];
+    // TIME_SCALE 10: 9 real min = 90 game min → 1 h + 15 m + 15 m.
+    expect(chooseHqSpeedup(city({ queues: [row(1, 'hq', 9 * 60_000)] }), inv, NOW)).toMatchObject({ slot: 1, plan: { totalSeconds: 5400, wasteSeconds: 0 } });
+    expect(chooseHqSpeedup(city({ queues: [row(1, 'hq', 6 * 60_000)] }), inv, NOW)).toBeNull();
+    expect(chooseHqSpeedup(city({ queues: [row(1, 'ash_farm', 60 * 60_000)] }), inv, NOW)).toBeNull();
+  });
+
+  it('packs and chests only when needed', () => {
+    const waiting = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
+    const inv = [{ itemId: 'res_food_s' as const, quantity: 1 }];
+    expect(choosePack(city(), waiting, inv, ['hq'])).toBe('res_food_s');
+    expect(choosePack(city(), rich, inv, ['hq'])).toBeNull();
+    expect(chooseChest('gatherer', [{ itemId: 'chest_ash', quantity: 1 }], true)).toBeNull();
+    expect(chooseChest('gatherer', [{ itemId: 'chest_ember', quantity: 1 }], true)).toBe('chest_ember');
+    expect(chooseChest('gatherer', [{ itemId: 'chest_ember', quantity: 1 }], false)).toBeNull();
+    expect(chooseChest('builder', [{ itemId: 'chest_ash', quantity: 1 }], false)).toBe('chest_ash');
+    expect(chooseChest('builder', [{ itemId: 'chest_ash', quantity: 1 }, { itemId: 'speed_any_1h', quantity: 1 }], false)).toBeNull();
+  });
+});

@@ -70,6 +70,9 @@ export interface RaidOption {
   /** Attacks per hour and what limits them. */
   perHour: number;
   limit: 'march' | 'training' | 'healing' | 'stamina';
+  /** Game ms to retrain the dead and heal the wounded of one attack (Phase 11B-2 budget). */
+  trainMs: number;
+  healMs: number;
   net: number;
   netPerHour: number;
 }
@@ -91,7 +94,7 @@ export function raidOption(level: number, zone: ZoneKey, hq: number, composition
   const limit = (['march', 'training', 'healing'] as const).reduce((a, b) => (rates[b] < rates[a] ? b : a)) as RaidOption['limit'];
   const perHour = Math.min(rates.march, rates.training, rates.healing);
   const net = reward + chestResources - cas.cost;
-  return { level, armyUnits: units(army), reward, chestResources, lossCost: cas.cost, dead: units(split.dead), wounded: units(split.wounded), perHour, limit, net, netPerHour: net * perHour };
+  return { level, armyUnits: units(army), reward, chestResources, lossCost: cas.cost, dead: units(split.dead), wounded: units(split.wounded), perHour, limit, trainMs, healMs, net, netPerHour: net * perHour };
 }
 
 export interface ProfileRow {

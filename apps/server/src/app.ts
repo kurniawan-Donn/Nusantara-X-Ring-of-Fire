@@ -11,6 +11,7 @@ import { sendError } from './http';
 import { registerAllianceRoutes } from './routes/alliance';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
+import { registerSpeedupRoutes } from './routes/speedup';
 import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
 import { registerMarchRoutes } from './routes/marches';
@@ -135,6 +136,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerWorldRoutes(app, { prisma: deps.prisma, world, timeScale: deps.timeScale, now, rng });
   const cityDeps = { prisma: deps.prisma, timeScale: deps.timeScale, now, world, rng };
   registerCityRoutes(app, cityDeps);
+  registerSpeedupRoutes(app, cityDeps);
   registerMarchRoutes(app, cityDeps);
   registerAllianceRoutes(app, cityDeps);
   registerMigrationRoutes(app, cityDeps);

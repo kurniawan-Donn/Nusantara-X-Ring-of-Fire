@@ -1,0 +1,210 @@
+RENCANA PEMBARUAN FASE 11B-2: Percepatan, selesai gratis, antrean bangun kedua
+==============================================================================
+Status: DISETUJUI (2026-11-17), dengan jawaban:
+  P1: pembanding Markas 6 kota + kumpul skenario c = angka P5 3 j 55 m.
+  P2: ALTERNATIF. Anggaran utama = percepatan any + build dibanding waktu bangun harian (20%,
+      rentang 15–25%). Percepatan train + heal dilaporkan terpisah, dibanding waktu latih + rawat
+      harian pemain aktif (rutin berburu kamp, sesekali perang benteng), dengan batas usulan
+      sendiri. Laporan menjelaskan cara item "any" dibagi di antara keduanya.
+  P3: porsi sumber 11B: paket awal 25%, kamp 40%, Material 35%.
+  P4: dua titik persetujuan (rencana ini; lalu anggaran, isi peti, tuas Markas 6 sebelum balance:).
+Dasar: docs/RENCANA_FASE_11B.txt (K1–K5, bagian 1–10), lalu diperbarui dengan hasil 11B-1b (P5),
+11B-1c (stamina varian B), brief 11B-2, dan klarifikasi pengguna 2026-11-17.
+Semua waktu dalam waktu game (TIME_SCALE = 1), kecuali disebut lain.
+
+Bagian rencana lama yang TIDAK berubah cukup dirujuk:
+  - Skema antrean bangun kedua (bagian 1, "build_queues"): slot, @@unique([cityId, slot]),
+    @@unique([buildingId]), City.upgrades[], City.secondQueueUnlocked, speedupMs.
+  - Alur transaksi percepatan (bagian 3, langkah 1–7) dan aturan pembatalan.
+  - Algoritma pakai otomatis (bagian 4), dengan dua penyesuaian kecil di P4 di bawah.
+  - TIME_SCALE (bagian 5): realMs = scaleDuration(gameMs, timeScale).
+  - Daftar file (bagian 7) dan rencana test (bagian 8), ditambah yang disebut di bawah.
+
+
+A. PERUBAHAN TERHADAP KEPUTUSAN K1–K5
+-------------------------------------
+K1 (durasi bangun) — DIGANTIKAN oleh 11B-1b (P5 sudah di config).
+  - Pilihan A/B/C dan temuan 0.1 tidak berlaku lagi. Dengan P5, Markas lv6–10 butuh
+    29 m / 1 j 20 m / 3 j 8 m / 6 j 49 m / 14 j 10 m, dan bangunan produksi lv8–10 1–13 jam.
+  - Akibatnya: item 1 j, 3 j, 8 j sekarang berguna untuk bangunan; aturan bot "pakai otomatis
+    kalau sisa > 1 jam" bermakna; selesai gratis ≤ 5 m hanya menutup level rendah (Markas lv1–5,
+    bangunan produksi lv1–5 kecuali Sumur Geotermal lv5 = 10 m).
+  - Sasaran pembanding sekarang angka P5 (bagian E), bukan "15–30% lebih cepat" dari K1.
+
+K2 (paket melebihi kapasitas) — TIDAK BERUBAH (sudah diterapkan di 11B-1).
+
+K3 (tampilan waktu) — TIDAK BERUBAH, ditegaskan oleh klarifikasi 1:
+  - Hitung mundur antrean di HUD = waktu nyata (sesuai jam).
+  - Durasi item, ambang selesai gratis, pratinjau sisa waktu, dan pemborosan = waktu game.
+  - Kalimat "UI selalu menampilkan waktu game" di brief bagian 2 tidak dipakai. Aturan ini ditulis
+    di CLAUDE.md dan GDD.
+
+K4 (item, loot, drop, paket awal) — BERUBAH, lihat bagian D.
+  - Sudah berubah di 11B-1c: chest_ash hanya percepatan.
+  - 11B-2 menetapkan anggaran final dan mengusulkan isi/ukuran peti baru. Peluang drop kamp tetap
+    naik per level (tidak diratakan).
+
+K5 (queue → queues[], cancel per slot) — TIDAK BERUBAH. Satu commit yang memutus kompatibilitas
+  untuk server, client, bot, dan test.
+
+
+B. PERUBAHAN TEKNIS TERHADAP RENCANA LAMA
+-----------------------------------------
+B1. Antrean kedua: dua slot setara.
+    Rencana lama (bagian 6) menulis "antrean 2 tidak boleh menaikkan Markas" untuk simulasi.
+    Diganti: kedua slot setara di game DAN simulasi. Markas hanya bisa ada di satu slot karena
+    indeks unik buildingId. Bangunan baru memakai slot kosong terkecil. Batal slot 1 tidak
+    memindahkan slot 2.
+    Batas level = level Markas SAAT INI (Markas yang sedang naik belum dihitung).
+    `warehouse_too_small` dan biaya dicek per antrean saat mulai.
+    checkBuild/checkUpgrade: `queueBusy` → `{ freeSlots, busyBuildingIds }`, alasan baru
+    `same_building` dan `no_free_slot` (`queue_busy` dihapus).
+
+B2. Pratinjau lalu konfirmasi tanpa kejutan.
+    Antara pratinjau dan konfirmasi waktu berjalan, jadi kombinasi otomatis bisa berubah.
+    Tambahan: POST /api/city/speedup/auto membawa `expect` (daftar item dari pratinjau).
+    Kalau hasil hitung ulang server berbeda, server menolak `plan_changed` dan mengembalikan
+    pratinjau baru. Tidak ada item yang terpakai.
+
+B3. Pembulatan sisa waktu di pakai otomatis.
+    Mode "finish" membulatkan sisa ke ATAS ke 60 s (pasti selesai). Mode "no_waste" membulatkan
+    ke BAWAH (tidak pernah memboros). Rencana lama membulatkan ke atas untuk keduanya.
+
+B4. Migrasi build_queues (klarifikasi 4).
+    - Baris antrean yang ada mendapat slot 1; endsAt dan paid* tetap.
+    - secondQueueUnlocked = true lewat SQL di migrasi untuk kota yang Markasnya ≥ 4.
+    - Script baru `npm run db:check-queues -w @nusantarax/server -- --db <salinan.db>` (pola
+      db:check-layout, menolak dev.db): membandingkan antrean sebelum/sesudah migrasi
+      (jumlah, endsAt, paid*, slot), kota dengan antrean berjalan, dan status antrean kedua.
+    - Urutan: cadangan dev.db → salin → `prisma migrate deploy` ke salinan → db:check-queues →
+      baru `npm run dev` ke dev.db. Kalau saat itu dev.db tidak punya kota dengan antrean berjalan,
+      salinan diberi satu dulu lewat server kedua (--db salinan) sebelum migrasi.
+
+B5. Selesai gratis: ambang di `QUEUES.freeFinishSeconds = 300` (config/queues.ts, komentar
+    "calon riset v1.3"). CLAUDE.md menjelaskan: TIME_SCALE 10 → 30 detik nyata, TIME_SCALE 60 →
+    5 detik nyata; UI menampilkan ambangnya dalam waktu game.
+
+B6. Notifikasi antrean selesai: CompletionToast yang sudah ada dipakai; ditambah tanda
+    `via: 'speedup' | 'free_finish'` dan nomor slot. Tidak ada komponen baru kecuali perlu.
+
+B7. Panel Dev (brief 8): POST /api/dev/city/queue-remaining { queue, remainingGameSeconds } dan
+    POST /api/dev/city/second-queue { unlocked }. Keduanya diuji 404 tanpa devTools.
+
+
+C. SIMULASI: DARI ASUMSI KE IMPLEMENTASI NYATA (brief 5)
+--------------------------------------------------------
+tools/balance/src/sim/queues.ts sudah ada (11B-1b) tetapi memakai model sendiri: aturan slot
+sendiri, selesai gratis sebagai "d − 5 m", dan percepatan sebagai anggaran menit kontinu.
+Perubahan:
+  - Aturan slot memakai checkBuild/checkUpgrade dari shared (B1) dan QUEUES.secondBuildQueueHqLevel.
+  - Selesai gratis memakai canFreeFinish (shared).
+  - Percepatan memakai stok ITEM diskret dan planSpeedup (shared), mode no_waste, pada slot yang
+    paling lama selesai. Stok awal = STARTER_PACK nyata (sekaligus di menit 0, bukan dibagi 7 hari),
+    lalu aliran item harian dari sumber 11B dengan komposisi harapan tabel loot (pecahan item
+    dikumpulkan, item utuh masuk stok).
+  - Paket sumber daya dari peti dilaporkan terpisah (c+, informasi saja), seperti rencana lama.
+  - Skenario a (1 antrean, tanpa item), b (2 antrean + selesai gratis), c (b + anggaran final,
+    termasuk paket awal di menit 0), masing-masing kota saja dan kota + kumpul.
+  - Dilaporkan: waktu ke Markas 5, 6, 10; satu upgrade Markas lv10; porsi tunggu antrean vs
+    sumber daya; selisih dengan studi P5.
+  - Catatan pembanding: di studi P5, angka c memperlakukan paket awal sebagai aliran harian,
+    jadi selisih di Markas 5–6 diperkirakan terutama dari paket awal. Penyimpangan > ±10%
+    dijelaskan per penyebab.
+
+Catatan angka klarifikasi 2: angka "Markas 6 ±3 j 26 m kota + kumpul" ada di tabel "Sekarang"
+(sebelum P5) di STUDI_DURASI_11B-1b.md. Tabel P5 skenario c memberi 3 j 55 m (b: 4 j 19 m,
+a: 4 j 34 m). Yang saya pakai sebagai pembanding adalah angka P5; mohon koreksi kalau maksudnya lain.
+
+Tuas Markas 6 (brief 5 + klarifikasi 3): kalau Markas 6 di b atau c < ±4 jam (perkiraan: c kota +
+kumpul akan di bawah 4 jam karena paket awal kini di menit 0), satu tabel perbandingan memuat
+Markas 5 / 6 / 10 kota saja dan kota + kumpul untuk:
+  T0 sekarang (antrean kedua Markas 4, paket awal penuh)
+  T1 antrean kedua dibuka di Markas 5
+  T2 antrean kedua dibuka di Markas 6
+  T3 paket awal lebih kecil (percepatan "any"/"build" ½)
+  T4 paket awal tanpa speed_any_1h
+  T5 anggaran awal lebih kecil (aliran sumber 11B ½ sampai Markas 6)
+  T6 kombinasi terbaik dari yang di atas
+Dengan satu rekomendasi. Tidak diterapkan tanpa persetujuan.
+
+
+D. ANGGARAN PERCEPATAN (brief 4)
+--------------------------------
+Definisi (usulan):
+  - Waktu bangun harian = rata-rata waktu bangun yang diantrekan per hari pemain aktif, skenario b
+    kota saja, Markas 1→10 (sama dengan laporan 11B-1c: 21 j 10 m/hari). Dilaporkan juga per
+    tahap (Markas 1–5, 6–8, 9–10).
+  - Anggaran total = 20% (rentang 15–25%) × waktu bangun harian ≈ 4 j 14 m/hari.
+  - Sumber 11B = 40% ≈ 1 j 42 m/hari; 60% ≈ 2 j 32 m/hari disisihkan untuk quest/misi 11E.
+  - SEMUA percepatan dihitung (any, build, train, heal) dalam menit waktu game: konservatif dan
+    sederhana. (Lihat pertanyaan P2.)
+
+Keadaan sekarang (dari laporan 11B-1c dan studi):
+  - Peti kamp: stamina 288/hari × ±0,04 peti per stamina (hampir rata lv1–8) ≈ 11–12 peti × 18 m
+    ≈ 3 j 25 m/hari ≈ 200% porsi 11B.
+  - Peti Bara: 3 peti/hari × 1 j 55 m ≈ 5 j 46 m/hari ≈ 340% porsi 11B (terbesar).
+  - Paket awal ÷ 7 hari ≈ 42–46 m/hari ≈ 45% porsi 11B. Isinya 4 j 55 m percepatan
+    (+ 1 chest_ash), 3 j 55 m di antaranya bisa dipakai untuk bangunan (any + build).
+  - Total sumber 11B ≈ 6× porsinya.
+
+Usulan pembagian porsi 11B: paket awal ±25%, kamp ±40%, Material ±35% (angka akhir dari
+simulasi). Tuas, sesuai syarat brief (isi/ukuran, bukan meratakan peluang):
+  - chest_ash: 1 tarikan (bukan 2) dan isi bergeser ke item kecil (speed_any_1m/5m,
+    speed_build_5m, speed_heal_5m); speed_any_1h dihapus atau sangat jarang. Peluang drop per
+    level TETAP (15% → 80%, + peti kedua lv6+), jadi tetap naik per level.
+  - chest_ember: 2 tarikan (bukan 3), jaminan rare tetap, speed_any_8h dihapus, speed_any_3h
+    sangat jarang; paket sumber daya tetap (tidak masuk anggaran percepatan, dilaporkan c+).
+  - Kalau isi saja tidak cukup: opsi cadangan menurunkan semua peluang drop kamp dengan faktor
+    yang sama (urutan naik per level tetap).
+  - Ramuan stamina tidak ditambahkan ke sumber 11B (tetap calon 11E).
+Asumsi "aktif" dilaporkan dua baris: raider memakai seluruh isi ulang stamina, dan 2/3 isi ulang.
+Laporan: bagian baru "Fase 11B-2: antrean kedua, percepatan, anggaran" di BALANCING_REPORT.md
+(dibuat ulang lewat `npm run balance`), termasuk tabel sebelum/sesudah per sumber.
+
+
+E. VERIFIKASI BALANCING (brief 5)
+---------------------------------
+Pembanding P5 (studi): Markas lv10 c ±3,8 hari kota saja (92 j 12 m), ±2,6 hari kota + kumpul
+(62 j 26 m); satu upgrade Markas lv10 14 j 10 m. Toleransi ±10%. Angka pengumpulan akhir tidak
+diubah.
+
+
+F. URUTAN KERJA DAN TITIK PERSETUJUAN
+-------------------------------------
+1. Shared: config/queues.ts, formulas/speedup.ts (planSpeedup, applySpeedup, canFreeFinish),
+   checkBuild/checkUpgrade dua slot, tipe queues[] + skema zod. Test unit.
+2. Server: migrasi build_queues (B4), catchUpCity banyak slot + secondQueueUnlocked, rute
+   build/upgrade/cancel per slot, speedup / preview / auto / free-finish, endpoint dev. Test.
+3. Client: dua slot di HUD (slot 2 terkunci "Markas lv4"), SpeedupPicker (daftar item,
+   pratinjau, pakai otomatis + mode, peringatan pemborosan), tombol "Selesaikan gratis",
+   notifikasi, Panel Dev, i18n id/en. Uji 1280 px dan ±1000 px, FPS kota sebelum/sesudah.
+4. Bot: builder (antrean kedua, selesai gratis, no_waste untuk Markas kalau sisa > 1 j), bot lain
+   buka peti/paket hanya saat perlu. Tidak pernah menyentuh akun dony.
+   → Commit `feat:` (fitur + docs + CHANGELOG). Bisa dua commit (antrean kedua, lalu percepatan).
+5. Simulasi C + laporan anggaran D + tabel tuas Markas 6.
+   → TITIK PERSETUJUAN KEDUA: angka isi peti dan (kalau perlu) tuas Markas 6.
+6. Terapkan angka yang disetujui → commit `balance:` tersendiri (config + laporan + CHANGELOG
+   ### Balancing).
+7. Uji bot jangka panjang TIME_SCALE 60 di server kedua dengan salinan DB (pola balance:botrun
+   --server/--db, dunia bersih): tanpa error server, hitung antrean kedua / selesai gratis /
+   percepatan yang terpakai, sebaran level Markas bot vs simulasi.
+8. Dokumen: GDD (§5 antrean, percepatan, anggaran), CLAUDE.md (bagian 11B-2 + aturan waktu K3 +
+   TIME_SCALE selesai gratis + Status), TODO.md, CHANGELOG [Unreleased]. Test, typecheck, lint.
+Tidak push tanpa persetujuan.
+
+
+G. RISIKO BARU
+--------------
+- Paket awal di menit 0 bisa membuat Markas 6 jauh lebih cepat dari rasa "±5 jam" (bagian C).
+- Mengecilkan isi peti mengurangi rasa hadiah; dimitigasi dengan peluang drop yang tetap.
+- Perubahan bentuk API (K5) sekaligus memutus bot yang berjalan di proses lain.
+- Migrasi SQLite membuat ulang tabel BuildingUpgrade; dicek dengan db:check-queues di salinan.
+
+
+H. PERTANYAAN
+-------------
+P1. Pembanding Markas 6 kota + kumpul skenario c: angka P5 3 j 55 m (bukan 3 j 26 m)?
+P2. Anggaran menghitung SEMUA percepatan (any/build/train/heal) terhadap waktu bangun harian?
+    (Alternatif: hanya any + build; train/heal dilaporkan terpisah.)
+P3. Pembagian porsi 11B: paket awal 25% / kamp 40% / Material 35%?
+P4. Dua titik persetujuan (rencana ini, lalu angka anggaran/tuas sebelum commit balance:)?

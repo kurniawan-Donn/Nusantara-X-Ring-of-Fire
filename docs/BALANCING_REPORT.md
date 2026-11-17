@@ -1,6 +1,120 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-13 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-17 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+
+## Fase 11B-2: antrean kedua, percepatan, anggaran
+
+Simulasi kota (`tools/balance/src/sim/queues.ts`) kini memakai aturan game yang sebenarnya: `checkBuild`/`checkUpgrade` dengan dua slot (instans yang sama tidak boleh di dua antrean, batas level = Markas saat ini), antrean kedua terbuka saat upgrade Markas mencapai lv4 (`unlocksSecondQueue`), selesai gratis lewat `canFreeFinish` (≤ 5 m), dan percepatan berupa ITEM utuh yang dipilih `planSpeedup(…, 'no_waste')` pada slot yang selesai paling akhir, sampai ambang selesai gratis. Pemain diasumsikan selalu aktif (selesai gratis langsung ditekan). Waktu game, TIME_SCALE=1.
+
+### Progres: skenario a, b, c
+
+Skenario c: paket awal pada menit 0 (peti dibuka pada isi harapannya), lalu setiap hari peti kamp raider aktif di Lombok (semua isi ulang), 3 Peti Bara, dan cadangan quest/misi 11E (60% anggaran total) sebagai Percepatan Bangun. Item "umum" dihitung sebesar bagian bangun di Lombok (lihat anggaran); item latih/rawat tidak dipakai di kota. Kolom "studi P5" dari `docs/STUDI_DURASI_11B-1b.md` (toleransi ±10%).
+
+| Varian | Skenario | Markas lv5 | Markas lv6 | Markas lv10 | Markas lv10 studi P5 (selisih) | Tunggu antrean | Percepatan terpakai | Selesai gratis |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| kota saja | a (1 antrean) | 4 j 50 m | 8 j 42 m | 120 j 7 m (5,00 h) | 120 j 7 m (−0%) | 71% | — | 0 |
+| kota saja | b (2 antrean + selesai gratis) | 4 j 42 m | 8 j 31 m | 96 j 14 m (4,01 h) | 96 j 14 m (−0%) | 51% | — | 141 |
+| kota saja | c (b + anggaran final, isi peti usulan) | 4 j 42 m | 8 j 11 m | 91 j 24 m (3,81 h) | 92 j 12 m (−1%) | 38% | 17 j 40 m | 141 |
+| kota saja | c (b + anggaran, isi peti sekarang) | 4 j 42 m | 8 j 11 m | 88 j 33 m (3,69 h) | 92 j 12 m (−4%) | 31% | 27 j 15 m | 141 |
+| kota + kumpul | a (1 antrean) | 2 j 4 m | 4 j 34 m | 90 j 46 m (3,78 h) | 90 j 46 m (+0%) | 93% | — | 0 |
+| kota + kumpul | b (2 antrean + selesai gratis) | 1 j 52 m | 4 j 19 m | 68 j 44 m (2,86 h) | 68 j 44 m (+0%) | 74% | — | 141 |
+| kota + kumpul | c (b + anggaran final, isi peti usulan) | 1 j 52 m | 3 j 59 m | 61 j 8 m (2,55 h) | 62 j 26 m (−2%) | 65% | 13 j 35 m | 141 |
+| kota + kumpul | c (b + anggaran, isi peti sekarang) | 1 j 52 m | 3 j 59 m | 58 j 28 m (2,44 h) | 62 j 26 m (−6%) | 62% | 18 j 25 m | 141 |
+
+Satu upgrade Markas lv10: **14 j 10 m** (studi P5: 14 j 10 m).
+
+Selisih dengan studi P5 semuanya di dalam ±10%. Skenario a dan b sama persis: aturan slot nyata memberi urutan bangun yang sama dengan model studi. Skenario c sedikit lebih cepat, karena paket awal kini diberikan di menit 0. Di studi, paket itu dihitung sebagai aliran harian.
+
+**Waktu ke Markas 6:** b 8 j 31 m (kota saja) / 4 j 19 m (kota + kumpul); c 8 j 11 m / 3 j 59 m. Studi P5 c kota + kumpul: 3 j 55 m. Sebelum Markas 6 waktu hampir seluruhnya menunggu sumber daya. Percepatan hanya memotong upgrade Markas 5 → 6 (29 m), jadi c ±20 m lebih cepat dari b.
+
+### Anggaran percepatan (keputusan P2, P3)
+
+Waktu bangun harian pemain aktif (skenario b, kota saja, rata-rata Markas 1 → 10): **21 j 10 m/hari**. Anggaran utama = percepatan *umum + bangun* ≤ 20% dari itu (rentang 15–25%) = **4 j 14 m/hari**. Sumber 11B mendapat 40% = **1 j 42 m/hari**: paket awal 25 m, kamp 41 m, Material 36 m. Sisanya 2 j 32 m/hari disisihkan untuk quest dan misi harian 11E.
+
+Percepatan *latih + rawat* dibandingkan dengan waktu latih + rawat harian raider aktif: latih ulang dan rawat korban serangan kamp (laju serangan dibatasi stamina, varian B), ditambah satu kekalahan benteng (600 T2 campuran, 360 gugur, 240 luka) setiap 2 hari. Hasilnya Lombok (Markas 5) 11 j 52 m, Sumbawa (Markas 7) 16 j 54 m, Kaldera Tambora (Markas 9) 21 j 19 m per hari. Batas usulan **25%** (rentang 20–30%). Batas ini lebih longgar dari bangun karena serangan kamp dibatasi stamina, sehingga percepatan latih/rawat terutama memendekkan pemulihan setelah perang, bukan menambah pendapatan. Sumber 11B tetap 40% dari batas itu.
+
+**Pembagian item "umum":** item umum bisa dipakai di antrean mana pun, jadi dibagi sebanding dengan waktu tunggu tiap sisi. Bagian bangun = waktu bangun harian ÷ (waktu bangun harian + waktu latih/rawat harian), yaitu Lombok (Markas 5) 64%, Sumbawa (Markas 7) 56%, Kaldera Tambora (Markas 9) 50%. Sisanya dihitung di sisi latih/rawat.
+
+Asumsi sumber: kamp = raider yang memakai semua isi ulang stamina (atau 2/3), di level kamp terbaiknya (laporan 11B-1c); Material = 3 Peti Bara per hari; paket awal dibagi 7 hari (isinya 4 j 7 m umum + bangun, 1 j 6 m latih/rawat, ditambah 1 Peti Ash Walker).
+
+#### Sisi bangun: sekarang
+
+| Pemain aktif | Bagian "umum" | Paket awal ÷ 7 hari (sasaran 25%) | Kamp (sasaran 40%) | Material (sasaran 35%) | Total sumber 11B | Porsi 11B |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5), semua isi ulang | 64% | 25 m (99%) | 1 j 44 m (255%) | 4 j 15 m (716%) | 6 j 23 m (377%) | 1 j 42 m |
+| Lombok (Markas 5), 2/3 isi ulang | 64% | 25 m (99%) | 1 j 9 m (170%) | 4 j 15 m (716%) | 5 j 49 m (343%) | 1 j 42 m |
+| Sumbawa (Markas 7), semua isi ulang | 56% | 23 m (89%) | 1 j 26 m (211%) | 3 j 43 m (627%) | 5 j 32 m (326%) | 1 j 42 m |
+| Sumbawa (Markas 7), 2/3 isi ulang | 56% | 23 m (89%) | 57 m (141%) | 3 j 43 m (627%) | 5 j 3 m (298%) | 1 j 42 m |
+| Kaldera Tambora (Markas 9), semua isi ulang | 50% | 21 m (83%) | 1 j 22 m (202%) | 3 j 22 m (567%) | 5 j 5 m (300%) | 1 j 42 m |
+| Kaldera Tambora (Markas 9), 2/3 isi ulang | 50% | 21 m (83%) | 55 m (135%) | 3 j 22 m (567%) | 4 j 37 m (273%) | 1 j 42 m |
+
+#### Sisi bangun: usulan
+
+| Pemain aktif | Bagian "umum" | Paket awal ÷ 7 hari (sasaran 25%) | Kamp (sasaran 40%) | Material (sasaran 35%) | Total sumber 11B | Porsi 11B |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5), semua isi ulang | 64% | 24 m (96%) | 52 m (128%) | 35 m (99%) | 1 j 51 m (110%) | 1 j 42 m |
+| Lombok (Markas 5), 2/3 isi ulang | 64% | 24 m (96%) | 35 m (85%) | 35 m (99%) | 1 j 34 m (93%) | 1 j 42 m |
+| Sumbawa (Markas 7), semua isi ulang | 56% | 22 m (87%) | 43 m (106%) | 31 m (88%) | 1 j 36 m (95%) | 1 j 42 m |
+| Sumbawa (Markas 7), 2/3 isi ulang | 56% | 22 m (87%) | 29 m (70%) | 31 m (88%) | 1 j 22 m (81%) | 1 j 42 m |
+| Kaldera Tambora (Markas 9), semua isi ulang | 50% | 20 m (81%) | 41 m (101%) | 29 m (81%) | 1 j 30 m (89%) | 1 j 42 m |
+| Kaldera Tambora (Markas 9), 2/3 isi ulang | 50% | 20 m (81%) | 27 m (67%) | 29 m (81%) | 1 j 17 m (75%) | 1 j 42 m |
+
+#### Sisi latih + rawat: sekarang
+
+| Pemain aktif | Bagian "umum" | Paket awal ÷ 7 hari (sasaran 25%) | Kamp (sasaran 40%) | Material (sasaran 35%) | Total sumber 11B | Porsi 11B |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5), semua isi ulang | 36% | 20 m (111%) | 1 j 57 m (411%) | 3 j 31 m (848%) | 5 j 48 m (489%) | 1 j 11 m |
+| Lombok (Markas 5), 2/3 isi ulang | 36% | 20 m (111%) | 1 j 18 m (274%) | 3 j 31 m (848%) | 5 j 9 m (434%) | 1 j 11 m |
+| Sumbawa (Markas 7), semua isi ulang | 44% | 22 m (87%) | 1 j 57 m (288%) | 4 j 3 m (684%) | 6 j 22 m (376%) | 1 j 41 m |
+| Sumbawa (Markas 7), 2/3 isi ulang | 44% | 22 m (87%) | 1 j 18 m (192%) | 4 j 3 m (684%) | 5 j 43 m (338%) | 1 j 41 m |
+| Kaldera Tambora (Markas 9), semua isi ulang | 50% | 24 m (74%) | 2 j 7 m (248%) | 4 j 24 m (590%) | 6 j 55 m (324%) | 2 j 8 m |
+| Kaldera Tambora (Markas 9), 2/3 isi ulang | 50% | 24 m (74%) | 1 j 25 m (165%) | 4 j 24 m (590%) | 6 j 13 m (291%) | 2 j 8 m |
+
+#### Sisi latih + rawat: usulan
+
+| Pemain aktif | Bagian "umum" | Paket awal ÷ 7 hari (sasaran 25%) | Kamp (sasaran 40%) | Material (sasaran 35%) | Total sumber 11B | Porsi 11B |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lombok (Markas 5), semua isi ulang | 36% | 19 m (107%) | 59 m (206%) | 20 m (79%) | 1 j 37 m (137%) | 1 j 11 m |
+| Lombok (Markas 5), 2/3 isi ulang | 36% | 19 m (107%) | 39 m (137%) | 20 m (79%) | 1 j 18 m (109%) | 1 j 11 m |
+| Sumbawa (Markas 7), semua isi ulang | 44% | 21 m (84%) | 58 m (144%) | 24 m (66%) | 1 j 43 m (102%) | 1 j 41 m |
+| Sumbawa (Markas 7), 2/3 isi ulang | 44% | 21 m (84%) | 39 m (96%) | 24 m (66%) | 1 j 24 m (83%) | 1 j 41 m |
+| Kaldera Tambora (Markas 9), semua isi ulang | 50% | 23 m (72%) | 1 j 3 m (124%) | 26 m (58%) | 1 j 53 m (88%) | 2 j 8 m |
+| Kaldera Tambora (Markas 9), 2/3 isi ulang | 50% | 23 m (72%) | 42 m (83%) | 26 m (58%) | 1 j 31 m (72%) | 2 j 8 m |
+
+Di sisi latih + rawat, Lombok tetap di atas porsinya. Waktu latih harian di sana paling kecil, dan Peti Ash Walker berisi banyak percepatan latih/rawat. Isi peti tidak diubah lebih jauh karena: (1) serangan kamp dibatasi stamina, jadi percepatan latih tidak menambah pendapatan raider; (2) di Sumbawa dan Tambora, tempat perang benteng terjadi, angkanya sudah di sekitar porsi.
+
+### Usulan isi peti (MENUNGGU PERSETUJUAN, tidak diubah di config)
+
+Syarat: peluang peti tetap naik per level kamp (15% → 80%, ditambah peti kedua 10% mulai lv6). Penyesuaian dilakukan lewat isi dan ukuran peti, bukan dengan meratakan peluang.
+
+| Peti | Sekarang | Usulan | Nilai harapan sekarang | Nilai harapan usulan |
+| --- | --- | --- | --- | --- |
+| Peti Ash Walker | 2 tarikan: speed_any_5m 30, speed_any_15m 15, speed_build_5m 23, speed_train_15m 16, speed_heal_5m 14, speed_any_1h 2 | 1 tarikan: speed_any_5m 30, speed_any_15m 15, speed_build_5m 23, speed_train_15m 16, speed_heal_5m 14, speed_any_1h 2 | bangun 2 m, umum 10 m, latih/rawat 6 m | bangun 1 m, umum 5 m, latih/rawat 3 m |
+| Peti Bara Letusan | 3 tarikan, minimal 1 rare: speed_any_15m 25, speed_build_15m 15, speed_train_1h 10, speed_any_1h 10, res_food_m 8, res_obsidian_m 8, res_sulfur_m 6, res_geo_s 10, speed_any_3h 6, speed_any_8h 2 | 2 tarikan, minimal 1 uncommon: speed_any_5m 14, speed_any_15m 21, speed_build_15m 7, speed_train_15m 4, speed_any_1h 6, res_food_m 12, res_obsidian_m 12, res_sulfur_m 9, res_geo_s 15 | bangun 6 m, umum 2 j 4 m, latih/rawat 26 m | bangun 2 m, umum 15 m, latih/rawat 1 m |
+
+- Peti Ash Walker: 1 tarikan, bobot sama. Hasilnya separuh isi, sementara peluang per level tidak berubah.
+- Peti Bara Letusan: 2 tarikan dengan minimal 1 item uncommon. Percepatan 3 jam dan 8 jam dihapus, dan Percepatan 1 jam dibuat jarang. Jumlah harapan paket sumber daya per peti tetap 0,96, jadi nilai sumber daya Material tidak turun.
+- Setelah usulan ini, Percepatan 3 jam dan 8 jam tidak punya sumber lagi. Keduanya dicadangkan untuk hadiah 11E.
+- Lombok dengan semua isi ulang masih sedikit di atas porsi kamp, karena pemain di sana menyerang kamp termurah paling sering. Total sumber 11B di semua baris 75%–110% dari porsinya.
+
+### Tuas waktu ke Markas 6
+
+Markas 6 di skenario b dan c sekitar 4 jam atau lebih. Tuas tetap diukur sebagai pembanding (skenario c dengan isi peti usulan; waktu game):
+
+| Tuas | Kota saja Markas 5 | Kota saja Markas 6 | Kota saja Markas 10 | Kota + kumpul Markas 5 | Kota + kumpul Markas 6 | Kota + kumpul Markas 10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| T0 c usulan (antrean kedua Markas 4, paket awal penuh) | 4 j 42 m | 8 j 11 m | 91 j 24 m | 1 j 52 m | 3 j 59 m | 61 j 8 m |
+| T1 antrean kedua dibuka di Markas 5 | 4 j 42 m | 8 j 11 m | 91 j 24 m | 1 j 52 m | 3 j 59 m | 61 j 8 m |
+| T2 antrean kedua dibuka di Markas 6 | 4 j 42 m | 8 j 11 m | 91 j 24 m | 1 j 52 m | 3 j 59 m | 61 j 8 m |
+| T3 paket awal: percepatan umum/bangun ½ | 4 j 42 m | 8 j 11 m | 91 j 27 m | 1 j 52 m | 3 j 59 m | 61 j 13 m |
+| T4 paket awal tanpa Percepatan 1 jam | 4 j 42 m | 8 j 11 m | 91 j 26 m | 1 j 52 m | 3 j 59 m | 61 j 13 m |
+| T5 anggaran harian baru mulai di Markas 6 | 4 j 42 m | 8 j 11 m | 91 j 19 m | 1 j 52 m | 3 j 59 m | 61 j 59 m |
+| T6 kombinasi T1 + T3 + T5 | 4 j 42 m | 8 j 11 m | 91 j 20 m | 1 j 52 m | 3 j 59 m | 62 j 5 m |
+| T7 paket awal diberikan saat Markas 6 (bukan saat kota dibuat) | 4 j 42 m | 8 j 31 m | 91 j 24 m | 1 j 52 m | 4 j 19 m | 61 j 10 m |
+
+Tuas yang menggeser Markas 6 kota + kumpul ≥ 5 menit: T7. Sampai Markas 6, antrean kedua tidak pernah menjadi pembatas, karena waktu habis untuk menunggu sumber daya. Karena itu membuka antrean kedua lebih lambat (T1, T2) tidak berpengaruh. Paket awal yang lebih kecil (T3, T4) juga tidak berpengaruh, karena isinya tetap cukup untuk upgrade Markas 5 → 6. Anggaran harian di hari pertama terlalu kecil untuk membentuk item utuh, jadi T5 pun tidak berpengaruh. Satu-satunya tuas yang berpengaruh adalah T7: paket awal diberikan saat Markas 6 tercapai. Markas 6 kembali sama dengan skenario b, dan Markas 10 tidak berubah.
+
+**Rekomendasi:** tidak memakai tuas sekarang. Markas 6 kota + kumpul di skenario c 3 j 59 m, praktis sama dengan batas ±4 jam, dan ±13% lebih cepat dari skenario a (4 j 34 m). Kalau sesi bermain dengan antrean kedua terasa terlalu cepat, T7 adalah satu-satunya tuas yang efektif dan bisa dipasang tanpa mengubah angka lain. Paket awal lalu menjadi hadiah "siap migrasi".
 
 ## Perubahan 11B-1b
 

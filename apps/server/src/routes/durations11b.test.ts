@@ -62,14 +62,14 @@ describe('queues started before 11B-1b', () => {
     await ctx.app.scheduler.runOnce();
     const city = await getCity();
     expect(levelIn(city.buildings, 'hq')).toBe(6);
-    expect(city.queue).toBeNull();
+    expect(city.queues).toEqual([]);
   });
 
   it('cancelling it refunds half of what was paid, not half of the new cost', async () => {
     await oldHqUpgrade();
     const before = await getCity();
-    const cancelled = cityStateSchema.parse((await post('/api/city/queue/cancel')).json());
-    expect(cancelled.queue).toBeNull();
+    const cancelled = cityStateSchema.parse((await post('/api/city/queue/1/cancel')).json());
+    expect(cancelled.queues).toEqual([]);
     expect(cancelled.resources.food - before.resources.food).toBeCloseTo(1_500, 0);
     expect(cancelled.resources.geothermal - before.resources.geothermal).toBeCloseTo(150, 0);
   });

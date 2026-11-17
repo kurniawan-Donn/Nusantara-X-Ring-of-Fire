@@ -2,6 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import {
   addResources,
   buildingParamsSchema,
+  buildQueueInput,
+  buildSlotParamsSchema,
+  freeBuildSlot,
   cancelRefund,
   checkBuild,
   checkHealing,
@@ -52,11 +55,15 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
 
   /** Pays and queues an allowed check for one building instance. */
   async function enqueue(tx: Db, cityId: string, at: Date, state: CityState, buildingId: string, check: UpgradeCheck & { ok: true }) {
+    // checkBuild/checkUpgrade already required a free slot; the lowest one is used.
+    const slot = freeBuildSlot(state.queues.map((q) => q.slot), state.secondQueueUnlocked);
+    if (slot === null) throw new Error('enqueue without a free build slot');
     const durationMs = upgradeDurationMs(check.key, check.targetLevel, FACTIONS[state.faction].bonuses, timeScale);
     await tx.resources.update({ where: { cityId }, data: subtractResources(state.resources, check.cost) });
     await tx.buildingUpgrade.create({
       data: {
         cityId,
+        slot,
         buildingId,
         toLevel: check.targetLevel,
         startsAt: at,
@@ -74,7 +81,7 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
     const params = parseInput(plotParamsSchema, request.params, reply);
     if (!params) return reply;
     return handle(request, reply, async ({ tx, cityId, at, state }) => {
-      const check = checkBuild({ buildings: state.buildings, queueBusy: state.queue !== null, amounts: state.resources }, params.plotId);
+      const check = checkBuild({ buildings: state.buildings, ...buildQueueInput(state), amounts: state.resources }, params.plotId);
       if (!check.ok) return refused(409, { error: 'upgrade_blocked', reason: check.reason });
       const building = await tx.building.create({ data: { cityId, plotId: params.plotId, key: check.key, level: 0 } });
       await enqueue(tx, cityId, at, state, building.id, check);
@@ -87,26 +94,31 @@ export function registerCityRoutes(app: FastifyInstance, deps: CityRouteDeps): v
     const params = parseInput(buildingParamsSchema, request.params, reply);
     if (!params) return reply;
     return handle(request, reply, async ({ tx, cityId, at, state }) => {
-      const check = checkUpgrade({ buildings: state.buildings, queueBusy: state.queue !== null, amounts: state.resources }, params.buildingId);
+      const check = checkUpgrade({ buildings: state.buildings, ...buildQueueInput(state), amounts: state.resources }, params.buildingId);
       if (!check.ok) return refused(409, { error: 'upgrade_blocked', reason: check.reason });
       await enqueue(tx, cityId, at, state, params.buildingId, check);
       return { ok: true };
     });
   });
 
-  /** Cancels the queued upgrade and refunds part of what was paid. */
-  app.post('/api/city/queue/cancel', (request, reply) =>
+  /**
+   * Cancels one build slot (decision K5) and refunds part of what was paid. Speedup items used on
+   * it are not given back (Phase 11B-2); the other slot is not touched.
+   */
+  app.post('/api/city/queue/:slot/cancel', (request, reply) => {
+    const params = parseInput(buildSlotParamsSchema, request.params, reply);
+    if (!params) return reply;
     // Catch-up runs first: an upgrade that already finished is completed, not cancelled.
-    handle(request, reply, async ({ tx, cityId }) => {
-      const upgrade = await tx.buildingUpgrade.findUnique({ where: { cityId } });
+    return handle(request, reply, async ({ tx, cityId }) => {
+      const upgrade = await tx.buildingUpgrade.findUnique({ where: { cityId_slot: { cityId, slot: params.slot } } });
       const removed = upgrade ? await tx.buildingUpgrade.deleteMany({ where: { id: upgrade.id } }) : { count: 0 };
       if (!upgrade || removed.count !== 1) return refused(409, { error: 'queue_empty' });
       await refund(tx, cityId, paidAmounts(upgrade));
       // A plot under construction becomes empty again.
       await tx.building.deleteMany({ where: { id: upgrade.buildingId, level: 0 } });
       return { ok: true };
-    }),
-  );
+    });
+  });
 
   // ---------- Training ----------
 

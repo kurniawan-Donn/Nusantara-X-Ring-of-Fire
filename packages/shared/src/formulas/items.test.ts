@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMP_ITEM_DROPS, ITEM_IDS, ITEMS, LOOT_TABLE_IDS, LOOT_TABLES, STARTER_PACK, UPDATE_V1_1_PACK, isItemId } from '../config/items';
 import { createRng } from '../map/random';
-import { campItemDrop, eruptionGatherItems, expectedCampChests, expectedLootSpeedupSeconds, mergeItemStacks, rollLoot, rollLootTimes, speedupSeconds } from './items';
+import { campItemDrop, eruptionGatherItems, expectedCampChests, expectedLootItems, expectedLootSpeedupSeconds, mergeItemStacks, rollLoot, rollLootTimes, speedupSeconds } from './items';
 
 describe('item config (Phase 11B-1)', () => {
   it('has unique ids that match their keys, and valid effects', () => {
@@ -81,5 +81,21 @@ describe('item formulas (Phase 11B-1)', () => {
     expect(eruptionGatherItems(true)).toEqual([{ itemId: 'chest_ember', count: 2 }]);
     expect(rollLootTimes('chest_ash', 3, createRng(2)).reduce((s, x) => s + x.count, 0)).toBe(6);
     expect(expectedLootSpeedupSeconds('chest_ember')).toBeGreaterThan(expectedLootSpeedupSeconds('chest_ash'));
+  });
+});
+
+describe('expectedLootItems (Phase 11B-2)', () => {
+  it('matches rollLoot over many openings, guarantee included', () => {
+    for (const table of ['chest_ash', 'chest_ember'] as const) {
+      const rng = createRng(77);
+      const n = 40_000;
+      const seen = new Map<string, number>();
+      for (let i = 0; i < n; i++) for (const s of rollLoot(table, rng)) seen.set(s.itemId, (seen.get(s.itemId) ?? 0) + s.count);
+      for (const [id, expected] of Object.entries(expectedLootItems(table))) {
+        expect((seen.get(id) ?? 0) / n).toBeCloseTo(expected ?? 0, 1);
+      }
+      const totalExpected = Object.values(expectedLootItems(table)).reduce((a, b) => a + (b ?? 0), 0);
+      expect(totalExpected).toBeCloseTo(table === 'chest_ash' ? 2 : 3, 6);
+    }
   });
 });

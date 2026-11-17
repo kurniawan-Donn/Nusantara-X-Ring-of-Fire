@@ -5,7 +5,7 @@ export class Stats {
   requestsMinute = 0;
   requestsTotal = 0;
 
-  /** kind: "action:upgrade", "error:march_blocked:no_path", "event:battle_won"… */
+  /** kind: "action:upgrade", "error:march_blocked:no_path", "event:battle_won", "state:two_build_slots"… */
   add(kind: string, n = 1): void {
     this.minute.set(kind, (this.minute.get(kind) ?? 0) + n);
     this.total.set(kind, (this.total.get(kind) ?? 0) + n);
@@ -31,6 +31,7 @@ export class Stats {
       `error   ${Stats.group(this.minute, 'error:')}`,
       `kejadian ${Stats.group(this.minute, 'event:')}`,
       `lewati  ${Stats.group(this.minute, 'skip:')}`,
+      `keadaan ${Stats.group(this.minute, 'state:')}`,
       `request ${this.requestsMinute}/mnt · ${extra}`,
     ];
     this.minute = new Map();
@@ -44,6 +45,7 @@ export class Stats {
       `error   ${Stats.group(this.total, 'error:')}`,
       `kejadian ${Stats.group(this.total, 'event:')}`,
       `lewati  ${Stats.group(this.total, 'skip:')}`,
+      `keadaan ${Stats.group(this.total, 'state:')}`,
       `request total ${this.requestsTotal}`,
     ];
   }

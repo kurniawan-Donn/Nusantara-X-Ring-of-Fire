@@ -25,6 +25,7 @@ import { FactionSelectScreen } from './FactionSelectScreen';
 import { GameVersion } from '../ui/GameVersion';
 import { InventoryProvider, useInventory } from '../inventory/InventoryContext';
 import { InventoryDrawer, useItemList } from '../inventory/InventoryDrawer';
+import { SpeedupPickerProvider } from '../city/SpeedupPicker';
 
 type Screen = GameView | 'reports' | 'alliance';
 
@@ -34,7 +35,9 @@ export function GameScreen({ me }: { me: MeResponse }) {
       <CityProvider>
         <InventoryProvider>
           <HudLayout>
-            <GameScreenInner me={me} />
+            <SpeedupPickerProvider>
+              <GameScreenInner me={me} />
+            </SpeedupPickerProvider>
             <ReconnectBanner />
           </HudLayout>
         </InventoryProvider>

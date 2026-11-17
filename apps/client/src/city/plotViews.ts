@@ -17,7 +17,7 @@ function plotView(plot: PlotConfig, city: CityState, hq: number, t: TFunction, s
   const building = city.buildings.find((b) => b.plotId === plot.id);
   const level = building?.level ?? 0;
   const version = ruinVersion(plot);
-  const queue = city.queue?.plotId === plot.id ? city.queue : null;
+  const queue = city.queues.find((q) => q.plotId === plot.id) ?? null;
   const open = isPlotOpen(plot, hq);
   const status: CityPlotView['status'] = version ? 'ruin' : queue ? 'constructing' : level > 0 ? 'built' : open ? 'empty' : 'locked';
   const required = plotHqLevel(plot) ?? 0;

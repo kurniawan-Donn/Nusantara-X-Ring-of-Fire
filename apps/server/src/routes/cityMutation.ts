@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { ApiErrorBody, CityState, Rng, World } from '@nusantarax/shared';
+import type { ApiErrorBody, CityState, CompletedItem, Rng, World } from '@nusantarax/shared';
 import type { PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { catchUpCity, readCityState, type Db } from '../city/engine';
@@ -29,6 +29,11 @@ export interface MutationContext {
   touchIncoming: (playerId: string | null) => void;
   /** Runs after the transaction committed (socket rooms, pushes that must not precede the commit). */
   afterCommit: (fn: () => void | Promise<void>) => void;
+  /**
+   * Queue items this mutation finished (speedup, free finish): pushed in `city:updated` after
+   * everything the catch-up before the mutation finished (Phase 11B-2).
+   */
+  addCompleted: (items: CompletedItem[]) => void;
 }
 
 export type MutationResult =
@@ -90,6 +95,7 @@ export function createCityHandler(app: FastifyInstance, deps: CityRouteDeps): Ci
           march: marchContext,
           touchIncoming: (id) => touched.push(id),
           afterCommit: (fn) => after.push(fn),
+          addCompleted: (items) => caught.completed.push(...items),
         });
       }
       const notices = await buildNotices(tx, out, at, timeScale, { extra: { playerId: player.id, completed: caught.completed }, incoming: touched });

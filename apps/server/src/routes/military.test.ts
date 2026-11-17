@@ -128,7 +128,7 @@ describe('training', () => {
 
     const barracksId = (await getCity()).buildings.find((b) => b.key === 'barracks')?.id;
     const upgraded = cityStateSchema.parse((await post(`/api/city/buildings/${barracksId}/upgrade`)).json());
-    expect(upgraded.queue).toMatchObject({ buildingKey: 'barracks', toLevel: 2 });
+    expect(upgraded.queues[0]).toMatchObject({ buildingKey: 'barracks', toLevel: 2 });
     expect(upgraded.trainingQueue).toMatchObject({ count: 50 });
 
     // Barracks finishes first (43.5 s → 44 s → 4.4 s); training (1,200 s → 120 s, ×4 since 11B-1b) keeps going.

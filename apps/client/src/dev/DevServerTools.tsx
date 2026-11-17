@@ -26,6 +26,9 @@ export function DevServerTools() {
   const eruptionBusy = eruption?.stage === 'warning' || eruption?.stage === 'eruption';
   const [camp, setCamp] = useState({ x: '', y: '', level: 3 });
   const [staminaInput, setStaminaInput] = useState('0');
+  // Phase 11B-2: game minutes left to set on a queue.
+  const [queueTarget, setQueueTarget] = useState<'build-1' | 'build-2' | 'train' | 'heal'>('build-1');
+  const [queueMinutes, setQueueMinutes] = useState('4');
   const [message, setMessage] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<DevMetrics | null>(null);
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 });
@@ -63,6 +66,52 @@ export function DevServerTools() {
           }
         >
           {t('dev.panel.finishTimers')}
+        </button>
+      </div>
+      <div className="dev-row">
+        <label className="dev-field">
+          {t('dev.queue.label')}
+          <select value={queueTarget} onChange={(e) => setQueueTarget(e.target.value as typeof queueTarget)} aria-label={t('dev.queue.label')}>
+            <option value="build-1">{t('dev.queue.build', { slot: 1 })}</option>
+            <option value="build-2">{t('dev.queue.build', { slot: 2 })}</option>
+            <option value="train">{t('dev.queue.train')}</option>
+            <option value="heal">{t('dev.queue.heal')}</option>
+          </select>
+        </label>
+        <label className="dev-field">
+          {t('dev.queue.minutes')}
+          <input type="number" className="number-input" min={0} value={queueMinutes} onChange={(e) => setQueueMinutes(e.target.value)} aria-label={t('dev.queue.minutes')} />
+        </label>
+        <button
+          type="button"
+          className="button button-small"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              const queue = queueTarget === 'train' ? { kind: 'train' } : queueTarget === 'heal' ? { kind: 'heal' } : { kind: 'build', slot: queueTarget === 'build-1' ? 1 : 2 };
+              await api('POST', '/api/dev/city/queue-remaining', null, { queue, remainingGameSeconds: Math.round((Number(queueMinutes) || 0) * 60) });
+              await refresh();
+              setMessage(t('dev.panel.done'));
+            })
+          }
+        >
+          {t('dev.queue.set')}
+        </button>
+      </div>
+      <div className="dev-row">
+        <button
+          type="button"
+          className="button button-small"
+          disabled={busy || !city}
+          onClick={() =>
+            void run(async () => {
+              await api('POST', '/api/dev/city/second-queue', null, { unlocked: !city?.secondQueueUnlocked });
+              await refresh();
+              setMessage(t('dev.panel.done'));
+            })
+          }
+        >
+          {t(city?.secondQueueUnlocked ? 'dev.queue.closeSecond' : 'dev.queue.openSecond')}
         </button>
       </div>
       <div className="dev-row">

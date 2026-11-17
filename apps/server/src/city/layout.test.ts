@@ -126,7 +126,7 @@ describe('city layout migration (Phase 11A-1)', () => {
     });
     await migrate(cityId);
     const migrated = await getCity(cookie);
-    expect(migrated.queue).toMatchObject({ buildingId: farm.id, plotId: 'ash_farm_1', toLevel: 4 });
+    expect(migrated.queues[0]).toMatchObject({ buildingId: farm.id, plotId: 'ash_farm_1', toLevel: 4 });
     expect(migrated.buildings.filter((b) => b.key === 'ash_farm').length).toBeGreaterThan(1);
     clock = new Date(T0.getTime() + 60_000);
     expect((await getCity(cookie)).buildings.find((b) => b.plotId === 'ash_farm_1')?.level).toBe(4);

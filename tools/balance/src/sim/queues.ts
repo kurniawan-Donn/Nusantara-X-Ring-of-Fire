@@ -13,6 +13,14 @@ import {
   STARTING_RESOURCES,
   upgradeCost,
   upgradeDurationMs,
+  canFreeFinish,
+  expectedLootItems,
+  ITEMS,
+  planSpeedup,
+  speedupStock,
+  unlocksSecondQueue,
+  type ItemId,
+  type ItemStack,
   type BuildingInstanceRef,
   type BuildingKey,
   type FactionBonuses,
@@ -28,15 +36,19 @@ import { gatherCycle, stageForHq } from './gather';
  *   2. the Warehouse when the pick would not fit;
  *   3. the lowest production instance below HQ − 1;
  *   4. the HQ.
- * Every free queue slot takes the next pick as soon as it is affordable. Two slots never work on
- * the same instance; the level cap is the CURRENT HQ level (an HQ under construction does not
- * count yet). The second slot opens for good when the HQ reaches `secondQueueHq`.
+ * Every free queue slot takes the next pick as soon as it is affordable. Phase 11B-2: the slot rules
+ * are the game's own (checkBuild / checkUpgrade with busyBuildingIds: never the same instance twice,
+ * level cap = CURRENT HQ level); the second slot opens for good when an HQ upgrade reaches
+ * QUEUES.secondBuildQueueHqLevel (unlocksSecondQueue), or `secondQueueHq` for a what-if.
  *
  * Durations come from `durationMs(key, level)` (game ms; default: config), so a duration proposal
- * can be tested without touching the config. Free finish: an active player finishes a build for
- * free once at most `freeFinishMs` remains, so every build effectively takes max(0, d − free).
- * Speedups: a budget of game ms per game day (plus a starting stock), always spent on the slot that
- * finishes last, never more than its remaining time ("no waste").
+ * can be tested without touching the config. Free finish: an active player presses it as soon as
+ * canFreeFinish allows (shared rule, threshold `freeFinishMs`).
+ * Speedups, two models:
+ *   - `items` (Phase 11B-2, the real thing): a stock of whole items (starter pack at minute 0, then
+ *     an expected daily flow per item), spent with planSpeedup(…, 'no_waste') on the slot that
+ *     finishes last, down to the free finish threshold (the rest is free).
+ *   - `speedupPerDayMs` (11B-1b study, historical): a continuous budget of game ms per day.
  *
  * Time accounting per interval: "queue" = every open slot is busy (the player waits for builds);
  * "resources" = a slot is free but the next pick is not affordable yet.
@@ -64,6 +76,8 @@ export interface QueueSimOptions {
   /** Speedup game ms gained per game day, and in stock at the start. */
   speedupPerDayMs?: number;
   speedupStartMs?: number;
+  /** Phase 11B-2: real speedup items (see SpeedupItems). */
+  items?: SpeedupItems;
   /** Resource packs per game day (added continuously), e.g. from item sources. */
   packsPerDay?: Partial<ResourceAmounts>;
   /** Build duration (game ms) of raising `key` to `level`; default = config. */
@@ -72,6 +86,28 @@ export interface QueueSimOptions {
   cost?: CostFn;
   /** Stop at this HQ level (default 10). */
   targetHq?: number;
+}
+
+/** Speedup items of a simulated player: whole items at minute 0, then an expected flow per game day. */
+export interface SpeedupItems {
+  start: readonly ItemStack[];
+  perDay: Partial<Record<ItemId, number>>;
+  /** The daily flow starts only once the HQ reaches this level (what-if lever; default: at once). */
+  flowFromHq?: number;
+  /** The starting items arrive only when the HQ reaches this level (what-if lever; default: minute 0). */
+  startAtHq?: number;
+}
+
+/** Items of some stacks with chests opened at their expected contents (fractions kept). */
+export function openChestsExpected(stacks: readonly ItemStack[]): Partial<Record<ItemId, number>> {
+  const out: Partial<Record<ItemId, number>> = {};
+  for (const s of stacks) {
+    const effect = ITEMS[s.itemId].effect;
+    if (effect.kind === 'chest') {
+      for (const [id, n] of Object.entries(expectedLootItems(effect.lootTableId))) out[id as ItemId] = (out[id as ItemId] ?? 0) + (n ?? 0) * s.count;
+    } else out[s.itemId] = (out[s.itemId] ?? 0) + s.count;
+  }
+  return out;
 }
 
 export interface QueueSimStep {
@@ -102,6 +138,10 @@ export interface QueueSimResult {
   totalMs: number;
   /** Speedup game ms actually used, and what the free finish saved. */
   speedupUsedMs: number;
+  /** Phase 11B-2 items model: items used, and what was left at the end. */
+  itemsUsed: Partial<Record<ItemId, number>>;
+  /** Free finishes pressed. */
+  freeFinishes: number;
   freeFinishSavedMs: number;
   /** Full build time queued per game day (sum of durations started, divided by days). */
   buildMsPerDay: number;
@@ -129,9 +169,10 @@ const config: (bonuses: FactionBonuses | null) => DurationFn = (bonuses) => (key
 function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: ReadonlySet<string>, amounts: ResourceAmounts, rates: ResourceAmounts, capacity: number, targetHq: number): Pick | null {
   const hq = levelOf(buildings, 'hq');
   const rich = { food: 1e12, obsidian: 1e12, sulfur: 1e12, geothermal: 1e12 };
-  const input = { buildings, queueBusy: false, amounts: rich };
+  // The game's slot rules: a busy instance is refused (same_building); `freeSlots` is checked by the caller.
+  const input = { buildings, freeSlots: 1, busyBuildingIds: buildings.filter((b) => busy.has(b.plotId)).map((b) => b.id), amounts: rich };
   const free = (plotId: string) => !busy.has(plotId);
-  const raise = (b: BuildingInstanceRef): Pick | null => (free(b.plotId) && checkUpgrade(input, b.id).ok ? { plotId: b.plotId, key: b.key, toLevel: b.level + 1 } : null);
+  const raise = (b: BuildingInstanceRef): Pick | null => (checkUpgrade(input, b.id).ok ? { plotId: b.plotId, key: b.key, toLevel: b.level + 1 } : null);
   const warehouse = buildings.find((b) => b.key === 'warehouse') as BuildingInstanceRef;
   const fits = (p: Pick) => RESOURCE_KEYS.every((r) => costOf(p.key, p.toLevel)[r] <= capacity);
   const withWarehouse = (p: Pick): Pick | null => (fits(p) ? p : raise(warehouse));
@@ -150,7 +191,7 @@ function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: Read
     return rates[r] > 0 ? Math.max(0, hqCost[r] - amounts[r]) / rates[r] : Infinity;
   };
   const lagging = buildings
-    .filter((b) => PRODUCTION.includes(b.key) && b.level > 0 && b.level < hq - 1 && free(b.plotId) && checkUpgrade(input, b.id).ok)
+    .filter((b) => PRODUCTION.includes(b.key) && b.level > 0 && b.level < hq - 1 && checkUpgrade(input, b.id).ok)
     .sort((a, b) => a.level - b.level || need(b.key) - need(a.key));
   for (const b of lagging) {
     const p = withWarehouse({ plotId: b.plotId, key: b.key, toLevel: b.level + 1 });
@@ -158,7 +199,7 @@ function choosePick(costOf: CostFn, buildings: BuildingInstanceRef[], busy: Read
   }
   if (hq >= targetHq) return null;
   const hqBuilding = buildings.find((b) => b.key === 'hq') as BuildingInstanceRef;
-  if (!free('hq')) return null;
+  if (!checkUpgrade(input, hqBuilding.id).ok) return null;
   return withWarehouse({ plotId: 'hq', key: 'hq', toLevel: hqBuilding.level + 1 });
 }
 
@@ -213,7 +254,8 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   let produced = 0;
   let gathered = 0;
   const free = options.freeFinishMs ?? 0;
-  const secondHq = options.secondQueueHq ?? 4;
+  const freeSeconds = free / 1000;
+  const unlocks = (hq: number) => (options.secondQueueHq !== undefined ? hq >= options.secondQueueHq : unlocksSecondQueue(hq));
   const targetHq = options.targetHq ?? ECONOMY.maxBuildingLevel;
   const speedRate = (options.speedupPerDayMs ?? 0) / DAY;
   const packs = options.packsPerDay ?? {};
@@ -221,6 +263,20 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   const buildings: BuildingInstanceRef[] = startingBuildings().map((b) => ({ ...b, id: b.plotId }));
   let amounts: ResourceAmounts = { ...STARTING_RESOURCES };
   let bank = options.speedupStartMs ?? 0;
+  // Items model: whole items in stock, fractions waiting to become whole.
+  const stock = new Map<ItemId, number>();
+  const fraction = new Map<ItemId, number>();
+  const itemsUsed: Partial<Record<ItemId, number>> = {};
+  const credit = (id: ItemId, n: number) => {
+    const f = (fraction.get(id) ?? 0) + n;
+    const whole = Math.floor(f + 1e-9);
+    fraction.set(id, f - whole);
+    if (whole > 0) stock.set(id, (stock.get(id) ?? 0) + whole);
+  };
+  const grantStart = () => {
+    if (options.items) for (const [id, n] of Object.entries(openChestsExpected(options.items.start))) credit(id as ItemId, n ?? 0);
+  };
+  if (!options.items?.startAtHq) grantStart();
   let t = 0;
   let secondOpen = false;
   const slots: (Slot | null)[] = [null, null];
@@ -232,6 +288,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   let stageResource = 0;
   let speedupUsed = 0;
   let freeSaved = 0;
+  let freeFinishes = 0;
   let queuedBuild = 0;
 
   const openSlots = () => (options.queues === 2 && secondOpen ? 2 : 1);
@@ -242,35 +299,55 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     slot.step.doneMs = t;
     steps.push(slot.step);
     if (slot.step.key === 'hq') {
-      if (slot.step.toLevel >= secondHq) secondOpen = true;
+      if (unlocks(slot.step.toLevel)) secondOpen = true;
+      if (options.items?.startAtHq === slot.step.toLevel) grantStart();
       const total = stageQueue + stageResource;
       milestones.push({ hq: slot.step.toLevel, reachedAtMs: t, queueShare: total > 0 ? stageQueue / total : 0, resourceShare: total > 0 ? stageResource / total : 0 });
       stageQueue = 0;
       stageResource = 0;
     }
   };
-  /** Speedups on the slot that ends last; free finish once ≤ threshold remains. */
+  /** The game's free finish: pressed as soon as canFreeFinish allows (TIME_SCALE 1, game ms). */
+  const freeDue = (s: Slot) => s.endsAt <= t + 1e-6 || (free > 0 && canFreeFinish(s.endsAt, t + 1e-6, 1, freeSeconds));
+  /** When a slot can be finished: its end, or the free finish threshold before it. */
+  const readyAt = (s: Slot) => Math.max(t, s.endsAt - free);
+  /** Speedups on the slot that is ready last, never past the free finish threshold. */
   const accelerate = () => {
     for (let pass = 0; pass < 4; pass++) {
-      const busy = slots.map((s, i) => ({ s, i })).filter((x): x is { s: Slot; i: number } => x.s !== null);
+      const busy = slots.filter((x): x is Slot => x !== null);
       if (busy.length === 0) return;
-      busy.sort((a, b) => b.s.endsAt - a.s.endsAt);
-      const target = busy[0] as { s: Slot; i: number };
-      const remaining = target.s.endsAt - t;
-      if (bank > 0 && remaining > 0) {
+      busy.sort((a, b) => b.endsAt - a.endsAt);
+      const target = busy[0] as Slot;
+      const remaining = target.endsAt - free - t;
+      if (remaining <= 0) return;
+      if (options.items) {
+        const owned = [...stock].map(([itemId, quantity]) => ({ itemId, quantity }));
+        const plan = planSpeedup(remaining, speedupStock(owned, 'build'), 'no_waste');
+        if (plan.items.length === 0) return;
+        for (const it of plan.items) {
+          stock.set(it.itemId, (stock.get(it.itemId) ?? 0) - it.count);
+          itemsUsed[it.itemId] = (itemsUsed[it.itemId] ?? 0) + it.count;
+        }
+        target.endsAt -= plan.totalSeconds * 1000;
+        speedupUsed += plan.totalSeconds * 1000;
+      } else if (bank > 0) {
         const use = Math.min(bank, remaining);
         bank -= use;
         speedupUsed += use;
-        target.s.endsAt -= use;
-      }
+        target.endsAt -= use;
+      } else return;
     }
   };
 
-  for (let guard = 0; guard < 20_000; guard++) {
-    // Finish what is due (in endsAt order).
+  for (let guard = 0; guard < 40_000; guard++) {
+    // Finish what is due or free to finish (in endsAt order).
     for (const i of [0, 1].sort((a, b) => (slots[a]?.endsAt ?? Infinity) - (slots[b]?.endsAt ?? Infinity))) {
       const s = slots[i];
-      if (s && s.endsAt <= t + 1e-6) {
+      if (s && freeDue(s)) {
+        if (s.endsAt > t + 1e-6) {
+          freeSaved += s.endsAt - t;
+          freeFinishes++;
+        }
         finish(s);
         slots[i] = null;
       }
@@ -279,7 +356,10 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
 
     // Fill free slots.
     const economy = cityEconomy(buildings, bonuses);
-    const gather = options.withGather ? { perHour: gatherCycle(stageForHq(levelOf(buildings, 'hq')).troops, stageForHq(levelOf(buildings, 'hq')).pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour, resources: stageForHq(levelOf(buildings, 'hq')).resources } : { perHour: 0, resources: [] as ResourceKey[] };
+    const stage = stageForHq(levelOf(buildings, 'hq'));
+    const gather = options.withGather
+      ? { perHour: gatherCycle(stage.troops, stage.pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour, resources: stage.resources }
+      : { perHour: 0, resources: [] as ResourceKey[] };
     let pending: Pick | null = null;
     for (let i = 0; i < openSlots(); i++) {
       if (slots[i]) continue;
@@ -287,27 +367,29 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       const pick = choosePick(costOf, buildings, busy, amounts, economy.productionPerHour, economy.capacity, targetHq);
       if (!pick) break;
       const cost = costOf(pick.key, pick.toLevel);
-      for (const r of RESOURCE_KEYS) spent += cost[r];
       if (RESOURCE_KEYS.some((r) => cost[r] - amounts[r] > EPS)) {
         pending = pick;
         break;
       }
-      for (const r of RESOURCE_KEYS) amounts[r] = Math.max(0, amounts[r] - cost[r]);
+      for (const r of RESOURCE_KEYS) {
+        spent += cost[r];
+        amounts[r] = Math.max(0, amounts[r] - cost[r]);
+      }
       const d = duration(pick.key, pick.toLevel);
       queuedBuild += d;
-      const effective = Math.max(0, d - free);
-      freeSaved += d - effective;
-      slots[i] = { step: { key: pick.key, plotId: pick.plotId, toLevel: pick.toLevel, slot: i + 1, startMs: t, doneMs: -1, durationMs: d }, endsAt: t + effective };
+      slots[i] = { step: { key: pick.key, plotId: pick.plotId, toLevel: pick.toLevel, slot: i + 1, startMs: t, doneMs: -1, durationMs: d }, endsAt: t + d };
     }
     accelerate();
-    if (slots.some((s) => s !== null && s.endsAt <= t + 1e-6)) continue;
+    if (slots.some((s) => s !== null && freeDue(s))) continue;
 
-    const nextEnd = Math.min(...slots.map((s) => s?.endsAt ?? Infinity));
+    const nextEnd = Math.min(...slots.map((s) => (s ? readyAt(s) : Infinity)));
     const affordAt = pending ? t + timeToAfford(amounts, economy.productionPerHour, economy.capacity, costOf(pending.key, pending.toLevel), gather) : Infinity;
-    const next = Math.min(nextEnd, affordAt);
+    // Items arrive over time: while a slot runs, look at the stock again every game hour.
+    const itemCheck = options.items && slots.some((s) => s !== null) ? t + HOUR : Infinity;
+    const next = Math.min(nextEnd, affordAt, itemCheck);
     if (!Number.isFinite(next)) throw new Error(`stuck at HQ ${levelOf(buildings, 'hq')}`);
     const dt = Math.max(0, next - t);
-    if (dt === 0 && !slots.some((s) => s !== null && s.endsAt <= next)) throw new Error(`no progress at HQ ${levelOf(buildings, 'hq')}`);
+    if (dt === 0 && !slots.some((s) => s !== null && readyAt(s) <= next)) throw new Error(`no progress at HQ ${levelOf(buildings, 'hq')}`);
     if (pending) {
       resourceMs += dt;
       stageResource += dt;
@@ -324,10 +406,28 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     amounts = addTowards(amounts, gather.perHour * (dt / HOUR), gather.resources, goal);
     for (const r of RESOURCE_KEYS) amounts[r] += ((packs[r] ?? 0) * dt) / DAY;
     bank += speedRate * dt;
+    if (options.items && levelOf(buildings, 'hq') >= (options.items.flowFromHq ?? 0)) {
+      for (const [id, n] of Object.entries(options.items.perDay)) credit(id as ItemId, ((n ?? 0) * dt) / DAY);
+    }
     t = next;
   }
   const days = Math.max(1e-9, t / DAY);
-  return { steps, milestones, queueMs, resourceMs, totalMs: t, speedupUsedMs: speedupUsed, freeFinishSavedMs: freeSaved, buildMsPerDay: queuedBuild / days, spent, produced, gathered, warehouseLevel: levelOf(buildings, 'warehouse') };
+  return {
+    steps,
+    milestones,
+    queueMs,
+    resourceMs,
+    totalMs: t,
+    speedupUsedMs: speedupUsed,
+    itemsUsed,
+    freeFinishes,
+    freeFinishSavedMs: freeSaved,
+    buildMsPerDay: queuedBuild / days,
+    spent,
+    produced,
+    gathered,
+    warehouseLevel: levelOf(buildings, 'warehouse'),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

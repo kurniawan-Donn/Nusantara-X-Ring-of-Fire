@@ -9,7 +9,8 @@ const start = (): BuildingInstanceRef[] => startingBuildings().map((b) => ({ ...
 const withHq = (level: number, extra: BuildingInstanceRef[] = []) => [...start().map((b) => (b.key === 'hq' ? { ...b, level } : b)), ...extra];
 const input = (overrides: Partial<UpgradeCheckInput> = {}): UpgradeCheckInput => ({
   buildings: start(),
-  queueBusy: false,
+  freeSlots: 1,
+  busyBuildingIds: [],
   amounts: { food: 2000, obsidian: 2000, sulfur: 500, geothermal: 0 },
   ...overrides,
 });
@@ -24,8 +25,23 @@ describe('checkUpgrade (one instance)', () => {
     expect(checkUpgrade(input({ buildings: withHq(2) }), 'b-ash_farm_1')).toMatchObject({ ok: true, targetLevel: 2, cost: PRODUCTION_TABLES.ash_farm[1]?.cost });
   });
 
-  it('allows only one item in the build queue', () => {
-    expect(checkUpgrade(input({ queueBusy: true }), 'b-hq')).toMatchObject({ ok: false, reason: 'queue_busy' });
+  it('needs a free build slot', () => {
+    expect(checkUpgrade(input({ freeSlots: 0 }), 'b-hq')).toMatchObject({ ok: false, reason: 'no_free_slot' });
+  });
+
+  it('never queues the same instance twice (two slots, Phase 11B-2)', () => {
+    const hq4 = withHq(4).map((b) => (b.key === 'ash_farm' ? { ...b, level: 2 } : b));
+    expect(checkUpgrade(input({ buildings: hq4, freeSlots: 1, busyBuildingIds: ['b-hq'], amounts: rich }), 'b-hq')).toMatchObject({ ok: false, reason: 'same_building' });
+    expect(checkUpgrade(input({ buildings: hq4, freeSlots: 1, busyBuildingIds: ['b-hq'], amounts: rich }), 'b-ash_farm_1')).toMatchObject({ ok: true, targetLevel: 3 });
+  });
+
+  it('caps levels at the CURRENT HQ level while the HQ is being raised in the other slot', () => {
+    // HQ 4 → 5 in slot 1: slot 2 may raise a farm to 4, not to 5.
+    const farm4 = withHq(4).map((b) => (b.key === 'ash_farm' ? { ...b, level: 4 } : b));
+    const farm3 = withHq(4).map((b) => (b.key === 'ash_farm' ? { ...b, level: 3 } : b));
+    const busy = { freeSlots: 1, busyBuildingIds: ['b-hq'], amounts: rich };
+    expect(checkUpgrade(input({ ...busy, buildings: farm4 }), 'b-ash_farm_1')).toMatchObject({ ok: false, reason: 'exceeds_hq', requiredHqLevel: 5 });
+    expect(checkUpgrade(input({ ...busy, buildings: farm3 }), 'b-ash_farm_1')).toMatchObject({ ok: true, targetLevel: 4 });
   });
 
   it('reports the shortfall when resources are missing', () => {
@@ -68,8 +84,8 @@ describe('checkBuild (empty plot → level 1)', () => {
     expect(checkBuild(input(), 'moon_base')).toMatchObject({ ok: false, reason: 'not_found' });
   });
 
-  it('respects the single build queue and the cost', () => {
-    expect(checkBuild(input({ queueBusy: true }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'queue_busy' });
+  it('respects the free build slots and the cost', () => {
+    expect(checkBuild(input({ freeSlots: 0 }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'no_free_slot' });
     expect(checkBuild(input({ amounts: { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 } }), 'ash_farm_2')).toMatchObject({ ok: false, reason: 'insufficient_resources' });
   });
 });

@@ -26,6 +26,7 @@ export const API_ERROR_CODES = [
   'migration_blocked',
   'eruption_active',
   'item_blocked',
+  'speedup_blocked',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -42,4 +43,6 @@ export interface ApiErrorBody {
   issues?: ApiIssue[];
   /** Extra detail for some codes, e.g. the block reason of `upgrade_blocked` / `training_blocked` / `healing_blocked`. */
   reason?: string;
+  /** `speedup_blocked`: what the speedup would do now (plan_changed, free_finish_too_early…). */
+  preview?: unknown;
 }

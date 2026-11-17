@@ -7,6 +7,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Antrean bangun kedua:
+  - terbuka permanen saat Markas mencapai level 4 (kota yang Markasnya sudah level 4 atau lebih langsung mendapatkannya);
+  - kedua antrean berjalan bersamaan, tetapi tidak boleh mengerjakan bangunan yang sama;
+  - batas level tetap memakai level Markas saat ini.
+- Percepatan di antrean bangun, latih, dan rawat:
+  - pilih item sendiri dengan pratinjau sisa waktu, atau "Pakai otomatis" dengan mode "Selesaikan" atau "Tanpa pemborosan";
+  - pilihan otomatis dihitung server dan dikonfirmasi lebih dulu;
+  - peringatan kalau banyak waktu yang terbuang;
+  - klik ganda tidak memakai item dua kali.
+- "Selesaikan gratis" untuk bangunan dengan sisa 5 menit waktu game atau kurang.
+- HUD menampilkan dua slot antrean bangun (slot kedua terkunci sampai Markas level 4). Notifikasi selesai menyebut "(dipercepat)" atau "(selesai gratis)".
+- Panel Dev: atur sisa waktu antrean dan buka/tutup antrean bangun kedua.
+- Bot penguji:
+  - builder memakai antrean kedua, selalu menekan "Selesaikan gratis", dan mempercepat upgrade Markas yang lama;
+  - semua bot memakai paket sumber daya dan membuka peti hanya saat perlu.
 - Penanda benteng yang menembus Kabut Abu:
   - posisi dan nama ketiga Benteng Wilayah selalu terlihat di peta dunia dan minimap, juga dari Lombok;
   - benteng yang masih berkabut tampil tersamar, dengan warna pemilik kalau zonanya sudah dikuasai;
@@ -53,6 +68,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Alat render aset kota untuk pengembang: `npm run render:assets` (Blender), `npm run render:compare`, panduan di `docs/ASSET_PIPELINE.md`, dan kredit model CC0 di `docs/ASSET_CREDITS.md`.
 
 ### Diubah
+- Membatalkan antrean bangun kini per antrean. Percepatan yang sudah dipakai tidak dikembalikan; sumber daya tetap kembali 50%.
 - Upgrade yang biayanya melebihi kapasitas Gudang kini ditolak dengan pesan "Kapasitas Gudang kurang: naikkan Gudang ke level X" dan tombol "Buka Gudang" (hanya jika sumber daya belum cukup).
 - Bot pembangun menaikkan Gudang lebih dulu saat upgrade berikutnya tidak muat di Gudang.
 - Barak lama kini menempati plot Barak Tombak di distrik barat.

@@ -10,6 +10,8 @@ import { factionSchema } from './auth';
 import { ALLIANCE_ROLES } from '../config/alliance';
 import { ZONE_KEYS } from '../config/zones';
 import { eruptionViewSchema } from './eruption';
+import { idempotencyKeySchema, itemStackSchema } from './items';
+import { QUEUES } from '../config/queues';
 
 const amountsSchema = z.object({
   food: z.number(),
@@ -32,6 +34,8 @@ export const buildingInstanceSchema = z.object({
 export type BuildingInstance = z.infer<typeof buildingInstanceSchema>;
 
 export const buildQueueSchema = z.object({
+  /** Build slot (1 or 2, Phase 11B-2). */
+  slot: z.number().int().min(1),
   buildingId: z.string(),
   plotId: z.string(),
   buildingKey: buildingKeySchema,
@@ -40,6 +44,8 @@ export const buildQueueSchema = z.object({
   startsAt: z.string(),
   /** ISO-8601 */
   endsAt: z.string(),
+  /** Game ms of speedups used on this row (Phase 11B-2). */
+  speedupMs: z.number().int().min(0).default(0),
 });
 export type BuildQueueView = z.infer<typeof buildQueueSchema>;
 
@@ -59,6 +65,7 @@ export const trainingQueueSchema = z.object({
   count: z.number().int(),
   startsAt: z.string(),
   endsAt: z.string(),
+  speedupMs: z.number().int().min(0).default(0),
 });
 export type TrainingQueueView = z.infer<typeof trainingQueueSchema>;
 
@@ -66,6 +73,7 @@ export const healingQueueSchema = z.object({
   items: z.array(z.object({ unitType: unitTypeSchema, tier: tierSchema, count: z.number().int() })),
   startsAt: z.string(),
   endsAt: z.string(),
+  speedupMs: z.number().int().min(0).default(0),
 });
 export type HealingQueueView = z.infer<typeof healingQueueSchema>;
 
@@ -90,8 +98,10 @@ export const cityStateSchema = z.object({
   /** Cap per resource (production stops there). */
   capacity: z.number(),
   protectedAmount: z.number(),
-  /** Building upgrade queue (one slot). */
-  queue: buildQueueSchema.nullable(),
+  /** Busy build slots, by slot number (Phase 11B-2, decision K5). */
+  queues: z.array(buildQueueSchema),
+  /** The second build slot is open for good (HQ reached level 4, or dev tools). */
+  secondQueueUnlocked: z.boolean(),
   /** Every unit stack the city has (healthy and/or wounded). */
   troops: z.array(troopsSchema),
   /** Training queue (one slot, independent of the building queue). */
@@ -180,11 +190,14 @@ export const devWoundedResponseSchema = z.object({
 
 // ---- Events ----
 
+/** How a queue item finished early (Phase 11B-2); absent = its timer ran out. */
+export type CompletedVia = 'speedup' | 'free_finish';
+
 /** Something a queue finished. */
 export type CompletedItem =
-  | { kind: 'building'; buildingKey: BuildingKey; plotId: string; level: number }
-  | { kind: 'training'; unitType: UnitType; tier: Tier; count: number }
-  | { kind: 'healing'; items: UnitStack[] }
+  | { kind: 'building'; buildingKey: BuildingKey; plotId: string; level: number; slot?: number; via?: CompletedVia }
+  | { kind: 'training'; unitType: UnitType; tier: Tier; count: number; via?: CompletedVia }
+  | { kind: 'healing'; items: UnitStack[]; via?: CompletedVia }
   /** This player's city or gathering march was attacked (defender side). */
   | { kind: 'defended'; won: boolean; attacker: string; where: 'city' | 'gather' | 'fortress' }
   | { kind: 'march'; event: 'gathering' | 'scouted' | 'returned' | 'battle_won' | 'battle_lost' | 'attack_cancelled' | 'fortress_captured' | 'garrisoned'; marchKind: MarchKind; target: { x: number; y: number } };
@@ -195,3 +208,84 @@ export interface CityUpdatedEvent {
   /** What finished (in completion order); empty for plain updates. */
   completed: CompletedItem[];
 }
+
+// ---- Speedups, free finish, build slots (Phase 11B-2) ----
+
+/** POST /api/city/queue/:slot/cancel and /free-finish */
+export const buildSlotParamsSchema = z.object({ slot: z.coerce.number().int('validation.queue.slot').min(1, 'validation.queue.slot').max(QUEUES.maxBuildSlots, 'validation.queue.slot') });
+
+/** Which queue a speedup targets. */
+export const speedupQueueSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('build'), slot: z.number().int().min(1).max(QUEUES.maxBuildSlots) }),
+  z.object({ kind: z.literal('train') }),
+  z.object({ kind: z.literal('heal') }),
+]);
+export type SpeedupQueue = z.infer<typeof speedupQueueSchema>;
+
+const speedupItemsSchema = z.array(itemStackSchema).min(1, 'validation.speedup.items').max(20, 'validation.speedup.items');
+
+/** POST /api/city/speedup/preview: either chosen items or an automatic mode. Changes nothing. */
+export const speedupPreviewRequestSchema = z.union([
+  z.object({ queue: speedupQueueSchema, items: speedupItemsSchema }),
+  z.object({ queue: speedupQueueSchema, mode: z.enum(['finish', 'no_waste']) }),
+]);
+export type SpeedupPreviewRequest = z.infer<typeof speedupPreviewRequestSchema>;
+
+/** POST /api/city/speedup: use chosen items. */
+export const speedupRequestSchema = z.object({ queue: speedupQueueSchema, items: speedupItemsSchema, idempotencyKey: idempotencyKeySchema });
+export type SpeedupRequest = z.infer<typeof speedupRequestSchema>;
+
+/**
+ * POST /api/city/speedup/auto: the server picks the items. `expect` = the items of the preview the
+ * player confirmed; when the server's choice differs now, it refuses (`plan_changed`) and uses nothing.
+ */
+export const speedupAutoRequestSchema = z.object({
+  queue: speedupQueueSchema,
+  mode: z.enum(['finish', 'no_waste']),
+  expect: z.array(itemStackSchema).max(20),
+  idempotencyKey: idempotencyKeySchema,
+});
+export type SpeedupAutoRequest = z.infer<typeof speedupAutoRequestSchema>;
+
+/** POST /api/city/queue/:slot/free-finish */
+export const freeFinishRequestSchema = z.object({ idempotencyKey: idempotencyKeySchema });
+
+/** What a speedup would do / did. All durations are GAME ms (decision K3). */
+export const speedupPreviewSchema = z.object({
+  items: z.array(itemStackSchema),
+  totalGameMs: z.number(),
+  remainingGameMsBefore: z.number(),
+  remainingGameMsAfter: z.number(),
+  wasteGameMs: z.number(),
+  finishes: z.boolean(),
+  /** The picker should warn before using (waste above QUEUES.wasteWarnShare and wasteWarnSeconds). */
+  wasteful: z.boolean(),
+});
+export type SpeedupPreview = z.infer<typeof speedupPreviewSchema>;
+
+export const SPEEDUP_BLOCK_REASONS = [
+  /** No such queue row (it may have finished during catch-up): nothing is used. */
+  'queue_finished',
+  /** An item does not fit this queue (e.g. a training speedup on a build). */
+  'wrong_target',
+  /** Not a speedup item. */
+  'not_speedup',
+  /** The player does not own enough of an item. */
+  'not_owned',
+  /** Automatic mode: the server's choice changed since the preview. */
+  'plan_changed',
+  /** Automatic mode found nothing to use (no_waste with only larger items, or no items). */
+  'nothing_to_use',
+  /** Free finish: more than QUEUES.freeFinishSeconds of game time left. */
+  'free_finish_too_early',
+] as const;
+export type SpeedupBlockReason = (typeof SPEEDUP_BLOCK_REASONS)[number];
+export const speedupBlockedSchema = z.object({ error: z.literal('speedup_blocked'), reason: z.enum(SPEEDUP_BLOCK_REASONS), preview: speedupPreviewSchema.optional() });
+
+export const speedupResponseSchema = z.object({
+  city: cityStateSchema,
+  preview: speedupPreviewSchema,
+  /** A repeated request with the same key: nothing was used again. */
+  replayed: z.boolean(),
+});
+export type SpeedupResponse = z.infer<typeof speedupResponseSchema>;

@@ -49,7 +49,7 @@ describe('dev tools (Phase 8)', () => {
     await req('POST', '/api/city/plots/spear_barracks/build');
     let city = cityStateSchema.parse((await req('POST', '/api/dev/city/finish')).json().city);
     expect(levelIn(city.buildings, 'barracks')).toBe(1);
-    expect(city.queue).toBeNull();
+    expect(city.queues).toEqual([]);
     await req('POST', '/api/city/training', cookie, inf(40));
     await req('POST', `/api/city/buildings/${city.buildings.find((b) => b.key === 'hq')?.id}/upgrade`);
     const r = await req('POST', '/api/dev/city/finish');
@@ -91,6 +91,22 @@ describe('dev tools (Phase 8)', () => {
     expect(m.activeMarches).toBe(0);
   });
 
+  it('sets the game time left on a queue and toggles the second build slot (Phase 11B-2)', async () => {
+    await req('POST', '/api/dev/resources', cookie, { food: 100_000, obsidian: 100_000, sulfur: 100_000, geothermal: 10_000 });
+    const opened = cityStateSchema.parse((await req('POST', '/api/dev/city/second-queue', cookie, { unlocked: true })).json());
+    expect(opened.secondQueueUnlocked).toBe(true);
+    await req('POST', '/api/city/plots/spear_barracks/build');
+    await req('POST', `/api/city/buildings/${opened.buildings.find((b) => b.key === 'hq')?.id}/upgrade`);
+    const set = cityStateSchema.parse((await req('POST', '/api/dev/city/queue-remaining', cookie, { queue: { kind: 'build', slot: 2 }, remainingGameSeconds: 600 })).json());
+    // TIME_SCALE 10: 600 game s = 60 real s.
+    expect(Date.parse(set.queues.find((q) => q.slot === 2)!.endsAt) - clock.getTime()).toBe(60_000);
+    expect((await req('POST', '/api/dev/city/queue-remaining', cookie, { queue: { kind: 'train' }, remainingGameSeconds: 1 })).json()).toEqual({ error: 'queue_empty' });
+    // Closing keeps the busy slot 2 running.
+    const closed = cityStateSchema.parse((await req('POST', '/api/dev/city/second-queue', cookie, { unlocked: false })).json());
+    expect(closed.secondQueueUnlocked).toBe(false);
+    expect(closed.queues).toHaveLength(2);
+  });
+
   it('none of them exist outside development (404)', async () => {
     const production = await buildApp({ prisma: ctx.prisma, timeScale: 1, jwtSecret: TEST_JWT_SECRET });
     try {
@@ -100,6 +116,8 @@ describe('dev tools (Phase 8)', () => {
         ['POST', '/api/dev/camps'],
         ['GET', '/api/dev/metrics'],
         ['POST', '/api/dev/stamina'],
+        ['POST', '/api/dev/city/queue-remaining'],
+        ['POST', '/api/dev/city/second-queue'],
       ] as const) {
         expect((await production.inject({ method, url, headers: { cookie }, ...(method === 'POST' ? { payload: {} } : {}) })).statusCode, url).toBe(404);
       }

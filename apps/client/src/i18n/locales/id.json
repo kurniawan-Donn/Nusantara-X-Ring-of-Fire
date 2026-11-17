@@ -173,7 +173,8 @@
       "moveTarget": "Isi koordinat atau pilih zona.",
       "minutes": "Menit tidak valid.",
       "level": "Level 1–10.",
-      "stamina": "Stamina 0–10.000."
+      "stamina": "Stamina 0–10.000.",
+      "remaining": "Sisa waktu harus 0 sampai 30 hari waktu game."
     },
     "alliance": {
       "name": "Nama aliansi 3–20 karakter.",
@@ -187,6 +188,12 @@
       "unknown": "Item tidak dikenal.",
       "count": "Jumlah harus 1–100.",
       "idempotencyKey": "Kunci permintaan tidak valid."
+    },
+    "queue": {
+      "slot": "Nomor antrean tidak valid."
+    },
+    "speedup": {
+      "items": "Pilih 1–20 jenis item percepatan."
     }
   },
   "errors": {
@@ -217,7 +224,8 @@
     "chat_rate_limited": "Terlalu cepat. Tunggu sebentar sebelum mengirim lagi.",
     "migration_blocked": "Migrasi tidak bisa dilakukan sekarang.",
     "eruption_active": "Letusan atau peringatannya sedang berlangsung.",
-    "item_blocked": "Item tidak bisa dipakai."
+    "item_blocked": "Item tidak bisa dipakai.",
+    "speedup_blocked": "Percepatan tidak bisa dipakai."
   },
   "buildings": {
     "hq": {
@@ -311,9 +319,10 @@
     "refundHint": "Jika dibatalkan, kembali: {{refund}}",
     "completed": "{{name}} selesai: Lv {{level}}",
     "queue": {
-      "empty": "Antrean pembangunan kosong",
       "item": "{{name}} → Lv {{level}}",
-      "finishing": "Menyelesaikan…"
+      "finishing": "Menyelesaikan…",
+      "locked": "Antrean bangun 2 terkunci: butuh Markas level {{level}}",
+      "emptySlot": "Antrean bangun {{slot}} kosong"
     },
     "effect": {
       "production": {
@@ -364,18 +373,23 @@
       "empty": "Kosong, siap dibangun.",
       "constructing": "Sedang dibangun ke Lv {{level}}."
     },
-    "openWarehouse": "Buka Gudang"
+    "openWarehouse": "Buka Gudang",
+    "completedVia": {
+      "speedup": "(dipercepat)",
+      "free_finish": "(selesai gratis)"
+    }
   },
   "upgradeBlocked": {
     "max_level": "Sudah level maksimal.",
     "locked": "Butuh Markas level {{level}}.",
     "exceeds_hq": "Upgrade Markas ke level {{level}} dulu.",
-    "queue_busy": "Antrean pembangunan sedang dipakai.",
     "insufficient_resources": "Sumber daya belum cukup.",
     "warehouse_too_small": "Kapasitas Gudang kurang: naikkan Gudang ke level {{level}}.",
     "plot_unavailable": "Plot ini belum bisa dibangun.",
     "plot_occupied": "Plot ini sudah terisi.",
-    "not_found": "Bangunan atau plot tidak ditemukan."
+    "not_found": "Bangunan atau plot tidak ditemukan.",
+    "no_free_slot": "Semua antrean bangun sedang dipakai.",
+    "same_building": "Bangunan ini sudah ada di antrean lain."
   },
   "panel": {
     "tabs": {
@@ -558,6 +572,16 @@
     "stamina": {
       "label": "Stamina",
       "set": "Atur stamina"
+    },
+    "queue": {
+      "label": "Antrean",
+      "build": "Bangun {{slot}}",
+      "train": "Latih",
+      "heal": "Rawat",
+      "minutes": "Sisa (menit game)",
+      "set": "Atur sisa waktu",
+      "openSecond": "Buka antrean bangun 2",
+      "closeSecond": "Tutup antrean bangun 2"
     }
   },
   "terrain": {
@@ -1174,5 +1198,48 @@
   "itemBlocked": {
     "not_owned": "Item tidak cukup.",
     "use_on_queue": "Item ini dipakai pada antrean, bukan dari inventori."
+  },
+  "speedup": {
+    "title": "Percepat",
+    "slotEmpty": "Antrean bangun {{slot}}",
+    "remainingReal": "Sisa: {{time}}",
+    "remainingGame": "{{time}} waktu game",
+    "freeHint": "Sisa waktu sudah di bawah ambang selesai gratis: tutup panel ini dan tekan “Selesaikan gratis”.",
+    "items": "Item yang cocok",
+    "noItems": "Tidak ada item percepatan yang cocok untuk antrean ini.",
+    "owned": "punya {{count}}",
+    "less": "Kurangi",
+    "more": "Tambah",
+    "use": "Pakai item terpilih",
+    "auto": "Pakai otomatis",
+    "mode": {
+      "finish": "Selesaikan",
+      "no_waste": "Tanpa pemborosan"
+    },
+    "modeHint": {
+      "finish": "Item secukupnya untuk menyelesaikan antrean, pemborosan sekecil mungkin.",
+      "no_waste": "Hanya item yang tidak melewati sisa waktu; antrean mungkin belum selesai."
+    },
+    "autoPreview": "Hitung pilihan otomatis",
+    "autoNothing": "Tidak ada kombinasi item yang cocok untuk mode ini.",
+    "confirm": "Konfirmasi",
+    "planChanged": "Pilihan item berubah karena waktu berjalan. Periksa lalu konfirmasi lagi.",
+    "total": "Total percepatan: {{time}} waktu game",
+    "finishes": "Antrean langsung selesai.",
+    "after": "Sisa setelah dipakai: {{time}} waktu game",
+    "waste": "Terbuang: {{time}} waktu game",
+    "wasteWarning": "Pemborosan besar: {{time}} waktu game terbuang. Pertimbangkan mode “Tanpa pemborosan”.",
+    "open": "Percepat",
+    "free": "Selesaikan gratis",
+    "freeTitle": "Bangunan dengan sisa {{time}} waktu game atau kurang bisa diselesaikan gratis."
+  },
+  "speedupBlocked": {
+    "queue_finished": "Antrean ini sudah selesai. Item tidak terpakai.",
+    "wrong_target": "Item ini tidak bisa dipakai di antrean ini.",
+    "not_speedup": "Item ini bukan percepatan.",
+    "not_owned": "Jumlah item tidak cukup.",
+    "plan_changed": "Pilihan item berubah. Periksa lalu konfirmasi lagi.",
+    "nothing_to_use": "Tidak ada item yang bisa dipakai untuk mode ini.",
+    "free_finish_too_early": "Sisa waktu masih di atas ambang selesai gratis."
   }
 }

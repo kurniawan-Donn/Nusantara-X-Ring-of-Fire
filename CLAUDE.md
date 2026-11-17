@@ -430,6 +430,49 @@ Penanda benteng menembus Kabut Abu (fase kecil sebelum 11B-2):
   - `MiniMap` menerima `markers`; `TileInfoPanel` punya bagian penanda untuk petak berkabut dan baris "Informasi langsung" untuk benteng terbuka;
   - gaya `world.marker` di manifest, teks `world.marker.*`.
 
+Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
+- **Config:** `config/queues.ts` (`QUEUES`: `maxBuildSlots` 2, `secondBuildQueueHqLevel` 4, `freeFinishSeconds` 300, `wasteWarnShare`/`wasteWarnSeconds`, `botAutoSpeedupMinSeconds` 3600; `QUEUE_KINDS`, `QUEUE_ORDER`).
+- **Rumus murni:** `formulas/speedup.ts`:
+  - `speedupFits`, `speedupStock`, `remainingGameMs`;
+  - `planSpeedup(remainingMs, stock, 'finish' | 'no_waste')`: knapsack menit; prioritas pemborosan → item umum paling sedikit → item paling sedikit. Sisa dibulatkan ke atas untuk `finish` dan ke bawah untuk `no_waste`;
+  - `applySpeedup`, `speedupItemsSeconds`, `canFreeFinish`/`freeFinishRealMs`, `isWastefulSpeedup`;
+  - slot: `buildSlotCount`, `unlocksSecondQueue`, `freeBuildSlot`, `freeBuildSlotCount`, `buildQueueInput(state)`.
+  - `checkBuild`/`checkUpgrade` menerima `{ freeSlots, busyBuildingIds }` (bukan `queueBusy`), dengan alasan baru `no_free_slot` dan `same_building`; `queue_busy` dihapus dari `UPGRADE_BLOCK_REASONS`. Batas level = Markas saat ini.
+  - `expectedLootItems`/`expectedLootItemsOf` (`formulas/items.ts`): nilai harapan peti yang tepat, termasuk jaminan rarity.
+- **Skema (migrasi `build_queues`):**
+  - `BuildingUpgrade.slot` (unik `[cityId, slot]`), `buildingId` unik (relasi 1:1 `Building.upgrade`), `City.upgrades[]`, `City.secondQueueUnlocked`;
+  - `speedupMs` (game ms) di ketiga antrean.
+  - Migrasi data mengisi `secondQueueUnlocked` untuk Markas ≥ 4. Antrean lama menjadi slot 1 dengan `endsAt`/`paid*` tetap.
+  - Cek salinan DB: `npm run db:check-queues -w @nusantarax/server -- --db <salinan-sebelum-migrasi.db>` (menjalankan `migrate deploy` ke salinan lalu membandingkan; menolak `dev.db`).
+- **API (K5, memutus kompatibilitas):**
+  - `CityState.queues[]` (`slot`, `speedupMs`) dan `secondQueueUnlocked`; `trainingQueue`/`healingQueue` punya `speedupMs`;
+  - `CompletedItem` bangunan punya `slot`, dan semua item antrean punya `via?: 'speedup' | 'free_finish'`;
+  - rute: `POST /api/city/queue/:slot/cancel` (rute tanpa slot dihapus), `POST /api/city/speedup/preview` (item atau mode, tanpa perubahan), `POST /api/city/speedup` (item pilihan), `POST /api/city/speedup/auto` (`mode`, `expect` = item pratinjau; berbeda → `plan_changed` tanpa memakai item), `POST /api/city/queue/:slot/free-finish`.
+  - Error `speedup_blocked` (`SPEEDUP_BLOCK_REASONS`, opsional `preview`), ditampilkan client lewat `speedupBlocked.*`.
+- **Server** `city/speedup.ts`, dipanggil lewat `createCityHandler` (`routes/speedup.ts`). Urutannya: catch-up dunia + kota (antrean yang sudah selesai → `queue_finished`, item tidak terpakai) → cek item → `ItemOperation` (`source` `speedup` / `free_finish`, kunci idempoten, hasil = pratinjau) + ledger → `endsAt` dipotong `scaleDuration` → kalau jatuh tempo, `catchUpCity` lagi.
+  - `MutationContext.addCompleted` menambahkan penyelesaian itu sesudah `completed` dari catch-up, jadi `city:updated` tetap berurutan.
+  - `catchUpCity` mengurutkan kejadian menurut `endsAt` → `QUEUE_ORDER` → slot → id, dan membuka `secondQueueUnlocked` saat upgrade Markas mencapai lv4.
+  - P2002 (kunci idempoten paralel) diulang sekali.
+- **Endpoint dev:** `POST /api/dev/city/queue-remaining { queue, remainingGameSeconds }` dan `POST /api/dev/city/second-queue { unlocked }` (diuji 404). `dev/city/hq` dan `dev/city/building` (hq ≥ 4) juga membuka antrean kedua.
+- **Aturan tampilan waktu (K3, wajib):**
+  - Hitung mundur antrean di HUD memakai **waktu nyata**, sesuai jam.
+  - Durasi item, ambang selesai gratis, pratinjau sisa waktu, dan pemborosan memakai **waktu game** (`formatGameDuration`; sisa game = sisa nyata × `timeScale`).
+- **TIME_SCALE dan selesai gratis:** ambangnya 5 menit waktu game = `scaleDuration(300 000, timeScale)` nyata. TIME_SCALE 10 → 30 detik nyata, TIME_SCALE 60 → 5 detik nyata. Begitu juga item percepatan: 1 jam di TIME_SCALE 10 memotong 6 menit nyata. Nilainya sama dalam waktu game.
+- **Client:**
+  - `city/QueueList.tsx`: dua slot bangun (slot 2 terkunci "Markas lv4") + latih + rawat, dengan `city/QueueActions.tsx` ("Percepat" / "Selesaikan gratis") di HUD dan di `QueueStatus` panel;
+  - `city/SpeedupPicker.tsx`: `SpeedupPickerProvider` di `GameScreen` di dalam `HudLayout`; item cocok + pratinjau lokal, pakai otomatis + mode + konfirmasi;
+  - `city/speedupView.ts` berisi fungsi murni yang diuji;
+  - `ApiError.preview`; toast selesai menambah "(dipercepat)" / "(selesai gratis)"; Panel Dev (`DevServerTools`): atur sisa waktu dan buka/tutup antrean kedua.
+- **Bot:**
+  - `decide.ts`: `chooseFreeFinish`, `chooseHqSpeedup` (no_waste, sisa > 1 jam), `choosePack`, `chooseChest`, `requestKey`; `actionFor` memakai `buildQueueInput`.
+  - `bot.ts`: `itemStep` (free finish dan percepatan Markas hanya untuk builder; paket dan peti hanya saat perlu), inventori dibaca tiap 3 siklus.
+  - Statistik `state:two_build_slots` / `state:speedup_game_minutes` (baris `keadaan`).
+- **Balance:**
+  - `sim/queues.ts` memakai aturan nyata: `checkUpgrade` dua slot, `unlocksSecondQueue`, `canFreeFinish`, dan model `items` (stok diskret + `planSpeedup` no_waste; `openChestsExpected`, `flowFromHq`, `startAtHq`). Model anggaran kontinu (`speedupPerDayMs`) tetap untuk studi historis.
+  - `sim/speedupBudget.ts` berisi sumber per hari, pembagian item umum, `CURRENT_SOURCES`/`PROPOSED_SOURCES`, dan `scenarioCItems`.
+  - `speedup11b2.ts` berisi bagian laporan "Fase 11B-2" (skenario a/b/c vs studi P5, anggaran, usulan isi peti, tuas Markas 6).
+- **Preview dev di mesin ini:** `.claude/launch.json` punya konfigurasi `dev-node24` (npm dari nvm Node 24), karena `npm` di PATH runner preview adalah Node 22 (Laragon). Modul native `better-sqlite3` dikompilasi untuk Node 24.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -454,4 +497,4 @@ Penanda benteng menembus Kabut Abu (fase kecil sebelum 11B-2):
   - [x] Fase 11B-1 — Inventori item dan sumber item
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
-  - [ ] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
+  - [ ] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua (fitur selesai; menunggu keputusan isi peti dan uji bot TIME_SCALE 60)
