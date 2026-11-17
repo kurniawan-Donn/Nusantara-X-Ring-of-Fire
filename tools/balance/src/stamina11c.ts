@@ -141,7 +141,7 @@ export function staminaSection(): string {
     '',
     table(['Tahap', 'Serangan/hari', 'Peti per kemenangan', 'Percepatan/hari', 'dari porsi 11B'], chestBudget(b, budget11b)),
     '',
-    'Varian A memberi hampir sama (pendapatan per stamina sama; levelnya berbeda). Raider yang memakai seluruh isi ulang setiap hari mendapat ±2× porsi 11B dari peti kamp saja, di ketiga tahap. **Tidak diubah sekarang**: diputuskan di 11B-2 bersama seluruh anggaran percepatan (K4), dengan syarat peluang peti tetap naik per level kamp (di varian B hadiah bersih per stamina lv4–8 hampir sama, jadi peti adalah alasan utama menyerang kamp yang lebih kuat).',
+    'Angka di tabel ini dihitung dari config saat ini, jadi sudah memakai Peti Ash Walker 1 tarikan (Fase 11B-2). Dengan 2 tarikan (11B-1c), raider yang memakai seluruh isi ulang mendapat ±2× porsi 11B dari peti kamp saja. Keputusan anggaran dan isi peti ada di bagian "Fase 11B-2" di atas: peluang peti per level tetap, isi peti diperkecil.',
     '',
     '### Keputusan (C4, 2026-11-13)',
     '',

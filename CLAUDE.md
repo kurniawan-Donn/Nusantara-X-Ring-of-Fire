@@ -475,7 +475,13 @@ Antrean kedua, percepatan, selesai gratis (Fase 11B-2):
 - **Balance:**
   - `sim/queues.ts` memakai aturan nyata: `checkUpgrade` dua slot, `unlocksSecondQueue`, `canFreeFinish`, dan model `items` (stok diskret + `planSpeedup` no_waste; `openChestsExpected`, `flowFromHq`, `startAtHq`). Model anggaran kontinu (`speedupPerDayMs`) tetap untuk studi historis.
   - `sim/speedupBudget.ts` berisi sumber per hari, pembagian item umum, `CURRENT_SOURCES`/`PROPOSED_SOURCES`, dan `scenarioCItems`.
-  - `speedup11b2.ts` berisi bagian laporan "Fase 11B-2" (skenario a/b/c vs studi P5, anggaran, usulan isi peti, tuas Markas 6).
+  - `speedup11b2.ts` berisi bagian laporan "Fase 11B-2" (skenario a/b/c vs studi P5, anggaran, isi peti sebelum/sesudah, tuas Markas 6). `BEFORE_11B2_SOURCES` menyimpan isi peti lama sebagai pembanding.
+- **Angka yang diputuskan (2026-11-17, `config/items.ts` `LOOT_TABLES`):**
+  - `chest_ash` 1 tarikan;
+  - `chest_ember` 2 tarikan, `guaranteeRarity: 'uncommon'`, tanpa `speed_any_3h`/`speed_any_8h`;
+  - `CAMP_ITEM_DROPS` tetap.
+  - Anggaran: umum + bangun ≤ 20% waktu bangun harian; latih + rawat ≤ 25% (usulan); sumber 11B 40% (paket awal 25 / kamp 40 / Material 35).
+  - Markas 6: tanpa tuas (cadangan T7 di `docs/TODO.md`).
 - **Preview dev di mesin ini:** `.claude/launch.json` punya konfigurasi `dev-node24` (npm dari nvm Node 24), karena `npm` di PATH runner preview adalah Node 22 (Laragon). Modul native `better-sqlite3` dikompilasi untuk Node 24.
 
 ## Status

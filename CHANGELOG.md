@@ -92,6 +92,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Lencana selalu berada di atas puncak bangunannya, sehingga tidak tertutup bangunan di depannya.
 
 ### Balancing
+- Isi peti disesuaikan dengan anggaran percepatan (laporan balancing "Fase 11B-2"):
+  - Peti Ash Walker berisi 1 item (sebelumnya 2); peluang mendapat peti per level kamp tidak berubah;
+  - Peti Bara Letusan berisi 2 item (sebelumnya 3) dengan minimal 1 item uncommon, tanpa percepatan 3 jam dan 8 jam, dan percepatan 1 jam lebih jarang; paket sumber dayanya rata-rata tetap.
 - Produksi, biaya, dan waktu bangun bangunan produksi kini per instans dari tabel. Jika semua plot yang terbuka dibangun sampai level Markas, total produksi tetap 0,93–1,10× dan total investasi 0,91–1,13× dari v1.0.
 - Level tinggi kini lebih lama dan lebih mahal untuk semua bangunan (level 1–5 tidak berubah):
   - durasi level 6–10 ×4,6 / ×8,6 / ×13,9 / ×20,9 / ×30 (Markas lv10: 28 menit → 14 j 10 m);

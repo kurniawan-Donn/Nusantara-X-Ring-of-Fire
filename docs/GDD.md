@@ -74,7 +74,10 @@ Pemain menyimpan item di **inventori**. Data item ada di `packages/shared/src/co
 - **Kategori:**
   - **Percepatan:** umum 1 m, 5 m, 15 m, 1 j, 3 j, 8 j; bangun 5 m, 15 m, 1 j; latih 15 m, 1 j, 3 j; rawat 5 m, 15 m, 1 j. Durasinya dalam waktu game.
   - **Paket sumber daya:** kecil dan sedang per jenis.
-  - **Peti:** Peti Ash Walker (2 tarikan) dan Peti Bara Letusan (3 tarikan, minimal satu langka).
+  - **Peti** (isi sejak Fase 11B-2, anggaran percepatan):
+    - Peti Ash Walker: 1 tarikan, percepatan saja.
+    - Peti Bara Letusan: 2 tarikan, minimal satu uncommon. Isinya percepatan sampai 1 jam dan paket sumber daya (harapan 0,96 paket per peti).
+    - Percepatan 3 j dan 8 j tidak lagi ada di peti; dicadangkan sebagai calon hadiah quest dan misi 11E.
 - **Rarity:** umum, tidak umum, langka, epik.
 - **Paket sumber daya:**
   - boleh melebihi kapasitas Gudang;
@@ -183,6 +186,11 @@ Antrean & batal: dua antrean pembangunan (yang kedua dari Markas lv4), dibatalka
 - Sumber 11B mendapat 40% dari anggaran itu: paket awal 25%, kamp 40%, Material 35%. Sisanya 60% untuk quest dan misi harian 11E.
 - Percepatan latih + rawat dihitung terpisah terhadap waktu latih + rawat harian (batas usulan 25%).
 - Item umum dibagi di antara kedua sisi sebanding dengan waktu tunggunya.
+- Keputusan isi peti (2026-11-17):
+  - Peti Ash Walker 1 tarikan (dari 2); peluang per level kamp tetap naik.
+  - Peti Bara 2 tarikan (dari 3) dengan minimal satu uncommon (dari rare), tanpa 3 j / 8 j, dan 1 j jarang.
+  - Hasilnya: sumber 11B 75–110% dari porsinya. Kelebihan kamp di Lombok (pemain yang memakai semua isi ulang) dibiarkan.
+- Waktu ke Markas 6 (kota + kumpul) dengan antrean kedua dan anggaran: ±4 jam. Tanpa tuas; cadangannya "paket awal saat Markas 6" (`docs/TODO.md`).
 
 Fitur yang terbuka oleh Markas:
 - Lv 2: Kilang Sulfur · Lv 4: Sumur Geotermal · Lv 5: Aliansi · Lv 6: Migrasi ke Sumbawa

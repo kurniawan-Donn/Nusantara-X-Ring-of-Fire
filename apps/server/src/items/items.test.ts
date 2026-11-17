@@ -6,6 +6,7 @@ import {
   GRANT_KEYS,
   inventoryResponseSchema,
   ITEMS,
+  LOOT_TABLES,
   reportsResponseSchema,
   rollLootTimes,
   STARTER_PACK,
@@ -134,7 +135,7 @@ describe('using items (Phase 11B-1)', () => {
     const res = useItemResponseSchema.parse((await post('/api/inventory/use', { itemId: 'chest_ash', count: 1, idempotencyKey: 'peti-0001' })).json());
     expect(res.result.kind).toBe('chest');
     const loot = res.result.kind === 'chest' ? res.result.items : [];
-    expect(total(loot)).toBe(2);
+    expect(total(loot)).toBe(LOOT_TABLES.chest_ash.rolls);
     expect(await countOf('chest_ash')).toBe(0);
     for (const s of loot) {
       const starter = STARTER_PACK.find((x) => x.itemId === s.itemId)?.count ?? 0;

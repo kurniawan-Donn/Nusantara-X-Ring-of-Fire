@@ -5,10 +5,10 @@ import {
   BUILD_BUDGET_SHARE,
   budgetRows,
   chestFlow,
-  CURRENT_SOURCES,
+  BEFORE_11B2_SOURCES,
   FORTRESS_LOSS_EVERY_DAYS,
   MATERIAL_CHESTS_PER_DAY,
-  PROPOSED_SOURCES,
+  CURRENT_SOURCES,
   scenarioCItems,
   SOURCE_SHARES,
   SOURCES_11B_SHARE,
@@ -53,7 +53,7 @@ export interface Scenario11b2 {
 
 let cached: { buildPerDayS: number; scenarios: Scenario11b2[] } | null = null;
 
-/** Scenarios a / b / c (c with the proposal, c_now with the current chests), both variants. */
+/** Scenarios a / b / c (c with the config chests, c_now with the chests before 11B-2), both variants. */
 export function scenarios11b2(): { buildPerDayS: number; scenarios: Scenario11b2[] } {
   if (cached) return cached;
   const bCity = simulateQueues({ queues: 2, withGather: false, freeFinishMs: FREE });
@@ -62,14 +62,14 @@ export function scenarios11b2(): { buildPerDayS: number; scenarios: Scenario11b2
   for (const withGather of [false, true]) {
     list.push({ name: 'a', withGather, result: simulateQueues({ queues: 1, withGather }) });
     list.push({ name: 'b', withGather, result: withGather ? simulateQueues({ queues: 2, withGather, freeFinishMs: FREE }) : bCity });
-    list.push({ name: 'c', withGather, result: simulateQueues({ queues: 2, withGather, freeFinishMs: FREE, items: scenarioCItems(PROPOSED_SOURCES, buildPerDayS) }) });
-    list.push({ name: 'c_now', withGather, result: simulateQueues({ queues: 2, withGather, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, buildPerDayS) }) });
+    list.push({ name: 'c', withGather, result: simulateQueues({ queues: 2, withGather, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, buildPerDayS) }) });
+    list.push({ name: 'c_now', withGather, result: simulateQueues({ queues: 2, withGather, freeFinishMs: FREE, items: scenarioCItems(BEFORE_11B2_SOURCES, buildPerDayS) }) });
   }
   cached = { buildPerDayS, scenarios: list };
   return cached;
 }
 
-const SCENARIO_LABEL = { a: 'a (1 antrean)', b: 'b (2 antrean + selesai gratis)', c: 'c (b + anggaran final, isi peti usulan)', c_now: 'c (b + anggaran, isi peti sekarang)' } as const;
+const SCENARIO_LABEL = { a: 'a (1 antrean)', b: 'b (2 antrean + selesai gratis)', c: 'c (b + anggaran final, isi peti 11B-2)', c_now: 'c (b + anggaran, isi peti sebelum 11B-2)' } as const;
 
 function progressRows(): string[][] {
   const { scenarios } = scenarios11b2();
@@ -124,21 +124,21 @@ interface Lever {
   options: (withGather: boolean, buildPerDayS: number) => QueueSimOptions;
 }
 
-const NO_1H: readonly ItemStack[] = PROPOSED_SOURCES.starter.filter((s) => s.itemId !== 'speed_any_1h');
-const HALF: readonly ItemStack[] = PROPOSED_SOURCES.starter.map((s) => {
+const NO_1H: readonly ItemStack[] = CURRENT_SOURCES.starter.filter((s) => s.itemId !== 'speed_any_1h');
+const HALF: readonly ItemStack[] = CURRENT_SOURCES.starter.map((s) => {
   const e = ITEMS[s.itemId].effect;
   return e.kind === 'speedup' && (e.target === 'any' || e.target === 'build') ? { ...s, count: Math.floor(s.count / 2) } : s;
 }).filter((s) => s.count > 0);
 
 export const LEVERS: readonly Lever[] = [
-  { key: 'T0', label: 'T0 c usulan (antrean kedua Markas 4, paket awal penuh)', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(PROPOSED_SOURCES, d) }) },
-  { key: 'T1', label: 'T1 antrean kedua dibuka di Markas 5', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, secondQueueHq: 5, items: scenarioCItems(PROPOSED_SOURCES, d) }) },
-  { key: 'T2', label: 'T2 antrean kedua dibuka di Markas 6', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, secondQueueHq: 6, items: scenarioCItems(PROPOSED_SOURCES, d) }) },
-  { key: 'T3', label: 'T3 paket awal: percepatan umum/bangun ½', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(PROPOSED_SOURCES, d, { starter: HALF }) }) },
-  { key: 'T4', label: 'T4 paket awal tanpa Percepatan 1 jam', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(PROPOSED_SOURCES, d, { starter: NO_1H }) }) },
-  { key: 'T5', label: 'T5 anggaran harian baru mulai di Markas 6', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(PROPOSED_SOURCES, d, { flowFromHq: 6 }) }) },
-  { key: 'T6', label: 'T6 kombinasi T1 + T3 + T5', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, secondQueueHq: 5, items: scenarioCItems(PROPOSED_SOURCES, d, { starter: HALF, flowFromHq: 6 }) }) },
-  { key: 'T7', label: 'T7 paket awal diberikan saat Markas 6 (bukan saat kota dibuat)', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(PROPOSED_SOURCES, d, { startAtHq: 6 }) }) },
+  { key: 'T0', label: 'T0 c (antrean kedua Markas 4, paket awal penuh)', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, d) }) },
+  { key: 'T1', label: 'T1 antrean kedua dibuka di Markas 5', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, secondQueueHq: 5, items: scenarioCItems(CURRENT_SOURCES, d) }) },
+  { key: 'T2', label: 'T2 antrean kedua dibuka di Markas 6', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, secondQueueHq: 6, items: scenarioCItems(CURRENT_SOURCES, d) }) },
+  { key: 'T3', label: 'T3 paket awal: percepatan umum/bangun ½', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, d, { starter: HALF }) }) },
+  { key: 'T4', label: 'T4 paket awal tanpa Percepatan 1 jam', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, d, { starter: NO_1H }) }) },
+  { key: 'T5', label: 'T5 anggaran harian baru mulai di Markas 6', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, d, { flowFromHq: 6 }) }) },
+  { key: 'T6', label: 'T6 kombinasi T1 + T3 + T5', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, secondQueueHq: 5, items: scenarioCItems(CURRENT_SOURCES, d, { starter: HALF, flowFromHq: 6 }) }) },
+  { key: 'T7', label: 'T7 paket awal diberikan saat Markas 6 (bukan saat kota dibuat)', options: (g, d) => ({ queues: 2, withGather: g, freeFinishMs: FREE, items: scenarioCItems(CURRENT_SOURCES, d, { startAtHq: 6 }) }) },
 ];
 
 export function leverRows(): { key: string; row: string[]; hq6Gather: number }[] {
@@ -194,51 +194,51 @@ export function speedupSection11b2(): string {
     '',
     `Asumsi sumber: kamp = raider yang memakai semua isi ulang stamina (atau 2/3), di level kamp terbaiknya (laporan 11B-1c); Material = ${MATERIAL_CHESTS_PER_DAY} Peti Bara per hari; paket awal dibagi ${STARTER_DAYS} hari (isinya ${hm((starterNow.build + starterNow.any) * 1000)} umum + bangun, ${hm(starterNow.trainHeal * 1000)} latih/rawat, ditambah 1 Peti Ash Walker).`,
     '',
-    '#### Sisi bangun: sekarang',
+    '#### Sisi bangun: sebelum 11B-2',
+    '',
+    table(budgetHead, budgetTable(BEFORE_11B2_SOURCES, buildPerDayS, 'build')),
+    '',
+    '#### Sisi bangun: sesudah 11B-2 (config)',
     '',
     table(budgetHead, budgetTable(CURRENT_SOURCES, buildPerDayS, 'build')),
     '',
-    '#### Sisi bangun: usulan',
+    '#### Sisi latih + rawat: sebelum 11B-2',
     '',
-    table(budgetHead, budgetTable(PROPOSED_SOURCES, buildPerDayS, 'build')),
+    table(budgetHead, budgetTable(BEFORE_11B2_SOURCES, buildPerDayS, 'trainHeal')),
     '',
-    '#### Sisi latih + rawat: sekarang',
+    '#### Sisi latih + rawat: sesudah 11B-2 (config)',
     '',
     table(budgetHead, budgetTable(CURRENT_SOURCES, buildPerDayS, 'trainHeal')),
     '',
-    '#### Sisi latih + rawat: usulan',
-    '',
-    table(budgetHead, budgetTable(PROPOSED_SOURCES, buildPerDayS, 'trainHeal')),
-    '',
     'Di sisi latih + rawat, Lombok tetap di atas porsinya. Waktu latih harian di sana paling kecil, dan Peti Ash Walker berisi banyak percepatan latih/rawat. Isi peti tidak diubah lebih jauh karena: (1) serangan kamp dibatasi stamina, jadi percepatan latih tidak menambah pendapatan raider; (2) di Sumbawa dan Tambora, tempat perang benteng terjadi, angkanya sudah di sekitar porsi.',
     '',
-    '### Usulan isi peti (MENUNGGU PERSETUJUAN, tidak diubah di config)',
+    '### Isi peti (diputuskan 2026-11-17 di titik persetujuan kedua, sudah di config)',
     '',
     'Syarat: peluang peti tetap naik per level kamp (15% → 80%, ditambah peti kedua 10% mulai lv6). Penyesuaian dilakukan lewat isi dan ukuran peti, bukan dengan meratakan peluang.',
     '',
     table(
-      ['Peti', 'Sekarang', 'Usulan', 'Nilai harapan sekarang', 'Nilai harapan usulan'],
+      ['Peti', 'Sebelum 11B-2', 'Sesudah 11B-2', 'Nilai harapan sebelum', 'Nilai harapan sesudah'],
       [
-        ['Peti Ash Walker', tableRows(CURRENT_SOURCES.ash), tableRows(PROPOSED_SOURCES.ash), flowText(CURRENT_SOURCES, 'chest_ash'), flowText(PROPOSED_SOURCES, 'chest_ash')],
-        ['Peti Bara Letusan', tableRows(CURRENT_SOURCES.ember), tableRows(PROPOSED_SOURCES.ember), flowText(CURRENT_SOURCES, 'chest_ember'), flowText(PROPOSED_SOURCES, 'chest_ember')],
+        ['Peti Ash Walker', tableRows(BEFORE_11B2_SOURCES.ash), tableRows(CURRENT_SOURCES.ash), flowText(BEFORE_11B2_SOURCES, 'chest_ash'), flowText(CURRENT_SOURCES, 'chest_ash')],
+        ['Peti Bara Letusan', tableRows(BEFORE_11B2_SOURCES.ember), tableRows(CURRENT_SOURCES.ember), flowText(BEFORE_11B2_SOURCES, 'chest_ember'), flowText(CURRENT_SOURCES, 'chest_ember')],
       ],
     ),
     '',
     '- Peti Ash Walker: 1 tarikan, bobot sama. Hasilnya separuh isi, sementara peluang per level tidak berubah.',
     '- Peti Bara Letusan: 2 tarikan dengan minimal 1 item uncommon. Percepatan 3 jam dan 8 jam dihapus, dan Percepatan 1 jam dibuat jarang. Jumlah harapan paket sumber daya per peti tetap 0,96, jadi nilai sumber daya Material tidak turun.',
-    '- Setelah usulan ini, Percepatan 3 jam dan 8 jam tidak punya sumber lagi. Keduanya dicadangkan untuk hadiah 11E.',
-    `- Lombok dengan semua isi ulang masih sedikit di atas porsi kamp, karena pemain di sana menyerang kamp termurah paling sering. Total sumber 11B di semua baris ${pct(Math.min(...budgetRows(PROPOSED_SOURCES, buildPerDayS).map((r) => r.build.total / part)))}–${pct(Math.max(...budgetRows(PROPOSED_SOURCES, buildPerDayS).map((r) => r.build.total / part)))} dari porsinya.`,
+    '- Percepatan 3 jam dan 8 jam kini tidak punya sumber. Keduanya dicadangkan sebagai calon hadiah 11E.',
+    `- Lombok dengan semua isi ulang masih sedikit di atas porsi kamp, karena pemain di sana menyerang kamp termurah paling sering. Kelebihan ini dibiarkan (keputusan 2026-11-17). Total sumber 11B di semua baris ${pct(Math.min(...budgetRows(CURRENT_SOURCES, buildPerDayS).map((r) => r.build.total / part)))}–${pct(Math.max(...budgetRows(CURRENT_SOURCES, buildPerDayS).map((r) => r.build.total / part)))} dari porsinya.`,
     '',
     '### Tuas waktu ke Markas 6',
     '',
     below
-      ? `Markas 6 di skenario b atau c di bawah ±4 jam, jadi setiap tuas diukur (skenario c dengan isi peti usulan; waktu game):`
-      : `Markas 6 di skenario b dan c sekitar 4 jam atau lebih. Tuas tetap diukur sebagai pembanding (skenario c dengan isi peti usulan; waktu game):`,
+      ? `Markas 6 di skenario b atau c di bawah ±4 jam, jadi setiap tuas diukur (skenario c dengan isi peti 11B-2; waktu game):`
+      : `Markas 6 di skenario b dan c sekitar 4 jam atau lebih. Tuas tetap diukur sebagai pembanding (skenario c dengan isi peti 11B-2; waktu game):`,
     '',
     table(['Tuas', 'Kota saja Markas 5', 'Kota saja Markas 6', 'Kota saja Markas 10', 'Kota + kumpul Markas 5', 'Kota + kumpul Markas 6', 'Kota + kumpul Markas 10'], levers.map((l) => l.row)),
     '',
     `Tuas yang menggeser Markas 6 kota + kumpul ≥ 5 menit: ${effective.length > 0 ? effective.join(', ') : 'tidak ada'}. Sampai Markas 6, antrean kedua tidak pernah menjadi pembatas, karena waktu habis untuk menunggu sumber daya. Karena itu membuka antrean kedua lebih lambat (T1, T2) tidak berpengaruh. Paket awal yang lebih kecil (T3, T4) juga tidak berpengaruh, karena isinya tetap cukup untuk upgrade Markas 5 → 6. Anggaran harian di hari pertama terlalu kecil untuk membentuk item utuh, jadi T5 pun tidak berpengaruh. Satu-satunya tuas yang berpengaruh adalah T7: paket awal diberikan saat Markas 6 tercapai. Markas 6 kembali sama dengan skenario b, dan Markas 10 tidak berubah.`,
     '',
-    `**Rekomendasi:** tidak memakai tuas sekarang. Markas 6 kota + kumpul di skenario c ${hm(hq6.cGather)}, praktis sama dengan batas ±4 jam, dan ±${pct(1 - hq6.cGather / at(get('a', true), 6))} lebih cepat dari skenario a (${hm(at(get('a', true), 6))}). Kalau sesi bermain dengan antrean kedua terasa terlalu cepat, T7 adalah satu-satunya tuas yang efektif dan bisa dipasang tanpa mengubah angka lain. Paket awal lalu menjadi hadiah "siap migrasi".`,
+    `**Keputusan (2026-11-17):** tanpa tuas. Markas 6 kota + kumpul di skenario c ${hm(hq6.cGather)}, praktis sama dengan batas ±4 jam, dan ±${pct(1 - hq6.cGather / at(get('a', true), 6))} lebih cepat dari skenario a (${hm(at(get('a', true), 6))}). T7 (paket awal saat Markas 6) dicatat di \`docs/TODO.md\` sebagai cadangan kalau sesi bermain terasa terlalu cepat.`,
   ].join('\n');
 }

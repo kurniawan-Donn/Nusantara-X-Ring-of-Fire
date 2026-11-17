@@ -139,7 +139,9 @@ export interface LootTable {
 
 export const LOOT_TABLES: Readonly<Record<LootTableId, LootTable>> = {
   chest_ash: {
-    rolls: 2,
+    // Phase 11B-2 (speedup budget, checkpoint 2): 1 draw (was 2), same weights. The chance per camp
+    // level (CAMP_ITEM_DROPS) is unchanged and still rises with the level.
+    rolls: 1,
     entries: [
       // Phase 11B-2 (9a): speedups only (resource packs removed; their weight went to the
       // build / train / heal speedups). expectedLootResources still counts packs if any return.
@@ -152,19 +154,21 @@ export const LOOT_TABLES: Readonly<Record<LootTableId, LootTable>> = {
     ],
   },
   chest_ember: {
-    rolls: 3,
-    guaranteeRarity: 'rare',
+    // Phase 11B-2 (speedup budget, checkpoint 2): 2 draws (was 3), at least one uncommon (was rare),
+    // no 3 h / 8 h speedups (kept for 11E rewards), 1 h rare. Resource packs keep their expected count
+    // per chest (0.96). Report: docs/BALANCING_REPORT.md "Fase 11B-2".
+    rolls: 2,
+    guaranteeRarity: 'uncommon',
     entries: [
-      { itemId: 'speed_any_15m', weight: 25 },
-      { itemId: 'speed_build_15m', weight: 15 },
-      { itemId: 'speed_train_1h', weight: 10 },
-      { itemId: 'speed_any_1h', weight: 10 },
-      { itemId: 'res_food_m', weight: 8 },
-      { itemId: 'res_obsidian_m', weight: 8 },
-      { itemId: 'res_sulfur_m', weight: 6 },
-      { itemId: 'res_geo_s', weight: 10 },
-      { itemId: 'speed_any_3h', weight: 6 },
-      { itemId: 'speed_any_8h', weight: 2 },
+      { itemId: 'speed_any_5m', weight: 14 },
+      { itemId: 'speed_any_15m', weight: 21 },
+      { itemId: 'speed_build_15m', weight: 7 },
+      { itemId: 'speed_train_15m', weight: 4 },
+      { itemId: 'speed_any_1h', weight: 6 },
+      { itemId: 'res_food_m', weight: 12 },
+      { itemId: 'res_obsidian_m', weight: 12 },
+      { itemId: 'res_sulfur_m', weight: 9 },
+      { itemId: 'res_geo_s', weight: 15 },
     ],
   },
 };

@@ -39,10 +39,12 @@ describe('item formulas (Phase 11B-1)', () => {
     expect(loot.reduce((s, x) => s + x.count, 0)).toBe(LOOT_TABLES.chest_ash.rolls);
   });
 
-  it('the ember chest always holds at least one rare-or-better item', () => {
+  it('the ember chest always holds at least one uncommon-or-better item (Phase 11B-2), never 3 h / 8 h', () => {
+    expect(LOOT_TABLES.chest_ember.guaranteeRarity).toBe('uncommon');
     for (let seed = 0; seed < 300; seed++) {
       const loot = rollLoot('chest_ember', createRng(seed));
-      expect(loot.some((s) => ['rare', 'epic'].includes(ITEMS[s.itemId].rarity)), `seed ${seed}`).toBe(true);
+      expect(loot.some((s) => ['uncommon', 'rare', 'epic'].includes(ITEMS[s.itemId].rarity)), `seed ${seed}`).toBe(true);
+      expect(loot.some((s) => s.itemId === 'speed_any_3h' || s.itemId === 'speed_any_8h')).toBe(false);
     }
   });
 
@@ -79,7 +81,7 @@ describe('item formulas (Phase 11B-1)', () => {
     expect(speedupSeconds(STARTER_PACK)).toBe(5 * 300 + 3 * 900 + 2 * 3600 + 3 * 900 + 2 * 900 + 2 * 900);
     expect(eruptionGatherItems(false)).toEqual([{ itemId: 'chest_ember', count: 1 }]);
     expect(eruptionGatherItems(true)).toEqual([{ itemId: 'chest_ember', count: 2 }]);
-    expect(rollLootTimes('chest_ash', 3, createRng(2)).reduce((s, x) => s + x.count, 0)).toBe(6);
+    expect(rollLootTimes('chest_ash', 3, createRng(2)).reduce((s, x) => s + x.count, 0)).toBe(3 * LOOT_TABLES.chest_ash.rolls);
     expect(expectedLootSpeedupSeconds('chest_ember')).toBeGreaterThan(expectedLootSpeedupSeconds('chest_ash'));
   });
 });
@@ -95,7 +97,7 @@ describe('expectedLootItems (Phase 11B-2)', () => {
         expect((seen.get(id) ?? 0) / n).toBeCloseTo(expected ?? 0, 1);
       }
       const totalExpected = Object.values(expectedLootItems(table)).reduce((a, b) => a + (b ?? 0), 0);
-      expect(totalExpected).toBeCloseTo(table === 'chest_ash' ? 2 : 3, 6);
+      expect(totalExpected).toBeCloseTo(LOOT_TABLES[table].rolls, 6);
     }
   });
 });

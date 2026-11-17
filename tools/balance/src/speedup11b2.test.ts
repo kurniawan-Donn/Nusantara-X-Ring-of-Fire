@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMP_ITEM_DROPS, ITEMS, type ItemId } from '@nusantarax/shared';
 import { P5_STUDY, scenarios11b2 } from './speedup11b2';
-import { budgetRows, PROPOSED_SOURCES, SOURCES_11B_SHARE, BUILD_BUDGET_SHARE } from './sim/speedupBudget';
+import { budgetRows, CURRENT_SOURCES, SOURCES_11B_SHARE, BUILD_BUDGET_SHARE } from './sim/speedupBudget';
 
 const hq = (r: { milestones: { hq: number; reachedAtMs: number }[] }, level: number) => r.milestones.find((m) => m.hq === level)?.reachedAtMs ?? NaN;
 
@@ -25,12 +25,12 @@ describe('Phase 11B-2 balance (real queue rules)', () => {
   it('the proposal keeps the 11B sources near their part of the build budget, chances unchanged', () => {
     const day = scenarios11b2().buildPerDayS;
     const part = SOURCES_11B_SHARE * BUILD_BUDGET_SHARE * day;
-    for (const r of budgetRows(PROPOSED_SOURCES, day)) {
+    for (const r of budgetRows(CURRENT_SOURCES, day)) {
       expect(r.build.total / part).toBeGreaterThan(0.7);
       expect(r.build.total / part).toBeLessThan(1.15);
     }
-    expect(PROPOSED_SOURCES.campDrops).toBe(CAMP_ITEM_DROPS);
-    const chances = PROPOSED_SOURCES.campDrops.map((d) => d.chance + d.secondChance);
+    expect(CURRENT_SOURCES.campDrops).toBe(CAMP_ITEM_DROPS);
+    const chances = CURRENT_SOURCES.campDrops.map((d) => d.chance + d.secondChance);
     for (let i = 1; i < chances.length; i++) expect(chances[i]!).toBeGreaterThan(chances[i - 1]!);
   });
 });

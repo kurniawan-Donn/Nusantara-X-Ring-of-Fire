@@ -57,7 +57,7 @@ export interface SourceVariant {
 
 export const CURRENT_SOURCES: SourceVariant = {
   key: 'now',
-  label: 'sekarang (config)',
+  label: 'sesudah 11B-2 (config)',
   ash: LOOT_TABLES.chest_ash,
   ember: LOOT_TABLES.chest_ember,
   campDrops: CAMP_ITEM_DROPS,
@@ -163,29 +163,28 @@ export function itemsPerDay(v: SourceVariant, campChestsPerDay: number, extra: P
 export const DAY_SECONDS = DAY_S;
 
 /**
- * Proposal for checkpoint 2 (NOT in the config): smaller chests, same drop chances.
- *   - Peti Ash Walker: 1 draw instead of 2, same weights (chance per camp level unchanged, still
- *     rising with the level).
- *   - Peti Bara Letusan: 2 draws instead of 3, at least one uncommon (was rare), no 3 h / 8 h, a
- *     few 1 h; resource packs keep their expected count per chest (0,96).
+ * The chests BEFORE Phase 11B-2 (11B-1c config), kept for the report's before/after tables.
+ * Decision 2026-11-17 (checkpoint 2): Peti Ash Walker 1 draw, Peti Bara 2 draws with at least one
+ * uncommon, no 3 h / 8 h; drop chances unchanged. The config (CURRENT_SOURCES) now has those numbers.
  */
-export const PROPOSED_SOURCES: SourceVariant = {
-  key: 'proposal',
-  label: 'usulan',
-  ash: { ...LOOT_TABLES.chest_ash, rolls: 1 },
+export const BEFORE_11B2_SOURCES: SourceVariant = {
+  key: 'before',
+  label: 'sebelum 11B-2',
+  ash: { ...LOOT_TABLES.chest_ash, rolls: 2 },
   ember: {
-    rolls: 2,
-    guaranteeRarity: 'uncommon',
+    rolls: 3,
+    guaranteeRarity: 'rare',
     entries: [
-      { itemId: 'speed_any_5m', weight: 14 },
-      { itemId: 'speed_any_15m', weight: 21 },
-      { itemId: 'speed_build_15m', weight: 7 },
-      { itemId: 'speed_train_15m', weight: 4 },
-      { itemId: 'speed_any_1h', weight: 6 },
-      { itemId: 'res_food_m', weight: 12 },
-      { itemId: 'res_obsidian_m', weight: 12 },
-      { itemId: 'res_sulfur_m', weight: 9 },
-      { itemId: 'res_geo_s', weight: 15 },
+      { itemId: 'speed_any_15m', weight: 25 },
+      { itemId: 'speed_build_15m', weight: 15 },
+      { itemId: 'speed_train_1h', weight: 10 },
+      { itemId: 'speed_any_1h', weight: 10 },
+      { itemId: 'res_food_m', weight: 8 },
+      { itemId: 'res_obsidian_m', weight: 8 },
+      { itemId: 'res_sulfur_m', weight: 6 },
+      { itemId: 'res_geo_s', weight: 10 },
+      { itemId: 'speed_any_3h', weight: 6 },
+      { itemId: 'speed_any_8h', weight: 2 },
     ],
   },
   campDrops: CAMP_ITEM_DROPS,
