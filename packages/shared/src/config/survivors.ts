@@ -24,8 +24,8 @@ export const SURVIVORS = {
   slotsByLevel: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3] as readonly number[],
   /** Buildings with work slots (v1.2: every separate Barracks gets its own; Wall and Scout Tower are candidates). */
   slotBuildings: ['ash_farm', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well', 'barracks', 'field_hospital'] as readonly BuildingKey[],
-  /** +share of the instance's production per worker (calibration band 0.06–0.10). */
-  productionBonusPerWorker: 0.1,
+  /** +share of the instance's production per worker (calibration band 0.06–0.10; candidate C 2026-11-18). */
+  productionBonusPerWorker: 0.09,
   /** −share of training time per Barracks worker, −share of healing time per Hospital worker. */
   trainingTimeReductionPerWorker: 0.05,
   healingTimeReductionPerWorker: 0.05,
@@ -36,9 +36,11 @@ export const SURVIVORS = {
    * Expected survivors rescued per camp victory, by camp level 1–8 (floor + remainder as a chance,
    * decision K3). Rises with the level (per win and per stamina).
    */
-  rescuePerWin: [0.04, 0.04, 0.07, 0.14, 0.25, 0.36, 0.5, 0.6] as readonly number[],
+  // Phase 11C balance (2026-11-17): sources × 0.75 of the draft (lv6 slightly up) so the upper half
+  // of each Lodge level fills in ±1.5–2 active days and "Lodge full" refusals stay at 0% in the simulation.
+  rescuePerWin: [0.03, 0.03, 0.05, 0.1, 0.19, 0.3, 0.38, 0.45] as readonly number[],
   /** A gathering march home finds one survivor with chance min(maxChance, delivered load ÷ loadForFull). */
-  found: { loadForFull: 40_000, maxChance: 0.3 },
+  found: { loadForFull: 55_000, maxChance: 0.3 },
   /** A brand-new city: Lodge level 1 and this many idle survivors. */
   newCity: { lodgeLevel: 1, survivors: 2, grantKey: 'new_city' },
   /** Cities from before v1.1-11C get the Lodge at level 1 and this many survivors, once. */

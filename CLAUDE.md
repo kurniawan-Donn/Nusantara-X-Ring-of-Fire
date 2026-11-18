@@ -515,6 +515,14 @@ Penyintas dan Pondok Penyintas (Fase 11C-1):
   - `sim/survivors.ts` berisi profil builder/gatherer/raider, `activityPerDay`, `productionWithWorkers`, `PROPOSED_SURVIVORS`/`PROPOSED_LODGE_COST`/`LODGE_RULE`;
   - `sim/queues.ts` punya opsi `survivors` (kedatangan, penolakan, penugasan tiap jam, bonus tukang dikunci, aturan naik Pondok);
   - `survivors11c.ts` berisi bagian laporan "Fase 11C".
+- **Angka final (kandidat C, balance 2026-11-18, menggantikan balance 2026-11-17):**
+  - Pondok `baseCost` 40/30 (±¼ basis Barak);
+  - `rescuePerWin` 0,03 / 0,03 / 0,05 / 0,10 / 0,19 / 0,30 / 0,38 / 0,45;
+  - `found.loadForFull` 55.000 (maks 0,3);
+  - kedatangan alami 3 jam;
+  - bonus produksi per pekerja 9%.
+  - Asumsi simulasi C: prioritas `scarcest` (sumber daya dengan tunggu terlama untuk Markas berikutnya, dihitung ulang tiap jam; `reassign: 'events'` = opsi "Atur ulang otomatis", hasilnya sama), Pondok ≤ Markas − 1 (`LODGE_RULE`), strategi b `reserveShare` 1/3.
+  - Pembanding di laporan: `DRAFT_SURVIVORS`, `FIRST_BALANCE_*` (balance pertama), dan tabel penyebab langkah demi langkah. Temuan: penugasan Seimbang menyebar pekerja ke sumber daya yang bukan penghambat.
 - Client 11C-1 hanya minimal: warna placeholder + sprite Pondok (`assets:placeholders`), toast `survivors.toast.*`. UI lengkap dan bot di 11C-2.
 
 ## Status
@@ -542,4 +550,4 @@ Penyintas dan Pondok Penyintas (Fase 11C-1):
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
   - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
-  - [ ] Fase 11C — Penyintas dan Pondok Penyintas (11C-1 data/server/simulasi selesai; angka final menunggu persetujuan; 11C-2 UI dan bot)
+  - [ ] Fase 11C — Penyintas dan Pondok Penyintas (11C-1 data/server/simulasi/angka final selesai; 11C-2 UI dan bot)

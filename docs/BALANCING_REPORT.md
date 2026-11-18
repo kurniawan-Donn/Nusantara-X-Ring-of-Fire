@@ -1,25 +1,52 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-17 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-18 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
 
 ## Fase 11C: Penyintas
 
-Simulasi kota skenario c 11B-2 (aturan antrean nyata, item percepatan) ditambah Penyintas (`tools/balance/src/sim/survivors.ts`, rumus sama dengan `formulas/survivors.ts`). Profil: builder (kedatangan alami saja), gatherer (alami + temuan saat kumpul, semua march sepanjang hari), raider (alami + penyelamatan, semua isi ulang stamina di kamp tahapnya). Penugasan memakai `planAutoAssign` (Seimbang) setiap jam waktu game. Strategi a: semua ditugaskan; b: sisakan 5 sebagai tukang (+1% kecepatan bangun per orang). Aturan pemain: Pondok dinaikkan (sebelum pilihan lain) begitu kedatangan alami berhenti, paling tinggi sampai level Markas. Bonus waktu dikunci saat antrean mulai. Pembanding = skenario c 11B-2 tanpa Penyintas. Tanda + = lebih cepat, − = lebih lambat.
+Simulasi kota skenario c 11B-2 (aturan antrean nyata, item percepatan) ditambah Penyintas (`tools/balance/src/sim/survivors.ts`, rumus sama dengan `formulas/survivors.ts`). Profil: builder (kedatangan alami saja), gatherer (alami + temuan saat kumpul, semua march sepanjang hari), raider (alami + penyelamatan, semua isi ulang stamina di kamp tahapnya). Penugasan memakai `planAutoAssign` dengan prioritas "Paling kurang untuk Markas berikutnya" (sumber daya dengan waktu tunggu terlama untuk biaya Markas berikutnya), dihitung ulang setiap jam waktu game. Strategi a: semua ditugaskan; b: sisakan sepertiga sebagai tukang (+1% kecepatan bangun per orang, maks +10%). Aturan pemain: Pondok dinaikkan (sebelum pilihan lain) begitu kedatangan alami berhenti, paling tinggi Markas − 1. Bonus waktu dikunci saat antrean mulai. Pembanding = skenario c 11B-2 tanpa Penyintas. Tanda + = lebih cepat, − = lebih lambat.
 
-### Angka final usulan (BELUM di config; menunggu persetujuan sebelum commit `balance:`)
+### Angka final (kandidat C, diputuskan 2026-11-18, sudah di config)
 
-| Angka | Draf rencana (config sekarang) | Usulan |
-| --- | --- | --- |
-| Kapasitas Pondok lv1–10 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 |
-| Batas kedatangan alami | 50% kapasitas | 50% kapasitas |
-| Kedatangan alami | 1 tiap 3 j 0 m | 1 tiap 3 j 0 m |
-| Bonus produksi per pekerja | 10% | 10% |
-| Penyelamatan per kemenangan kamp lv1–8 (per 100 stamina) | 0,04 / 0,04 / 0,07 / 0,14 / 0,25 / 0,36 / 0,50 / 0,60 | 0,03 (0,75) / 0,03 (0,75) / 0,05 (0,83) / 0,10 (1,00) / 0,19 (1,19) / 0,30 (1,76) / 0,38 (2,00) / 0,45 (2,25) |
-| Temuan saat kumpul | min(0,30, muatan ÷ 40.000) | min(0,30, muatan ÷ 55.000) |
-| Biaya Pondok (total 4 sumber daya) | basis Barak ×1: lv1 270 / lv5 1.850 / lv6 4.000 / lv8 18.670 / lv10 87.270 | ×0,50: lv1 140 / lv5 930 / lv6 2.000 / lv8 9.340 / lv10 43.640 |
-| Waktu Pondok | lv1 < 1 m, lv6 15 m, lv10 7 j 5 m | tetap |
-| Latih / rawat per pekerja Barak / RS | −5% / −5% | tetap |
-| Tukang menganggur | +1% kecepatan bangun per orang, maks +10% | tetap |
+Kandidat C menggantikan balance pertama (2026-11-17), yang membuat Penyintas terasa seperti pajak: progres ke Markas 6 dan 10 bisa lebih lambat daripada tanpa Penyintas.
+
+| Angka | Draf rencana | Balance pertama (2026-11-17) | Final C (config) |
+| --- | --- | --- | --- |
+| Kapasitas Pondok lv1–10 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 | 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30 |
+| Batas kedatangan alami | 50% kapasitas | sama | 50% kapasitas |
+| Kedatangan alami | 1 tiap 3 j 0 m | sama | 1 tiap 3 j 0 m |
+| Bonus produksi per pekerja | 10% | 10% | 9% |
+| Penyelamatan per kemenangan kamp lv1–8 (per 100 stamina) | 0,04 / 0,04 / 0,07 / 0,14 / 0,25 / 0,36 / 0,50 / 0,60 | sama dengan final | 0,03 (0,75) / 0,03 (0,75) / 0,05 (0,83) / 0,10 (1,00) / 0,19 (1,19) / 0,30 (1,76) / 0,38 (2,00) / 0,45 (2,25) |
+| Temuan saat kumpul | min(0,30, muatan ÷ 40.000) | sama dengan final | min(0,30, muatan ÷ 55.000) |
+| Biaya Pondok (basis Pangan / Obsidian; total 4 sumber daya) | 150 / 120 (= Barak): lv1 270 / lv5 1.850 / lv6 4.000 / lv8 18.670 / lv10 87.270 | 75 / 60: lv1 140 / lv5 930 / lv6 2.000 / lv8 9.340 / lv10 43.640 | 40 / 30 (±¼ Barak): lv1 70 / lv5 480 / lv6 1.030 / lv8 4.840 / lv10 22.600 |
+| Waktu Pondok | lv1 < 1 m, lv6 15 m, lv10 7 j 5 m | tetap | tetap |
+| Latih / rawat per pekerja Barak / RS | −5% / −5% | tetap | tetap |
+| Tukang menganggur | +1% kecepatan bangun per orang, maks +10% | tetap | tetap |
+| Asumsi simulasi | — | Seimbang, Pondok ≤ Markas, b = sisakan 5 | Paling kurang untuk Markas berikutnya, Pondok ≤ Markas − 1, b = sisakan 1/3 |
+
+### Sebelum dan sesudah (lebih cepat ke Markas 6 / Markas 10)
+
+Sasaran C: strategi a 2–8% lebih cepat ke Markas 10 untuk ketiga profil dan tidak pernah lebih lambat ke Markas 6; strategi b tidak lebih buruk dari tanpa Penyintas. Gatherer ±0% diterima: progresnya dibatasi antrean bangun (±65% waktu), bukan sumber daya, jadi produksi tambahan tidak mempercepatnya.
+
+| Profil | Strategi | Balance pertama | Kandidat C | Produksi (rata-rata waktu) |
+| --- | --- | --- | --- | --- |
+| builder (kota saja) | a | −3% / −6% | +2% / +7% | +7% → +6% |
+| builder (kota saja) | b | −5% / −7% | +1% / +5% | +3% → +4% |
+| gatherer (kota + kumpul) | a | +0% / −4% | −0% / −0% | +8% → +8% |
+| gatherer (kota + kumpul) | b | −1% / −1% | −0% / +0% | +5% → +6% |
+| raider (kota saja, hadiah kamp tidak dihitung) | a | −3% / −4% | +2% / +9% | +10% → +8% |
+| raider (kota saja, hadiah kamp tidak dihitung) | b | −5% / −5% | +1% / +8% | +7% → +6% |
+
+### Penyebab, langkah demi langkah (strategi a)
+
+| Langkah | Builder Markas 6 / 10 | Gatherer Markas 6 / 10 | Raider Markas 6 / 10 | Produksi b / g / r |
+| --- | --- | --- | --- | --- |
+| Balance pertama: Seimbang, Pondok ≤ Markas, Pondok 75/60, bonus 10% | −3% / −6% | +0% / −4% | −3% / −4% | +7% / +8% / +10% |
+| + Pondok ≤ Markas − 1 | −3% / −3% | +0% / −1% | −3% / −1% | +6% / +8% / +9% |
+| + prioritas "Paling kurang untuk Markas berikutnya" | −0% / +7% | −1% / −0% | −0% / +8% | +7% / +8% / +9% |
+| + Pondok 40/30 (±¼ Barak) | +2% / +8% | −0% / −0% | +2% / +10% | +7% / +9% / +9% |
+| + bonus 9% = kandidat C | +2% / +7% | −0% / −0% | +2% / +9% | +6% / +8% / +8% |
+| Kandidat C, tetapi penugasan Seimbang | −1% / −3% | +1% / −0% | −1% / +1% | +5% / +7% / +8% |
 
 ### Sumber per tahap (laju di bawah kapasitas)
 
@@ -31,7 +58,7 @@ Sasaran: separuh atas kapasitas (di atas batas alami) terisi dalam ±1–2 hari 
 | Markas 7 (Pondok lv6, separuh atas 8) | 5,08/hari → 1,57 hari (kamp lv6) | 5,53/hari → 1,45 hari | 0,92 | 21 j |
 | Markas 9 (Pondok lv8, separuh atas 11) | 5,76/hari → 1,91 hari (kamp lv7) | 5,53/hari → 1,99 hari | 1,04 | 33 j |
 
-Draf rencana (config sekarang) untuk pembanding:
+Draf rencana untuk pembanding:
 
 | Tahap | Raider | Gatherer | Raider ÷ gatherer | Alami mengisi separuh bawah |
 | --- | --- | --- | --- | --- |
@@ -39,34 +66,41 @@ Draf rencana (config sekarang) untuk pembanding:
 | Markas 7 (Pondok lv6, separuh atas 8) | 6,10/hari → 1,31 hari (kamp lv6) | 7,60/hari → 1,05 hari | 0,80 | 21 j |
 | Markas 9 (Pondok lv8, separuh atas 11) | 7,58/hari → 1,45 hari (kamp lv7) | 7,60/hari → 1,45 hari | 1,00 | 33 j |
 
-### Progres, produksi, dan penolakan (usulan)
+### Progres, produksi, dan penolakan (kandidat C)
 
 | Profil | Strategi | Markas 5 | Markas 6 | Markas 10 | Produksi (rata-rata waktu) | Masuk: alami / kegiatan | Ditolak (Pondok penuh) | Pondok, Penyintas di Markas 6 | di Markas 10 | Tunggu antrean: 11B-2 → 11C |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| builder (kota saja) | a (semua ditugaskan) | 4 j 32 m (+3%) | 8 j 28 m (−3%) | 96 j 37 m (−6%) | +7% | 11 / 0 | 0 dari 0 (0%) | lv4, 4 (4 kerja) | lv9, 13 (13 kerja) | 38% → 37% |
-| builder (kota saja) | b (sisakan 5 tukang) | 4 j 57 m (−6%) | 8 j 36 m (−5%) | 97 j 48 m (−7%) | +3% | 11 / 0 | 0 dari 0 (0%) | lv4, 4 (0 kerja) | lv9, 13 (8 kerja) | 38% → 33% |
-| gatherer (kota + kumpul) | a (semua ditugaskan) | 1 j 53 m (−1%) | 3 j 59 m (+0%) | 63 j 50 m (−4%) | +8% | 5 / 14 | 0 dari 14 (0%) | lv3, 3 (3 kerja) | lv9, 21 (21 kerja) | 65% → 65% |
-| gatherer (kota + kumpul) | b (sisakan 5 tukang) | 1 j 55 m (−3%) | 4 j 1 m (−1%) | 61 j 43 m (−1%) | +5% | 5 / 13 | 0 dari 13 (0%) | lv3, 3 (0 kerja) | lv9, 20 (15 kerja) | 65% → 64% |
-| raider (kota saja, hadiah kamp tidak dihitung) | a (semua ditugaskan) | 4 j 32 m (+3%) | 8 j 28 m (−3%) | 94 j 57 m (−4%) | +10% | 4 / 20 | 0 dari 20 (0%) | lv4, 4 (4 kerja) | lv9, 26 (26 kerja) | 38% → 40% |
-| raider (kota saja, hadiah kamp tidak dihitung) | b (sisakan 5 tukang) | 4 j 57 m (−6%) | 8 j 36 m (−5%) | 95 j 50 m (−5%) | +7% | 4 / 20 | 0 dari 20 (0%) | lv4, 4 (0 kerja) | lv9, 26 (21 kerja) | 38% → 34% |
+| builder (kota saja) | a (semua ditugaskan) | 4 j 26 m (+6%) | 8 j 1 m (+2%) | 84 j 45 m (+7%) | +6% | 9 / 0 | 0 dari 0 (0%) | lv4, 4 (4 kerja) | lv8, 11 (11 kerja) | 38% → 45% |
+| builder (kota saja) | b (sisakan 1/3 sebagai tukang) | 4 j 26 m (+6%) | 8 j 5 m (+1%) | 86 j 38 m (+5%) | +4% | 9 / 0 | 0 dari 0 (0%) | lv4, 4 (3 kerja) | lv8, 11 (8 kerja) | 38% → 41% |
+| gatherer (kota + kumpul) | a (semua ditugaskan) | 1 j 52 m (+0%) | 4 j 0 m (−0%) | 61 j 13 m (−0%) | +8% | 4 / 13 | 0 dari 13 (0%) | lv3, 3 (3 kerja) | lv8, 19 (19 kerja) | 65% → 66% |
+| gatherer (kota + kumpul) | b (sisakan 1/3 sebagai tukang) | 1 j 52 m (+0%) | 3 j 59 m (−0%) | 61 j 3 m (+0%) | +6% | 4 / 13 | 0 dari 13 (0%) | lv3, 3 (2 kerja) | lv8, 19 (13 kerja) | 65% → 65% |
+| raider (kota saja, hadiah kamp tidak dihitung) | a (semua ditugaskan) | 4 j 26 m (+6%) | 8 j 1 m (+2%) | 83 j 26 m (+9%) | +8% | 3 / 17 | 0 dari 17 (0%) | lv4, 4 (4 kerja) | lv8, 22 (22 kerja) | 38% → 45% |
+| raider (kota saja, hadiah kamp tidak dihitung) | b (sisakan 1/3 sebagai tukang) | 4 j 26 m (+6%) | 8 j 5 m (+1%) | 83 j 59 m (+8%) | +6% | 3 / 17 | 0 dari 17 (0%) | lv4, 4 (3 kerja) | lv8, 22 (15 kerja) | 38% → 41% |
 
 Acuan 11B-2 skenario c: Markas 6 3 j 59 m kota + kumpul; Markas 10 3,81 hari kota saja dan 2,55 hari kota + kumpul.
 
-### Grid tuas (strategi a)
+### "Atur ulang otomatis" (11C-2)
 
-| Varian | Builder Markas 6 / 10 | Gatherer Markas 6 / 10 | Raider Markas 6 / 10 | Produksi b / g / r | Ditolak g / r | Separuh atas Markas 7: raider / gatherer |
-| --- | --- | --- | --- | --- | --- | --- |
-| Pondok ×1,00, sumber ×1,00 | −9% / −15% | −2% / −8% | −16% / −11% | +7% / +10% / +11% | 0% / 22% | 1,31 / 1,05 hari |
-| Pondok ×1,00, sumber ×0,75 | −9% / −15% | −2% / −8% | −9% / −12% | +7% / +9% / +10% | 0% / 0% | 1,75 / 1,40 hari |
-| Pondok ×0,50, sumber ×1,00 | −3% / −6% | +0% / −4% | −7% / −4% | +7% / +10% / +11% | 0% / 16% | 1,31 / 1,05 hari |
-| Pondok ×0,50, sumber ×0,75 | −3% / −6% | +0% / −4% | −3% / −4% | +7% / +9% / +10% | 0% / 0% | 1,75 / 1,40 hari |
+Asumsi C menghitung ulang penugasan setiap jam. Opsi game "Atur ulang otomatis" menghitung ulang hanya saat Penyintas bertambah, Markas naik level, atau bangunan dengan slot kerja selesai di-upgrade. Simulasi yang sama dengan pemicu itu:
+
+| Profil | Strategi | Tiap jam (asumsi C) | Saat kejadian (opsi game) |
+| --- | --- | --- | --- |
+| builder (kota saja) | a | +2% / +7% | +2% / +7% |
+| builder (kota saja) | b | +1% / +5% | +1% / +5% |
+| gatherer (kota + kumpul) | a | −0% / −0% | −0% / −0% |
+| gatherer (kota + kumpul) | b | −0% / +0% | −0% / +0% |
+| raider (kota saja, hadiah kamp tidak dihitung) | a | +2% / +9% | +2% / +9% |
+| raider (kota saja, hadiah kamp tidak dihitung) | b | +1% / +8% | +1% / +8% |
+
+Selisih terbesar 0,25 poin persen: hasil opsi ini sama dengan asumsi C, jadi tidak perlu simulasi baru.
 
 ### Temuan
 
-- Bonus produksi Penyintas (+5–11% rata-rata waktu) terpakai untuk membayar Pondok, yang juga memakan slot antrean. Waktu ke Markas 6 dan Markas 10 tidak pernah turun lebih dari 10% di varian mana pun. Dengan Pondok berbiaya penuh, progres malah lebih lambat sampai ±15%, karena pemain di simulasi selalu menaikkan Pondok begitu kedatangan alami berhenti.
-- Pondok ×0,5 dan sumber ×0,75 membuat perlambatannya kecil (0–6%), penolakan hampir hilang, dan separuh atas kapasitas terisi dalam ±1,4–2 hari untuk kedua profil.
-- Kedatangan alami tiap 3 jam mengisi separuh bawah kapasitas dalam setengah sampai dua hari, tergantung level Pondok. Builder hanya mendapat Penyintas dari sini, jadi bonusnya paling kecil.
-- Raider di simulasi ini tidak menghitung hadiah sumber daya kamp (hanya Penyintas), jadi waktu Markas raider = kota saja. Rasio pendapatan raider ÷ gatherer (laporan 11B-1c) tidak berubah karena bonus produksi sama untuk keduanya. Pengurangan waktu latih/rawat (−5% per pekerja) tidak menambah laju serangan, karena serangan dibatasi stamina.
+- **Penyebab utama "pajak": penugasan Seimbang menyebar pekerja ke sumber daya yang bukan penghambat.** Seimbang membagi pekerja menurut produksi, padahal waktu tunggu Markas berikutnya hampir selalu ditentukan satu sumber daya (sebagian besar Pangan). Bonus di sumber daya lain hanya menumpuk di gudang. Prioritas "Paling kurang untuk Markas berikutnya" menaruh pekerja di sumber daya penghambat, dan itu yang membuat builder dan raider menjadi lebih cepat.
+- Aturan Pondok yang agresif (selalu dinaikkan sampai level Markas) dan biaya Pondok ikut memperlambat, karena Pondok bersaing dengan Markas untuk sumber daya dan slot antrean. Pondok ≤ Markas − 1 dan biaya ±¼ Barak menghilangkan sebagian besar beban itu.
+- Gatherer tetap ±0%: progresnya dibatasi antrean bangun, bukan sumber daya. Keputusan: diterima (peran gatherer sengaja berbeda).
+- Bonus 9% (bukan 10%) menjaga Markas 10 di bawah +10% untuk semua profil. Penolakan karena Pondok penuh tetap 0% di simulasi.
+- Raider di simulasi ini tidak menghitung hadiah sumber daya kamp (hanya Penyintas), jadi waktu Markas raider = kota saja. Pengurangan waktu latih/rawat (−5% per pekerja) tidak menambah laju serangan, karena serangan dibatasi stamina.
 
 ## Fase 11B-2: antrean kedua, percepatan, anggaran
 

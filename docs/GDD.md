@@ -345,7 +345,7 @@ Panel "Daftar plot" sementara (Fase 11A-1) sudah dihapus.
 **Pondok Penyintas**
 - Satu instans di plot Pondok (Pusat). Kota baru mulai dengan Pondok lv1 dan 2 Penyintas menganggur.
 - Kota lama mendapat Pondok lv1 dan 4 Penyintas, sekali saja (tanpa level gratis).
-- Kelas bangunan non-produksi P5 dengan basis seperti Barak (keputusan K1). Level ≤ Markas.
+- Kelas bangunan non-produksi P5 dengan basis seperti Barak (keputusan K1), lalu biayanya diturunkan menjadi sekitar seperempat basis Barak pada balancing 11C (Pangan 40 / Obsidian 30 di lv1). Level ≤ Markas.
 - Kapasitas lv1–10: 4 / 6 / 8 / 10 / 12 / 15 / 18 / 22 / 26 / 30.
 
 **Sumber** (satu pintu `grantSurvivors`, semua tercatat di ledger Penyintas)
@@ -356,16 +356,24 @@ Panel "Daftar plot" sementara (Fase 11A-1) sudah dihapus.
 3. Temuan saat march kumpul pulang: peluang = min(batas, muatan terkirim ÷ angka acuan).
 4. Hadiah quest 11E (fungsinya sudah siap).
 - Kelebihan di atas kapasitas ditolak dan dicatat di laporan pertempuran atau kumpul.
-- Angka kalibrasi di laporan balancing "Fase 11C". Sasarannya:
+- Angka final (kandidat C, 2026-11-18):
+  - kedatangan alami tiap 3 jam;
+  - penyelamatan per kemenangan kamp lv1–8: 0,03 / 0,03 / 0,05 / 0,10 / 0,19 / 0,30 / 0,38 / 0,45;
+  - temuan saat kumpul: min(0,3, muatan ÷ 55.000);
+  - bonus produksi per pekerja +9%;
+  - biaya Pondok ±¼ basis Barak.
+- Rincian di laporan balancing "Fase 11C". Sasarannya:
   - separuh atas kapasitas terisi ±1–2 hari bermain aktif;
   - raider ÷ gatherer 0,8–1,2;
-  - penolakan jarang bagi pemain yang menaikkan Pondok.
+  - penolakan jarang bagi pemain yang menaikkan Pondok;
+  - dengan semua Penyintas bekerja: 2–8% lebih cepat ke Markas 10 dan tidak pernah lebih lambat ke Markas 6. Gatherer ±0% diterima, karena progresnya dibatasi antrean bangun, bukan sumber daya.
+- **Temuan balancing 11C:** balance pertama (2026-11-17) membuat Penyintas terasa seperti pajak (progres sampai 7% lebih lambat). Penyebab utamanya: penugasan Seimbang menyebar pekerja ke sumber daya yang bukan penghambat, padahal waktu tunggu Markas berikutnya hampir selalu ditentukan satu sumber daya. Karena itu pilihan bawaan "Atur otomatis" adalah "Paling kurang untuk Markas berikutnya" (11C-2). Pondok yang selalu dinaikkan sampai level Markas dan biayanya ikut memperlambat.
 
 **Slot kerja dan efek**
 - Slot per instans: 1 di lv1–3, 2 di lv4–7, 3 di lv8–10.
 - Bangunan dengan slot: Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (per instans), Barak, Rumah Sakit Lapangan. Markas, Gudang, Pondok, dan Pasar tidak punya slot.
 - Efek per pekerja:
-  - produksi instans +10% (dikalibrasi dalam rentang 6–10%);
+  - produksi instans +9% (dikalibrasi dalam rentang 6–10%);
   - Barak −5% waktu latih;
   - Rumah Sakit −5% waktu rawat.
 - Penyintas menganggur adalah tukang: +1% kecepatan bangun per orang (maks +10%) untuk kedua antrean.

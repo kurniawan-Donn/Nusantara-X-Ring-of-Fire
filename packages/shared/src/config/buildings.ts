@@ -70,10 +70,12 @@ export const BUILDINGS: Readonly<Record<BuildingKey, BuildingConfig>> = {
     baseCost: cost(120, 100, 0),
     baseDurationSec: 30,
   },
-  // Phase 11C (decision K1): non-production class with the P5 curves, Barracks-like base.
+  // Phase 11C (decision K1): non-production class with the P5 curves, Barracks-like base; the 11C
+  // balance (2026-11-18, candidate C) set it to about a quarter of the Barracks base: the Lodge
+  // competes with the HQ for resources and a build queue, and must not turn survivors into a tax.
   survivor_lodge: {
     key: 'survivor_lodge',
-    baseCost: cost(150, 120, 0),
+    baseCost: cost(40, 30, 0),
     baseDurationSec: 30,
   },
 };

@@ -101,6 +101,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Lencana selalu berada di atas puncak bangunannya, sehingga tidak tertutup bangunan di depannya.
 
 ### Balancing
+- Penyintas (laporan balancing "Fase 11C"):
+  - biaya Pondok Penyintas sekitar seperempat basis Barak (Pangan 40 / Obsidian 30 di lv1), karena Pondok bersaing dengan Markas untuk sumber daya dan antrean;
+  - bonus produksi per pekerja +9%;
+  - penyelamatan per kemenangan kamp lv1–8 menjadi 0,03 / 0,03 / 0,05 / 0,10 / 0,19 / 0,30 / 0,38 / 0,45, dan temuan saat kumpul min(0,3, muatan ÷ 55.000), sehingga separuh atas kapasitas Pondok terisi dalam ±1,5–2 hari bermain aktif dan Penyintas jarang ditolak karena Pondok penuh.
 - Isi peti disesuaikan dengan anggaran percepatan (laporan balancing "Fase 11B-2"):
   - Peti Ash Walker berisi 1 item (sebelumnya 2); peluang mendapat peti per level kamp tidak berubah;
   - Peti Bara Letusan berisi 2 item (sebelumnya 3) dengan minimal 1 item uncommon, tanpa percepatan 3 jam dan 8 jam, dan percepatan 1 jam lebih jarang; paket sumber dayanya rata-rata tetap.

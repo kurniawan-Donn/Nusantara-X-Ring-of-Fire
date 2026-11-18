@@ -17,8 +17,8 @@ import type { PrismaClient } from '../generated/prisma/client';
 import { createReport } from '../march/common';
 import { catchUpCity, isBuildingKey, type Db } from './engine';
 
-/** Fields for `city.create`: the starting buildings on their plots, already on the current layout. */
-export function newCityLayout() {
+/** Fields for `city.create` at server time `at`: the starting buildings on their plots, already on the current layout. */
+export function newCityLayout(at: Date) {
   // Phase 11C: the Lodge comes with the starting buildings; 2 idle survivors (ledger starts there).
   // Natural arrivals wait for Lodge level 2 (decision K2): the level-1 natural limit is 2.
   const start = SURVIVORS.newCity.survivors;
@@ -26,7 +26,7 @@ export function newCityLayout() {
     layoutVersion: CITY_LAYOUT.version,
     buildings: { create: startingBuildings() },
     survivors: start,
-    survivorLedger: { create: [{ delta: start, total: start, source: 'natural', idempotencyKey: SURVIVORS.newCity.grantKey }] },
+    survivorLedger: { create: [{ delta: start, total: start, source: 'natural', idempotencyKey: SURVIVORS.newCity.grantKey, createdAt: at }] },
   };
 }
 

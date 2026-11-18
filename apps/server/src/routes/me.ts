@@ -60,7 +60,7 @@ export function registerMeRoutes(app: FastifyInstance, deps: MeRouteDeps): void 
             playerId: current.id,
             zone: STARTING_ZONE,
             resources: { create: { ...STARTING_RESOURCES, lastUpdatedAt: now() } },
-            ...newCityLayout(),
+            ...newCityLayout(now()),
           },
         });
         if (!(await placeCity(tx, city.id, world, rng))) {

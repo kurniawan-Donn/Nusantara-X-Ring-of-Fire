@@ -100,7 +100,16 @@ export interface SurvivorSim {
   profile: SurvivorProfile;
   /** Strategy (b): keep this many idle as builders (0 = strategy a, all assigned). */
   reserveIdle: number;
-  priority?: AutoAssignPriority;
+  /** 'scarcest' = the resource with the longest wait for the next HQ upgrade, re-picked every hour. */
+  priority?: AutoAssignPriority | 'scarcest';
+  /** Strategy (b) variant: keep this share of the survivors idle (instead of a fixed `reserveIdle`). */
+  reserveShare?: number;
+  /**
+   * When the assignment is re-planned: 'hourly' (default, every loop step, at least once per game hour)
+   * or 'events' (the game's "Atur ulang otomatis": only when survivors grow, the HQ levels up, or a
+   * building with work slots finishes an upgrade).
+   */
+  reassign?: 'hourly' | 'events';
   /** Raise the Lodge (before other picks) once survivors reach capacity − this… */
   lodgeWhenFree: number;
   /** …or, with 'natural', as soon as natural arrivals stop (survivors ≥ natural limit). */
@@ -336,11 +345,31 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   const lodgeLevel = () => levelOf(buildings, 'survivor_lodge');
   const workerCount = () => [...workers.values()].reduce((a, b) => a + b, 0);
   const withWorkers = () => buildings.map((b) => ({ ...b, workers: workers.get(b.id) ?? 0 }));
+  let assignKey = '';
   const assign = () => {
     if (!sv) return;
+    if (sv.reassign === 'events') {
+      const key = `${svTotal}|${buildings.filter((b) => b.key === 'hq' || SURVIVORS.slotBuildings.includes(b.key)).map((b) => `${b.id}:${b.level}`).join(',')}`;
+      if (key === assignKey) return;
+      assignKey = key;
+    }
     const inst = buildings.map((b) => ({ id: b.id, plotId: b.plotId, key: b.key, level: b.level, workers: 0 }));
     const base = productionWithWorkers(buildings, bonuses, 0).base;
-    workers = planAutoAssign(inst, svTotal, sv.priority ?? 'balanced', sv.reserveIdle, base);
+    let priority: AutoAssignPriority = sv.priority === 'scarcest' || !sv.priority ? 'balanced' : sv.priority;
+    if (sv.priority === 'scarcest') {
+      const hqNow = levelOf(buildings, 'hq');
+      const goal = costOf('hq', Math.min(ECONOMY.maxBuildingLevel, hqNow + 1));
+      let worst = -1;
+      for (const r of RESOURCE_KEYS) {
+        const wait = base[r] > 0 ? Math.max(0, goal[r] - amounts[r]) / base[r] : goal[r] > amounts[r] ? Infinity : 0;
+        if (wait > worst) {
+          worst = wait;
+          priority = r;
+        }
+      }
+    }
+    const reserve = sv.reserveShare !== undefined ? Math.floor(svTotal * sv.reserveShare) : sv.reserveIdle;
+    workers = planAutoAssign(inst, svTotal, priority, reserve, base);
   };
   assign();
   /** Arrivals over `dt` game ms (natural while below its limit; activity refused above capacity). */

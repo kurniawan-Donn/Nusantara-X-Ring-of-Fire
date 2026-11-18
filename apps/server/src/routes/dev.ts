@@ -341,7 +341,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
           playerId: bot.id,
           zone: body.zone,
           resources: { create: { ...body.resources, lastUpdatedAt: at } },
-          ...newCityLayout(),
+          ...newCityLayout(at),
           troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
         },
       });
@@ -394,7 +394,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
               playerId: bot.id,
               zone: body.zone,
               resources: { create: { ...body.resources, lastUpdatedAt: at } },
-              ...newCityLayout(),
+              ...newCityLayout(at),
               troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
             },
           });

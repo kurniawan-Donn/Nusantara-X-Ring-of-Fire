@@ -42,7 +42,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] Produksi ×0,93 di level tepat sebelum plot ketiga terbuka (Ladang M2, Tambang M4, Kilang M5, Sumur M8). Konsekuensi syarat monoton; kota lama di posisi itu dibayar kompensasi sekali saat migrasi.
 - [ ] `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan (ditetapkan di peta 11A-1).
 
-- [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17 (data, server, migrasi, simulasi). Angka final di laporan balancing "Fase 11C" menunggu persetujuan sebelum commit `balance:`. Berikutnya 11C-2 (UI, bot, uji bot TIME_SCALE 60, FPS).
+- [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17 (data, server, migrasi, simulasi), dan angka final kandidat C diterapkan 2026-11-18 (commit `balance:`; laporan "Fase 11C"; menggantikan balance pertama yang terasa seperti pajak). Berikutnya 11C-2 (UI, bot, uji bot TIME_SCALE 60, FPS). Hasil C bergantung pada prioritas "Paling kurang untuk Markas berikutnya": di simulasi builder/raider 5–9% lebih cepat ke Markas 10, gatherer ±0%. Amati di sesi bermain apakah bonusnya terasa dan apakah pemain mengganti prioritas ke Seimbang (yang kembali lebih lambat).
 - [ ] **11E: kemajuan quest dari data tersimpan** (keputusan K5, 11C): event bus `survivor_rescued` / `survivor_found` / `survivor_assigned` / `pondok_upgraded` hanya ada di memori dan dikirim setelah commit. Event bisa hilang kalau server mati tepat setelah commit. Kemajuan quest harus dihitung dari ledger, level bangunan, dan laporan; event hanya pemicu pembaruan.
 - [ ] **Gambar reruntuhan Pondok** (`ruins/survivor_lodge@2x.png`) tidak dipakai lagi sejak Pondok menjadi bangunan (11C). Hapus atau pakai ulang di render berikutnya. Gambar Pondok sendiri masih placeholder.
 

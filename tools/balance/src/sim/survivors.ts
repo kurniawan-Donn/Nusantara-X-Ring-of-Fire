@@ -92,20 +92,31 @@ export function productionWithWorkers(
 export const sumAmounts = (a: ResourceAmounts) => RESOURCE_KEYS.reduce((s, r) => s + a[r], 0);
 
 
-/**
- * Calibration proposal of Phase 11C (checkpoint before the `balance:` commit; NOT in the config yet).
- * Grid in BALANCING_REPORT "Fase 11C": Lodge cost × {1, 0.5, 0.3}, sources × {1, 0.75}, Lodge up to
- * the HQ or one level below. Chosen: half-price Lodge, sources × 0.75 (rescue lv6 slightly up so
- * raider ÷ gatherer stays ≥ 0.8 at HQ 7), Lodge raised with the HQ as soon as natural arrivals stop.
- */
-export const PROPOSED_SURVIVORS: SurvivorParams = {
+/** Draft numbers of the 11C plan (before the balance commit), kept for the report's comparison. */
+export const DRAFT_SURVIVORS: SurvivorParams = {
   ...CONFIG_SURVIVORS,
   naturalIntervalSeconds: 3 * 3600,
   productionBonusPerWorker: 0.1,
-  rescuePerWin: [0.03, 0.03, 0.05, 0.1, 0.19, 0.3, 0.38, 0.45],
-  found: { loadForFull: 55_000, maxChance: 0.3 },
+  rescuePerWin: [0.04, 0.04, 0.07, 0.14, 0.25, 0.36, 0.5, 0.6],
+  found: { loadForFull: 40_000, maxChance: 0.3 },
 };
-/** Lodge cost factor of the proposal (on the Barracks-like P5 base of decision K1). */
-export const PROPOSED_LODGE_COST = 0.5;
-/** Player rule of the simulation: raise the Lodge when natural arrivals stop, up to the HQ level. */
-export const LODGE_RULE = { lodgeWhenFree: 1, lodgeTrigger: 'natural' as const, lodgeBelowHq: 0 };
+/** Lodge base costs (Food / Obsidian) compared in the report; the config holds the final one. */
+export const DRAFT_LODGE_BASE = { food: 150, obsidian: 120 }; // = Barracks (decision K1)
+export const FIRST_BALANCE_LODGE_BASE = { food: 75, obsidian: 60 }; // first balance (2026-11-17, replaced)
+/** First balance numbers (2026-11-17, replaced by candidate C): +10% per worker. */
+export const FIRST_BALANCE_SURVIVORS: SurvivorParams = { ...CONFIG_SURVIVORS, productionBonusPerWorker: 0.1 };
+/** Final numbers (candidate C, decided 2026-11-18) = the config. */
+export const PROPOSED_SURVIVORS: SurvivorParams = CONFIG_SURVIVORS;
+
+export interface LodgeRule {
+  lodgeWhenFree: number;
+  lodgeTrigger: 'full' | 'natural';
+  lodgeBelowHq: number;
+}
+/**
+ * Player rule of the simulation (candidate C): raise the Lodge when natural arrivals stop, but keep it
+ * at least one level below the HQ (the HQ goes first).
+ */
+export const LODGE_RULE: LodgeRule = { lodgeWhenFree: 1, lodgeTrigger: 'natural', lodgeBelowHq: 1 };
+/** Rule of the first balance (2026-11-17): Lodge up to the HQ level. */
+export const FIRST_BALANCE_LODGE_RULE: LodgeRule = { ...LODGE_RULE, lodgeBelowHq: 0 };
