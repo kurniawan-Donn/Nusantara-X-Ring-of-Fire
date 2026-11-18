@@ -19,6 +19,7 @@ import { HudSlot } from '../ui/HudLayout';
 import { DevPlotTools } from './DevPlotTools';
 import { DevItemTools } from './DevItemTools';
 import { DevServerTools } from './DevServerTools';
+import { DevSurvivorTools } from './DevSurvivorTools';
 
 const LAND_ZONES = ZONE_KEYS.filter((z) => z !== 'alas_strait');
 /** Defaults for a quick test opponent. */
@@ -218,6 +219,7 @@ export function DevPanel({ onShowOnMap }: { onShowOnMap: (tile: { x: number; y: 
       </section>
 
       <DevItemTools busy={busy} run={run} />
+      {city && <DevSurvivorTools city={city} busy={busy} run={run} onDone={() => setMessage(t('dev.panel.done'))} />}
       {city && <DevPlotTools city={city} busy={busy} run={run} onDone={() => setMessage(t('dev.panel.done'))} onFilled={(count) => setMessage(t('dev.panel.fillPlotsDone', { count }))} />}
 
       <section className="panel-section">

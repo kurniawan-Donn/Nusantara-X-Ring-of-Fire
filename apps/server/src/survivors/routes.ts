@@ -1,17 +1,20 @@
 import type { FastifyInstance } from 'fastify';
 import {
   assignWorkersRequestSchema,
+  autoAssignPlan,
   autoAssignRequestSchema,
+  autoSettingsRequestSchema,
   checkAssign,
-  cityEconomy,
   devSurvivorLedgerResponseSchema,
   devSurvivorNextRequestSchema,
   devSurvivorsRequestSchema,
   devWorkersRequestSchema,
-  planAutoAssign,
   scaleDuration,
+  type AutoAssignPriority,
+  type CityState,
   type SurvivorLedgerEntry,
 } from '@nusantarax/shared';
+import type { Db } from '../city/engine';
 import { requirePlayer } from '../auth/session';
 import { parseInput, sendError } from '../http';
 import { createCityHandler, refused, type CityRouteDeps } from '../routes/cityMutation';
@@ -24,7 +27,9 @@ import { changeSurvivorsDev } from './store';
  * repeated request gives the same city: the idempotency key is accepted for symmetry with the
  * other intents and needs no storage.
  * - POST /api/city/survivors/assign { buildingId, workers, idempotencyKey }
- * - POST /api/city/survivors/auto   { priority, reserveIdle, idempotencyKey }
+ * - POST /api/city/survivors/auto   { priority, reserveIdle, idempotencyKey } (the choice is remembered per city)
+ * - POST /api/city/survivors/auto-settings { priority, reserveIdle, reassign, idempotencyKey }
+ *   ("Atur ulang otomatis" on/off; turning it on plans at once)
  */
 export function registerSurvivorRoutes(app: FastifyInstance, deps: CityRouteDeps): void {
   const handle = createCityHandler(app, deps);
@@ -44,18 +49,35 @@ export function registerSurvivorRoutes(app: FastifyInstance, deps: CityRouteDeps
   app.post('/api/city/survivors/auto', async (request, reply) => {
     const body = parseInput(autoAssignRequestSchema, request.body, reply);
     if (!body) return reply;
-    return handle(request, reply, async ({ tx, state, playerId, afterCommit }) => {
-      // Weights from the production without workers (the plan does not depend on the old assignment).
-      const base = cityEconomy(state.buildings.map((b) => ({ ...b, workers: 0 })), null).productionPerHour;
-      const plan = planAutoAssign(state.buildings, state.survivors.total, body.priority, body.reserveIdle, base);
-      for (const b of state.buildings) {
-        const target = plan.get(b.id) ?? 0;
-        if (target !== b.workers) await tx.building.update({ where: { id: b.id }, data: { workers: target } });
-      }
+    return handle(request, reply, async ({ tx, state, cityId, playerId, afterCommit }) => {
+      await tx.city.update({ where: { id: cityId }, data: { autoAssignPriority: body.priority, autoAssignReserve: body.reserveIdle } });
+      await applyPlan(tx, state, body.priority, body.reserveIdle);
       afterCommit(() => app.gameEvents.emit({ type: 'survivor_assigned', playerId, buildingId: null, workers: null }));
       return { ok: true };
     });
   });
+
+  app.post('/api/city/survivors/auto-settings', async (request, reply) => {
+    const body = parseInput(autoSettingsRequestSchema, request.body, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, state, cityId, playerId, afterCommit }) => {
+      await tx.city.update({ where: { id: cityId }, data: { autoAssignPriority: body.priority, autoAssignReserve: body.reserveIdle, autoReassign: body.reassign } });
+      if (body.reassign) {
+        await applyPlan(tx, state, body.priority, body.reserveIdle);
+        afterCommit(() => app.gameEvents.emit({ type: 'survivor_assigned', playerId, buildingId: null, workers: null }));
+      }
+      return { ok: true };
+    });
+  });
+}
+
+/** Applies the "Atur otomatis" plan to a caught-up city (weights from production without workers). */
+async function applyPlan(tx: Db, state: CityState, priority: AutoAssignPriority, reserveIdle: number): Promise<void> {
+  const { plan } = autoAssignPlan(state.buildings, state.survivors.total, priority, reserveIdle, state.resources);
+  for (const b of state.buildings) {
+    const target = plan.get(b.id) ?? 0;
+    if (target !== b.workers) await tx.building.update({ where: { id: b.id }, data: { workers: target } });
+  }
 }
 
 /** Development only (registered with devTools): survivors, next arrival, workers, ledger. */

@@ -39,6 +39,7 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import { bonusesForPlayer } from '../alliance/territory';
 import { parseMarch, toMarchView } from '../march/store';
 import { eruptionWindows, gatherPauses, readEruptionView } from '../world/eruption';
+import { autoSettingsOf, replanWorkers, triggersReassign, writeWorkers } from '../survivors/auto';
 
 /** The client inside an interactive transaction. */
 export type Db = Prisma.TransactionClient;
@@ -159,6 +160,10 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   const buildings = instancesOf(city.buildings);
   // v1.0 city not migrated yet: production follows the frozen v1.0 formulas (Phase 11A-1).
   const legacy = isLegacyCity(city);
+  // Phase 11C-2 "Atur ulang otomatis": re-plan in memory at each trigger, store the workers at the end.
+  const auto = autoSettingsOf(city);
+  const autoOn = auto.reassign && !legacy;
+  const storedWorkers = new Map(buildings.map((b) => [b.id, b.workers]));
   const nowMs = now.getTime();
   const events: DueEvent[] = [];
 
@@ -236,7 +241,8 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   };
 
   // Phase 11C: natural survivor arrivals, in time order with the queues (a Lodge finishing raises the
-  // limit). Arrivals do not change production (newcomers are idle), so only the count moves.
+  // limit). Arrivals do not change production (newcomers are idle), so only the count moves — unless
+  // "Atur ulang otomatis" is on: then production is settled to each arrival and the workers re-planned.
   let survivors = city.survivors;
   let nextAt = city.survivorsNextAt?.getTime() ?? null;
   const naturalStart = survivors;
@@ -244,8 +250,16 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   const advanceArrivals = (target: number) => {
     const cap = naturalCap(lodgeLevel());
     const run = naturalArrivals(survivors, nextAt, target, cap, timeScale);
-    survivors += run.arrivals.length;
     nextAt = run.nextAtMs;
+    if (!autoOn) {
+      survivors += run.arrivals.length;
+      return;
+    }
+    for (const arrival of run.arrivals) {
+      settleTo(arrival);
+      survivors++;
+      replanWorkers(buildings, survivors, auto, amounts);
+    }
   };
   /** Below the natural limit with nothing scheduled (Lodge raised, or a fresh city): start counting at `from`. */
   const schedule = (from: number) => {
@@ -255,14 +269,16 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
 
   const completed: CompletedItem[] = [];
   for (const event of events) {
-    settleTo(event.at);
     if (!legacy) advanceArrivals(event.at);
+    settleTo(event.at);
     const item = await event.apply();
     if (item) completed.push(item);
     if (!legacy && item?.kind === 'building' && item.buildingKey === 'survivor_lodge') schedule(event.at);
+    if (autoOn && item?.kind === 'building' && triggersReassign(item.buildingKey)) replanWorkers(buildings, survivors, auto, amounts);
   }
-  settleTo(nowMs);
   if (!legacy) advanceArrivals(nowMs);
+  settleTo(nowMs);
+  if (autoOn) await writeWorkers(db, buildings, storedWorkers);
 
   await db.resources.update({ where: { cityId }, data: { ...amounts, lastUpdatedAt: new Date(at) } });
   const survivorData = {
@@ -354,7 +370,10 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
 }
 
 /** Survivors of a city for CityState (Phase 11C). */
-export function survivorsView(city: { survivors: number; survivorsNextAt: Date | null }, buildings: readonly BuildingInstance[]): SurvivorsView {
+export function survivorsView(
+  city: { survivors: number; survivorsNextAt: Date | null; autoAssignPriority: string; autoAssignReserve: number; autoReassign: boolean },
+  buildings: readonly BuildingInstance[],
+): SurvivorsView {
   const lodge = levelOf(buildings, 'survivor_lodge');
   const working = totalWorkers(buildings);
   const idle = Math.max(0, city.survivors - working);
@@ -365,6 +384,7 @@ export function survivorsView(city: { survivors: number; survivorsNextAt: Date |
     naturalCap: naturalCap(lodge),
     nextArrivalAt: city.survivorsNextAt ? city.survivorsNextAt.toISOString() : null,
     idleBuildBonus: idleBuildBonus(idle),
+    auto: autoSettingsOf(city),
   };
 }
 

@@ -157,6 +157,69 @@ describe('workers', () => {
   });
 });
 
+describe('"Atur otomatis" settings and "Atur ulang otomatis" (11C-2)', () => {
+  const workersOn = async (prefix: string) => (await getCity()).buildings.filter((b) => b.plotId.startsWith(prefix)).reduce((n, b) => n + b.workers, 0);
+  const working = async () => (await getCity()).buildings.reduce((n, b) => n + b.workers, 0);
+  beforeEach(async () => {
+    await setBuilding(ctx.prisma, cityId, 'hq', 6);
+    await setBuilding(ctx.prisma, cityId, 'survivor_lodge', 6);
+    await setBuilding(ctx.prisma, cityId, 'warehouse', 6);
+    for (const k of ['ash_farm', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well'] as const) await setBuilding(ctx.prisma, cityId, k, 3);
+    // Only Food is missing for HQ 7: "scarcest" means Food.
+    await ctx.prisma.resources.updateMany({ data: { food: 0, obsidian: 90_000, sulfur: 90_000, geothermal: 90_000, lastUpdatedAt: clock } });
+  });
+
+  it('defaults to "scarcest"; the choice is remembered per city; scarcest puts workers on the bottleneck', async () => {
+    expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 0, reassign: false });
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 3 } });
+    expect((await post('/api/city/survivors/auto', { priority: 'scarcest', reserveIdle: 1, idempotencyKey: key() })).statusCode).toBe(200);
+    expect(await workersOn('ash_farm')).toBe(1); // one farm at lv3 = 1 slot, then spread
+    expect(await working()).toBe(2);
+    expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 1, reassign: false });
+  });
+
+  it('off: arrivals stay idle; on: plans at once, then re-plans at each natural arrival', async () => {
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 2, survivorsNextAt: new Date(clock.getTime() + INTERVAL) } });
+    advance(INTERVAL);
+    expect(await working()).toBe(0);
+    expect((await getCity()).survivors.total).toBe(3);
+    expect((await post('/api/city/survivors/auto-settings', { priority: 'scarcest', reserveIdle: 0, reassign: true, idempotencyKey: key() })).statusCode).toBe(200);
+    expect(await working()).toBe(3);
+    advance(INTERVAL * 2);
+    // 4 work slots (four lv3 instances): the 4th arrival works, the 5th stays idle (builder).
+    expect((await getCity()).survivors).toMatchObject({ total: 5, idle: 1, auto: { reassign: true } });
+    expect(await working()).toBe(4);
+  });
+
+  it('on: survivors granted outside catch-up re-plan; manual changes are allowed and overwritten at the next trigger', async () => {
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 1 } });
+    await post('/api/city/survivors/auto-settings', { priority: 'food', reserveIdle: 0, reassign: true, idempotencyKey: key() });
+    expect(await workersOn('ash_farm')).toBe(1);
+    const geo = (await getCity()).buildings.find((b) => b.key === 'geothermal_well')!;
+    await post('/api/city/survivors/assign', { buildingId: (await getCity()).buildings.find((b) => b.key === 'ash_farm' && b.workers > 0)!.id, workers: 0, idempotencyKey: key() });
+    expect((await post('/api/city/survivors/assign', { buildingId: geo.id, workers: 1, idempotencyKey: key() })).statusCode).toBe(200);
+    expect(await workersOn('geothermal_well')).toBe(1);
+    await post('/api/dev/survivors', { delta: 1 });
+    expect(await workersOn('ash_farm')).toBeGreaterThanOrEqual(1);
+    expect(await working()).toBe(2);
+  });
+
+  it('on: an upgrade of a building with work slots finishing re-plans (the new slot gets a worker)', async () => {
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 30 } });
+    await setBuilding(ctx.prisma, cityId, 'survivor_lodge', 10);
+    await post('/api/city/survivors/auto-settings', { priority: 'food', reserveIdle: 0, reassign: true, idempotencyKey: key() });
+    const before = await working();
+    const farm = (await getCity()).buildings.find((b) => b.key === 'ash_farm' && b.level === 3)!;
+    await ctx.prisma.resources.updateMany({ data: { food: 90_000 } });
+    expect((await post(`/api/city/buildings/${farm.id}/upgrade`)).statusCode).toBe(200);
+    const row = await ctx.prisma.buildingUpgrade.findFirstOrThrow();
+    advance(row.endsAt.getTime() - clock.getTime() + 1);
+    const city = await getCity();
+    expect(city.buildings.find((b) => b.id === farm.id)).toMatchObject({ level: 4, workers: 2 });
+    expect(await working()).toBe(before + 1);
+  });
+});
+
 describe('time bonuses are locked when a queue starts', () => {
   it('build: idle builders at the start; moving workers later does not change endsAt', async () => {
     await setBuilding(ctx.prisma, cityId, 'hq', 4);

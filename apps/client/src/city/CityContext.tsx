@@ -15,6 +15,7 @@ import {
   type SpeedupMode,
   type SpeedupPreview,
   type SpeedupQueue,
+  type AutoAssignPriority,
   type TrainRequest,
   type UnitStack,
 } from '@nusantarax/shared';
@@ -57,6 +58,12 @@ export interface CityApi {
   freeFinish: (slot: number, requestKey: string) => Promise<void>;
   /** Re-reads the city from the server. */
   refresh: () => Promise<void>;
+  /** Phase 11C-2: workers of one instance (an absolute count, safe to repeat). */
+  assignWorkers: (buildingId: string, workers: number, requestKey: string) => Promise<void>;
+  /** "Atur otomatis" with a priority and builders kept idle (the choice is remembered per city). */
+  autoAssign: (priority: AutoAssignPriority, reserveIdle: number, requestKey: string) => Promise<void>;
+  /** "Atur ulang otomatis" on/off with the priority and reserve to use (on = plans at once). */
+  setAutoSettings: (priority: AutoAssignPriority, reserveIdle: number, reassign: boolean, requestKey: string) => Promise<void>;
   train: (request: TrainRequest) => Promise<void>;
   cancelTraining: () => Promise<void>;
   heal: (items: UnitStack[]) => Promise<void>;
@@ -173,6 +180,10 @@ export function CityProvider({ children }: { children: ReactNode }) {
       freeFinish: async (slot, requestKey) => {
         await postSpeedup(`/api/city/queue/${slot}/free-finish`, { idempotencyKey: requestKey });
       },
+      assignWorkers: (buildingId, workers, requestKey) => post('/api/city/survivors/assign', { buildingId, workers, idempotencyKey: requestKey }),
+      autoAssign: (priority, reserveIdle, requestKey) => post('/api/city/survivors/auto', { priority, reserveIdle, idempotencyKey: requestKey }),
+      setAutoSettings: (priority, reserveIdle, reassign, requestKey) =>
+        post('/api/city/survivors/auto-settings', { priority, reserveIdle, reassign, idempotencyKey: requestKey }),
       train: (request) => post('/api/city/training', request),
       cancelTraining: () => post('/api/city/training/cancel'),
       heal: (items) => post('/api/city/healing', { items }),

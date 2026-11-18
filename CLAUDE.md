@@ -525,6 +525,20 @@ Penyintas dan Pondok Penyintas (Fase 11C-1):
   - Pembanding di laporan: `DRAFT_SURVIVORS`, `FIRST_BALANCE_*` (balance pertama), dan tabel penyebab langkah demi langkah. Temuan: penugasan Seimbang menyebar pekerja ke sumber daya yang bukan penghambat.
 - Client 11C-1 hanya minimal: warna placeholder + sprite Pondok (`assets:placeholders`), toast `survivors.toast.*`. UI lengkap dan bot di 11C-2.
 
+Penyintas: UI, atur ulang otomatis, bot (Fase 11C-2):
+- **Shared:** `formulas/scarcity.ts` = SATU sumber untuk "sumber daya paling kurang": `scarcestResource(goal, amounts, perHour)` (tunggu = kekurangan ÷ produksi; seri → urutan `RESOURCE_KEYS`), `nextHqGoal`, `scarcestForNextHq`, `resolveAutoPriority` ('scarcest' → sumber daya itu, atau 'balanced' kalau tidak ada kekurangan/Markas 10), `autoAssignPlan` (rencana lengkap; bobot dari produksi TANPA pekerja). Dipakai server, client (petunjuk), bot, simulasi balance (`sim/queues.ts`), dan nanti `recommendUpgrades` 11C-UI.
+  - `AUTO_ASSIGN_PRIORITIES` diawali `'scarcest'` (`DEFAULT_AUTO_PRIORITY`); `planAutoAssign` hanya menerima `ResolvedAutoPriority`.
+  - `assignmentMoves` (maks(pekerja dicabut, pekerja ditempatkan)) dan `priorityHint(…, SURVIVOR_HINT_MIN_MOVES = 2)` untuk petunjuk panel Pondok.
+- **Skema (migrasi `survivor_auto`):** `City.autoAssignPriority` (bawaan `scarcest`), `autoAssignReserve`, `autoReassign` (bawaan mati). `CityState.survivors.auto = { priority, reserveIdle, reassign }`.
+- **Server:** `survivors/auto.ts` (`autoSettingsOf`, `triggersReassign` = Markas + `slotBuildings`, `replanWorkers` di memori, `writeWorkers`).
+  - **Aturan wajib:** dengan `autoReassign`, `catchUpCity` memproses kedatangan alami SATU PER SATU pada waktunya (settle produksi → +1 → rencana ulang), dan merencanakan ulang setelah upgrade Markas/bangunan berslot selesai; pekerja ditulis di akhir. Loop kini memanggil `advanceArrivals(event.at)` SEBELUM `settleTo(event.at)`.
+  - `grantSurvivors` memanggil `reassignIfAuto` (`survivors/store.ts`) kalau ada yang masuk; hanya bertindak kalau produksi kota sudah di-settle ke `at` (semua pemanggil men-catch-up kota lebih dulu).
+  - Rute: `POST /api/city/survivors/auto` kini juga menyimpan prioritas + N; `POST /api/city/survivors/auto-settings { priority, reserveIdle, reassign, idempotencyKey }` (nyala = langsung diterapkan).
+  - `newCityLayout(at)`: baris ledger kota baru memakai jam server.
+- **Client:** `city/survivorsView.ts` (murni, diuji: `workerEffect`, `freeSlots`, `survivorAlert`, `slotInstances`, `scarcestNow`, `lodgeHint`), `city/WorkerRow.tsx` (panel bangunan berslot), `city/LodgePanel.tsx` (di panel Pondok), baris Penyintas di `CitySummary`, `SurvivorLine` di laporan, `dev/DevSurvivorTools.tsx`. Aksi `assignWorkers`/`autoAssign`/`setAutoSettings` di `CityContext`. Error `survivorsBlocked.*`. Ikon HUD lewat manifest `hudAssets` (`HUD_ICON_KEYS`, placeholder `assets:placeholders` → `public/assets/hud/`).
+- **Bot:** `chooseAutoSettings` (semua bot: bawaan + atur ulang menyala + N = 0), `chooseLodgeUpgrade` (Pondok saat kedatangan alami berhenti, ≤ Markas − 1; builder di `chooseBuilderUpgrade` setelah Markas, gatherer/raider sebagai langkah umum sebelum strategi), statistik `event:survivors_camp|gather|rejected`.
+- **Balance:** opsi simulasi `reassign: 'events'` (pemicu game) dibandingkan dengan `'hourly'` (asumsi C) di laporan "Fase 11C".
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -550,4 +564,4 @@ Penyintas dan Pondok Penyintas (Fase 11C-1):
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
   - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
-  - [ ] Fase 11C — Penyintas dan Pondok Penyintas (11C-1 data/server/simulasi/angka final selesai; 11C-2 UI dan bot)
+  - [ ] Fase 11C — Penyintas dan Pondok Penyintas (11C-1 dan angka final C selesai; 11C-2 UI, atur ulang otomatis, bot selesai; tersisa ukur FPS kota)

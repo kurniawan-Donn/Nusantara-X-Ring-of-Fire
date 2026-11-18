@@ -8,6 +8,7 @@ import {
   type Report,
   type ResourceAmounts,
   type ResourceKey,
+  type SurvivorGain,
   type UnitStack,
 } from '@nusantarax/shared';
 import { api, ApiError } from '../api/client';
@@ -224,6 +225,7 @@ function ReportBody({ report }: { report: Report }) {
             <dd>{itemList(data.items)}</dd>
           </>
         )}
+        <SurvivorLine gain={data.survivors} source="gather" />
       </dl>
     );
   }
@@ -460,7 +462,23 @@ function BattleBody({ data }: { data: BattleData }) {
             <dd>{itemList(data.items)}</dd>
           </>
         )}
+        <SurvivorLine gain={data.survivors} source="camp" />
       </dl>
+    </>
+  );
+}
+
+/** Survivors rescued (camp) or found (gathering) in a report, and those the full Lodge refused (Phase 11C-2). */
+function SurvivorLine({ gain, source }: { gain: SurvivorGain | null | undefined; source: 'camp' | 'gather' }) {
+  const { t } = useTranslation();
+  if (!gain || (gain.count === 0 && gain.rejected === 0)) return null;
+  return (
+    <>
+      <dt>{t('reports.survivors.title')}</dt>
+      <dd>
+        {gain.count > 0 && t(`reports.survivors.${source}`, { count: gain.count })}
+        {gain.rejected > 0 && <span className="hud-warning"> {t('reports.survivors.rejected', { count: gain.rejected })}</span>}
+      </dd>
     </>
   );
 }

@@ -99,6 +99,8 @@ export const survivorsViewSchema = z.object({
   nextArrivalAt: z.string().nullable(),
   /** Build speed bonus share of the idle builders (locked into a build when it starts). */
   idleBuildBonus: z.number(),
+  /** Phase 11C-2: the "Atur otomatis" choice of this city and "Atur ulang otomatis". */
+  auto: z.object({ priority: z.enum(AUTO_ASSIGN_PRIORITIES), reserveIdle: z.number().int(), reassign: z.boolean() }),
 });
 export type SurvivorsView = z.infer<typeof survivorsViewSchema>;
 
@@ -330,5 +332,9 @@ export const autoAssignRequestSchema = z.object({
   idempotencyKey: idempotencyKeySchema,
 });
 export type AutoAssignRequest = z.infer<typeof autoAssignRequestSchema>;
+
+/** Phase 11C-2: turn "Atur ulang otomatis" on/off (priority and reserve are remembered too; on = plan now). */
+export const autoSettingsRequestSchema = autoAssignRequestSchema.extend({ reassign: z.boolean() });
+export type AutoSettingsRequest = z.infer<typeof autoSettingsRequestSchema>;
 
 export const survivorsBlockedSchema = z.object({ error: z.literal('survivors_blocked'), reason: z.enum(SURVIVOR_BLOCK_REASONS) });

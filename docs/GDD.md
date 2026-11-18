@@ -382,11 +382,21 @@ Panel "Daftar plot" sementara (Fase 11A-1) sudah dihapus.
 - Bonus waktu (tukang, latih, rawat) dikunci saat antrean dimulai. Memindahkan pekerja tidak mengubah timer yang berjalan, dan percepatan 11B tetap memotong `endsAt`.
 - Setiap perubahan penugasan didahului settle produksi sampai saat itu dalam transaksi yang sama.
 - Validasi: pekerja ≤ slot instans, total pekerja ≤ total Penyintas. Pekerja boleh ditugaskan ke bangunan yang sedang di-upgrade; slot baru tersedia setelah upgrade selesai.
-- "Atur otomatis" (keputusan K4):
+- "Atur otomatis" (keputusan K4, diperluas di 11C-2):
+  - **Paling kurang untuk Markas berikutnya** (pilihan bawaan): semua pekerja ke sumber daya dengan waktu tunggu terlama (kekurangan ÷ produksi tanpa pekerja) untuk biaya Markas berikutnya, lalu sisanya seperti Seimbang. Kalau biaya Markas sudah cukup atau Markas lv10: seperti Seimbang. Fungsinya sama dengan rekomendasi upgrade 11C-UI (`formulas/scarcity.ts`);
   - Seimbang: Barak dan RS masing-masing 1 pekerja di akhir;
   - Militer: Pangan dan Obsidian dulu, lalu Barak dan RS;
   - satu sumber daya;
   - opsi "sisakan N untuk tukang".
+  - Pilihan prioritas dan N diingat per kota.
+- **"Atur ulang otomatis"** (11C-2, bisa dinyalakan/dimatikan, diingat per kota, bawaan mati): penugasan dihitung ulang dengan prioritas terpilih saat Penyintas bertambah (kedatangan alami tepat pada waktunya, penyelamatan, temuan), saat Markas naik level, dan saat bangunan dengan slot selesai di-upgrade. Penugasan manual tetap bisa dilakukan; jika opsi aktif, panel memberi tahu bahwa penugasan manual bisa ditimpa. Bonus waktu tetap dikunci saat antrean mulai.
+  - Laporan balancing "Fase 11C": hasil opsi ini sama dengan asumsi C (penugasan dihitung ulang tiap jam), selisih ≤ 0,25 poin persen.
+- **Tampilan (11C-2):**
+  - panel bangunan dengan slot: baris "Pekerja 1/2 [−][+]" dan efeknya (+produksi/jam, −% waktu latih/rawat);
+  - panel Pondok: jumlah, bekerja, menganggur (bonus tukang), kedatangan alami berikutnya atau alasan berhentinya, Atur otomatis + penjelasan prioritas + penghambat Markas sekarang, Atur ulang otomatis, daftar bangunan dengan slot;
+  - petunjuk di panel Pondok jika penugasan sekarang jauh dari prioritas terpilih (rencana memindahkan/menempatkan ≥ 2 pekerja), misalnya penghambat Markas berikutnya dan berapa pekerja ada di sumber daya lain;
+  - ringkasan kota: "Penyintas 12/30" dengan titik penanda jika ada Penyintas menganggur melebihi yang sengaja disisakan sementara slot kerja kosong;
+  - laporan pertempuran dan kumpul: Penyintas diselamatkan/ditemukan dan yang ditolak; notifikasi hanya untuk penyelamatan dan temuan.
 - Event untuk 11E (bus internal, tanpa tabel, keputusan K5): `survivor_rescued`, `survivor_found`, `survivor_assigned`, `pondok_upgraded`.
 
 ## 6. Pasukan
@@ -890,6 +900,7 @@ Ringkasnya: letusan berkala di Kaldera Tambora. Ada peringatan, lalu letusan yan
 - **Siklus keputusan:** setiap bot berjalan dengan jeda acak 5–15 detik waktu nyata, dan **paling banyak satu aksi per siklus**. Pilihan acak memakai `createRng(seed)`, jadi bisa diulang dengan `--seed`.
 - **Prioritas yang sama untuk semua bot:**
   0. Langkah item (Fase 11B-2): builder selalu menekan "Selesaikan gratis" dan memakai pakai otomatis mode tanpa pemborosan untuk upgrade Markas dengan sisa > 1 jam waktu game (`QUEUES.botAutoSpeedupMinSeconds`). Semua bot memakai paket sumber daya hanya kalau pilihan berikutnya menunggu sumber daya dan paketnya muat di Gudang. Peti hanya dibuka saat perlu: builder saat percepatan bangunnya < 1 jam; bot lain membuka Peti Bara saat menunggu sumber daya tanpa paket. Builder menaikkan Markas lebih dulu kalau terjangkau. Kalau belum, upgrade lain dan latihan hanya memakai sisa setelah biaya Markas berikutnya (gatherer juga, untuk latihan di bawah Markas 6). Builder juga bangun lebih awal saat sebuah antrean masuk jendela selesai gratis (di TIME_SCALE 60 jendelanya hanya 5 detik nyata).
+  0b. Penyintas (Fase 11C-2): semua bot memakai "Atur otomatis" bawaan ("Paling kurang untuk Markas berikutnya") dengan "Atur ulang otomatis" menyala dan tanpa tukang yang disisakan; server yang menghitung ulang. Semua bot menaikkan Pondok begitu kedatangan alami berhenti, paling tinggi Markas − 1 (aturan simulasi C); builder melakukannya setelah Markas, gatherer dan raider sebelum aksi strateginya, dari sisa setelah biaya Markas berikutnya.
   1. Rawat pasukan terluka.
   2. Migrasi ke Sumbawa saat Markas lv6. Sejak Markas lv6, bot tidak mengirim march baru sampai migrasi selesai.
   3. Dirikan atau bergabung ke aliansi bot yang ditentukan.

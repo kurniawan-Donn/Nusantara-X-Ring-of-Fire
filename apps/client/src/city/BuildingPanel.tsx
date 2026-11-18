@@ -9,6 +9,7 @@ import {
   FACTIONS,
   hospitalCapacity,
   isPlotOpen,
+  lodgeCapacity,
   levelOf,
   plotById,
   plotHqLevel,
@@ -26,6 +27,7 @@ import {
 import { FormError } from '../ui/FormError';
 import { useCity } from './CityContext';
 import { HospitalTab } from './HospitalTab';
+import { LodgePanel } from './LodgePanel';
 import { formatClock } from './hooks';
 import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
 import { QueueActions } from './QueueActions';
@@ -33,6 +35,7 @@ import { tabsFor, type PanelTab } from './panelTarget';
 import { firstPlot, plotName, ruinVersion } from './plots';
 import { TrainingTab } from './TrainingTab';
 import { TroopsTab } from './TroopsTab';
+import { WorkerRow } from './WorkerRow';
 
 interface Props {
   plotId: string;
@@ -153,6 +156,7 @@ function UpgradeTab({
   if (buildingKey === 'hq') line('city.effect.levelCap', (lvl) => lvl);
   if (buildingKey === 'barracks') line('city.effect.trainingBatch', trainingBatchLimit);
   if (buildingKey === 'field_hospital') line('city.effect.woundedCapacity', hospitalCapacity);
+  if (buildingKey === 'survivor_lodge') line('city.effect.lodgeCapacity', lodgeCapacity);
 
   const cost = hasNext ? upgradeCost(buildingKey, nextLevel) : null;
   const durationMs = hasNext ? upgradeDurationMs(buildingKey, nextLevel, bonuses, city.timeScale) : 0;
@@ -187,6 +191,8 @@ function UpgradeTab({
           </tbody>
         </table>
       )}
+
+      {building && level > 0 && buildingKey !== 'survivor_lodge' && <WorkerRow city={city} building={building} />}
 
       {queued ? (
         <>
@@ -226,6 +232,7 @@ function UpgradeTab({
       )}
 
       <FormError messageKey={error} />
+      {building && level > 0 && buildingKey === 'survivor_lodge' && <LodgePanel city={city} amounts={amounts} serverNow={serverNow} onOpenPlot={onOpenPlot} />}
     </>
   );
 }

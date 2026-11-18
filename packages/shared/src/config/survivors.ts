@@ -50,6 +50,16 @@ export const SURVIVORS = {
 export const SURVIVOR_SOURCES = ['natural', 'camp', 'gather', 'quest', 'update', 'dev'] as const;
 export type SurvivorSource = (typeof SURVIVOR_SOURCES)[number];
 
-/** Priorities of "Atur otomatis". */
-export const AUTO_ASSIGN_PRIORITIES = ['balanced', 'military', 'food', 'obsidian', 'sulfur', 'geothermal'] as const;
+/**
+ * Priorities of "Atur otomatis". 'scarcest' (the default, Phase 11C-2) = the resource the next HQ
+ * upgrade waits on longest (formulas/scarcity.ts); the balance report "Fase 11C" shows why Balanced
+ * is slower: it spreads workers over resources that are not the bottleneck.
+ */
+export const AUTO_ASSIGN_PRIORITIES = ['scarcest', 'balanced', 'military', 'food', 'obsidian', 'sulfur', 'geothermal'] as const;
 export type AutoAssignPriority = (typeof AUTO_ASSIGN_PRIORITIES)[number];
+/** A priority planAutoAssign works with ('scarcest' resolved to a resource, or 'balanced'). */
+export type ResolvedAutoPriority = Exclude<AutoAssignPriority, 'scarcest'>;
+export const DEFAULT_AUTO_PRIORITY: AutoAssignPriority = 'scarcest';
+
+/** Lodge panel: show the "far from the priority" hint when the plan would move at least this many workers. */
+export const SURVIVOR_HINT_MIN_MOVES = 2;

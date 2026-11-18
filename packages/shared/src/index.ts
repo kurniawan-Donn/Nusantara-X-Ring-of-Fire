@@ -37,6 +37,7 @@ export * from './formulas/resources';
 export * from './formulas/speedup';
 export * from './formulas/stamina';
 export * from './formulas/survivors';
+export * from './formulas/scarcity';
 export * from './formulas/time';
 export * from './formulas/training';
 export * from './formulas/units';

@@ -20,7 +20,7 @@ import { encodePng } from '@nusantarax/render/png';
 import { measureSprite } from '@nusantarax/render/measure';
 import { PX_PER_BU_UP } from '@nusantarax/render/shadowFit';
 import { RENDER } from '@nusantarax/render/spec';
-import { assetManifest, cityAssets, citySprites, itemAssets, type CityArtMetaEntry, type IconKind, type ItemIconKey, type MarkerKind, type SpriteAsset } from '../src/assets/manifest';
+import { assetManifest, cityAssets, citySprites, hudAssets, itemAssets, type CityArtMetaEntry, type HudIconKey, type IconKind, type ItemIconKey, type MarkerKind, type SpriteAsset } from '../src/assets/manifest';
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const META_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'city-art.meta.json');
@@ -340,6 +340,20 @@ function icon(kind: IconKind): Canvas {
   return c;
 }
 
+// ------------------------------------------------------------------ HUD icons (Phase 11C-2)
+
+/** Placeholder HUD icon: a survivor (head and shoulders). */
+function hudIcon(kind: HudIconKey): Canvas {
+  void kind; // one kind so far (survivor)
+  const c = new Canvas(64, 64);
+  const m = { x: 32, y: 32 };
+  c.fill(circle(m, 30), 0x15130f, 0.9);
+  c.outline(circle(m, 29), 3, 0xc8a060, 0.95);
+  c.fill(circle({ x: 32, y: 24 }, 9), 0xe8c66a);
+  c.fill([{ x: 16, y: 50 }, { x: 20, y: 38 }, { x: 32, y: 34 }, { x: 44, y: 38 }, { x: 48, y: 50 }], 0x9c7a4f);
+  return c;
+}
+
 // ------------------------------------------------------------------ item icons (Phase 11B-1)
 
 const RESOURCE_ICON_COLORS: Record<string, number> = { food: 0x9bc25c, obsidian: 0x8c7fb8, sulfur: 0xe0c33a, geothermal: 0xe0602a };
@@ -472,6 +486,10 @@ for (const [kind, asset] of Object.entries(cityAssets.icons)) {
 }
 for (const [kind, asset] of Object.entries(itemAssets.icons)) {
   write(asset.url, itemIcon(kind as ItemIconKey));
+  count++;
+}
+for (const [kind, asset] of Object.entries(hudAssets.icons)) {
+  write(asset.url, hudIcon(kind as HudIconKey));
   count++;
 }
 if (!FORCE && (meta as { background?: { source: string } }).background?.source !== undefined) kept += cityAssets.background.pieces.length;

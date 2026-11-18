@@ -21,6 +21,7 @@ import {
   unlocksSecondQueue,
   type ItemId,
   planAutoAssign,
+  resolveAutoPriority,
   SURVIVORS,
   type AutoAssignPriority,
   type ItemStack,
@@ -101,7 +102,7 @@ export interface SurvivorSim {
   /** Strategy (b): keep this many idle as builders (0 = strategy a, all assigned). */
   reserveIdle: number;
   /** 'scarcest' = the resource with the longest wait for the next HQ upgrade, re-picked every hour. */
-  priority?: AutoAssignPriority | 'scarcest';
+  priority?: AutoAssignPriority;
   /** Strategy (b) variant: keep this share of the survivors idle (instead of a fixed `reserveIdle`). */
   reserveShare?: number;
   /**
@@ -355,19 +356,10 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     }
     const inst = buildings.map((b) => ({ id: b.id, plotId: b.plotId, key: b.key, level: b.level, workers: 0 }));
     const base = productionWithWorkers(buildings, bonuses, 0).base;
-    let priority: AutoAssignPriority = sv.priority === 'scarcest' || !sv.priority ? 'balanced' : sv.priority;
-    if (sv.priority === 'scarcest') {
-      const hqNow = levelOf(buildings, 'hq');
-      const goal = costOf('hq', Math.min(ECONOMY.maxBuildingLevel, hqNow + 1));
-      let worst = -1;
-      for (const r of RESOURCE_KEYS) {
-        const wait = base[r] > 0 ? Math.max(0, goal[r] - amounts[r]) / base[r] : goal[r] > amounts[r] ? Infinity : 0;
-        if (wait > worst) {
-          worst = wait;
-          priority = r;
-        }
-      }
-    }
+    // The game's shared rule (formulas/scarcity.ts), with this run's HQ cost as the goal.
+    const hqNow = levelOf(buildings, 'hq');
+    const goal = hqNow < ECONOMY.maxBuildingLevel ? costOf('hq', hqNow + 1) : null;
+    const priority = resolveAutoPriority(sv.priority ?? 'balanced', goal, amounts, base);
     const reserve = sv.reserveShare !== undefined ? Math.floor(svTotal * sv.reserveShare) : sv.reserveIdle;
     workers = planAutoAssign(inst, svTotal, priority, reserve, base);
   };

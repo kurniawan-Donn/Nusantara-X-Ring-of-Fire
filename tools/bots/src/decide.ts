@@ -1,5 +1,7 @@
 import {
   accrueResources,
+  DEFAULT_AUTO_PRIORITY,
+  type AutoSettingsRequest,
   armyPower,
   BUILDING_KEYS,
   campAttackStaminaCost,
@@ -468,5 +470,27 @@ export function chooseBuilderUpgrade(city: CityState, amounts: ResourceAmounts):
   const hq = chooseUpgrade(city, amounts, ['hq'], ['hq']);
   if (hq) return hq;
   const hqBusy = city.queues.some((q) => q.buildingKey === 'hq');
-  return chooseUpgrade(city, hqBusy ? amounts : spendableAfterHqReserve(city, amounts), UPGRADE_PRIORITY.builder);
+  const spare = hqBusy ? amounts : spendableAfterHqReserve(city, amounts);
+  return chooseLodgeUpgrade(city, spare) ?? chooseUpgrade(city, spare, UPGRADE_PRIORITY.builder);
+}
+
+/**
+ * Phase 11C-2: every bot uses the default "Atur otomatis" priority ("scarcest for the next HQ") with
+ * "Atur ulang otomatis" on and nobody kept idle — strategy (a) of the balance report, whose results
+ * hold with the game's re-plan triggers. Returns the request when the city's setting differs.
+ */
+export function chooseAutoSettings(city: CityState): Omit<AutoSettingsRequest, 'idempotencyKey'> | null {
+  const want = { priority: DEFAULT_AUTO_PRIORITY, reserveIdle: 0, reassign: true };
+  const have = city.survivors.auto;
+  return have.priority === want.priority && have.reserveIdle === want.reserveIdle && have.reassign === want.reassign ? null : want;
+}
+
+/**
+ * Lodge rule of the balance simulation (LODGE_RULE): raise the Lodge once natural arrivals stopped
+ * (survivors at the natural limit), keeping it at least one level below the HQ.
+ */
+export function chooseLodgeUpgrade(city: CityState, amounts: ResourceAmounts): BuildAction | null {
+  const lodge = levelOf(city.buildings, 'survivor_lodge');
+  if (city.survivors.total < city.survivors.naturalCap || lodge >= levelOf(city.buildings, 'hq') - 1) return null;
+  return chooseUpgrade(city, amounts, ['survivor_lodge'], ['survivor_lodge']);
 }

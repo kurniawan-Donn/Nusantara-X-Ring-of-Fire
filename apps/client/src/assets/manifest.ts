@@ -268,6 +268,15 @@ export const itemAssets = {
   rarity: { common: '#8a8378', uncommon: '#6f8a4a', rare: '#5a7ab0', epic: '#9a5ab8' },
 } as const;
 
+// HUD icons (Phase 11C-2): HTML images in the HUD and panels. Placeholders from the same script.
+export const HUD_ICON_KEYS = ['survivor'] as const;
+export type HudIconKey = (typeof HUD_ICON_KEYS)[number];
+export const hudAssets = {
+  icons: Object.fromEntries(
+    HUD_ICON_KEYS.map((k): [HudIconKey, IconAsset] => [k, { key: `hudart.${k}`, url: `/assets/hud/${k}@2x.png`, canvas: ICON_CANVAS, anchor: { x: 32, y: 32 }, resolution: 2 }]),
+  ) as Record<HudIconKey, IconAsset>,
+} as const;
+
 /** Icon of an item's `iconKey` (unknown keys fall back to the general speedup icon). */
 export function itemIcon(iconKey: string): IconAsset {
   return (itemAssets.icons as Record<string, IconAsset>)[iconKey] ?? itemAssets.icons.speedup_any;

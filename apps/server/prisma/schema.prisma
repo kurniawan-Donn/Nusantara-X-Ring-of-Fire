@@ -71,6 +71,11 @@ model City {
   survivors       Int       @default(0)
   /// Next natural arrival; null = none scheduled (natural limit reached).
   survivorsNextAt DateTime?
+  /// Phase 11C-2: "Atur otomatis" choice remembered per city, and "Atur ulang otomatis" (re-plan on
+  /// survivor arrivals, HQ level-ups and finished upgrades of buildings with work slots).
+  autoAssignPriority String  @default("scarcest")
+  autoAssignReserve  Int     @default(0)
+  autoReassign       Boolean @default(false)
   survivorLedger  SurvivorLedger[]
   createdAt DateTime @default(now())
 

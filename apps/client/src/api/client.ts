@@ -25,6 +25,7 @@ export class ApiError extends Error {
     if (this.code === 'migration_blocked' && this.reason) return `migrationBlocked.${this.reason}`;
     if (this.code === 'item_blocked' && this.reason) return `itemBlocked.${this.reason}`;
     if (this.code === 'speedup_blocked' && this.reason) return `speedupBlocked.${this.reason}`;
+    if (this.code === 'survivors_blocked' && this.reason) return `survivorsBlocked.${this.reason}`;
     return `errors.${this.code}`;
   }
 }

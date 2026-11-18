@@ -341,7 +341,8 @@
       "protected": "Terlindung dari jarahan",
       "levelCap": "Batas level bangunan",
       "trainingBatch": "Kapasitas latih per batch",
-      "woundedCapacity": "Kapasitas pasukan terluka"
+      "woundedCapacity": "Kapasitas pasukan terluka",
+      "lodgeCapacity": "Kapasitas Penyintas"
     },
     "free": "Gratis",
     "instanceName": "{{name}} #{{n}}",
@@ -588,6 +589,30 @@
       "set": "Atur sisa waktu",
       "openSecond": "Buka antrean bangun 2",
       "closeSecond": "Tutup antrean bangun 2"
+    },
+    "survivors": {
+      "title": "Penyintas",
+      "state": "{{total}} Penyintas ({{idle}} menganggur), kapasitas {{capacity}}",
+      "delta": "Perubahan Penyintas",
+      "change": "Tambah/kurangi",
+      "nextSeconds": "Detik game sampai kedatangan berikutnya",
+      "setNext": "Atur kedatangan berikutnya",
+      "clearNext": "Hapus jadwal",
+      "instance": "Bangunan",
+      "instanceOption": "{{name}} ({{workers}}/{{slots}})",
+      "workers": "Pekerja",
+      "setWorkers": "Atur pekerja",
+      "ledger": "Lihat ledger",
+      "ledgerEmpty": "Ledger kosong.",
+      "ledgerRow": "{{at}} {{delta}} → {{total}} ({{source}})",
+      "source": {
+        "natural": "alami",
+        "camp": "kamp",
+        "gather": "kumpul",
+        "quest": "quest",
+        "update": "pembaruan",
+        "dev": "dev"
+      }
     }
   },
   "terrain": {
@@ -894,6 +919,12 @@
       "resource_pack": "Paket sumber daya.",
       "speedup": "Percepatan.",
       "dev": "Item dari Panel Dev."
+    },
+    "survivors": {
+      "title": "Penyintas",
+      "camp": "{{count}} diselamatkan",
+      "gather": "{{count}} ditemukan",
+      "rejected": "{{count}} ditolak (Pondok penuh)"
     }
   },
   "alliance": {
@@ -1253,6 +1284,78 @@
       "camp": "{{count}} Penyintas diselamatkan dari kamp.",
       "gather": "{{count}} Penyintas ditemukan saat mengumpulkan.",
       "full": "Pondok penuh: {{rejected}} Penyintas tidak bisa ditampung."
+    },
+    "workers": {
+      "title": "Pekerja Penyintas",
+      "count": "Pekerja {{workers}}/{{slots}}",
+      "add": "Tambah pekerja",
+      "remove": "Kurangi pekerja",
+      "idle": "{{count}} menganggur",
+      "effect": {
+        "production": "Pekerja menambah produksi {{share}}: +{{value}} {{resource}}/jam.",
+        "training": "Pekerja mempercepat latihan {{share}}.",
+        "healing": "Pekerja mempercepat perawatan {{share}}."
+      },
+      "lockedHint": "Berlaku untuk antrean yang dimulai sesudahnya; antrean yang sedang berjalan tidak berubah.",
+      "autoOverride": "Atur ulang otomatis aktif: penugasan manual bisa ditimpa saat Penyintas bertambah, Markas naik, atau bangunan dengan slot selesai di-upgrade.",
+      "timeShort": "−{{share}} waktu"
+    },
+    "lodge": {
+      "title": "Penyintas",
+      "total": "Jumlah",
+      "totalValue": "{{total}} / {{capacity}}",
+      "working": "Bekerja",
+      "idle": "Menganggur (tukang)",
+      "idleValue": "{{count}} · +{{bonus}} kecepatan bangun",
+      "natural": "Kedatangan alami",
+      "nextArrival": "berikutnya dalam {{time}} (sampai {{cap}})",
+      "naturalReached": "berhenti di {{cap}}. Naikkan Pondok, kalahkan kamp, atau kumpulkan sumber daya untuk Penyintas baru.",
+      "full": "Pondok penuh. Naikkan Pondok agar Penyintas baru bisa ditampung.",
+      "instances": "Bangunan dengan slot kerja"
+    },
+    "auto": {
+      "title": "Atur otomatis",
+      "priority": "Prioritas",
+      "bottleneck": "Sekarang: {{resource}} (kurang {{missing}} untuk Markas {{level}}).",
+      "noBottleneck": "Biaya Markas berikutnya sudah cukup; pekerja dibagi seperti Seimbang.",
+      "reserve": "Sisakan sebagai tukang",
+      "apply": "Atur sekarang",
+      "reassign": "Atur ulang otomatis",
+      "reassignHelp": "Penugasan dihitung ulang dengan prioritas ini saat Penyintas bertambah, Markas naik level, atau bangunan dengan slot selesai di-upgrade. Diingat untuk kota ini."
+    },
+    "priority": {
+      "scarcest": "Paling kurang untuk Markas berikutnya",
+      "balanced": "Seimbang",
+      "military": "Militer",
+      "food": "Pangan",
+      "obsidian": "Obsidian",
+      "sulfur": "Sulfur",
+      "geothermal": "Geotermal"
+    },
+    "priorityHelp": {
+      "scarcest": "Pekerja ditaruh di sumber daya yang paling lama ditunggu untuk upgrade Markas berikutnya, jadi Markas naik paling cepat. Pilihan bawaan.",
+      "balanced": "Setiap sumber daya naik kira-kira sebanding. Bisa lebih lambat untuk Markas, karena pekerja juga ada di sumber daya yang bukan penghambat.",
+      "military": "Pangan dan Obsidian dulu, lalu Barak dan Rumah Sakit.",
+      "food": "Semua slot Pangan dulu, sisanya seperti Seimbang.",
+      "obsidian": "Semua slot Obsidian dulu, sisanya seperti Seimbang.",
+      "sulfur": "Semua slot Sulfur dulu, sisanya seperti Seimbang.",
+      "geothermal": "Semua slot Geotermal dulu, sisanya seperti Seimbang."
+    },
+    "hint": {
+      "resource": "Penghambat Markas berikutnya: {{resource}}. Di {{resource}} sekarang {{on}} pekerja (rencana {{planned}}), {{elsewhere}} pekerja di tempat lain. Tekan Atur sekarang untuk memindahkannya.",
+      "generic": "Penugasan sekarang berbeda dari prioritas terpilih: {{moves}} pekerja akan ditempatkan atau dipindah. Tekan Atur sekarang untuk mengikutinya."
+    },
+    "hud": {
+      "label": "Penyintas",
+      "count": "{{total}}/{{capacity}}",
+      "tooltip": "{{idle}} menganggur. Kedatangan alami sampai {{naturalCap}}. Klik untuk ke Pondok.",
+      "alert": "Ada Penyintas menganggur dan slot kerja kosong"
     }
+  },
+  "survivorsBlocked": {
+    "no_slots": "Bangunan ini tidak punya slot kerja.",
+    "over_slots": "Slot kerja bangunan ini sudah penuh.",
+    "not_enough_survivors": "Tidak ada Penyintas yang menganggur.",
+    "not_found": "Bangunan tidak ditemukan."
   }
 }

@@ -341,7 +341,8 @@
       "protected": "Protected from plunder",
       "levelCap": "Building level cap",
       "trainingBatch": "Training batch size",
-      "woundedCapacity": "Wounded capacity"
+      "woundedCapacity": "Wounded capacity",
+      "lodgeCapacity": "Survivor capacity"
     },
     "free": "Free",
     "instanceName": "{{name}} #{{n}}",
@@ -588,6 +589,30 @@
       "set": "Set time left",
       "openSecond": "Open build queue 2",
       "closeSecond": "Close build queue 2"
+    },
+    "survivors": {
+      "title": "Survivors",
+      "state": "{{total}} survivors ({{idle}} idle), capacity {{capacity}}",
+      "delta": "Survivor change",
+      "change": "Add/remove",
+      "nextSeconds": "Game seconds until the next arrival",
+      "setNext": "Set next arrival",
+      "clearNext": "Clear schedule",
+      "instance": "Building",
+      "instanceOption": "{{name}} ({{workers}}/{{slots}})",
+      "workers": "Workers",
+      "setWorkers": "Set workers",
+      "ledger": "Show ledger",
+      "ledgerEmpty": "Ledger is empty.",
+      "ledgerRow": "{{at}} {{delta}} → {{total}} ({{source}})",
+      "source": {
+        "natural": "natural",
+        "camp": "camp",
+        "gather": "gathering",
+        "quest": "quest",
+        "update": "update",
+        "dev": "dev"
+      }
     }
   },
   "terrain": {
@@ -894,6 +919,12 @@
       "resource_pack": "Resource pack.",
       "speedup": "Speedup.",
       "dev": "Items from the Dev Panel."
+    },
+    "survivors": {
+      "title": "Survivors",
+      "camp": "{{count}} rescued",
+      "gather": "{{count}} found",
+      "rejected": "{{count}} refused (Lodge full)"
     }
   },
   "alliance": {
@@ -1253,6 +1284,78 @@
       "camp": "{{count}} survivor(s) rescued from the camp.",
       "gather": "{{count}} survivor(s) found while gathering.",
       "full": "Lodge full: {{rejected}} survivor(s) could not be taken in."
+    },
+    "workers": {
+      "title": "Survivor workers",
+      "count": "Workers {{workers}}/{{slots}}",
+      "add": "Add a worker",
+      "remove": "Remove a worker",
+      "idle": "{{count}} idle",
+      "effect": {
+        "production": "Workers add {{share}} production: +{{value}} {{resource}}/h.",
+        "training": "Workers speed up training by {{share}}.",
+        "healing": "Workers speed up healing by {{share}}."
+      },
+      "lockedHint": "Applies to queues started afterwards; running queues do not change.",
+      "autoOverride": "Auto reassign is on: manual assignments can be overwritten when survivors arrive, the HQ levels up, or a building with work slots finishes an upgrade.",
+      "timeShort": "−{{share}} time"
+    },
+    "lodge": {
+      "title": "Survivors",
+      "total": "Total",
+      "totalValue": "{{total}} / {{capacity}}",
+      "working": "Working",
+      "idle": "Idle (builders)",
+      "idleValue": "{{count}} · +{{bonus}} build speed",
+      "natural": "Natural arrivals",
+      "nextArrival": "next in {{time}} (up to {{cap}})",
+      "naturalReached": "stopped at {{cap}}. Raise the Lodge, defeat camps, or gather resources for new survivors.",
+      "full": "The Lodge is full. Raise it to take in new survivors.",
+      "instances": "Buildings with work slots"
+    },
+    "auto": {
+      "title": "Auto assign",
+      "priority": "Priority",
+      "bottleneck": "Now: {{resource}} ({{missing}} short for HQ {{level}}).",
+      "noBottleneck": "The next HQ upgrade is affordable; workers are spread as in Balanced.",
+      "reserve": "Keep idle as builders",
+      "apply": "Assign now",
+      "reassign": "Auto reassign",
+      "reassignHelp": "The assignment is recalculated with this priority when survivors arrive, the HQ levels up, or a building with work slots finishes an upgrade. Remembered for this city."
+    },
+    "priority": {
+      "scarcest": "Scarcest for the next HQ",
+      "balanced": "Balanced",
+      "military": "Military",
+      "food": "Food",
+      "obsidian": "Obsidian",
+      "sulfur": "Sulfur",
+      "geothermal": "Geothermal"
+    },
+    "priorityHelp": {
+      "scarcest": "Workers go to the resource the next HQ upgrade waits on longest, so the HQ rises fastest. The default.",
+      "balanced": "Every resource grows about evenly. Can be slower for the HQ, because workers also sit on resources that are not the bottleneck.",
+      "military": "Food and Obsidian first, then the Barracks and Hospital.",
+      "food": "Every Food slot first, the rest as Balanced.",
+      "obsidian": "Every Obsidian slot first, the rest as Balanced.",
+      "sulfur": "Every Sulfur slot first, the rest as Balanced.",
+      "geothermal": "Every Geothermal slot first, the rest as Balanced."
+    },
+    "hint": {
+      "resource": "Next HQ bottleneck: {{resource}}. {{on}} workers on {{resource}} now (plan {{planned}}), {{elsewhere}} workers elsewhere. Press Assign now to move them.",
+      "generic": "The current assignment differs from the chosen priority: {{moves}} workers would be placed or moved. Press Assign now to follow it."
+    },
+    "hud": {
+      "label": "Survivors",
+      "count": "{{total}}/{{capacity}}",
+      "tooltip": "{{idle}} idle. Natural arrivals up to {{naturalCap}}. Click to go to the Lodge.",
+      "alert": "Idle survivors and empty work slots"
     }
+  },
+  "survivorsBlocked": {
+    "no_slots": "This building has no work slots.",
+    "over_slots": "This building's work slots are full.",
+    "not_enough_survivors": "No idle survivors.",
+    "not_found": "Building not found."
   }
 }

@@ -3,7 +3,9 @@ import { upgradeCost, campAttackStaminaCost, campGarrison, armyPower, createRng,
 import {
   chooseChest,
   msUntilFreeFinish,
+  chooseAutoSettings,
   chooseBuilderUpgrade,
+  chooseLodgeUpgrade,
   spendableAfterHqReserve,
   chooseFreeFinish,
   chooseHqSpeedup,
@@ -55,7 +57,7 @@ function city(over: Partial<CityState> = {}): CityState {
     unreadReports: 0,
     shieldUntil: null,
     stamina: { value: 120, at: new Date().toISOString(), max: 120, regenPerHour: 12 },
-    survivors: { total: 2, idle: 2, capacity: 4, naturalCap: 2, nextArrivalAt: null, idleBuildBonus: 0.02 },
+    survivors: { total: 2, idle: 2, capacity: 4, naturalCap: 2, nextArrivalAt: null, idleBuildBonus: 0.02, auto: { priority: 'scarcest', reserveIdle: 0, reassign: false } },
     incomingAttacks: [],
     zone: 'sumbawa_west',
     migrationUsed: true,
@@ -354,5 +356,23 @@ describe('builder saves for the HQ (Phase 11B-2 bot run)', () => {
       const b = c.buildings.find((x) => x.id === pick.buildingId)!;
       expect(upgradeCost(b.key, b.level + 1).geothermal).toBeLessThanOrEqual(50);
     }
+  });
+});
+
+describe('survivors (Phase 11C-2)', () => {
+  it('every bot asks for the default priority with "Atur ulang otomatis" on, once', () => {
+    const c = city();
+    expect(chooseAutoSettings(c)).toEqual({ priority: 'scarcest', reserveIdle: 0, reassign: true });
+    expect(chooseAutoSettings(city({ survivors: { ...c.survivors, auto: { priority: 'scarcest', reserveIdle: 0, reassign: true } } }))).toBeNull();
+  });
+
+  it('Lodge rule: raised once natural arrivals stop, at most HQ − 1', () => {
+    const lodgeCity = (hq: number, lodge: number, total: number) => {
+      const c = city({ buildings: buildings({ hq, survivor_lodge: lodge, warehouse: hq, ash_farm: 1 }) });
+      return { ...c, survivors: { ...c.survivors, total, naturalCap: 2 } };
+    };
+    expect(chooseLodgeUpgrade(lodgeCity(4, 1, 2), rich)).toMatchObject({ key: 'survivor_lodge' });
+    expect(chooseLodgeUpgrade(lodgeCity(4, 1, 1), rich)).toBeNull(); // natural arrivals still coming
+    expect(chooseLodgeUpgrade(lodgeCity(4, 3, 2), rich)).toBeNull(); // already HQ − 1
   });
 });

@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   ALLIANCE_BLOCK_REASONS,
+  AUTO_ASSIGN_PRIORITIES,
+  SURVIVOR_BLOCK_REASONS,
+  SURVIVOR_LEDGER_SOURCES,
   ALLIANCE_ROLES,
   API_ERROR_CODES,
   ATTACK_CANCEL_REASONS,
@@ -86,6 +89,10 @@ const FAMILIES: [string, readonly string[], string?][] = [
   ['marchBlocked.', MARCH_BLOCK_REASONS],
   ['allianceBlocked.', ALLIANCE_BLOCK_REASONS],
   ['migrationBlocked.', MIGRATION_BLOCK_REASONS],
+  ['survivorsBlocked.', SURVIVOR_BLOCK_REASONS],
+  ['survivors.priority.', AUTO_ASSIGN_PRIORITIES],
+  ['survivors.priorityHelp.', AUTO_ASSIGN_PRIORITIES],
+  ['dev.survivors.source.', SURVIVOR_LEDGER_SOURCES],
   ['reports.cancelled.', ATTACK_CANCEL_REASONS],
   ['buildings.', BUILDING_KEYS, '.name'],
   ['units.', UNIT_TYPES, '.name'],

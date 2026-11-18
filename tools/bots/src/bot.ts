@@ -51,7 +51,9 @@ import {
   chooseUpgrade,
   chooseChest,
   chooseFreeFinish,
+  chooseAutoSettings,
   chooseBuilderUpgrade,
+  chooseLodgeUpgrade,
   msUntilFreeFinish,
   requestKey,
   spendableAfterHqReserve,
@@ -197,6 +199,10 @@ export class Bot {
       if (item.event === 'fortress_captured') void this.announceCapture(item.target);
     }
     if (item.kind === 'defended') this.stats.add(`event:defended_${item.where}_${item.won ? 'won' : 'lost'}`);
+    if (item.kind === 'survivors') {
+      if (item.count > 0) this.stats.add(`event:survivors_${item.source}`, item.count);
+      if (item.rejected > 0) this.stats.add('event:survivors_rejected', item.rejected);
+    }
   }
 
   // ---------- Loop ----------
@@ -269,6 +275,10 @@ export class Bot {
     const city = this.city as CityState;
     const amounts = resourcesNow(city, Date.now());
 
+    // Phase 11C-2: survivors on the default priority with "Atur ulang otomatis" (the server re-plans).
+    const auto = chooseAutoSettings(city);
+    if (auto) return this.act('survivor_auto', () => this.client.call('POST', '/api/city/survivors/auto-settings', null, { ...auto, idempotencyKey: requestKey(this.rng) }));
+
     // Phase 11B-2: builder free finish / HQ speedups; packs and chests only when needed (everyone).
     const item = await this.itemStep(city, amounts);
     if (item) return item;
@@ -295,6 +305,13 @@ export class Bot {
     const hq = city.buildings.find((b) => b.key === 'hq');
     if (hq && hq.level < 6 && checkUpgrade({ buildings: city.buildings, ...buildQueueInput(city), amounts }, hq.id).ok) {
       return this.act('upgrade', () => this.client.call('POST', `/api/city/buildings/${hq.id}/upgrade`, null, {}));
+    }
+
+    // Phase 11C-2: Lodge rule of the simulation for every profile (the builder runs it inside
+    // chooseBuilderUpgrade, after the HQ): raise it once natural arrivals stop, at most HQ − 1.
+    if (this.strategy !== 'builder') {
+      const lodge = chooseLodgeUpgrade(city, spendableAfterHqReserve(city, amounts));
+      if (lodge) return this.act('upgrade_lodge', () => this.client.call('POST', buildActionPath(lodge), null, {}));
     }
 
     if (this.strategy === 'builder') return this.builder(city, amounts);

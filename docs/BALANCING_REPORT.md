@@ -43,7 +43,7 @@ Sasaran C: strategi a 2–8% lebih cepat ke Markas 10 untuk ketiga profil dan ti
 | --- | --- | --- | --- | --- |
 | Balance pertama: Seimbang, Pondok ≤ Markas, Pondok 75/60, bonus 10% | −3% / −6% | +0% / −4% | −3% / −4% | +7% / +8% / +10% |
 | + Pondok ≤ Markas − 1 | −3% / −3% | +0% / −1% | −3% / −1% | +6% / +8% / +9% |
-| + prioritas "Paling kurang untuk Markas berikutnya" | −0% / +7% | −1% / −0% | −0% / +8% | +7% / +8% / +9% |
+| + prioritas "Paling kurang untuk Markas berikutnya" | −0% / +7% | −1% / −0% | −0% / +8% | +7% / +9% / +9% |
 | + Pondok 40/30 (±¼ Barak) | +2% / +8% | −0% / −0% | +2% / +10% | +7% / +9% / +9% |
 | + bonus 9% = kandidat C | +2% / +7% | −0% / −0% | +2% / +9% | +6% / +8% / +8% |
 | Kandidat C, tetapi penugasan Seimbang | −1% / −3% | +1% / −0% | −1% / +1% | +5% / +7% / +8% |
@@ -70,12 +70,12 @@ Draf rencana untuk pembanding:
 
 | Profil | Strategi | Markas 5 | Markas 6 | Markas 10 | Produksi (rata-rata waktu) | Masuk: alami / kegiatan | Ditolak (Pondok penuh) | Pondok, Penyintas di Markas 6 | di Markas 10 | Tunggu antrean: 11B-2 → 11C |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| builder (kota saja) | a (semua ditugaskan) | 4 j 26 m (+6%) | 8 j 1 m (+2%) | 84 j 45 m (+7%) | +6% | 9 / 0 | 0 dari 0 (0%) | lv4, 4 (4 kerja) | lv8, 11 (11 kerja) | 38% → 45% |
-| builder (kota saja) | b (sisakan 1/3 sebagai tukang) | 4 j 26 m (+6%) | 8 j 5 m (+1%) | 86 j 38 m (+5%) | +4% | 9 / 0 | 0 dari 0 (0%) | lv4, 4 (3 kerja) | lv8, 11 (8 kerja) | 38% → 41% |
-| gatherer (kota + kumpul) | a (semua ditugaskan) | 1 j 52 m (+0%) | 4 j 0 m (−0%) | 61 j 13 m (−0%) | +8% | 4 / 13 | 0 dari 13 (0%) | lv3, 3 (3 kerja) | lv8, 19 (19 kerja) | 65% → 66% |
+| builder (kota saja) | a (semua ditugaskan) | 4 j 26 m (+6%) | 8 j 1 m (+2%) | 84 j 51 m (+7%) | +6% | 9 / 0 | 0 dari 0 (0%) | lv4, 4 (4 kerja) | lv8, 11 (11 kerja) | 38% → 45% |
+| builder (kota saja) | b (sisakan 1/3 sebagai tukang) | 4 j 26 m (+6%) | 8 j 5 m (+1%) | 86 j 42 m (+5%) | +4% | 9 / 0 | 0 dari 0 (0%) | lv4, 4 (3 kerja) | lv8, 11 (8 kerja) | 38% → 41% |
+| gatherer (kota + kumpul) | a (semua ditugaskan) | 1 j 52 m (+0%) | 4 j 0 m (−0%) | 61 j 15 m (−0%) | +8% | 4 / 13 | 0 dari 13 (0%) | lv3, 3 (3 kerja) | lv8, 19 (19 kerja) | 65% → 66% |
 | gatherer (kota + kumpul) | b (sisakan 1/3 sebagai tukang) | 1 j 52 m (+0%) | 3 j 59 m (−0%) | 61 j 3 m (+0%) | +6% | 4 / 13 | 0 dari 13 (0%) | lv3, 3 (2 kerja) | lv8, 19 (13 kerja) | 65% → 65% |
 | raider (kota saja, hadiah kamp tidak dihitung) | a (semua ditugaskan) | 4 j 26 m (+6%) | 8 j 1 m (+2%) | 83 j 26 m (+9%) | +8% | 3 / 17 | 0 dari 17 (0%) | lv4, 4 (4 kerja) | lv8, 22 (22 kerja) | 38% → 45% |
-| raider (kota saja, hadiah kamp tidak dihitung) | b (sisakan 1/3 sebagai tukang) | 4 j 26 m (+6%) | 8 j 5 m (+1%) | 83 j 59 m (+8%) | +6% | 3 / 17 | 0 dari 17 (0%) | lv4, 4 (3 kerja) | lv8, 22 (15 kerja) | 38% → 41% |
+| raider (kota saja, hadiah kamp tidak dihitung) | b (sisakan 1/3 sebagai tukang) | 4 j 26 m (+6%) | 8 j 5 m (+1%) | 84 j 0 m (+8%) | +6% | 3 / 17 | 0 dari 17 (0%) | lv4, 4 (3 kerja) | lv8, 22 (15 kerja) | 38% → 41% |
 
 Acuan 11B-2 skenario c: Markas 6 3 j 59 m kota + kumpul; Markas 10 3,81 hari kota saja dan 2,55 hari kota + kumpul.
 
@@ -92,7 +92,7 @@ Asumsi C menghitung ulang penugasan setiap jam. Opsi game "Atur ulang otomatis" 
 | raider (kota saja, hadiah kamp tidak dihitung) | a | +2% / +9% | +2% / +9% |
 | raider (kota saja, hadiah kamp tidak dihitung) | b | +1% / +8% | +1% / +8% |
 
-Selisih terbesar 0,25 poin persen: hasil opsi ini sama dengan asumsi C, jadi tidak perlu simulasi baru.
+Selisih terbesar 0,20 poin persen: hasil opsi ini sama dengan asumsi C, jadi tidak perlu simulasi baru.
 
 ### Temuan
 

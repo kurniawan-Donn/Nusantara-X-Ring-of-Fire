@@ -2,7 +2,7 @@ import type { BuildingKey } from '../config/buildings';
 import { BUILDINGS, isProductionBuilding } from '../config/buildings';
 import type { ResourceAmounts, ResourceKey } from '../config/resources';
 import { RESOURCE_KEYS } from '../config/resources';
-import { SURVIVORS, type AutoAssignPriority } from '../config/survivors';
+import { SURVIVORS, type ResolvedAutoPriority } from '../config/survivors';
 import type { Rng } from '../map/random';
 import { productionPerHour } from './buildings';
 import { scaleDuration } from './time';
@@ -146,7 +146,7 @@ export function checkAssign(instances: readonly WorkInstance[], survivors: numbe
 export function planAutoAssign(
   instances: readonly WorkInstance[],
   survivors: number,
-  priority: AutoAssignPriority,
+  priority: ResolvedAutoPriority,
   reserveIdle: number,
   cityProduction: ResourceAmounts,
 ): Map<string, number> {
@@ -197,4 +197,46 @@ export function planAutoAssign(
     fill(military);
   }
   return plan;
+}
+
+/**
+ * Workers the plan would place or move: the larger of the workers it takes away and the workers it
+ * adds (idle survivors put to work count too).
+ */
+export function assignmentMoves(instances: readonly WorkInstance[], plan: ReadonlyMap<string, number>): number {
+  let removed = 0;
+  let added = 0;
+  for (const b of instances) {
+    const diff = (plan.get(b.id) ?? 0) - effectiveWorkers(b.key, b.level, b.workers);
+    if (diff > 0) added += diff;
+    else removed -= diff;
+  }
+  return Math.max(removed, added);
+}
+
+const resourceOfInstance = (b: WorkInstance): ResourceKey | null => (isProductionBuilding(b.key) ? (BUILDINGS[b.key].production?.resource ?? null) : null);
+
+/**
+ * Lodge panel hint (Phase 11C-2): how far the current assignment is from the plan of the chosen
+ * priority, and, for a resource priority, the workers on that resource now and in the plan and the
+ * workers elsewhere. `show` once the plan moves at least `minMoves` workers.
+ */
+export function priorityHint(
+  instances: readonly WorkInstance[],
+  plan: ReadonlyMap<string, number>,
+  resource: ResourceKey | null,
+  minMoves: number,
+): { show: boolean; moves: number; onResource: number; plannedOnResource: number; elsewhere: number } {
+  const moves = assignmentMoves(instances, plan);
+  let onResource = 0;
+  let plannedOnResource = 0;
+  let elsewhere = 0;
+  for (const b of instances) {
+    const w = effectiveWorkers(b.key, b.level, b.workers);
+    if (resource !== null && resourceOfInstance(b) === resource) {
+      onResource += w;
+      plannedOnResource += plan.get(b.id) ?? 0;
+    } else elsewhere += w;
+  }
+  return { show: moves >= minMoves, moves, onResource, plannedOnResource, elsewhere };
 }

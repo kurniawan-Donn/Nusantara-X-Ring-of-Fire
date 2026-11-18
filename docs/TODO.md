@@ -42,7 +42,14 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] Produksi ×0,93 di level tepat sebelum plot ketiga terbuka (Ladang M2, Tambang M4, Kilang M5, Sumur M8). Konsekuensi syarat monoton; kota lama di posisi itu dibayar kompensasi sekali saat migrasi.
 - [ ] `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan (ditetapkan di peta 11A-1).
 
-- [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17 (data, server, migrasi, simulasi), dan angka final kandidat C diterapkan 2026-11-18 (commit `balance:`; laporan "Fase 11C"; menggantikan balance pertama yang terasa seperti pajak). Berikutnya 11C-2 (UI, bot, uji bot TIME_SCALE 60, FPS). Hasil C bergantung pada prioritas "Paling kurang untuk Markas berikutnya": di simulasi builder/raider 5–9% lebih cepat ke Markas 10, gatherer ±0%. Amati di sesi bermain apakah bonusnya terasa dan apakah pemain mengganti prioritas ke Seimbang (yang kembali lebih lambat).
+- [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17, angka final kandidat C 2026-11-18 (commit `balance:`; laporan "Fase 11C"), 11C-2 selesai 2026-11-18 (UI, "Atur ulang otomatis", bot). **Tersisa: ukur FPS kota** (panel Browser aplikasi tersembunyi saat pengukuran, dan Chrome sedang masuk sebagai akun pemain, jadi belum diukur). Hasil C bergantung pada prioritas "Paling kurang untuk Markas berikutnya": di simulasi builder/raider 5–9% lebih cepat ke Markas 10, gatherer ±0%. Amati di sesi bermain apakah bonusnya terasa dan apakah pemain mengganti prioritas ke Seimbang (yang kembali lebih lambat).
+- [x] **Bot run 11C-2 (TIME_SCALE 60, 2026-11-18):** 20 bot baru tanpa `--boost`, `--peaceful`, 60 menit nyata, server kedua (port 3100) dengan salinan dev.db yang di-reset ke dunia bersih, seed `11c2`.
+  - Server: 0 error, 5 tick lambat (maks 331 ms).
+  - Semua bot menyalakan "Atur ulang otomatis" dengan prioritas bawaan; di akhir run SEMUA Penyintas bekerja di setiap kota.
+  - Penyintas akhir: builder 5–6 (Pondok lv4–5, Markas 8), gatherer 9–12 (Pondok lv5, Markas 6; 5–9 dari temuan), raider 5–7 (Pondok lv4–6, Markas 6–7; 0–2 dari kamp). Ditolak karena Pondok penuh: 5.
+  - Run pertama (sebelum perbaikan) menemukan bahwa gatherer dan raider tidak pernah menaikkan Pondok (tetap lv1, 29 ditolak). Diperbaiki: aturan Pondok untuk semua bot.
+  - Builder menahan Pondok di lv4–5 (di bawah Markas − 1) karena menabung untuk Markas; Markas akhir sama dengan run 11B-2 (8).
+  - Raider sedikit mendapat Penyintas dari kamp karena kebanyakan kalah (191 kalah / 128 menang, perilaku bot lama).
 - [ ] **11E: kemajuan quest dari data tersimpan** (keputusan K5, 11C): event bus `survivor_rescued` / `survivor_found` / `survivor_assigned` / `pondok_upgraded` hanya ada di memori dan dikirim setelah commit. Event bisa hilang kalau server mati tepat setelah commit. Kemajuan quest harus dihitung dari ledger, level bangunan, dan laporan; event hanya pemicu pembaruan.
 - [ ] **Gambar reruntuhan Pondok** (`ruins/survivor_lodge@2x.png`) tidak dipakai lagi sejak Pondok menjadi bangunan (11C). Hapus atau pakai ulang di render berikutnya. Gambar Pondok sendiri masih placeholder.
 
