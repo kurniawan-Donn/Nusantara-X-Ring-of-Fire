@@ -44,7 +44,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 
 - [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17, angka final kandidat C 2026-11-18 (commit `balance:`; laporan "Fase 11C"), 11C-2 selesai 2026-11-18 (UI, "Atur ulang otomatis", bot). Hasil C bergantung pada prioritas "Paling kurang untuk Markas berikutnya": di simulasi builder/raider 5–9% lebih cepat ke Markas 10, gatherer ±0%. Amati di sesi bermain apakah bonusnya terasa dan apakah pemain mengganti prioritas ke Seimbang (yang kembali lebih lambat).
 - [ ] **FPS kota 11C-2: belum diukur, diukur ulang di 11F sebelum rilis v1.1.0.** Alasan dilewati (keputusan 2026-11-20): perubahan 11C-2 sebagian besar panel React, dan FPS kota stabil sekitar 60 sejak 11A-3.
-- [ ] **Pantau tick scheduler:** sempat 331 ms di uji bot TIME_SCALE 60 11C-2 (di atas ambang `SLOW_TICK_MS` 200 ms; 5 tick lambat dalam 60 menit; run pertama maks 380 ms). Pantau di uji bot berikutnya.
+- [ ] **Pantau tick scheduler:** sempat 331 ms di uji bot TIME_SCALE 60 11C-2 (di atas ambang `SLOW_TICK_MS` 200 ms; 5 tick lambat dalam 60 menit; run pertama maks 380 ms). Uji bot 11C-UI: 8 tick lambat, maks 750 ms (server dev lain berjalan bersamaan di mesin yang sama). Pantau di uji bot berikutnya; kalau naik terus, ukur `tickPhases` (`GET /api/dev/metrics`).
 - [x] **Bot run 11C-2 (TIME_SCALE 60, 2026-11-18):** 20 bot baru tanpa `--boost`, `--peaceful`, 60 menit nyata, server kedua (port 3100) dengan salinan dev.db yang di-reset ke dunia bersih, seed `11c2`.
   - Server: 0 error, 5 tick lambat (maks 331 ms).
   - Semua bot menyalakan "Atur ulang otomatis" dengan prioritas bawaan; di akhir run SEMUA Penyintas bekerja di setiap kota.
@@ -52,12 +52,32 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
   - Run pertama (sebelum perbaikan) menemukan bahwa gatherer dan raider tidak pernah menaikkan Pondok (tetap lv1, 29 ditolak). Diperbaiki: aturan Pondok untuk semua bot.
   - Builder menahan Pondok di lv4–5 (di bawah Markas − 1) karena menabung untuk Markas; Markas akhir sama dengan run 11B-2 (8).
   - Raider sedikit mendapat Penyintas dari kamp karena kebanyakan kalah (191 kalah / 128 menang, perilaku bot lama).
+- [x] **Fase 11C-UI (2026-11-20):** saran upgrade, peluang menang, "dikuasai sejak", banner serangan diperkuat, nomor versi baru (rencana `docs/RENCANA_FASE_11C-UI.txt`).
+  - Uji bot pembanding (TIME_SCALE 60, 60 menit, dunia bersih, seed `11c2`, sama dengan run 11C-2): bot builder yang mengikuti saran berhenti di Markas 7 (run 11C-2: Markas 8 untuk semua builder; upgrade 963 vs 1.242, percepatan Markas 6 vs 15). Sesuai rencana (risiko 1.2), bot builder dikembalikan ke urutan lama; saran hanya untuk pemain. Dugaan penyebab: saran menaruh sumber daya ke plot produksi baru dan sumber daya paling kurang, sehingga Markas dan percepatannya lebih jarang. Tinjau ulang saat skor saran disesuaikan.
+- [ ] **Saran upgrade untuk pemain** (11C-UI): amati di sesi bermain apakah urutan saran membantu atau memperlambat Markas (bot yang mengikutinya lebih lambat). Tuas: skor `new_plot`/`scarce_resource` vs `hq_next` di `config/recommend.ts`.
 - [ ] **11E: kemajuan quest dari data tersimpan** (keputusan K5, 11C): event bus `survivor_rescued` / `survivor_found` / `survivor_assigned` / `pondok_upgraded` hanya ada di memori dan dikirim setelah commit. Event bisa hilang kalau server mati tepat setelah commit. Kemajuan quest harus dihitung dari ledger, level bangunan, dan laporan; event hanya pemicu pembaruan.
 - [ ] **Gambar reruntuhan Pondok** (`ruins/survivor_lodge@2x.png`) tidak dipakai lagi sejak Pondok menjadi bangunan (11C). Hapus atau pakai ulang di render berikutnya. Gambar Pondok sendiri masih placeholder.
 
-## v1.2 — Militer baru (rancangan)
+## Catatan sesi Markas 6 → 9 (2026-11-17, dipetakan di 11C-UI)
 
-- [ ] **Slot kerja Penyintas di v1.2:** setiap Barak terpisah (Tombak, Kavaleri, Panah) mendapat slot sendiri. Tembok dan Menara Pengintai menjadi kandidat slot. Profesi Penyintas di v1.4.
+- [ ] **Pengumpulan akhir permainan** tidak diubah: peran builder/gatherer/raider sengaja berbeda (keputusan 11C, laporan balancing "Fase 11C").
+- [ ] **Pemain menghindari Material Letusan** karena takut kota diserang saat pasukan di luar. 11C-UI menambah "Tarik pasukan" dan "N march di luar" di banner. Masukan lanjutan: Tembok + Menara Pengintai (v1.3) dan bala bantuan aliansi (v1.5).
+- [ ] **Perburuan monster bertingkat dan induk monster lewat rally aliansi:** v1.5, bersama boss Titan Abu.
+- [ ] **Perluasan dan visual peta dunia** (peta terasa sesak, garis grid terlihat): v1.2, termasuk kapasitas zona migrasi (wajib sebelum online).
+- [ ] **Benteng: bertahan 10 menit dan "berkuasa sampai kapan"** → v1.5 (11C-UI hanya menampilkan "dikuasai sejak").
+- [ ] **Indikator peluang menang** (11C-UI) ditinjau ulang saat perombakan militer v1.3: rumus skenario, ambang label 20% / 50%.
+
+## 11F — Persiapan rilis v1.1.0
+
+- [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
+
+## v1.2 — Peta dunia
+
+- [ ] **Perluasan dan visual peta dunia:** peta lebih luas, garis grid tidak menonjol, kapasitas zona migrasi (wajib sebelum online). Perluasan ke Flores dan pulau lain tetap jalur tersendiri sebelum online.
+
+## v1.3 — Militer baru dan pertahanan (rancangan; sebelumnya v1.2)
+
+- [ ] **Slot kerja Penyintas di v1.3:** setiap Barak terpisah (Tombak, Kavaleri, Panah) mendapat slot sendiri. Tembok dan Menara Pengintai menjadi kandidat slot. Profesi Penyintas di v1.4.
 
 - [ ] **Tiga jenis pasukan baru:** Kavaleri (penunggang hewan mutasi), Pemanah (panah obsidian), Tombak. Segitiga keunggulan **Kavaleri > Pemanah > Tombak > Kavaleri**.
 - [ ] **Barak terpisah per jenis,** masing-masing dengan antrean latih sendiri: Barak Tombak (plot `spear_barracks`, tempat Barak v1.1 sekarang), Kandang Kavaleri (`cavalry_stable`), Lapangan Panah (`archery_range`). Usulan konversi Barak v1.1 ada di GDD §5.
@@ -65,19 +85,21 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Unit Pengintai dihapus,** diganti **Menara Pengintai** (`scout_tower`, slot intai 1–4) yang digabung dengan fungsi Menara Pengawas: peringatan serangan dan jarak pandang Kabut Abu.
 - [ ] **Tembok** di cincin tepi kota (petak 0 dan 23 sudah dikosongkan di `CITY_LAYOUT`).
 - [ ] **Alur intai di panel penanda benteng** (penanda menembus Kabut Abu): tombol Intai di panel benteng "Belum diintai" sekarang membuka kirim march Pengintai. Saat unit Pengintai diganti Menara Pengintai, alur ini perlu disesuaikan (slot intai menara, bukan march).
-- [ ] **Pertempuran terasa kurang seru** (masukan bermain 2026-11-16): masukan untuk perombakan militer v1.2.
+- [ ] **Pertempuran terasa kurang seru** (masukan bermain 2026-11-16): masukan untuk perombakan militer v1.3.
 
-## v1.4 dan sesudahnya (ide yang sudah dipetakan, 2026-11-16)
+## v1.4 dan sesudahnya (ide yang sudah dipetakan; nomor versi diperbarui di 11C-UI, 2026-11-20)
 
-- [ ] **v1.4 (bersama rally): rancangan awal sistem perebutan benteng baru.**
+- [ ] **v1.4: Pusat Riset** (sebelumnya v1.3), termasuk calon bonus selesai gratis.
+- [ ] **v1.5 (bersama rally): rancangan awal sistem perebutan benteng baru** (sebelumnya v1.4).
   - Benteng dibuka berkala dan awalnya dijaga pemberontak lemah.
-  - Penguasa harus bertahan 10 menit; hitungan diulang setiap kali benteng direbut pihak lain.
+  - Penguasa harus bertahan 10 menit; hitungan diulang setiap kali benteng direbut pihak lain. Panel benteng menampilkan "berkuasa sampai kapan".
   - Pemenang menguasai benteng selama 2 hari dengan hadiah dan buff.
   - Jenis benteng berbeda memberi hadiah dan buff berbeda.
   - **PERTANYAAN TERBUKA:** durasi jendela perebutan.
   - Kepemilikan zona tetap publik (GDD §8), karena sistem ini membutuhkannya.
-- [ ] **v1.4 dan v1.6: jenis monster lebih banyak** (boss Titan Abu di v1.4).
-- [ ] **v1.6: event letusan dikaitkan dengan event lain.**
+- [ ] **v1.5: jenis monster lebih banyak,** perburuan bertingkat, induk monster lewat rally, boss Titan Abu (sebelumnya v1.4/v1.6).
+- [ ] **v1.5 (aliansi lanjutan, keputusan K4 11C-UI): pertimbangkan berbagi laporan intai antaranggota aliansi** untuk indikator peluang menang. Sekarang laporan bersifat pribadi walau kabut dibagi.
+- [ ] **v1.5: Kedutaan** (sebelumnya v1.4). **v1.6: Hero** (sebelumnya v1.5). **v1.7: event dan peringkat** (sebelumnya v1.6), termasuk event letusan dikaitkan dengan event lain.
 
 ## Fase 10B (balancing)
 
@@ -201,7 +223,7 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - Hasil FPS (pane browser aplikasi, Chromium, dpr 1, kota penuh level 10; rata-rata / minimum per detik / frame terlama): kota 1280×800 geser 60,2 / 60 / 17 ms dan zoom 60,2 / 60 / 17 ms; kota 1000×800 geser dan zoom 60,2 / 60 / 17 ms. Peta dunia sebelum perubahan: 1280 geser 60,2 / 60 / 17 ms dan zoom 59,4 / 56 / 50 ms; 1000 geser dan zoom 60,2 / 60 / 17 ms. Peta dunia sesudah: 1280 geser 60,2 / 60 / 17 ms dan zoom 60,2 / 59 / 17 ms; 1000 geser dan zoom 60,2 / 60 / 17 ms.
 
 **Fase 11A-1 (2026-11-12):**
-- [x] Tata letak kota 24×24 dengan 30 plot bertipe (Markas 3×3, plot 2×2), distrik, reruntuhan bangunan v1.1–v1.5, cincin Tembok kosong, validasi saat test dan start.
+- [x] Tata letak kota 24×24 dengan 30 plot bertipe (Markas 3×3, plot 2×2), distrik, reruntuhan bangunan v1.1–v1.6 (nomor versi 11C-UI), cincin Tembok kosong, validasi saat test dan start.
 - [x] Bangunan per plot (`Building.plotId`, antrean memakai `buildingId`), endpoint bangun di plot dan tingkatkan per instans, Panel Dev untuk level per plot.
 - [x] Tabel produksi/biaya/waktu per instans dari `tools/balance` (jadwal plot berpasangan); semua syarat terpenuhi.
 - [x] Migrasi kota v1.0 dengan produksi lama sampai waktu migrasi dan kompensasi sekali. Salinan `dev.db`: 33 kota dalam 0,99–1,10×, tanpa kompensasi (dony: Pangan ×1,03).

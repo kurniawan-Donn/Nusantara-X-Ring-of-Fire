@@ -38,12 +38,13 @@ Dokumen acuan lengkap ada di repository: `CLAUDE.md`, `docs/GDD.md`, `docs/TODO.
 
 | Versi | Fokus | Isi utama (rancangan awal) |
 |---|---|---|
-| **v1.1** | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A, 11A-1 selesai), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas (11C), Pasar Bara (11D), quest bertahap dan misi harian (11E) |
-| v1.2 | Militer baru | Kavaleri, Pemanah, Tombak; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai menggantikan unit Pengintai; Tembok |
-| v1.3 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
-| v1.4 | Aliansi lanjutan + Kedutaan | Rally, bantuan aliansi, teknologi aliansi, boss "Titan Abu", Kedutaan |
-| v1.5 | Hero | Balai Pahlawan, koleksi hero, level, skill, pemimpin march |
-| v1.6 | Event & peringkat | Event berkala, papan peringkat, hadiah |
+| **v1.1** (berjalan) | Kota lebih dalam | 11A, 11B, 11C (+ 11C-UI bantuan keputusan) selesai; berikutnya Pasar Bara (11D), quest bertahap dan misi harian (11E), persiapan rilis v1.1.0 (11F) |
+| v1.2 | Peta dunia | Perluasan dan visual peta dunia, kapasitas zona migrasi (wajib sebelum online) |
+| v1.3 | Militer baru + pertahanan | Kavaleri, Pemanah, Tombak; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai; Tembok |
+| v1.4 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
+| v1.5 | Aliansi lanjutan + Kedutaan | Rally, bantuan aliansi, teknologi aliansi, boss "Titan Abu", monster bertingkat, sistem benteng baru, Kedutaan |
+| v1.6 | Hero | Balai Pahlawan, koleksi hero, level, skill, pemimpin march |
+| v1.7 | Event & peringkat | Event berkala, papan peringkat, hadiah |
 
 ## 5. Arah visual (disepakati)
 

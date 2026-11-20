@@ -1,0 +1,271 @@
+RENCANA FASE 11C-UI: Bantuan keputusan
+======================================
+Status: DISETUJUI (2026-11-17), K1–K6 sesuai usulan. Tambahan:
+  - Pratinjau pertempuran: laporan intai dicocokkan dengan TARGET yang sama, bukan hanya petak.
+    Kota: laporan untuk kota yang sama (pemilik yang sama); benteng: benteng yang sama. Kota
+    target pindah atau petak kini ditempati pemain lain → known: false ("Tidak diketahui, intai
+    dulu"). Test untuk kedua kasus.
+  - K4: TODO v1.5 (aliansi lanjutan): pertimbangkan berbagi laporan intai antaranggota aliansi.
+  - Urutan (K1): 11C-2 dulu, lalu 11C-UI. Rencana ini di-commit bersama dokumen saat fasenya
+    dikerjakan. Tidak push tanpa persetujuan.
+Dasar: brief 11C-UI, CLAUDE.md, GDD, TODO, KONTEKS_PROYEK.md, kode antrean bangun (11B-2),
+logika bot (chooseUpgrade, nextChoiceNeedsWarehouse, chooseBuilderUpgrade), resolveBattle,
+laporan intai, benteng (Fortress.capturedAt), banner serangan masuk, config/cityLayout.ts.
+Semua waktu yang ditampilkan ke pemain mengikuti aturan K3 (hitung mundur = nyata; "sejak/usia"
+= waktu nyata yang lalu, karena itu jam di dunia, bukan durasi item).
+
+Dua commit: `feat:` (fitur 1–4 + versi config/i18n) dan `docs:` (roadmap dan nomor versi di
+dokumen). Tidak push tanpa persetujuan.
+
+
+0. TEMUAN AWAL
+--------------
+0.1 Pertempuran deterministik. `resolveBattle` tidak memakai rng. "Dijalankan beberapa kali"
+    berarti beberapa SKENARIO dalam rentang ketidakpastian data lawan, bukan undian acak.
+    - Intai memberi perkiraan ±10% per stack (`MARCH.scoutEstimateSpread`), jadi jumlah
+      sebenarnya ada di rentang [perkiraan ÷ 1,1 ; perkiraan ÷ 0,9].
+    - Kamp: garnisun per level dari config (`campGarrison`) adalah informasi publik. Kamp yang
+      sudah rusak oleh serangan lain TIDAK dibocorkan, jadi pratinjau memakai garnisun penuh dan
+      hasilnya selalu konservatif.
+
+0.2 Benteng. `Fortress.capturedAt` sudah ada; perebutan langsung selesai saat menang
+    (`fortressCaptured`). Jadi:
+    - "Dikuasai sejak …" bisa ditampilkan tanpa perubahan skema;
+    - tidak ada progres atau sisa waktu perebutan untuk ditampilkan. Kebutuhan "bertahan 10 menit"
+      dicatat di TODO untuk sistem benteng baru v1.5.
+
+0.3 Banner serangan masuk. `IncomingAttacks` ada di slot HUD `notices` milik CityHud, yang dipakai
+    di tampilan Kota dan Peta. Banner tetap terlihat walau kamera jauh dari kota, dan klik
+    memusatkan peta ke kota penyerang. Yang belum ada: tombol "Ke kota" dan "Tarik pasukan",
+    penanda pasukan sedang di luar, dan warna mendesak saat waktu tiba < 1 menit nyata.
+    Diverifikasi di browser sebelum dan sesudah.
+
+0.4 11C-2 (UI Penyintas, bot, uji bot) belum dikerjakan. Brief menyebut fase ini "setelah 11C".
+    Lihat K1.
+
+
+1. REKOMENDASI UPGRADE BANGUNAN
+-------------------------------
+1.1 Fungsi murni `recommendUpgrades(city, context)` (packages/shared/src/formulas/recommend.ts):
+  - Input:
+    - bangunan;
+    - antrean (instans yang sedang dibangun tidak disarankan);
+    - sumber daya sekarang, laju produksi, kapasitas;
+    - Penyintas (menganggur, total, batas alami, kapasitas);
+    - `goal`: 'hq' (bawaan) atau 'training' (kalau antrean latih sedang jalan atau baru dipakai).
+  - Output: 1–3 `Recommendation { action: build|upgrade, buildingId|plotId, key, toLevel,
+    reason, params, affordable, missing?, cost }`.
+    - `reason` = kode i18n (`recommend.reason.<code>`);
+    - `params` = angka/kunci untuk interpolasi (misalnya resource, hqLevel, level), tanpa teks bebas.
+  - Kandidat: semua build/upgrade yang hanya tertahan sumber daya atau tidak tertahan sama sekali
+    (`checkBuild`/`checkUpgrade` dengan slot bebas = 1 dan busyBuildingIds dari antrean).
+    Kandidat dengan alasan lain (exceeds_hq, locked, max_level, same_building) dibuang.
+  - Skor dan urutan (usulan, angka di config/recommend.ts):
+      100  warehouse_for_hq    Gudang yang dibutuhkan upgrade Markas berikutnya
+                               (warehouse_too_small; aturan sama dengan nextChoiceNeedsWarehouse)
+       90  hq_next             Markas berikutnya (syarat level terpenuhi)
+       70  new_plot            plot produksi baru yang sudah terbuka tetapi kosong
+       60  scarce_resource     instans terendah dari sumber daya yang PALING KURANG untuk goal:
+                               waktu menunggu r = kekurangan r ÷ laju r; yang terlama dipilih;
+                               + hingga 15 poin sebanding kelangkaannya
+       40  worker_slots        upgrade yang menambah slot kerja (lv3→4, lv7→8) saat ada
+                               Penyintas menganggur
+       35  lodge_room          Pondok saat Penyintas ≥ batas alami (kedatangan berhenti)
+       20  keep_up             instans produksi yang tertinggal ≥ 2 level dari Markas
+    - Bonus +10 kalau `affordable` sekarang; −20 kalau kekurangannya butuh > 2 jam produksi
+      (tetap ditampilkan, dengan "kurang X Pangan").
+    - Satu saran per instans, paling banyak satu `scarce_resource` per sumber daya.
+    - Hasilnya diurutkan menurut skor, lalu level terendah, lalu urutan plot.
+  - Contoh tampilan: "Ladang Abu #3 → lv5 · Pangan paling kurang untuk Markas 8".
+
+1.2 Bot builder memakai fungsi yang sama (satu sumber kebenaran):
+  - `chooseBuilderUpgrade` diganti: ambil saran pertama yang `affordable` dari
+    recommendUpgrades, dengan aturan tabungan Markas 11B-2 (upgrade selain Markas hanya dari
+    sisa setelah biaya Markas berikutnya);
+  - kalau tidak ada saran terjangkau, pakai urutan lama sebagai cadangan.
+  - Diukur di uji bot TIME_SCALE 60 (dunia bersih, 60 menit, seperti 11B-2): sebaran Markas
+    builder tidak boleh turun dari hasil sebelumnya (Markas 8 untuk semua builder pada run 11B-2;
+    run ulang dengan kode sekarang menjadi pembanding).
+
+1.3 UI:
+  - kartu saran di slot antrean bangun yang kosong (QueueList HUD), paling banyak 2 per slot
+    kosong;
+  - klik kartu memfokuskan kamera ke plot (cityBridge.focusPlot) dan membuka panelnya;
+  - tombol "Sembunyikan saran" / "Tampilkan saran" disimpan per pemain di localStorage, dengan
+    pola `showNamesSetting`.
+  - Client menghitung saran secara lokal dengan fungsi shared yang sama dari state kota.
+    Tidak ada endpoint, dan server tidak menerima apa pun (ini bukan aksi).
+
+
+2. INDIKATOR PELUANG MENANG
+---------------------------
+2.1 Endpoint `POST /api/marches/battle-preview { target: {x,y}, troops }` (rute march, tanpa
+    mutasi, tanpa catch-up dunia):
+  - Validasi sama dengan kirim march (pasukan dimiliki, target terlihat, jenis target).
+  - Basis data lawan:
+    - kamp Ash Walker: `campGarrison(level)` dari config (publik; level kamp sudah terlihat di peta);
+    - kota pemain dan benteng: HANYA laporan intai TERAKHIR milik pemain sendiri untuk petak itu
+      (tabel Report, kind 'scout'). Garnisun terkini di database TIDAK dibaca.
+      Kota: `city.troops` dari laporan + faksi dari laporan.
+      Benteng: `fortress.garrison` dari laporan (NPC atau garnisun pemain).
+    - belum pernah diintai (atau laporan untuk petak itu tidak ada): `known: false`, tanpa label.
+  - Skenario: lima komposisi lawan, semuanya deterministik:
+    - semua stack di batas bawah, di tengah, di batas atas;
+    - dua campuran (stack bergantian bawah/atas).
+    Kamp: satu skenario (data pasti).
+  - Tiap skenario: resolveBattle(pasukan, lawan, mods penyerang, mods lawan dari faksi di laporan),
+    lalu korban penyerang dibagi gugur/luka dengan `splitCasualties` dan persentase luka yang sama
+    dengan pertempuran sungguhan (PvE untuk kamp, PvP untuk kota/benteng).
+  - Respons: `{ known, basis: 'config'|'scout', scoutedAt?, label?, winShare,
+    dead: [min,max], wounded: [min,max] }`.
+2.2 Label (usulan, angka di config/battlePreview.ts):
+  - Mustahil: kalah di semua skenario.
+  - Sulit: menang di sebagian skenario, ATAU menang di semua skenario dengan korban terbesar
+    > 50% pasukan yang dikirim.
+  - Sedang: menang di semua skenario, korban terbesar 20–50%.
+  - Mudah: menang di semua skenario, korban terbesar < 20%.
+  - Korban = gugur + luka. UI menampilkan rentang gugur dan luka.
+2.3 Usia data: "berdasarkan intai 3 jam lalu" (waktu nyata).
+  - Intai yang lebih tua dari 2 jam waktu game diberi peringatan "data mungkin sudah berubah".
+  - Label tetap ditampilkan.
+2.4 Beban server:
+  - paling banyak 5 resolveBattle per permintaan;
+  - cache 30 detik per (pemain, target, pasukan, id laporan intai);
+  - batas 20 permintaan per 10 detik per pemain → 429 `preview_rate_limited`;
+  - client menunda 300 ms setelah jumlah pasukan berubah.
+2.5 Test wajib:
+  - kebocoran: garnisun target di database diubah setelah intai, dan pratinjau tidak berubah;
+  - data intai lama: usia dan peringatan;
+  - belum diintai: `known: false`;
+  - kamp memakai config;
+  - batas laju dan cache.
+  - TODO: rumus dan label ditinjau ulang saat perombakan militer v1.3.
+
+
+3. INFORMASI BENTENG
+--------------------
+  - `GET /api/world` → `territories[].since` (ISO `capturedAt`). Kepemilikan zona memang publik
+    (aturan 7B, keputusan penanda benteng), jadi waktunya ikut publik. Benteng netral tidak
+    punya entri.
+  - Panel benteng (TileInfoPanel, untuk benteng terbuka maupun penanda tersamar): "Dikuasai sejak
+    … (X jam lalu)".
+  - Perebutan langsung selesai saat menang, jadi tidak ada progres. TODO v1.5: bertahan 10 menit,
+    "berkuasa sampai kapan".
+  - Test: `since` = waktu rebut; benteng netral tanpa `since`; data lain tetap tersaring kabut
+    (test penanda benteng tetap lolos).
+
+
+4. PERINGATAN SERANGAN SAAT PASUKAN DI LUAR
+-------------------------------------------
+  - Verifikasi di browser: banner terlihat di Peta saat kamera jauh dari kota.
+  - Banner diperkuat:
+    - tombol "Ke kota" (fokus peta ke kota sendiri atau buka tampilan kota);
+    - tombol "Tarik pasukan": membuka konfirmasi lalu memanggil recall untuk setiap march
+      sendiri yang belum pulang (endpoint recall yang sudah ada, satu per march);
+    - baris "N march di luar";
+    - warna mendesak saat tiba < 60 detik nyata.
+  - Banner tetap tampil selama ada serangan masuk. Peringatan rinci untuk Menara Pengintai v1.3.
+
+
+5. NOMOR VERSI DI CONFIG
+------------------------
+  - cityLayout.ts: cavalry_stable, archery_range, scout_tower '1.2' → '1.3'; research_center
+    '1.3' → '1.4'; embassy '1.4' → '1.5'; hero_hall '1.5' → '1.6'; `convertsTo` Barak Tombak
+    '1.2' → '1.3'. Komentar cincin Tembok → v1.3. Posisi plot tidak berubah, jadi `layoutHash`
+    tetap.
+  - i18n (id/en): deskripsi bangunan reruntuhan ("Hadir di v1.x") dan tooltip yang membaca versi
+    dari config otomatis ikut.
+  - Komentar kode: survivors.ts (slot v1.2 → v1.3), queues.ts (riset v1.3 → v1.4), items.ts
+    (hero v1.5 → v1.6, event v1.6 → v1.7), make-city-placeholders.ts dan
+    tools/render/blender/nx_ground.py (Tembok v1.2 → v1.3), cityBridge.ts (contoh "v1.2").
+  - Test cityLayout disesuaikan.
+
+
+6. DOKUMEN (`docs:`)
+--------------------
+  - Roadmap final di GDD §15, TODO, KONTEKS_PROYEK.md (berkasnya sudah ada; tabel diganti,
+    status diperbarui ke v1.1 berjalan).
+  - Nomor versi lama yang akan diubah (hasil penelusuran):
+    - GDD: §5 cincin Tembok, distrik (Riset v1.3, Kedutaan v1.4, Kandang/Panah/Menara v1.2),
+      Barak v1.1 → v1.2, selesai gratis "riset v1.3", §15 tabel dan catatan (militer v1.2,
+      benteng baru v1.4, monster v1.4/v1.6, event v1.6);
+    - TODO: judul "v1.2 — Militer baru", slot Penyintas v1.2, "v1.4 dan sesudahnya", perombakan
+      militer v1.2, monster, event, perluasan peta (→ v1.2);
+    - KONTEKS_PROYEK: tabel urutan versi;
+    - CHANGELOG [Unreleased]: Kedutaan (reruntuhan v1.4 → v1.5), reruntuhan v1.1–v1.5 (TODO
+      Selesai) → v1.1–v1.6. Bagian rilis lama (1.0.0) tidak diubah karena riwayat.
+    - RENCANA_*.txt dan STUDI/BALANCING_REPORT_* lama tidak diubah (arsip keputusan); disebut
+      di laporan.
+  - GDD: bagian rekomendasi upgrade, indikator peluang menang, info benteng, banner serangan.
+  - TODO (catatan sesi Markas 6 → 9):
+    - pengumpulan akhir permainan tidak diubah (peran disengaja; sudah dicatat 11C, dirujuk);
+    - pemain menghindari Material Letusan karena takut kota diserang saat pasukan di luar →
+      masukan Tembok + Menara Pengintai (v1.3) dan bala bantuan aliansi (v1.5);
+    - perburuan monster bertingkat dan induk monster lewat rally aliansi: v1.5 bersama boss
+      Titan Abu;
+    - perluasan dan visual peta dunia (peta sesak, garis grid terlihat): v1.2, termasuk
+      kapasitas zona migrasi (wajib sebelum online);
+    - benteng: bertahan 10 menit dan "berkuasa sampai kapan" → v1.5;
+    - indikator peluang menang ditinjau ulang di v1.3.
+  - CHANGELOG [Unreleased], CLAUDE.md (bagian 11C-UI).
+
+
+7. DAFTAR FILE
+--------------
+Shared: formulas/recommend.ts (+test), config/recommend.ts, formulas/battlePreview.ts (skenario
+  dan label, murni, +test), config/battlePreview.ts, types/march.ts (request/response pratinjau),
+  types/world.ts (territories.since), types/errors.ts (preview_rate_limited), cityLayout.ts (+test).
+Server: routes/marches.ts (battle-preview), march/preview.ts (basis data lawan dari laporan intai,
+  cache, batas laju), routes/world.ts (since), tes.
+Client: city/RecommendCards.tsx (+ setelan sembunyikan), QueueList.tsx, world/BattlePreview.tsx di
+  SendMarchPanel, TileInfoPanel (sejak), CityHud IncomingAttacks (tombol + penanda), i18n id/en.
+Bot: decide.ts (chooseBuilderUpgrade → recommendUpgrades), tes.
+Docs: GDD, TODO, KONTEKS_PROYEK, CLAUDE.md, CHANGELOG.
+
+
+8. RENCANA TEST
+---------------
+  - recommendUpgrades:
+    - Gudang dibutuhkan Markas berikutnya → saran pertama;
+    - plot baru terbuka dan kosong → disarankan;
+    - instans di antrean lain tidak pernah disarankan;
+    - sumber daya paling kurang memilih instans yang benar;
+    - slot Penyintas;
+    - Pondok saat batas alami;
+    - kekurangan biaya tercantum;
+    - deterministik.
+  - battlePreview (shared): label untuk menang telak, sebagian, kalah; rentang korban; skenario
+    batas.
+  - endpoint: kebocoran, data lama, belum diintai, kamp config, 429, cache.
+  - benteng: since; netral tanpa since.
+  - cityLayout: versi baru; validasi tata letak lolos; layoutHash tetap.
+  - bot: decide memakai rekomendasi; uji bot TIME_SCALE 60 sebelum/sesudah.
+  - i18n audit (kunci alasan lengkap per kode), UI 1280 px dan ±1000 px dengan akun uji (bukan dony).
+
+
+9. RISIKO
+---------
+  - Rekomendasi bisa terasa salah di kasus tepi. Kode alasan membuat logikanya terlihat, dan
+    pemain bisa menyembunyikan saran.
+  - Bot builder memakai logika baru. Penurunan hasil dicek dengan run pembanding; kalau turun,
+    aturan tabungan/cadangan dipertahankan.
+  - Pratinjau tidak boleh bocor. Satu-satunya sumber data lawan pemain adalah laporan intai
+    pemain itu; dikunci test. Garnisun pemain di benteng bisa berubah cepat (bala bantuan), jadi
+    peringatan usia data penting.
+  - Beban: resolveBattle ringan (≤ 5 per permintaan); cache dan batas laju.
+  - Nomor versi tersebar di banyak tempat. Penelusuran grep dilaporkan; arsip rencana lama
+    sengaja tidak diubah.
+
+
+10. KEPUTUSAN YANG SAYA MINTA
+-----------------------------
+K1. Urutan: kerjakan 11C-2 (UI Penyintas, bot, uji bot) dulu lalu 11C-UI (usulan, karena
+    panel yang sama disentuh dan rekomendasi memakai slot Penyintas), atau 11C-UI sekarang?
+K2. Skor dan urutan rekomendasi di 1.1. Setuju?
+K3. Ambang label 20% / 50% dan definisi "Sulit" (menang sebagian). Setuju?
+K4. Pratinjau hanya memakai laporan intai milik pemain sendiri, bukan milik anggota aliansi
+    (aliansi berbagi kabut, tetapi laporan bersifat pribadi). Setuju?
+K5. "Tarik pasukan" menarik SEMUA march sendiri yang belum pulang, setelah konfirmasi
+    (garnisun benteng termasuk?). Usulan: tidak termasuk garnisun benteng.
+K6. Saran dihitung client dari fungsi shared (bukan endpoint), karena saran bukan aksi dan state
+    kota sudah lengkap di client. Setuju?

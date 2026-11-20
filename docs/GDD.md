@@ -69,7 +69,7 @@ Aturan:
 
 ### Item dan inventori (Fase 11B-1)
 
-Pemain menyimpan item di **inventori**. Data item ada di `packages/shared/src/config/items.ts`, dan efeknya dijalankan server lewat handler per jenis efek. Jenis baru (item hero v1.5, hadiah event v1.6) cukup menambah handler, tanpa mengubah skema DB.
+Pemain menyimpan item di **inventori**. Data item ada di `packages/shared/src/config/items.ts`, dan efeknya dijalankan server lewat handler per jenis efek. Jenis baru (item hero v1.6, hadiah event v1.7) cukup menambah handler, tanpa mengubah skema DB.
 
 - **Kategori:**
   - **Percepatan:** umum 1 m, 5 m, 15 m, 1 j, 3 j, 8 j; bangun 5 m, 15 m, 1 j; latih 15 m, 1 j, 3 j; rawat 5 m, 15 m, 1 j. Durasinya dalam waktu game.
@@ -174,7 +174,7 @@ Antrean & batal: dua antrean pembangunan (yang kedua dari Markas lv4), dibatalka
 - Batal setelah percepatan tidak mengembalikan item.
 
 **Selesai gratis**
-- Hanya untuk antrean bangun, saat sisa ≤ 5 menit waktu game (`QUEUES.freeFinishSeconds`, calon bonus riset v1.3).
+- Hanya untuk antrean bangun, saat sisa ≤ 5 menit waktu game (`QUEUES.freeFinishSeconds`, calon bonus riset v1.4).
 - Dengan TIME_SCALE 10 ambangnya 30 detik nyata, dengan TIME_SCALE 60 5 detik nyata.
 
 **Tampilan waktu (keputusan K3)**
@@ -200,17 +200,17 @@ Fitur yang terbuka oleh Markas:
 Config: `packages/shared/src/config/cityLayout.ts` (`CITY_LAYOUT`, divalidasi `validateCityLayout` di test dan saat server start).
 
 - **Area 24×24 petak** (petak 64×32). Markas 3×3 di tengah (petak 10–12); semua plot lain 2×2. Pemain tidak memindah bangunan.
-- **Cincin tepi** (petak 0 dan 23) dikosongkan untuk **Tembok v1.2**, begitu juga jalan keliling di dalamnya (petak 1 dan 22). Semua plot berada di petak 2–21, dan antarplot selalu ada jarak minimal 1 petak (jalan).
+- **Cincin tepi** (petak 0 dan 23) dikosongkan untuk **Tembok v1.3**, begitu juga jalan keliling di dalamnya (petak 1 dan 22). Semua plot berada di petak 2–21, dan antarplot selalu ada jarak minimal 1 petak (jalan).
 - Setiap plot punya `id`, `buildingType`, `tileX`, `tileY`, `size`, `district`, `unlock` (`{ hqLevel }` untuk plot aktif, `{ version }` untuk bangunan versi berikutnya yang tampil sebagai **reruntuhan**), dan `instanceIndex` (#1, #2, … per jenis, makin kecil makin dekat ke Markas).
 - **Distrik** (utara = kanan atas layar, arah Tambora):
 
 | Distrik | Isi |
 |---|---|
-| Pusat | Markas, Gudang, Pondok Penyintas (11C), Pasar Bara (11D), Pusat Riset (v1.3) |
-| Utara (lereng) | Tambang Obsidian ×4, Kilang Sulfur ×4, Kedutaan (v1.4; dipindah dari jalan utara di Fase 11A-3) |
+| Pusat | Markas, Gudang, Pondok Penyintas (11C), Pasar Bara (11D), Pusat Riset (v1.4) |
+| Utara (lereng) | Tambang Obsidian ×4, Kilang Sulfur ×4, Kedutaan (v1.5; dipindah dari jalan utara di Fase 11A-3) |
 | Timur (celah uap) | Sumur Geotermal ×3 |
 | Selatan (tanah abu subur dan aliran air) | Ladang Abu ×5 |
-| Barat (gerbang) | Barak Tombak (tempat Barak v1.1), Kandang Kavaleri (v1.2), Lapangan Panah (v1.2), Rumah Sakit Lapangan, Menara Pengintai (v1.2), Balai Pahlawan (v1.5) |
+| Barat (gerbang) | Barak Tombak (tempat Barak v1.1), Kandang Kavaleri (v1.3), Lapangan Panah (v1.3), Rumah Sakit Lapangan, Menara Pengintai (v1.3), Balai Pahlawan (v1.6) |
 
 `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan ditetapkan di peta 11A-1, belum dibahas di desain.
 
@@ -264,7 +264,7 @@ Setiap jenis dibuka **berpasangan**: lompatan 1 → 2 instans di antara dua leve
 - **Tingkatkan** (`POST /api/city/buildings/:buildingId/upgrade`): per instans, level ≤ Markas, ada antrean bebas, instans itu belum ada di antrean lain.
 - Tolakan `upgrade_blocked` dengan alasan tambahan `plot_unavailable` (reruntuhan/cadangan), `plot_occupied`, dan `not_found`. Plot yang belum terbuka memakai `locked`.
 
-**Barak v1.1 → v1.2 (usulan):** di v1.1 plot Barak Tombak ditempati Barak biasa (`convertsTo: { version: '1.2', type: 'spear_barracks' }`). Saat v1.2, migrasi data mengganti kuncinya menjadi `spear_barracks` dengan level dan antrean latihan tetap. Kandang Kavaleri dan Lapangan Panah terbuka dari level 0. Konversi pasukan lama ditentukan di desain v1.2 (usulan awal: Infanteri → Tombak, Kendaraan → Kavaleri, Artileri → Pemanah, tier tetap).
+**Barak v1.1 → v1.3 (usulan):** di v1.1 plot Barak Tombak ditempati Barak biasa (`convertsTo: { version: '1.3', type: 'spear_barracks' }`). Saat v1.3, migrasi data mengganti kuncinya menjadi `spear_barracks` dengan level dan antrean latihan tetap. Kandang Kavaleri dan Lapangan Panah terbuka dari level 0. Konversi pasukan lama ditentukan di desain v1.3 (usulan awal: Infanteri → Tombak, Kendaraan → Kavaleri, Artileri → Pemanah, tier tetap).
 
 ### Bangunan produksi ganda (Fase 11A-1)
 
@@ -609,7 +609,7 @@ Generator menjamin setiap pulau hanya punya **satu wilayah yang bisa dilewati** 
   - Saat keluar atau dikeluarkan dari aliansi, pemain langsung kembali hanya melihat kabutnya sendiri.
 - **Penanda benteng menembus kabut:**
   - Posisi, nama, dan zona ketiga Benteng Wilayah selalu terlihat di peta dunia dan minimap, juga di dalam kabut. Datanya statis dari config shared (`config/mapMarkers.ts`), bukan dari server.
-  - **Kepemilikan zona bersifat publik** (aturan Fase 7B, dipertahankan): tag aliansi pemilik dan warna wilayah dikirim untuk semua benteng. Alasannya, kepemilikan adalah informasi strategis publik dan dibutuhkan sistem perebutan benteng v1.4.
+  - **Kepemilikan zona bersifat publik** (aturan Fase 7B, dipertahankan): tag aliansi pemilik dan warna wilayah dikirim untuk semua benteng. Alasannya, kepemilikan adalah informasi strategis publik dan dibutuhkan sistem perebutan benteng v1.5.
   - **Kekuatan pertahanan hanya lewat intai:** garnisun, keberadaan penjaga NPC, perisai, dan status perebutan tidak dikirim selama petak benteng masih berkabut bagi pemain itu.
   - Dua keadaan saja, karena petak yang terbuka tetap terbuka dan mengintai benteng membuka kabut di sekitarnya:
     - **Terbuka:** benteng digambar seperti biasa dengan informasi langsung.
@@ -1000,32 +1000,53 @@ Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`
 
 ---
 
+### Bantuan keputusan (Fase 11C-UI)
+
+**Saran upgrade** (`formulas/recommend.ts`, angka di `config/recommend.ts`, dihitung client dari state kota; bukan aksi, tanpa endpoint):
+- Kandidat: semua bangun/upgrade yang bisa sekarang atau hanya menunggu sumber daya. Instans di antrean, plot terkunci, di atas Markas, dan level maksimum tidak pernah disarankan.
+- Skor: Gudang yang dibutuhkan Markas berikutnya 100; Markas berikutnya 90; plot produksi baru yang terbuka 70; instans terendah dari sumber daya paling kurang untuk Markas berikutnya (atau batch latihan yang sedang berjalan) 60 + hingga 15; upgrade yang menambah slot kerja saat ada Penyintas menganggur 40; Pondok saat kedatangan alami berhenti 35; instans produksi yang tertinggal ≥ 2 level dari Markas 20. +10 kalau terjangkau, −20 kalau kekurangannya butuh > 2 jam produksi.
+- "Paling kurang" memakai fungsi yang sama dengan "Atur otomatis" (`formulas/scarcity.ts`).
+- Tampil di antrean bangun yang kosong (paling banyak 2 kartu per antrean), klik memfokuskan kamera dan membuka panel. Bisa disembunyikan per pemain.
+- Bot pembangun tetap memakai urutannya sendiri: saat diuji (TIME_SCALE 60, 60 menit) mengikuti saran menurunkan Markas builder dari 8 ke 7.
+
+**Peluang menang** (`POST /api/marches/battle-preview`, `formulas/battlePreview.ts`, `config/battlePreview.ts`):
+- Pertempuran deterministik, jadi "beberapa kali" berarti lima skenario dalam rentang perkiraan intai ±10% (semua rendah, tengah, tinggi, dua campuran). Kamp: satu skenario dari garnisun publik per level (kamp dianggap utuh).
+- Kota dan benteng: HANYA laporan intai terakhir milik pemain sendiri untuk target yang sama (kota yang sama lewat `cityId`; benteng yang sama lewat zona). Garnisun terkini tidak pernah dibaca. Tanpa laporan, atau petak kini ditempati kota lain: "tidak diketahui, intai dulu".
+- Label: Mustahil (kalah semua), Sulit (menang sebagian, atau korban > 50%), Sedang (20–50%), Mudah (< 20%). Korban = gugur + terluka dengan pembagian luka pertempuran sungguhan.
+- Usia data dalam waktu nyata ("intai 3 jam lalu"); lebih dari 2 jam waktu game diberi peringatan.
+- Beban: ≤ 5 pertempuran per permintaan, cache 30 detik, 20 permintaan per 10 detik per pemain (429 `preview_rate_limited`), client menunggu 300 ms.
+
+**Informasi benteng:** `territories[].since` (waktu rebut, publik seperti kepemilikan). Panel benteng dan penanda benteng tersamar menampilkan "dikuasai sejak … (X jam lalu)". Perebutan selesai saat menang, jadi tidak ada progres untuk ditampilkan (bertahan 10 menit di v1.5).
+
+**Banner serangan masuk** (Kota dan Peta): "Ke kota", "Tarik pasukan" (semua march sendiri yang berangkat atau mengumpulkan, setelah konfirmasi; garnisun benteng tidak ikut), "N march di luar", warna mendesak saat tiba < 1 menit nyata.
+
 ## 15. Roadmap setelah MVP
 
-Urutan versi (diperbarui di Fase 11A-1):
+Urutan versi (diperbarui di Fase 11C-UI, 2026-11-20; menggantikan urutan 11A-1):
 
 | Versi | Fokus | Isi utama |
 |---|---|---|
-| **v1.1** | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas (11C), Pasar Bara (11D), quest bertahap dan misi harian (11E) |
-| v1.2 | Militer baru | Kavaleri, Pemanah, Tombak dengan segitiga baru; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai menggantikan unit Pengintai; Tembok |
-| v1.3 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
-| v1.4 | Aliansi lanjutan + Kedutaan | Rally, bantuan aliansi, teknologi aliansi, boss "Titan Abu", Kedutaan |
-| v1.5 | Hero | Balai Pahlawan, koleksi hero, level, skill, pemimpin march |
-| v1.6 | Event & peringkat | Event berkala, papan peringkat, hadiah |
+| **v1.1** | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas + bantuan keputusan (11C, 11C-UI), Pasar Bara (11D), quest bertahap dan misi harian (11E), persiapan rilis v1.1.0 termasuk ukur ulang FPS kota (11F) |
+| v1.2 | Peta dunia | Perluasan dan visual peta dunia (peta sesak, garis grid terlihat), kapasitas zona migrasi (wajib sebelum online) |
+| v1.3 | Militer baru + pertahanan | Kavaleri, Pemanah, Tombak dengan segitiga baru; barak terpisah per jenis (slot Penyintas per barak); varian pasukan per faksi; Menara Pengintai menggantikan unit Pengintai (peringatan serangan rinci); Tembok; tinjau ulang indikator peluang menang |
+| v1.4 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan (calon bonus selesai gratis) |
+| v1.5 | Aliansi lanjutan + Kedutaan | Rally, bantuan dan bala bantuan aliansi, teknologi aliansi, boss "Titan Abu", perburuan monster bertingkat dan induk monster lewat rally, sistem benteng baru, berbagi laporan intai antaranggota (dipertimbangkan), Kedutaan |
+| v1.6 | Hero | Balai Pahlawan, koleksi hero, level, skill, pemimpin march |
+| v1.7 | Event & peringkat | Event berkala, papan peringkat, hadiah |
 
-Rincian v1.2 yang sudah dirancang ada di `docs/TODO.md`.
+Rincian per versi ada di `docs/TODO.md`. Arsip rencana fase (`docs/RENCANA_*.txt`) dan laporan lama sengaja tidak diubah: nomor versi di sana mengikuti urutan saat ditulis.
 
-**Ide yang sudah dipetakan ke versi (2026-11-16; rincian di `docs/TODO.md`):**
+**Ide yang sudah dipetakan ke versi (rincian di `docs/TODO.md`):**
 - **11E (v1.1):** hadiah saat menyelesaikan bangunan dan membunuh monster, sebagai bagian dari quest dan misi harian.
-- **v1.2:** pertempuran terasa kurang seru; masukan untuk perombakan militer.
-- **v1.4 (bersama rally):** rancangan awal sistem perebutan benteng baru.
+- **v1.2:** peta dunia lebih luas dan rapi; perluasan ke Flores dan pulau lain tetap jalur tersendiri sebelum online.
+- **v1.3:** pertempuran terasa kurang seru (masukan perombakan militer); pemain menghindari Material Letusan karena takut kota diserang saat pasukan di luar → Tembok + Menara Pengintai (dan bala bantuan aliansi di v1.5).
+- **v1.5 (bersama rally):** rancangan awal sistem perebutan benteng baru.
   - Benteng dibuka berkala dan awalnya dijaga pemberontak lemah.
-  - Penguasa harus bertahan 10 menit, dan hitungan diulang setiap kali benteng direbut pihak lain.
+  - Penguasa harus bertahan 10 menit, dan hitungan diulang setiap kali benteng direbut pihak lain; panel benteng menampilkan "berkuasa sampai kapan".
   - Pemenang menguasai benteng selama 2 hari dengan hadiah dan buff.
   - Jenis benteng berbeda memberi hadiah dan buff berbeda.
   - **Pertanyaan terbuka:** durasi jendela perebutan.
-- **v1.4 dan v1.6:** jenis monster lebih banyak (boss Titan Abu di v1.4).
-- **v1.6:** event letusan dikaitkan dengan event lain.
-- **Jalur tersendiri sebelum online:** perluasan peta ke Flores dan pulau lain.
+- **v1.5:** jenis monster lebih banyak, perburuan bertingkat, induk monster lewat rally, boss Titan Abu.
+- **v1.7:** event letusan dikaitkan dengan event lain.
 
 **Belum direncanakan (jangan dikerjakan dulu):** gacha, toko & monetisasi, kapal perang, perubahan peta permanen, versi mobile, server ganda, konsumsi Pangan oleh pasukan.
