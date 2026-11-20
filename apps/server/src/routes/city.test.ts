@@ -25,6 +25,8 @@ async function setup(faction: 'ember_clan' | 'obsidian_order' | 'krakatau_league
   ({ cookie } = await registerPlayer(ctx.app));
   const chosen = await ctx.app.inject({ method: 'POST', url: '/api/me/faction', headers: { cookie }, payload: { faction } });
   expect(chosen.statusCode).toBe(201);
+  // Production tests without survivor workers ("Atur ulang otomatis" is on for new cities since 11C-2).
+  await ctx.prisma.city.updateMany({ data: { autoReassign: false } });
 }
 
 async function getCity(): Promise<CityState> {

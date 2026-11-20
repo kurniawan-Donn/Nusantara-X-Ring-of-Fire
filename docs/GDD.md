@@ -389,7 +389,7 @@ Panel "Daftar plot" sementara (Fase 11A-1) sudah dihapus.
   - satu sumber daya;
   - opsi "sisakan N untuk tukang".
   - Pilihan prioritas dan N diingat per kota.
-- **"Atur ulang otomatis"** (11C-2, bisa dinyalakan/dimatikan, diingat per kota, bawaan mati): penugasan dihitung ulang dengan prioritas terpilih saat Penyintas bertambah (kedatangan alami tepat pada waktunya, penyelamatan, temuan), saat Markas naik level, dan saat bangunan dengan slot selesai di-upgrade. Penugasan manual tetap bisa dilakukan; jika opsi aktif, panel memberi tahu bahwa penugasan manual bisa ditimpa. Bonus waktu tetap dikunci saat antrean mulai.
+- **"Atur ulang otomatis"** (11C-2, bisa dinyalakan/dimatikan, diingat per kota; bawaan NYALA untuk kota baru dan MATI untuk kota lama, agar penugasan manual yang sudah ada tidak ditimpa): penugasan dihitung ulang dengan prioritas terpilih saat Penyintas bertambah (kedatangan alami tepat pada waktunya, penyelamatan, temuan), saat Markas naik level, dan saat bangunan dengan slot selesai di-upgrade. Penugasan manual tetap bisa dilakukan; jika opsi aktif, panel memberi tahu bahwa penugasan manual bisa ditimpa. Bonus waktu tetap dikunci saat antrean mulai.
   - Laporan balancing "Fase 11C": hasil opsi ini sama dengan asumsi C (penugasan dihitung ulang tiap jam), selisih ≤ 0,25 poin persen.
 - **Tampilan (11C-2):**
   - panel bangunan dengan slot: baris "Pekerja 1/2 [−][+]" dan efeknya (+produksi/jam, −% waktu latih/rawat);

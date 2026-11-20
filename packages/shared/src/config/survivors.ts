@@ -42,7 +42,9 @@ export const SURVIVORS = {
   /** A gathering march home finds one survivor with chance min(maxChance, delivered load ÷ loadForFull). */
   found: { loadForFull: 55_000, maxChance: 0.3 },
   /** A brand-new city: Lodge level 1 and this many idle survivors. */
-  newCity: { lodgeLevel: 1, survivors: 2, grantKey: 'new_city' },
+  // "Atur ulang otomatis" (11C-2, decision 2026-11-20): ON for brand-new cities, OFF for older cities
+  // (migration default) so their manual assignments are never overwritten.
+  newCity: { lodgeLevel: 1, survivors: 2, grantKey: 'new_city', autoReassign: true },
   /** Cities from before v1.1-11C get the Lodge at level 1 and this many survivors, once. */
   update: { lodgeLevel: 1, survivors: 4, grantKey: 'update_v1_1_survivors' },
 } as const;

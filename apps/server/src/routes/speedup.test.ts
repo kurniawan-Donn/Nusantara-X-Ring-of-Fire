@@ -29,6 +29,8 @@ const at = (ms: number) => new Date(clock.getTime() + ms);
 async function setup(options: { hq?: number; unlocked?: boolean; resources?: Partial<typeof RICH> } = {}) {
   ({ cookie } = await registerPlayer(ctx.app));
   expect((await ctx.app.inject({ method: 'POST', url: '/api/me/faction', headers: { cookie }, payload: { faction: 'krakatau_league' } })).statusCode).toBe(201);
+  // Production checks without survivor workers ("Atur ulang otomatis" is on for new cities since 11C-2).
+  await ctx.prisma.city.updateMany({ data: { autoReassign: false } });
   const city = await ctx.prisma.city.findFirstOrThrow();
   cityId = city.id;
   playerId = city.playerId;

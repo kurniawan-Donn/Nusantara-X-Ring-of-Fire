@@ -170,16 +170,27 @@ describe('"Atur otomatis" settings and "Atur ulang otomatis" (11C-2)', () => {
   });
 
   it('defaults to "scarcest"; the choice is remembered per city; scarcest puts workers on the bottleneck', async () => {
-    expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 0, reassign: false });
-    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 3 } });
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 3, autoReassign: false } });
     expect((await post('/api/city/survivors/auto', { priority: 'scarcest', reserveIdle: 1, idempotencyKey: key() })).statusCode).toBe(200);
     expect(await workersOn('ash_farm')).toBe(1); // one farm at lv3 = 1 slot, then spread
     expect(await working()).toBe(2);
     expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 1, reassign: false });
   });
 
+  it('a new city starts with "scarcest" and "Atur ulang otomatis" ON; an older city (migration default) has it OFF', async () => {
+    expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 0, reassign: true });
+    expect(await working()).toBe(0); // nothing re-plans before the first trigger
+    expect((await post('/api/dev/survivors', { delta: 1 })).statusCode).toBe(200);
+    expect(await working()).toBe(3); // 3 survivors, 4 free slots: all at work
+    // Rows created without the new-city fields get the column default (cities from before 11C-2).
+    await registerPlayer(ctx.app, 'pemain_lama');
+    const oldPlayer = await ctx.prisma.player.findFirstOrThrow({ where: { username: 'pemain_lama' } });
+    const old = await ctx.prisma.city.create({ data: { playerId: oldPlayer.id, zone: 'lombok_west' }, select: { autoReassign: true, autoAssignPriority: true } });
+    expect(old).toEqual({ autoReassign: false, autoAssignPriority: 'scarcest' });
+  });
+
   it('off: arrivals stay idle; on: plans at once, then re-plans at each natural arrival', async () => {
-    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 2, survivorsNextAt: new Date(clock.getTime() + INTERVAL) } });
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 2, autoReassign: false, survivorsNextAt: new Date(clock.getTime() + INTERVAL) } });
     advance(INTERVAL);
     expect(await working()).toBe(0);
     expect((await getCity()).survivors.total).toBe(3);

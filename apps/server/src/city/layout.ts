@@ -26,6 +26,8 @@ export function newCityLayout(at: Date) {
     layoutVersion: CITY_LAYOUT.version,
     buildings: { create: startingBuildings() },
     survivors: start,
+    // Phase 11C-2: "Atur ulang otomatis" on for new cities (older cities keep the migration default, off).
+    autoReassign: SURVIVORS.newCity.autoReassign,
     survivorLedger: { create: [{ delta: start, total: start, source: 'natural', idempotencyKey: SURVIVORS.newCity.grantKey, createdAt: at }] },
   };
 }

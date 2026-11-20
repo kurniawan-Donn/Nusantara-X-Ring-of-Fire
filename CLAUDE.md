@@ -529,7 +529,7 @@ Penyintas: UI, atur ulang otomatis, bot (Fase 11C-2):
 - **Shared:** `formulas/scarcity.ts` = SATU sumber untuk "sumber daya paling kurang": `scarcestResource(goal, amounts, perHour)` (tunggu = kekurangan ÷ produksi; seri → urutan `RESOURCE_KEYS`), `nextHqGoal`, `scarcestForNextHq`, `resolveAutoPriority` ('scarcest' → sumber daya itu, atau 'balanced' kalau tidak ada kekurangan/Markas 10), `autoAssignPlan` (rencana lengkap; bobot dari produksi TANPA pekerja). Dipakai server, client (petunjuk), bot, simulasi balance (`sim/queues.ts`), dan nanti `recommendUpgrades` 11C-UI.
   - `AUTO_ASSIGN_PRIORITIES` diawali `'scarcest'` (`DEFAULT_AUTO_PRIORITY`); `planAutoAssign` hanya menerima `ResolvedAutoPriority`.
   - `assignmentMoves` (maks(pekerja dicabut, pekerja ditempatkan)) dan `priorityHint(…, SURVIVOR_HINT_MIN_MOVES = 2)` untuk petunjuk panel Pondok.
-- **Skema (migrasi `survivor_auto`):** `City.autoAssignPriority` (bawaan `scarcest`), `autoAssignReserve`, `autoReassign` (bawaan mati). `CityState.survivors.auto = { priority, reserveIdle, reassign }`.
+- **Skema (migrasi `survivor_auto`):** `City.autoAssignPriority` (bawaan `scarcest`), `autoAssignReserve`, `autoReassign` (bawaan kolom mati = kota lama; kota baru NYALA lewat `newCityLayout` / `SURVIVORS.newCity.autoReassign`, keputusan 2026-11-20). Test yang mengukur produksi tanpa pekerja mematikannya di `setup()`. `CityState.survivors.auto = { priority, reserveIdle, reassign }`.
 - **Server:** `survivors/auto.ts` (`autoSettingsOf`, `triggersReassign` = Markas + `slotBuildings`, `replanWorkers` di memori, `writeWorkers`).
   - **Aturan wajib:** dengan `autoReassign`, `catchUpCity` memproses kedatangan alami SATU PER SATU pada waktunya (settle produksi → +1 → rencana ulang), dan merencanakan ulang setelah upgrade Markas/bangunan berslot selesai; pekerja ditulis di akhir. Loop kini memanggil `advanceArrivals(event.at)` SEBELUM `settleTo(event.at)`.
   - `grantSurvivors` memanggil `reassignIfAuto` (`survivors/store.ts`) kalau ada yang masuk; hanya bertindak kalau produksi kota sudah di-settle ke `at` (semua pemanggil men-catch-up kota lebih dulu).
@@ -564,4 +564,7 @@ Penyintas: UI, atur ulang otomatis, bot (Fase 11C-2):
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
   - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
-  - [ ] Fase 11C — Penyintas dan Pondok Penyintas (11C-1 dan angka final C selesai; 11C-2 UI, atur ulang otomatis, bot selesai; tersisa ukur FPS kota)
+  - [ ] Fase 11C — Penyintas dan Pondok Penyintas
+    - [x] Fase 11C-1 — Data, server, migrasi, simulasi, angka final (kandidat C)
+    - [x] Fase 11C-2 — UI, atur ulang otomatis, bot (FPS kota belum diukur, diukur ulang di 11F sebelum rilis v1.1.0)
+    - [ ] Fase 11C-UI — Bantuan keputusan (rekomendasi upgrade, peluang menang, info benteng, banner serangan)
