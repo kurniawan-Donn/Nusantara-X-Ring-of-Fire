@@ -301,9 +301,10 @@ export class Bot {
     const alliance = await this.allianceStep(city, amounts);
     if (alliance) return alliance;
 
-    // Everyone grows the HQ until migration is possible.
+    // Gatherers and raiders grow the HQ until migration is possible (the builder follows the HUD
+    // suggestions instead, which put new production before the HQ — Phase 11C-UI fix).
     const hq = city.buildings.find((b) => b.key === 'hq');
-    if (hq && hq.level < 6 && checkUpgrade({ buildings: city.buildings, ...buildQueueInput(city), amounts }, hq.id).ok) {
+    if (this.strategy !== 'builder' && hq && hq.level < 6 && checkUpgrade({ buildings: city.buildings, ...buildQueueInput(city), amounts }, hq.id).ok) {
       return this.act('upgrade', () => this.client.call('POST', `/api/city/buildings/${hq.id}/upgrade`, null, {}));
     }
 

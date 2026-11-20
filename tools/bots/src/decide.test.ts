@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { upgradeCost, campAttackStaminaCost, campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
+import { pickSuggestion, recommendUpgrades, campAttackStaminaCost, campGarrison, armyPower, createRng, eruptionAreaTiles, eruptionTimeline, generateWorld, isPassableAt, isValidMaterialSpot, zoneAt, plotsOfType, type BuildingKey, type CityState, type WorldResponse } from '@nusantarax/shared';
 import {
   chooseChest,
   msUntilFreeFinish,
@@ -344,18 +344,21 @@ describe('Phase 11B-2 bot run fixes', () => {
   });
 });
 
-describe('builder saves for the HQ (Phase 11B-2 bot run)', () => {
-  it('raises the HQ when affordable, otherwise only spends what the HQ does not need', () => {
+describe('builder follows the HUD suggestions (Phase 11C-UI fix)', () => {
+  it('acts on the card pickSuggestion chooses; waiting or no free slot = no action', () => {
     const c = city({ buildings: buildings({ hq: 4, ash_farm: 3, warehouse: 4, obsidian_mine: 4, sulfur_refinery: 4, geothermal_well: 4, barracks: 4, field_hospital: 4 }) });
-    expect(chooseBuilderUpgrade(c, rich)).toMatchObject({ key: 'hq' });
-    // HQ 5 needs 200 Geothermal: with 250 nothing may take it below 200.
-    const short = { food: 1_000, obsidian: 50_000, sulfur: 50_000, geothermal: 250 };
-    const pick = chooseBuilderUpgrade(c, short);
-    expect(pick?.key).not.toBe('hq');
-    if (pick && pick.kind === 'upgrade') {
-      const b = c.buildings.find((x) => x.id === pick.buildingId)!;
-      expect(upgradeCost(b.key, b.level + 1).geothermal).toBeLessThanOrEqual(50);
-    }
+    const input = { buildings: c.buildings, busyBuildingIds: [], amounts: rich, perHour: c.productionPerHour, survivors: { ...c.survivors, reserveIdle: 0 }, limit: Infinity };
+    const suggestions = recommendUpgrades(input);
+    const chosen = pickSuggestion(suggestions, false, c.productionPerHour)!;
+    const card = suggestions[chosen.index]!;
+    expect(chooseBuilderUpgrade(c, rich)).toMatchObject({ key: card.key, ...(card.action === 'build' ? { plotId: card.plotId } : { buildingId: card.buildingId }) });
+    // The fixture sits at the natural survivor limit: the Lodge comes first (the diligent order), then new plots, then the HQ.
+    expect(card.reason).toBe('lodge_room');
+    expect(suggestions.findIndex((r) => r.reason === 'new_plot')).toBeLessThan(suggestions.findIndex((r) => r.key === 'hq'));
+    // Nothing affordable and the top card is short for hours: wait (no action).
+    expect(chooseBuilderUpgrade(c, { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 })).toBeNull();
+    const busy = { ...c, queues: [{ slot: 1, buildingId: 'b-hq', plotId: 'hq', buildingKey: 'hq' as const, toLevel: 5, startsAt: '', endsAt: new Date(Date.now() + 3_600_000).toISOString(), speedupMs: 0 }], secondQueueUnlocked: false };
+    expect(chooseBuilderUpgrade(busy, rich)).toBeNull();
   });
 });
 

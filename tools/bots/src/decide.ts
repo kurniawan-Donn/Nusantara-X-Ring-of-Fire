@@ -1,5 +1,9 @@
 import {
   accrueResources,
+  FACTIONS,
+  pickSuggestion,
+  recommendUpgrades,
+  upgradeDurationMs,
   DEFAULT_AUTO_PRIORITY,
   type AutoSettingsRequest,
   armyPower,
@@ -462,18 +466,34 @@ export function msUntilFreeFinish(city: CityState, nowMs: number, clockOffsetMs 
 }
 
 /**
- * Builder (Phase 11B-2 bot run): the HQ first when affordable; otherwise other upgrades only from
- * what is left after the HQ's cost, like the simulated diligent player (tools/balance), so the HQ is
- * never starved of Geothermal or Food by side upgrades. While the HQ is already in a queue, no reserve.
+ * Builder (Phase 11C-UI fix): the HUD's own suggestions — the shared recommendUpgrades acted on with
+ * pickSuggestion, exactly as the balance report's "follower" (at least as fast as the diligent
+ * player). Waiting for a card means doing nothing now (training still uses only what the HQ does not
+ * need). With no suggestion at all (everything maxed), the old priority order.
  */
-export function chooseBuilderUpgrade(city: CityState, amounts: ResourceAmounts): BuildAction | null {
-  const hq = chooseUpgrade(city, amounts, ['hq'], ['hq']);
-  if (hq) return hq;
-  const hqBusy = city.queues.some((q) => q.buildingKey === 'hq');
-  const spare = hqBusy ? amounts : spendableAfterHqReserve(city, amounts);
-  // Phase 11C-UI: following recommendUpgrades was measured (bot run TIME_SCALE 60) and lowered the
-  // builders' HQ (7 instead of 8), so the builder keeps this order; the suggestions are for players.
-  return chooseLodgeUpgrade(city, spare) ?? chooseUpgrade(city, spare, UPGRADE_PRIORITY.builder);
+export function chooseBuilderUpgrade(city: CityState, amounts: ResourceAmounts, nowMs = Date.now(), clockOffsetMs = 0): BuildAction | null {
+  const { freeSlots } = buildQueueInput(city);
+  if (freeSlots <= 0) return null;
+  const suggestions = recommendUpgrades({
+    buildings: city.buildings,
+    busyBuildingIds: city.queues.map((q) => q.buildingId),
+    amounts,
+    perHour: city.productionPerHour,
+    survivors: { ...city.survivors, reserveIdle: city.survivors.auto.reserveIdle },
+    limit: Infinity,
+  });
+  if (suggestions.length === 0) return chooseUpgrade(city, spendableAfterHqReserve(city, amounts), UPGRADE_PRIORITY.builder);
+  const hqQueue = city.queues.find((q) => q.buildingKey === 'hq');
+  const bonuses = FACTIONS[city.faction].bonuses;
+  const chosen = pickSuggestion(
+    suggestions,
+    hqQueue !== undefined,
+    city.productionPerHour,
+    hqQueue ? { hqRemainingMs: Date.parse(hqQueue.endsAt) - (nowMs + clockOffsetMs), durationMs: (r) => upgradeDurationMs(r.key, r.toLevel, bonuses, city.timeScale) } : undefined,
+  );
+  if (!chosen || chosen.wait) return null;
+  const r = suggestions[chosen.index]!;
+  return r.action === 'build' ? { kind: 'build', key: r.key, plotId: r.plotId } : { kind: 'upgrade', key: r.key, buildingId: r.buildingId! };
 }
 
 /**

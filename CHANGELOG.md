@@ -106,6 +106,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Diperbaiki
+- Bot pembangun mengikuti saran upgrade yang sama dengan yang dilihat pemain dan kini mencapai Markas 9 dalam uji bot 60 menit TIME_SCALE 60 (sebelumnya 8).
 - Label kota tidak lagi saling menumpuk.
   - Di semua zoom setiap plot hanya menampilkan lencana kecil: angka level, atau ikon untuk terkunci, sedang dibangun, kosong, dan reruntuhan.
   - Nama dan detail muncul saat plot disorot atau dipilih.

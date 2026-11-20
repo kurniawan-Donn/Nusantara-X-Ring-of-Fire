@@ -55,6 +55,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [x] **Fase 11C-UI (2026-11-20):** saran upgrade, peluang menang, "dikuasai sejak", banner serangan diperkuat, nomor versi baru (rencana `docs/RENCANA_FASE_11C-UI.txt`).
   - Uji bot pembanding (TIME_SCALE 60, 60 menit, dunia bersih, seed `11c2`, sama dengan run 11C-2): bot builder yang mengikuti saran berhenti di Markas 7 (run 11C-2: Markas 8 untuk semua builder; upgrade 963 vs 1.242, percepatan Markas 6 vs 15). Bot builder sempat dikembalikan ke urutan lama.
   - Penyebab ditemukan di simulasi (laporan balancing "Saran upgrade", 2026-11-20): Markas mendahului produksi, kartu Markas kena penalti kekurangan lalu turun di bawah kartu produksi yang memakai slot, kartu di bawah Markas memakai slot dan percepatan, Gudang terlalu awal. Skor diseimbangkan dan aturan mengikuti saran (`pickSuggestion`) dibuat bersama; pengikut saran kini sama cepat dengan pemain rajin.
+  - Uji bot ulang (2026-11-20, TIME_SCALE 60, 60 menit, dunia bersih, seed `11c2`, HANYA server uji yang berjalan): bot builder memakai `recommendUpgrades` + `pickSuggestion` → **semua builder Markas 9** (urutan lama: 8; saran sebelum penyeimbangan: 7), 16 instans produksi, dua antrean bangun sibuk 1.091 siklus (sebelumnya 32). Server 0 error.
 - [ ] **Saran upgrade di sesi bermain** (11C-UI): amati apakah urutan baru terasa wajar (produksi dulu, Markas sesudahnya).
 - [ ] **11E: kemajuan quest dari data tersimpan** (keputusan K5, 11C): event bus `survivor_rescued` / `survivor_found` / `survivor_assigned` / `pondok_upgraded` hanya ada di memori dan dikirim setelah commit. Event bisa hilang kalau server mati tepat setelah commit. Kemajuan quest harus dihitung dari ledger, level bangunan, dan laporan; event hanya pemicu pembaruan.
 - [ ] **Gambar reruntuhan Pondok** (`ruins/survivor_lodge@2x.png`) tidak dipakai lagi sejak Pondok menjadi bangunan (11C). Hapus atau pakai ulang di render berikutnya. Gambar Pondok sendiri masih placeholder.
@@ -71,7 +72,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 ## 11F — Persiapan rilis v1.1.0
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
-- [ ] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); kalau tidak, ukur `tickPhases` (`GET /api/dev/metrics`).
+- [ ] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. **Uji pertama hanya dengan server uji (2026-11-20): 5 tick lambat, terlama 366 ms**, jadi bukan hanya akibat server kedua. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); ukur `tickPhases` (`GET /api/dev/metrics`) selama uji bot untuk mencari fase yang lambat.
 
 ## v1.2 — Peta dunia
 
