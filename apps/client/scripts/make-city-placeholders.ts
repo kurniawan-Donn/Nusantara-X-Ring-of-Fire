@@ -411,7 +411,7 @@ function tileColor(col: number, row: number): number {
     const blotch = hash(Math.floor(col / 4), Math.floor(row / 4));
     return shade(blotch > 0.6 ? 0x332c25 : 0x2a2520, v);
   }
-  if (ground === 'wall') return shade(0x3e3a33, v); // wall ring (v1.2)
+  if (ground === 'wall') return shade(0x3e3a33, v); // wall ring (v1.3)
   if (ground === 'ring_road') return shade(0x6a6150, v);
   if (ground === 'avenue') return shade(0x716755, v);
   return shade(DISTRICT_COLORS[ground], v * 0.82);

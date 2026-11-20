@@ -86,6 +86,7 @@ async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext):
       db.resources.findUniqueOrThrow({ where: { cityId: city.id } }),
     ]);
     cityInfo = {
+      cityId: city.id,
       username: city.player.username,
       faction: city.player.faction as keyof typeof FACTIONS,
       isBot: city.player.isBot,
@@ -152,7 +153,7 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
 
   if (m.kind === 'scout') {
     out.reveal(m.playerId, await revealArea(db, m.playerId, circleTiles(target, MARCH.fogRevealRadius.scoutTarget, ctx.world), ctx.world));
-    await createReport(db, m.playerId, await scoutReport(db, m, at, ctx));
+    await createReport(db, m.playerId, await scoutReport(db, m, at, ctx), at);
     await startReturn(db, m, at, home);
     out.complete(m.playerId, { kind: 'march', event: 'scouted', marchKind: 'scout', target });
     return;

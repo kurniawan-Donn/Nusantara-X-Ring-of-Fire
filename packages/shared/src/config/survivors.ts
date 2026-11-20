@@ -22,7 +22,7 @@ export const SURVIVORS = {
   naturalIntervalSeconds: 3 * 3600,
   /** Work slots per instance by level band (index = level − 1). */
   slotsByLevel: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3] as readonly number[],
-  /** Buildings with work slots (v1.2: every separate Barracks gets its own; Wall and Scout Tower are candidates). */
+  /** Buildings with work slots (v1.3: every separate Barracks gets its own; Wall and Scout Tower are candidates). */
   slotBuildings: ['ash_farm', 'obsidian_mine', 'sulfur_refinery', 'geothermal_well', 'barracks', 'field_hospital'] as readonly BuildingKey[],
   /** +share of the instance's production per worker (calibration band 0.06–0.10; candidate C 2026-11-18). */
   productionBonusPerWorker: 0.09,

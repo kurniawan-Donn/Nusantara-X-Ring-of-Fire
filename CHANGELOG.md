@@ -7,6 +7,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Saran upgrade di antrean bangun yang kosong: paling banyak dua kartu per antrean, misalnya "Ladang Abu #3 → lv5 · Pangan paling kurang untuk Markas 8", dengan kekurangan biayanya. Klik kartu memfokuskan kamera dan membuka panel plot. Saran bisa disembunyikan, dan pilihannya diingat per pemain.
+- Peluang menang di panel serang (kamp, kota, benteng): Mustahil, Sulit, Sedang, atau Mudah, dengan perkiraan gugur dan terluka. Kamp memakai garnisun publik per level; kota dan benteng hanya memakai laporan intai terakhirmu untuk target yang sama, dengan usia data dan peringatan jika lebih dari 2 jam waktu game. Tanpa laporan: "tidak diketahui, intai dulu".
+- Panel benteng menampilkan "dikuasai sejak … (X jam lalu)", juga untuk penanda benteng di dalam Kabut Abu.
+- Banner serangan masuk punya tombol "Ke kota" dan "Tarik pasukan" (menarik semua march yang belum pulang setelah konfirmasi; garnisun benteng tetap), baris "N march di luar", dan warna mendesak saat serangan tiba kurang dari 1 menit.
 - Penyintas dan Pondok Penyintas:
   - Pondok berdiri di plot Pusat; kota baru mulai dengan Pondok lv1 dan 2 Penyintas, dan setiap kota lama mendapat Pondok lv1 dan 4 Penyintas sekali;
   - Penyintas datang sendiri sampai separuh kapasitas Pondok, diselamatkan dari kamp Ash Walker, dan ditemukan saat mengumpulkan; kelebihan di atas kapasitas ditolak dan dicatat di laporan;
@@ -61,7 +65,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Item yang didapat tercantum di laporan.
 - Paket awal untuk akun baru, dan Paket Pembaruan v1.1 sekali untuk setiap akun lama, dengan laporan "Item diterima" dan notifikasi saat masuk.
 - Panel Dev: tambah dan hapus item per akun, beri paket awal, dan lihat ledger item.
-- Kota baru berukuran 24×24 petak dengan 30 plot bertipe di lima distrik (Pusat, Utara, Timur, Selatan, Barat). Markas 3×3 di tengah, dan cincin tepi dikosongkan untuk Tembok v1.2.
+- Kota baru berukuran 24×24 petak dengan 30 plot bertipe di lima distrik (Pusat, Utara, Timur, Selatan, Barat). Markas 3×3 di tengah, dan cincin tepi dikosongkan untuk Tembok v1.3.
 - Bangunan produksi ganda: hingga 5 Ladang Abu, 4 Tambang Obsidian, 4 Kilang Sulfur, dan 3 Sumur Geotermal. Plotnya terbuka berpasangan seiring level Markas.
 - Plot bangunan versi berikutnya tampil sebagai reruntuhan dengan nama dan keterangan: Pondok Penyintas, Pasar Bara, Kandang Kavaleri, Lapangan Panah, Menara Pengintai, Pusat Riset, Kedutaan, Balai Pahlawan.
 - Tampilan kota baru yang bisa dijelajahi:
@@ -83,6 +87,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Alat render aset kota untuk pengembang: `npm run render:assets` (Blender), `npm run render:compare`, panduan di `docs/ASSET_PIPELINE.md`, dan kredit model CC0 di `docs/ASSET_CREDITS.md`.
 
 ### Diubah
+- Peta jalan versi diperbarui: militer baru, Tembok, dan Menara Pengintai di v1.3, riset v1.4, Kedutaan v1.5, Balai Pahlawan v1.6. Keterangan reruntuhan di kota mengikuti nomor versi baru.
+- Laporan intai kota kini mencatat kota yang diintai, sehingga peluang menang hanya memakai laporan untuk kota yang sama.
 - Membatalkan antrean bangun kini per antrean. Percepatan yang sudah dipakai tidak dikembalikan; sumber daya tetap kembali 50%.
 - "Pakai otomatis" tidak lagi meminta konfirmasi ulang kalau waktu berjalan membuat pilihan item sama atau lebih hemat dari pratinjau. Konfirmasi ulang hanya diminta kalau dibutuhkan item lain atau lebih banyak item.
 - Upgrade yang biayanya melebihi kapasitas Gudang kini ditolak dengan pesan "Kapasitas Gudang kurang: naikkan Gudang ke level X" dan tombol "Buka Gudang" (hanya jika sumber daya belum cukup).
@@ -93,7 +99,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Bot penguji memilih antara membangun plot baru dan menaikkan bangunan yang ada, dengan Ladang Abu lebih dulu.
 - Gambar kota kini dimuat dari file PNG sesuai `docs/ASSET_SPEC.md`, sehingga aset final cukup mengganti file. Tekstur kota memakai mipmap agar halus saat zoom jauh; peta dunia tidak terpengaruh.
 - Zoom kota terjauh kini menyesuaikan ukuran layar, sehingga pinggir latar tidak pernah terlihat sebagai pita gelap. Di layar kecil batasnya tetap 0,6, sedangkan di 1280×800 menjadi ±0,78.
-- Kedutaan (reruntuhan v1.4) dipindah dari jalan utara di depan Markas ke distrik Utara, sehingga tidak ada lagi plot yang menutup jalan.
+- Kedutaan (reruntuhan v1.5) dipindah dari jalan utara di depan Markas ke distrik Utara, sehingga tidak ada lagi plot yang menutup jalan.
 - Semua bayangan di kota mengikuti matahari setinggi 55°. Gambar sementara Markas level 7–10 kini bertingkat (tembok rendah, cincin, menara) supaya bayangannya tidak terpotong.
 - Latar kota hasil render disimpan sebagai WebP q90: 160 KB untuk keempat potongan, sedangkan PNG 4,9 MB. Unduhan di 10 Mbps sekitar 0,13 detik (PNG sekitar 4 detik), dan decode di Chrome 52 ms (PNG 74 ms). Total aset kota sekarang 1,0 MB (placeholder sebelumnya 0,7 MB).
 - Performa dengan aset hasil render (Chrome 1920×935, kota penuh level 10, geser dan zoom selama 10 detik): rata-rata 59,9 FPS, minimum 59 per detik, frame terlama 33 ms.

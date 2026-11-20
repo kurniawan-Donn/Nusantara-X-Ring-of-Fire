@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ALLIANCE_BLOCK_REASONS,
   AUTO_ASSIGN_PRIORITIES,
+  RECOMMEND_REASONS,
+  BATTLE_PREVIEW_LABELS,
   SURVIVOR_BLOCK_REASONS,
   SURVIVOR_LEDGER_SOURCES,
   ALLIANCE_ROLES,
@@ -90,6 +92,8 @@ const FAMILIES: [string, readonly string[], string?][] = [
   ['allianceBlocked.', ALLIANCE_BLOCK_REASONS],
   ['migrationBlocked.', MIGRATION_BLOCK_REASONS],
   ['survivorsBlocked.', SURVIVOR_BLOCK_REASONS],
+  ['recommend.reason.', RECOMMEND_REASONS],
+  ['battlePreview.label.', BATTLE_PREVIEW_LABELS],
   ['survivors.priority.', AUTO_ASSIGN_PRIORITIES],
   ['survivors.priorityHelp.', AUTO_ASSIGN_PRIORITIES],
   ['dev.survivors.source.', SURVIVOR_LEDGER_SOURCES],

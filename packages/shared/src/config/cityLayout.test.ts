@@ -62,7 +62,7 @@ describe('city layout', () => {
       expect(p && 'version' in p.unlock).toBe(true);
     }
     expect(CITY_PLOTS.filter((p) => p.buildingType === null).every((p) => p.hidden)).toBe(true);
-    expect(plotsOfType('barracks')[0]).toMatchObject({ id: 'spear_barracks', district: 'west', convertsTo: { version: '1.2', type: 'spear_barracks' } });
+    expect(plotsOfType('barracks')[0]).toMatchObject({ id: 'spear_barracks', district: 'west', convertsTo: { version: '1.3', type: 'spear_barracks' } });
   });
 
   it('starts a city with HQ, Warehouse, Survivor Lodge, Ash Farm #1 and Obsidian Mine #1 (farm #2 and mine #2 empty)', () => {

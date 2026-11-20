@@ -1,3 +1,4 @@
+import { BATTLE_PREVIEW_LABELS } from '../config/battlePreview';
 import { z } from 'zod';
 import { ITEM_SOURCES, itemStackSchema } from './items';
 import { RESOURCE_KEYS } from '../config/resources';
@@ -112,6 +113,26 @@ export const sendMarchRequestSchema = z.object({
 });
 export type SendMarchRequest = z.infer<typeof sendMarchRequestSchema>;
 
+/** Phase 11C-UI: win-chance preview of an attack (no change, no catch-up). */
+export const battlePreviewRequestSchema = sendMarchRequestSchema.pick({ target: true, troops: true });
+export type BattlePreviewRequest = z.infer<typeof battlePreviewRequestSchema>;
+
+export const battlePreviewResponseSchema = z.object({
+  /** false: no data about the defenders (never scouted, the city moved, or another player is there). */
+  known: z.boolean(),
+  /** config = public camp garrison; scout = the player's own latest scout report of this target. */
+  basis: z.enum(['config', 'scout']).optional(),
+  /** ISO time of the scout report used. */
+  scoutedAt: z.string().optional(),
+  /** Scout data older than BATTLE_PREVIEW.staleAfterGameMs (game time). */
+  stale: z.boolean().optional(),
+  label: z.enum(BATTLE_PREVIEW_LABELS).optional(),
+  winShare: z.number().optional(),
+  dead: z.tuple([z.number(), z.number()]).optional(),
+  wounded: z.tuple([z.number(), z.number()]).optional(),
+});
+export type BattlePreviewResponse = z.infer<typeof battlePreviewResponseSchema>;
+
 export const marchBlockedSchema = z.object({ error: z.literal('march_blocked'), reason: z.enum(MARCH_BLOCK_REASONS) });
 
 // ---------- Reports ----------
@@ -145,6 +166,8 @@ export const scoutReportSchema = z.object({
   /** All numbers are estimates (±10%). */
   city: z
     .object({
+      /** Phase 11C-UI: the scouted city (battle previews match the same city; older reports lack it). */
+      cityId: z.string().optional(),
       username: z.string(),
       faction: factionSchema,
       isBot: z.boolean(),

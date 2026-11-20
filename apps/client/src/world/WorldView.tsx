@@ -208,7 +208,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
 
   return (
     <>
-      <CityHud onOpen={onOpenInCity} onFocusMarch={(tile) => worldBridge.centerOnTile.emit(tile)} />
+      <CityHud onOpen={onOpenInCity} onFocusMarch={(tile) => worldBridge.centerOnTile.emit(tile)} onGoHome={() => data?.myCity && worldBridge.centerOnTile.emit(data.myCity)} />
 
       <HudSlot name="leftBottom">
       {data && world && fog && <MiniMap world={world} fog={fog} data={data} markers={view?.markers ?? []} camera={camera} />}

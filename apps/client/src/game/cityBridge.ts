@@ -22,7 +22,7 @@ export interface CityPlotView {
   buildable: boolean;
   /** "Ladang Abu #2". */
   name: string;
-  /** Second line: "Lv 3", "Markas 5", "v1.2", remaining time while building. */
+  /** Second line: "Lv 3", "Markas 5", "v1.3", remaining time while building. */
   detail: string;
   /** Short badge text below the name zoom (level, HQ requirement or empty). */
   badge: string;

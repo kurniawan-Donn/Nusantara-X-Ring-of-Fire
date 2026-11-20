@@ -1,12 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { QUEUES, type CityState, type SpeedupQueue } from '@nusantarax/shared';
+import { QUEUES, type CityState, type ResourceAmounts, type SpeedupQueue } from '@nusantarax/shared';
 import type { PanelTarget } from './panelTarget';
 import { formatClock } from './hooks';
 import { firstPlot, plotName } from './plots';
 import { QueueActions } from './QueueActions';
+import { RecommendCards, useHideSuggestions } from './RecommendCards';
+import { cardsForSlots, cityRecommendations } from './recommendView';
 
 interface Props {
   city: CityState;
+  /** Predicted resources now (suggestions, Phase 11C-UI). */
+  amounts: ResourceAmounts;
   serverNow: number;
   onOpen: (target: PanelTarget) => void;
 }
@@ -20,14 +24,17 @@ interface Row {
   queue: SpeedupQueue;
   target: PanelTarget;
   locked?: boolean;
+  /** Empty, open build slot (suggestion cards). */
+  buildSlot?: number;
 }
 
 /**
  * The queues with countdowns (REAL time, decision K3): two build slots (Phase 11B-2; slot 2 locked
  * until HQ 4), training and healing. Busy rows have "Percepat" or "Selesaikan gratis".
  */
-export function QueueList({ city, serverNow, onOpen }: Props) {
+export function QueueList({ city, amounts, serverNow, onOpen }: Props) {
   const { t } = useTranslation();
+  const [hideSuggestions, setHideSuggestions] = useHideSuggestions();
   const { trainingQueue, healingQueue } = city;
 
   const buildRows: Row[] = [];
@@ -46,8 +53,12 @@ export function QueueList({ city, serverNow, onOpen }: Props) {
       queue: { kind: 'build', slot },
       target: { plotId: q?.plotId ?? 'hq', tab: 'building' },
       locked,
+      ...(!q && !locked ? { buildSlot: slot } : {}),
     });
   }
+  // Phase 11C-UI: suggestions in the empty, open build slots (computed locally from the city state).
+  const emptySlots = buildRows.flatMap((r) => (r.buildSlot ? [r.buildSlot] : []));
+  const cards = !hideSuggestions && emptySlots.length > 0 ? cardsForSlots(cityRecommendations(city, amounts), emptySlots) : new Map();
 
   const rows: Row[] = [
     ...buildRows,
@@ -73,11 +84,19 @@ export function QueueList({ city, serverNow, onOpen }: Props) {
 
   return (
     <div className="queue-list">
+      {emptySlots.length > 0 && (
+        <button type="button" className="link-button recommend-toggle" onClick={() => setHideSuggestions(!hideSuggestions)}>
+          {hideSuggestions ? t('recommend.show') : t('recommend.hide')}
+        </button>
+      )}
       {rows.map((row) => {
         if (!row.startsAt || !row.endsAt) {
           return (
-            <div key={row.id} className={`queue queue-empty hud-muted${row.locked ? ' queue-locked' : ''}`} data-testid={`queue-${row.id}`}>
-              {row.title}
+            <div key={row.id} className="queue-slot">
+              <div className={`queue queue-empty hud-muted${row.locked ? ' queue-locked' : ''}`} data-testid={`queue-${row.id}`}>
+                {row.title}
+              </div>
+              {row.buildSlot && <RecommendCards cards={cards.get(row.buildSlot) ?? []} onOpen={onOpen} />}
             </div>
           );
         }

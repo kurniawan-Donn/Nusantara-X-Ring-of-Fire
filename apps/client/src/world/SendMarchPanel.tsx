@@ -29,6 +29,7 @@ import { eruptionNow, formatClock, useServerNow } from '../city/hooks';
 import { useAction } from '../city/panelParts';
 import { FormError } from '../ui/FormError';
 import { attackTargetAt, myZone } from './attackTarget';
+import { BattlePreview } from './BattlePreview';
 import { staminaNow, staminaWaitMs } from '../city/stamina';
 
 interface Props {
@@ -204,6 +205,10 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
       )}
 
       {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
+      {/* Phase 11C-UI: win chance for camps, cities (not my own) and fortresses. */}
+      {kind === 'attack' && attackTarget && (attackTarget.kind === 'camp' || attackTarget.kind === 'fortress' || (attackTarget.kind === 'city' && !attackTarget.mine)) && (
+        <BattlePreview target={target} troops={troops} serverNow={serverNow} />
+      )}
       {eruptionRisk && <p className="march-warning" role="alert">{t(`eruption.sendWarning.${eruptionRisk}`)}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (
         <p className="blocked-reason">

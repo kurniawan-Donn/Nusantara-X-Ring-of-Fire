@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Drawer } from '../ui/Drawer';
-import { markerOwner } from './markers';
+import { heldSince, markerOwner } from './markers';
+import { HeldSince } from './HeldSince';
 import {
   campAttackStaminaCost,
   campReward,
@@ -66,6 +67,7 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
               <>
                 <span className={`badge ${markerOwnership.owner === 'mine' ? 'badge-ally' : 'badge-enemy'}`}>[{markerOwnership.tag}]</span>{' '}
                 {t('world.marker.heldBy', { tag: markerOwnership.tag })}
+                <HeldSince since={heldSince(data, marker.zone)} />
               </>
             ) : (
               t('world.marker.unheld')
@@ -146,6 +148,7 @@ export function TileInfoPanel({ world, fog, data, tile, onClose, onSend }: Props
                 <p>
                   <span className={`badge ${fortress.owner.isMine ? 'badge-ally' : 'badge-enemy'}`}>[{fortress.owner.tag}]</span> {fortress.owner.name}
                   {fortress.owner.isMine && <span className="hud-muted"> · {t('world.fortressMine')}</span>}
+                  <HeldSince since={heldSince(data, fortress.zone)} />
                 </p>
               ) : (
                 <p>

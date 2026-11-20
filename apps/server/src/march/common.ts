@@ -126,7 +126,8 @@ export async function drainNode(db: Db, nodeId: string, amount: number, at: Date
   await db.nodeRespawn.create({ data: { kind: 'resource', zone: node.zone, dueAt: new Date(at.getTime() + scaleDuration(MARCH.nodeRespawnMs, ctx.timeScale)) } });
 }
 
-export async function createReport(db: Db, playerId: string, data: ReportDataInput): Promise<void> {
+export async function createReport(db: Db, playerId: string, data: ReportDataInput, at?: Date): Promise<void> {
   const valid = reportDataSchema.parse(data);
-  await db.report.create({ data: { playerId, kind: valid.kind, data: JSON.stringify(valid) } });
+  // `at` = server time of the event (scout reports: battle previews show the age of the data).
+  await db.report.create({ data: { playerId, kind: valid.kind, data: JSON.stringify(valid), ...(at ? { createdAt: at } : {}) } });
 }

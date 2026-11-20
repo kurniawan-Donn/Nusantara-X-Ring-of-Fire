@@ -4,7 +4,7 @@ import type { BuildingKey } from './buildings';
  * City layout (GDD §5, Phase 11A-1): a 24×24 logical grid of 64×32 tiles with fixed typed plots.
  * HQ is 3×3 in the centre, every other plot 2×2. North = upper right on screen = smaller tileY
  * (toward Tambora); south = larger tileY; west = smaller tileX; east = larger tileX.
- * The outer ring of `wallRing` tiles stays empty for the Wall (v1.2), and so does the road ring
+ * The outer ring of `wallRing` tiles stays empty for the Wall (v1.3), and so does the road ring
  * inside it: plots live in [wallRing + 1, size − wallRing − 2].
  */
 
@@ -46,7 +46,7 @@ export interface PlotConfig {
   /** Hidden plots are not shown at all (reserve). */
   hidden?: boolean;
   /**
-   * The building on this plot is replaced in a later version. Phase 11A-1 proposal: in v1.2 the
+   * The building on this plot is replaced in a later version. Phase 11A-1 proposal (roadmap 11C-UI: v1.3): in v1.3 the
    * v1.1 Barracks on the Spear Barracks plot is renamed to `spear_barracks` (level and training
    * queue kept) by a data migration; the other two barracks plots unlock from level 0.
    */
@@ -82,7 +82,7 @@ export const CITY_LAYOUT = {
     plot('survivor_lodge', 'survivor_lodge', 7, 13, 'center', hq(1), 1, { startingLevel: 1 }),
     plot('ember_market', 'ember_market', 14, 13, 'center', ruin('1.1')),
     // DESIGN-TODO: districts of the Research Center, Embassy and Hero Hall are not in the GDD (placed per the 11A-1 map).
-    plot('research_center', 'research_center', 14, 8, 'center', ruin('1.3')),
+    plot('research_center', 'research_center', 14, 8, 'center', ruin('1.4')),
     // North (slopes): mines and refineries. Numbered from the HQ outward.
     plot('obsidian_mine_1', 'obsidian_mine', 8, 5, 'north', hq(1), 1, { startingLevel: 1 }),
     plot('obsidian_mine_2', 'obsidian_mine', 5, 5, 'north', hq(1), 2),
@@ -93,7 +93,7 @@ export const CITY_LAYOUT = {
     plot('sulfur_refinery_3', 'sulfur_refinery', 14, 2, 'north', hq(6), 3),
     plot('sulfur_refinery_4', 'sulfur_refinery', 17, 2, 'north', hq(8), 4),
     // Phase 11A-3: moved off the north avenue (it stood in front of the HQ at 11,6); still a ruin, no data.
-    plot('embassy', 'embassy', 20, 5, 'north', ruin('1.4')),
+    plot('embassy', 'embassy', 20, 5, 'north', ruin('1.5')),
     // East (steam vents)
     plot('geothermal_well_1', 'geothermal_well', 17, 10, 'east', hq(4), 1),
     plot('geothermal_well_2', 'geothermal_well', 17, 13, 'east', hq(4), 2),
@@ -105,12 +105,12 @@ export const CITY_LAYOUT = {
     plot('ash_farm_4', 'ash_farm', 14, 20, 'south', hq(5), 4),
     plot('ash_farm_5', 'ash_farm', 17, 17, 'south', hq(7), 5),
     // West (gate road on rows 10–12)
-    plot('spear_barracks', 'barracks', 2, 8, 'west', hq(1), 1, { convertsTo: { version: '1.2', type: 'spear_barracks' } }),
-    plot('cavalry_stable', 'cavalry_stable', 2, 5, 'west', ruin('1.2')),
+    plot('spear_barracks', 'barracks', 2, 8, 'west', hq(1), 1, { convertsTo: { version: '1.3', type: 'spear_barracks' } }),
+    plot('cavalry_stable', 'cavalry_stable', 2, 5, 'west', ruin('1.3')),
     plot('field_hospital', 'field_hospital', 2, 13, 'west', hq(1)),
-    plot('archery_range', 'archery_range', 2, 16, 'west', ruin('1.2')),
-    plot('scout_tower', 'scout_tower', 2, 19, 'west', ruin('1.2')),
-    plot('hero_hall', 'hero_hall', 2, 2, 'west', ruin('1.5')),
+    plot('archery_range', 'archery_range', 2, 16, 'west', ruin('1.3')),
+    plot('scout_tower', 'scout_tower', 2, 19, 'west', ruin('1.3')),
+    plot('hero_hall', 'hero_hall', 2, 2, 'west', ruin('1.6')),
     // Reserve
     plot('reserve_1', null, 20, 2, 'east', ruin('later'), 1, { hidden: true }),
     plot('reserve_2', null, 5, 20, 'south', ruin('later'), 2, { hidden: true }),

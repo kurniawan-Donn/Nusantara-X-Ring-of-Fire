@@ -86,7 +86,7 @@ def ground_color(spec, kind):
 
 def job_background(spec, out, src):
     """The whole background (4096×2048 at 2×) in ONE render: ground per district, roads, the wall
-    foundation ring (Tembok v1.2), a pad on every visible plot, rocks outside the wall. No buildings.
+    foundation ring (Tembok v1.3), a pad on every visible plot, rocks outside the wall. No buildings.
     Fogged at the edges and cut into pieces by tools/render (main.ts)."""
     scene = nx.reset_scene()
     bg = spec["camera"]["background"]
@@ -122,7 +122,7 @@ def job_background(spec, out, src):
         obj = bpy.data.objects.new(f"ground_{kind}", mesh)
         obj.data.materials.append(mat(kind))
         scene.collection.objects.link(obj)
-    # Wall foundation (Tembok v1.2): a low dark curb over the wall ring.
+    # Wall foundation (Tembok v1.3): a low dark curb over the wall ring.
     curb = ground_material(spec, "wall", "nx_wall_curb", 0.1, 5.0)
     h = 0.14
     add_box("wall_n", 0, 0, size, 1, 0.0, h, curb)

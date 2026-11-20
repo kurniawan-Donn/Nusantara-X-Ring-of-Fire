@@ -23,3 +23,8 @@ export function markerViews(world: World, fog: Uint8Array, data: Ownership, t: T
     owner: markerOwner(marker, data).owner,
   }));
 }
+
+/** Phase 11C-UI: when the owner of a zone captured its fortress (ISO), or null for a neutral fortress. */
+export function heldSince(data: Ownership, zone: MapMarker['zone']): string | null {
+  return data.territories.find((tr) => tr.zone === zone)?.since ?? null;
+}

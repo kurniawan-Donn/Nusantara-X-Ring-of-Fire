@@ -109,7 +109,12 @@ export function registerWorldRoutes(app: FastifyInstance, deps: WorldRouteDeps):
     // Territory tint: every owned zone, visible or not (ownership is public).
     const territories = fortresses
       .filter((f) => f.ownerAllianceId && isZone(f.zone) && ownerById.has(f.ownerAllianceId))
-      .map((f) => ({ zone: f.zone as ZoneKey, allianceTag: ownerById.get(f.ownerAllianceId as string)!.tag, isMine: f.ownerAllianceId === myAllianceId }));
+      .map((f) => ({
+        zone: f.zone as ZoneKey,
+        allianceTag: ownerById.get(f.ownerAllianceId as string)!.tag,
+        isMine: f.ownerAllianceId === myAllianceId,
+        ...(f.capturedAt ? { since: f.capturedAt.toISOString() } : {}),
+      }));
     // Who occupies each resource point (gather marches heading there or gathering).
     const occupants = new Map<string, NonNullable<WorldResourceNode['occupiedBy']>>();
     for (const row of marchRows) {

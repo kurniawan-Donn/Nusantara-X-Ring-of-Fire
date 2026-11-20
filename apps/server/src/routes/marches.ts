@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { reportDataSchema, sendMarchRequestSchema, type Report } from '@nusantarax/shared';
+import { battlePreviewRequestSchema, battlePreviewResponseSchema, reportDataSchema, sendMarchRequestSchema, type Report } from '@nusantarax/shared';
 import { requirePlayer } from '../auth/session';
 import { parseInput, sendError } from '../http';
 import { recallMarch, sendMarch } from '../march/engine';
+import { battlePreview, PreviewLimiter } from '../march/preview';
 import { createCityHandler, refused, type CityRouteDeps } from './cityMutation';
 
 const marchParams = z.object({ id: z.string().min(1).max(64) });
@@ -34,6 +35,21 @@ export function registerMarchRoutes(app: FastifyInstance, deps: CityRouteDeps): 
       for (const id of outcome.notify) touchIncoming(id);
       return { ok: true };
     });
+  });
+
+  /**
+   * Phase 11C-UI: win-chance preview of an attack. Read only (no catch-up, no change); the defenders
+   * come from the public camp table or the player's own latest scout report of the same target.
+   */
+  const limiter = new PreviewLimiter();
+  app.post('/api/marches/battle-preview', async (request, reply) => {
+    const body = parseInput(battlePreviewRequestSchema, request.body, reply);
+    if (!body) return reply;
+    const player = await requirePlayer(deps.prisma, request, reply);
+    if (!player) return reply;
+    const outcome = await battlePreview(deps.prisma, limiter, player.id, body, deps.now(), deps);
+    if (!outcome.ok) return reply.code(outcome.status).send(outcome.body);
+    return reply.send(battlePreviewResponseSchema.parse(outcome.value));
   });
 
   // ---------- Reports ----------

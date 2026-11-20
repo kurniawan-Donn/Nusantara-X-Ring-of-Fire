@@ -9,7 +9,7 @@ export const QUEUES = {
   secondBuildQueueHqLevel: 4,
   /**
    * A build with at most this much GAME time left can be finished for free (build queue only).
-   * Candidate for a research bonus in v1.3.
+   * Candidate for a research bonus in v1.4.
    */
   freeFinishSeconds: 5 * 60,
   /** The speedup picker warns when the waste is above this share of the items used… */

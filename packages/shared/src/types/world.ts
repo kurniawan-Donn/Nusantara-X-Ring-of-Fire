@@ -80,7 +80,15 @@ export const worldResponseSchema = z.object({
   fortresses: z.array(worldFortressSchema),
   camps: z.array(worldCampSchema),
   /** Zones whose fortress an alliance holds (tinted on the map). */
-  territories: z.array(z.object({ zone: z.enum(ZONE_KEYS), allianceTag: z.string(), isMine: z.boolean() })),
+  territories: z.array(
+    z.object({
+      zone: z.enum(ZONE_KEYS),
+      allianceTag: z.string(),
+      isMine: z.boolean(),
+      /** Phase 11C-UI: ISO time the alliance captured the fortress (ownership is public, so is this). */
+      since: z.string().optional(),
+    }),
+  ),
   /** Marches whose path touches a tile revealed for this player (own marches always). */
   marches: z.array(worldMarchSchema),
 });

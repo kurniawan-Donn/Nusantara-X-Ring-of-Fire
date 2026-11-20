@@ -173,7 +173,8 @@ describe('attacking a fortress', () => {
     // Its wounded went straight to the hospital.
     expect(city.troops.reduce((s, t) => s + t.wounded, 0)).toBeGreaterThan(0);
     // Territory: on the map and in the alliance panel with the Sumbawa Barat gathering bonus.
-    expect((await getWorld(me)).territories).toEqual([{ zone: 'sumbawa_west', allianceTag: 'GRD', isMine: true }]);
+    // Phase 11C-UI: `since` = the capture time (public, like the ownership).
+    expect((await getWorld(me)).territories).toEqual([{ zone: 'sumbawa_west', allianceTag: 'GRD', isMine: true, since: stored.capturedAt!.toISOString() }]);
     const view = myAllianceResponseSchema.parse((await req('GET', '/api/alliance', me.cookie)).json());
     expect(view.alliance!.territories).toEqual([expect.objectContaining({ zone: 'sumbawa_west' })]);
     expect(view.alliance!.bonuses.gather).toEqual({ sumbawa_west: 1.15 });
@@ -213,7 +214,7 @@ describe('garrisons and bonuses', () => {
     await seeFortress(stranger);
     w = await getWorld(stranger);
     expect(w.fortresses.find((f) => f.zone === 'sumbawa_west')).toMatchObject({ owner: { tag: 'GRD', isMine: false }, garrison: null, garrisonUnits: null });
-    expect(w.territories).toEqual([{ zone: 'sumbawa_west', allianceTag: 'GRD', isMine: false }]);
+    expect(w.territories).toEqual([{ zone: 'sumbawa_west', allianceTag: 'GRD', isMine: false, since: (await fortress()).capturedAt!.toISOString() }]);
 
     // Recall: home with the troops.
     const mine = (await getCity(ally)).marches.find((m) => m.status === 'garrison')!;

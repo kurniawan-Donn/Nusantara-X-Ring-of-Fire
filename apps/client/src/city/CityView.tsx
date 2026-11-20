@@ -54,7 +54,7 @@ export function CityView({
 
   return (
     <>
-      <CityHud onOpen={open} onFocusMarch={onFocusMarch} />
+      <CityHud onOpen={open} onFocusMarch={onFocusMarch} onGoHome={() => cityBridge.focusHq.emit()} />
       <CityToolbar buildMode={buildMode} onBuildMode={setBuildMode} showNames={showNames} onShowNames={setShowNames} />
       {city && <CitySummary city={city} />}
       {city && hover && <PlotTooltip city={city} hover={hover} />}

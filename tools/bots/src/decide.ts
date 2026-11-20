@@ -471,6 +471,8 @@ export function chooseBuilderUpgrade(city: CityState, amounts: ResourceAmounts):
   if (hq) return hq;
   const hqBusy = city.queues.some((q) => q.buildingKey === 'hq');
   const spare = hqBusy ? amounts : spendableAfterHqReserve(city, amounts);
+  // Phase 11C-UI: following recommendUpgrades was measured (bot run TIME_SCALE 60) and lowered the
+  // builders' HQ (7 instead of 8), so the builder keeps this order; the suggestions are for players.
   return chooseLodgeUpgrade(city, spare) ?? chooseUpgrade(city, spare, UPGRADE_PRIORITY.builder);
 }
 

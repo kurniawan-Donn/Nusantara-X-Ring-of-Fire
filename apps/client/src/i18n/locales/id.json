@@ -97,7 +97,11 @@
     "incoming": {
       "title": "Serangan masuk!",
       "item": "{{name}} tiba dalam {{time}}",
-      "fortress": "{{fortress}} diserang {{name}} dalam {{time}}"
+      "fortress": "{{fortress}} diserang {{name}} dalam {{time}}",
+      "marchesOut": "{{count}} march di luar",
+      "goHome": "Ke kota",
+      "recall": "Tarik pasukan",
+      "recallConfirm": "Ya, tarik {{count}} march"
     },
     "stamina": {
       "label": "Stamina",
@@ -231,7 +235,8 @@
     "eruption_active": "Letusan atau peringatannya sedang berlangsung.",
     "item_blocked": "Item tidak bisa dipakai.",
     "speedup_blocked": "Percepatan tidak bisa dipakai.",
-    "survivors_blocked": "Penugasan Penyintas tidak bisa dilakukan."
+    "survivors_blocked": "Penugasan Penyintas tidak bisa dilakukan.",
+    "preview_rate_limited": "Terlalu sering meminta perkiraan peluang. Tunggu sebentar."
   },
   "buildings": {
     "hq": {
@@ -276,31 +281,31 @@
     },
     "spear_barracks": {
       "name": "Barak Tombak",
-      "description": "Melatih pasukan tombak. Barak sekarang akan menjadi Barak Tombak di v1.2."
+      "description": "Melatih pasukan tombak. Barak sekarang akan menjadi Barak Tombak di v1.3."
     },
     "cavalry_stable": {
       "name": "Kandang Kavaleri",
-      "description": "Melatih penunggang hewan mutasi. Hadir di v1.2."
+      "description": "Melatih penunggang hewan mutasi. Hadir di v1.3."
     },
     "archery_range": {
       "name": "Lapangan Panah",
-      "description": "Melatih pemanah berpanah obsidian. Hadir di v1.2."
+      "description": "Melatih pemanah berpanah obsidian. Hadir di v1.3."
     },
     "scout_tower": {
       "name": "Menara Pengintai",
-      "description": "Mengirim pengintai, memberi peringatan serangan, dan memperluas pandangan menembus Kabut Abu. Hadir di v1.2."
+      "description": "Mengirim pengintai, memberi peringatan serangan, dan memperluas pandangan menembus Kabut Abu. Hadir di v1.3."
     },
     "research_center": {
       "name": "Pusat Riset",
-      "description": "Membuka riset ekonomi, militer, dan pertahanan. Hadir di v1.3."
+      "description": "Membuka riset ekonomi, militer, dan pertahanan. Hadir di v1.4."
     },
     "embassy": {
       "name": "Kedutaan",
-      "description": "Pusat bantuan dan kerja sama aliansi. Hadir di v1.4."
+      "description": "Pusat bantuan dan kerja sama aliansi. Hadir di v1.5."
     },
     "hero_hall": {
       "name": "Balai Pahlawan",
-      "description": "Rumah para pahlawan yang memimpin march. Hadir di v1.5."
+      "description": "Rumah para pahlawan yang memimpin march. Hadir di v1.6."
     }
   },
   "city": {
@@ -698,7 +703,9 @@
       "unscouted": "Belum diintai.",
       "unscoutedNote": "Kekuatan pertahanan (garnisun, penjaga NPC) baru terlihat setelah petak ini terbuka. Kirim Pengintai untuk membukanya.",
       "live": "Informasi langsung (petak terlihat)."
-    }
+    },
+    "heldSince": "dikuasai sejak {{time}} ({{ago}} lalu)",
+    "heldSinceNow": "dikuasai sejak {{time}} (barusan)"
   },
   "devMap": {
     "title": "Pratinjau peta dunia (dev)",
@@ -1357,5 +1364,39 @@
     "over_slots": "Slot kerja bangunan ini sudah penuh.",
     "not_enough_survivors": "Tidak ada Penyintas yang menganggur.",
     "not_found": "Bangunan tidak ditemukan."
+  },
+  "recommend": {
+    "hide": "Sembunyikan saran",
+    "show": "Tampilkan saran",
+    "build": "Bangun {{name}}",
+    "upgrade": "{{name}} → lv{{level}}",
+    "missing": "Kurang {{list}}",
+    "missingItem": "{{value}} {{resource}}",
+    "reason": {
+      "warehouse_for_hq": "Gudang terlalu kecil untuk Markas {{hqLevel}}",
+      "hq_next": "Markas {{level}} membuka plot dan level baru",
+      "new_plot": "Plot produksi baru sudah terbuka",
+      "scarce_resource": "{{resource}} paling kurang untuk Markas {{hqLevel}}",
+      "scarce_for_training": "{{resource}} paling kurang untuk latihan",
+      "worker_slots": "Slot kerja baru untuk {{idle}} Penyintas menganggur",
+      "lodge_room": "Kedatangan alami berhenti: Pondok perlu ruang",
+      "keep_up": "Tertinggal dari Markas {{hqLevel}}"
+    }
+  },
+  "battlePreview": {
+    "unknown": "Peluang menang: tidak diketahui. Intai dulu.",
+    "label": {
+      "impossible": "Mustahil",
+      "hard": "Sulit",
+      "medium": "Sedang",
+      "easy": "Mudah"
+    },
+    "winShare": "(menang di {{share}} skenario)",
+    "losses": "Perkiraan korban: {{dead}} gugur, {{wounded}} terluka",
+    "range": "{{min}}–{{max}}",
+    "basisCamp": "Berdasarkan garnisun kamp (data publik, kamp dianggap utuh).",
+    "basisScout": "Berdasarkan intai {{time}} lalu.",
+    "basisScoutNow": "Berdasarkan intai barusan.",
+    "stale": "Data intai lebih dari 2 jam waktu game: pasukan lawan mungkin sudah berubah."
   }
 }

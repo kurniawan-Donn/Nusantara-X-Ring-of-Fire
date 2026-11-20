@@ -76,7 +76,8 @@ describe('fortress inside the fog (landmark markers)', () => {
     // No fortress entry at all for it (that entry is what carries the defence data).
     expect(data.fortresses.find((f) => f.id === fort.id || f.zone === ZONE)).toBeUndefined();
     // Ownership is public (Phase 7B): tag and zone, nothing about the defence.
-    expect(data.territories).toEqual([{ zone: ZONE, allianceTag: 'HLD', isMine: false }]);
+    // Ownership and, since 11C-UI, the time it began (`since`) are public; nothing else.
+    expect(data.territories).toEqual([{ zone: ZONE, allianceTag: 'HLD', isMine: false, since: (await ctx.prisma.fortress.findUniqueOrThrow({ where: { zone: ZONE } })).capturedAt!.toISOString() }]);
     for (const territory of raw.territories) for (const key of DEFENCE_KEYS) expect(territory, key).not.toHaveProperty(key);
     // A neutral fortress in the fog: nothing at all (not even whether the NPC garrison is home).
     expect(raw.fortresses.filter((f) => f.zone !== ZONE)).toEqual([]);
@@ -122,7 +123,7 @@ describe('fortress inside the fog (landmark markers)', () => {
     for (const key of DEFENCE_KEYS) expect(text, key).not.toContain(`"${key}"`);
     expect(text).not.toContain('"fortress"');
     // The capture is public through REST ownership only.
-    expect((await getWorld()).territories).toEqual([{ zone: ZONE, allianceTag: 'ATK', isMine: false }]);
+    expect((await getWorld()).territories).toEqual([{ zone: ZONE, allianceTag: 'ATK', isMine: false, since: expect.any(String) }]);
     expect((await getWorld()).fortresses).toEqual([]);
   });
 });

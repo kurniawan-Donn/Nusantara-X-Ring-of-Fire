@@ -97,7 +97,11 @@
     "incoming": {
       "title": "Incoming attack!",
       "item": "{{name}} arrives in {{time}}",
-      "fortress": "{{fortress}} attacked by {{name}} in {{time}}"
+      "fortress": "{{fortress}} attacked by {{name}} in {{time}}",
+      "marchesOut": "{{count}} marches out",
+      "goHome": "To my city",
+      "recall": "Recall troops",
+      "recallConfirm": "Yes, recall {{count}} marches"
     },
     "stamina": {
       "label": "Stamina",
@@ -231,7 +235,8 @@
     "eruption_active": "An eruption or its warning is already under way.",
     "item_blocked": "The item cannot be used.",
     "speedup_blocked": "The speedup cannot be used.",
-    "survivors_blocked": "Survivors cannot be assigned like that."
+    "survivors_blocked": "Survivors cannot be assigned like that.",
+    "preview_rate_limited": "Too many win-chance requests. Wait a moment."
   },
   "buildings": {
     "hq": {
@@ -276,31 +281,31 @@
     },
     "spear_barracks": {
       "name": "Spear Barracks",
-      "description": "Trains spear troops. The current Barracks becomes the Spear Barracks in v1.2."
+      "description": "Trains spear troops. The current Barracks becomes the Spear Barracks in v1.3."
     },
     "cavalry_stable": {
       "name": "Cavalry Stable",
-      "description": "Trains riders on mutated beasts. Coming in v1.2."
+      "description": "Trains riders on mutated beasts. Coming in v1.3."
     },
     "archery_range": {
       "name": "Archery Range",
-      "description": "Trains archers with obsidian arrows. Coming in v1.2."
+      "description": "Trains archers with obsidian arrows. Coming in v1.3."
     },
     "scout_tower": {
       "name": "Scout Tower",
-      "description": "Sends scouts, warns of attacks and sees further through the Ash Fog. Coming in v1.2."
+      "description": "Sends scouts, warns of attacks and sees further through the Ash Fog. Coming in v1.3."
     },
     "research_center": {
       "name": "Research Center",
-      "description": "Unlocks economy, military and defence research. Coming in v1.3."
+      "description": "Unlocks economy, military and defence research. Coming in v1.4."
     },
     "embassy": {
       "name": "Embassy",
-      "description": "Hub of alliance help and cooperation. Coming in v1.4."
+      "description": "Hub of alliance help and cooperation. Coming in v1.5."
     },
     "hero_hall": {
       "name": "Hero Hall",
-      "description": "Home of the heroes who lead marches. Coming in v1.5."
+      "description": "Home of the heroes who lead marches. Coming in v1.6."
     }
   },
   "city": {
@@ -698,7 +703,9 @@
       "unscouted": "Not scouted.",
       "unscoutedNote": "Its defence (garrison, NPC guards) shows only once this tile is revealed. Send a Scout to reveal it.",
       "live": "Live information (tile visible)."
-    }
+    },
+    "heldSince": "held since {{time}} ({{ago}} ago)",
+    "heldSinceNow": "held since {{time}} (just now)"
   },
   "devMap": {
     "title": "World map preview (dev)",
@@ -1357,5 +1364,39 @@
     "over_slots": "This building's work slots are full.",
     "not_enough_survivors": "No idle survivors.",
     "not_found": "Building not found."
+  },
+  "recommend": {
+    "hide": "Hide suggestions",
+    "show": "Show suggestions",
+    "build": "Build {{name}}",
+    "upgrade": "{{name}} → lv{{level}}",
+    "missing": "Short {{list}}",
+    "missingItem": "{{value}} {{resource}}",
+    "reason": {
+      "warehouse_for_hq": "Warehouse too small for HQ {{hqLevel}}",
+      "hq_next": "HQ {{level}} opens new plots and levels",
+      "new_plot": "A new production plot is open",
+      "scarce_resource": "{{resource}} is the scarcest for HQ {{hqLevel}}",
+      "scarce_for_training": "{{resource}} is the scarcest for training",
+      "worker_slots": "A new work slot for {{idle}} idle survivors",
+      "lodge_room": "Natural arrivals stopped: the Lodge needs room",
+      "keep_up": "Behind HQ {{hqLevel}}"
+    }
+  },
+  "battlePreview": {
+    "unknown": "Win chance: unknown. Scout first.",
+    "label": {
+      "impossible": "Impossible",
+      "hard": "Hard",
+      "medium": "Medium",
+      "easy": "Easy"
+    },
+    "winShare": "(won in {{share}} of the scenarios)",
+    "losses": "Expected losses: {{dead}} dead, {{wounded}} wounded",
+    "range": "{{min}}–{{max}}",
+    "basisCamp": "Based on the camp garrison (public data, camp assumed intact).",
+    "basisScout": "Based on a scout {{time}} ago.",
+    "basisScoutNow": "Based on a scout just now.",
+    "stale": "Scout data older than 2 game hours: the enemy troops may have changed."
   }
 }

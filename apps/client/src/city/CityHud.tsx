@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { armyPower, UNITS, type CityState } from '@nusantarax/shared';
 import { FormError } from '../ui/FormError';
@@ -10,6 +11,7 @@ import { formatClock, predictResources, useServerNow } from './hooks';
 import { useAction } from './panelParts';
 import type { PanelTarget } from './panelTarget';
 import { firstPlot } from './plots';
+import { isUrgent, recallableMarches } from './incoming';
 import { MarchList } from './MarchList';
 import { QueueList } from './QueueList';
 
@@ -23,10 +25,13 @@ const DEV_RESOURCE_GRANT = 10_000;
 export function CityHud({
   onOpen,
   onFocusMarch,
+  onGoHome,
 }: {
   onOpen: (target: PanelTarget) => void;
   /** Show a march on the map (switches to the map view when needed). */
   onFocusMarch: (tile: { x: number; y: number }) => void;
+  /** "Ke kota" in the incoming-attack banner (Phase 11C-UI): the map centres on my city, the city view on the HQ. */
+  onGoHome: () => void;
 }) {
   const { t } = useTranslation();
   const { city, clockOffsetMs, loadError, lastCompleted, lastEruption } = useCity();
@@ -58,7 +63,7 @@ export function CityHud({
               <>
                 <ArmySummary city={city} onOpen={() => onOpen({ plotId: firstPlot('barracks'), tab: 'troops' })} />
                 <ShieldStatus city={city} serverNow={serverNow} />
-                <QueueList city={city} serverNow={serverNow} onOpen={onOpen} />
+                <QueueList city={city} amounts={amounts} serverNow={serverNow} onOpen={onOpen} />
                 <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
                 {import.meta.env.DEV && <DevResourcesButton />}
               </>
@@ -73,7 +78,7 @@ export function CityHud({
       </HudSlot>
       {city && city.incomingAttacks.length > 0 && (
         <HudSlot name="notices">
-          <IncomingAttacks city={city} serverNow={serverNow} onFocus={onFocusMarch} />
+          <IncomingAttacks city={city} serverNow={serverNow} onFocus={onFocusMarch} onGoHome={onGoHome} />
         </HudSlot>
       )}
       <CompletionToast notice={lastCompleted} />
@@ -92,13 +97,26 @@ function ShieldStatus({ city, serverNow }: { city: CityState; serverNow: number 
 }
 
 /** Warning banner: enemy attacks heading for this city, with countdowns. Click = show the attacker's city. */
-function IncomingAttacks({ city, serverNow, onFocus }: { city: CityState; serverNow: number; onFocus: (tile: { x: number; y: number }) => void }) {
+/**
+ * Incoming attacks (Phase 8; strengthened in 11C-UI): shown in the City and Map views while any
+ * attack is on its way. "Ke kota", "Tarik pasukan" (recalls every own march still out, after a
+ * confirmation; fortress garrisons stay, decision K5), "N march di luar", and an urgent colour
+ * when an attack lands within a minute (real time).
+ */
+function IncomingAttacks({ city, serverNow, onFocus, onGoHome }: { city: CityState; serverNow: number; onFocus: (tile: { x: number; y: number }) => void; onGoHome: () => void }) {
   const { t } = useTranslation();
+  const { recallMarch } = useCity();
+  const { busy, error, run } = useAction();
+  const [confirming, setConfirming] = useState(false);
+  const recallable = recallableMarches(city);
+  const out = city.marches.filter((m) => m.status !== 'garrison').length;
+  const urgent = city.incomingAttacks.some((a) => isUrgent(a, serverNow));
   return (
-    <div className="hud incoming-banner" role="alert" data-testid="incoming-banner">
+    <div className={`hud incoming-banner${urgent ? ' incoming-urgent' : ''}`} role="alert" data-testid="incoming-banner">
       <strong>{t('hud.incoming.title')}</strong>
+      {out > 0 && <span className="incoming-out">{t('hud.incoming.marchesOut', { count: out })}</span>}
       {city.incomingAttacks.map((a) => (
-        <button key={a.id} type="button" className="incoming-item" onClick={() => onFocus(a.from)}>
+        <button key={a.id} type="button" className={`incoming-item${isUrgent(a, serverNow) ? ' incoming-item-urgent' : ''}`} onClick={() => onFocus(a.from)}>
           {t(a.target.kind === 'fortress' ? 'hud.incoming.fortress' : 'hud.incoming.item', {
             fortress: a.target.kind === 'fortress' ? t('world.fortress', { zone: t('zones.' + a.target.zone) }) : '',
             name: a.attacker.isBot ? `${a.attacker.username} ${t('labels.bot')}` : a.attacker.username,
@@ -106,9 +124,42 @@ function IncomingAttacks({ city, serverNow, onFocus }: { city: CityState; server
           })}
         </button>
       ))}
+      <div className="incoming-actions">
+        <button type="button" className="button button-small" onClick={onGoHome}>
+          {t('hud.incoming.goHome')}
+        </button>
+        {recallable.length > 0 &&
+          (confirming ? (
+            <>
+              <button
+                type="button"
+                className="button button-small button-danger"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    // One recall per march (existing endpoint); a march that already turned is skipped.
+                    for (const m of recallable) await recallMarch(m.id).catch(() => undefined);
+                    setConfirming(false);
+                  })
+                }
+              >
+                {t('hud.incoming.recallConfirm', { count: recallable.length })}
+              </button>
+              <button type="button" className="button button-small" disabled={busy} onClick={() => setConfirming(false)}>
+                {t('common.cancel')}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="button button-small" onClick={() => setConfirming(true)}>
+              {t('hud.incoming.recall')}
+            </button>
+          ))}
+      </div>
+      <FormError messageKey={error} />
     </div>
   );
 }
+
 
 /** Power (combat units only) and unit counts. */
 function ArmySummary({ city, onOpen }: { city: CityState; onOpen: () => void }) {

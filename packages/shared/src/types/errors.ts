@@ -28,6 +28,8 @@ export const API_ERROR_CODES = [
   'item_blocked',
   'speedup_blocked',
   'survivors_blocked',
+  /** Phase 11C-UI: too many battle previews in a short time. */
+  'preview_rate_limited',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

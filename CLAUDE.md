@@ -539,6 +539,16 @@ Penyintas: UI, atur ulang otomatis, bot (Fase 11C-2):
 - **Bot:** `chooseAutoSettings` (semua bot: bawaan + atur ulang menyala + N = 0), `chooseLodgeUpgrade` (Pondok saat kedatangan alami berhenti, ≤ Markas − 1; builder di `chooseBuilderUpgrade` setelah Markas, gatherer/raider sebagai langkah umum sebelum strategi), statistik `event:survivors_camp|gather|rejected`.
 - **Balance:** opsi simulasi `reassign: 'events'` (pemicu game) dibandingkan dengan `'hourly'` (asumsi C) di laporan "Fase 11C".
 
+Bantuan keputusan (Fase 11C-UI, rencana `docs/RENCANA_FASE_11C-UI.txt`):
+- **Saran upgrade:** `formulas/recommend.ts` (`recommendUpgrades`, murni; kandidat lewat `checkBuild`/`checkUpgrade` dengan 1 slot bebas, hanya `ok`/`insufficient_resources`; skor di `config/recommend.ts`, `RECOMMEND_REASONS` → `recommend.reason.*`; opsi `goal` latihan dan `limit`). "Paling kurang" = `scarcestResource` (sama dengan Atur otomatis). Client: `city/recommendView.ts` (`cityRecommendations`, `cardsForSlots`, setelan sembunyikan per pemain di localStorage) + `city/RecommendCards.tsx` di slot bangun kosong `QueueList` (prop `amounts`). Bot builder TIDAK memakai saran: uji bot TIME_SCALE 60 menurunkan Markas builder (7 vs 8), jadi urutan lama dipertahankan (rencana 1.2, risiko).
+- **Peluang menang:** `POST /api/marches/battle-preview` (`march/preview.ts`, `PreviewLimiter`: cache 30 s, 20 req/10 s → 429 `preview_rate_limited`; tanpa catch-up, tanpa mutasi). Rumus murni `formulas/battlePreview.ts` (`scoutRange`, `previewScenarios`: 5 skenario atau 1 untuk kamp, `previewBattle`, `previewLabel`), angka di `config/battlePreview.ts`.
+  - **Aturan informasi (dikunci test `routes/battlePreview.test.ts`):** lawan kota/benteng HANYA dari laporan intai terakhir milik pemain untuk target yang sama: `scout.city.cityId` (baru di 11C-UI; laporan lama tanpa itu = tidak diketahui) atau `scout.fortress.zone`. Garnisun terkini tidak pernah dibaca. Kamp: `campGarrison(level)` penuh.
+  - Laporan intai kini disimpan dengan `createdAt` = waktu kejadian (`createReport(db, playerId, data, at?)`), untuk usia data dan `stale` (> 2 jam waktu game).
+  - Client: `world/BattlePreview.tsx` di `SendMarchPanel` (mode serang ke kamp, kota orang lain, benteng; debounce 300 ms).
+- **Benteng:** `territories[].since` (ISO `capturedAt`, publik). `world/markers.ts` `heldSince` + `world/HeldSince.tsx` di `TileInfoPanel` (benteng terbuka dan penanda tersamar).
+- **Banner serangan:** `CityHud` prop `onGoHome` (Kota: `cityBridge.focusHq`; Peta: pusat ke kota sendiri), "Tarik pasukan" = recall per march untuk `recallableMarches` (`city/incoming.ts`: outbound/gathering, garnisun tidak), `isUrgent` (< 60 s nyata).
+- **Nomor versi (roadmap 11C-UI):** reruntuhan di `cityLayout.ts` → militer/Menara/Tembok v1.3, riset v1.4, Kedutaan v1.5, hero v1.6 (event v1.7); `convertsTo` Barak Tombak v1.3. `layoutHash` tidak berubah. Arsip `RENCANA_*`/laporan lama tidak diubah.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -564,7 +574,7 @@ Penyintas: UI, atur ulang otomatis, bot (Fase 11C-2):
   - [x] Fase 11B-1b — Penyeimbangan durasi dan biaya level tinggi (P5)
   - [x] Fase 11B-1c — Stamina dan hadiah kamp (varian B)
   - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
-  - [ ] Fase 11C — Penyintas dan Pondok Penyintas
+  - [x] Fase 11C — Penyintas dan Pondok Penyintas
     - [x] Fase 11C-1 — Data, server, migrasi, simulasi, angka final (kandidat C)
     - [x] Fase 11C-2 — UI, atur ulang otomatis, bot (FPS kota belum diukur, diukur ulang di 11F sebelum rilis v1.1.0)
-    - [ ] Fase 11C-UI — Bantuan keputusan (rekomendasi upgrade, peluang menang, info benteng, banner serangan)
+    - [x] Fase 11C-UI — Bantuan keputusan (saran upgrade, peluang menang, info benteng, banner serangan, nomor versi)

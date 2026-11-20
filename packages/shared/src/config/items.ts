@@ -2,8 +2,8 @@ import type { ResourceKey } from './resources';
 
 /**
  * Items (Phase 11B-1, GDD §5 "Item"). Data only: effects run through a handler per `effect.kind`
- * on the server (apps/server/src/items/effects.ts), so new kinds (hero items v1.5, event rewards
- * v1.6) only add a kind, a handler and entries here — no database change.
+ * on the server (apps/server/src/items/effects.ts), so new kinds (hero items v1.6, event rewards
+ * v1.7) only add a kind, a handler and entries here — no database change.
  *
  * Names and descriptions: i18n keys `items.<id>.name` / `items.<id>.desc`. Icons: `iconKey` in
  * the client manifest (`itemIcons`). Speedup durations are GAME time (converted to real time with
