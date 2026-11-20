@@ -39,6 +39,8 @@ export interface RecommendInput {
   goal?: { kind: 'hq' } | { kind: 'training'; cost: ResourceAmounts };
   /** Suggestions returned at most (default RECOMMEND.maxSuggestions). */
   limit?: number;
+  /** What-if scores (balance tool only); the game always uses RECOMMEND.scores. */
+  scores?: Partial<Record<keyof typeof RECOMMEND.scores, number>>;
 }
 
 export interface Recommendation {
@@ -111,7 +113,7 @@ export function recommendUpgrades(input: RecommendInput): Recommendation[] {
     const old = best.get(c);
     if (!old || score > old.score) best.set(c, { reason, score, params });
   };
-  const S = RECOMMEND.scores;
+  const S = { ...RECOMMEND.scores, ...input.scores };
   const lowest = (list: Candidate[]) => [...list].sort((a, b) => a.level - b.level || a.order - b.order)[0];
 
   // The HQ, or the Warehouse it needs.
@@ -146,12 +148,24 @@ export function recommendUpgrades(input: RecommendInput): Recommendation[] {
 
   // The Lodge once natural arrivals stopped.
   if (input.survivors.total >= input.survivors.naturalCap) {
-    offer(candidates.find((c) => c.key === 'survivor_lodge'), 'lodge_room', S.lodge_room);
+    offer(candidates.find((c) => c.key === 'survivor_lodge' && c.level < hq - RECOMMEND.lodgeBelowHq), 'lodge_room', S.lodge_room);
   }
 
-  // Production instances left behind.
+  // Production instances left behind: the lowest level first, then the resource the HQ waits on
+  // longest (a tie-break below one point, so the reason order never changes).
+  const hqGoal = nextHqGoal(input.buildings)?.cost ?? null;
+  const waitFor = (r: ResourceKey | null) => {
+    if (!hqGoal || !r) return 0;
+    const short = Math.max(0, hqGoal[r] - input.amounts[r]);
+    if (short <= 0) return 0;
+    if (input.perHour[r] <= 0) return 1;
+    const hours = short / input.perHour[r];
+    return hours / (hours + 50); // monotone in the wait, below 1, still distinct for long waits
+  };
   for (const c of candidates) {
-    if (c.action === 'upgrade' && isProductionBuilding(c.key) && c.level <= hq - RECOMMEND.keepUpBehind) offer(c, 'keep_up', S.keep_up, { hqLevel: hq });
+    if (c.action === 'upgrade' && isProductionBuilding(c.key) && c.level <= hq - RECOMMEND.keepUpBehind) {
+      offer(c, 'keep_up', S.keep_up - c.level * 0.01 + waitFor(resourceOf(c.key)) * 0.009, { hqLevel: hq });
+    }
   }
 
   const out: Recommendation[] = [];
@@ -161,7 +175,7 @@ export function recommendUpgrades(input: RecommendInput): Recommendation[] {
     const cost = c.check.ok ? c.check.cost : (c.check.cost as ResourceAmounts);
     let score = r.score;
     if (affordable) score += RECOMMEND.affordableBonus;
-    else if (shortfallHours(missing, input.perHour) > RECOMMEND.slowShortfallHours) score -= RECOMMEND.slowShortfallPenalty;
+    else if (!RECOMMEND.slowShortfallExempt.includes(r.reason) && shortfallHours(missing, input.perHour) > RECOMMEND.slowShortfallHours) score -= RECOMMEND.slowShortfallPenalty;
     out.push({
       action: c.action,
       plotId: c.plotId,
@@ -178,4 +192,45 @@ export function recommendUpgrades(input: RecommendInput): Recommendation[] {
   }
   const order = (r: Recommendation) => PLOT_ORDER.get(r.plotId) ?? 999;
   return out.sort((a, b) => b.score - a.score || a.toLevel - b.toLevel || order(a) - order(b)).slice(0, input.limit ?? RECOMMEND.maxSuggestions);
+}
+
+/**
+ * Which suggestion to act on (Phase 11C-UI fix, shared by the builder bot and the balance follower):
+ * top to bottom over the cards that rank at or above the next HQ: the first one, built when affordable
+ * or waited for when production covers its shortfall within `slowShortfallHours`; otherwise the next. Lower cards would take
+ * the build slots, the stock and the speedups the HQ is waiting for: the balance report
+ * "Saran upgrade" measured this (a follower that filled the slots with low cards reached HQ 8 later
+ * than the diligent player). While the HQ builds, a lower card may still start when it ends before
+ * the HQ does (it then takes neither the slot nor the speedups the HQ needs when it completes).
+ * Returns the card and whether to wait for it, or null (nothing to do now).
+ */
+export function pickSuggestion(
+  suggestions: readonly Recommendation[],
+  hqBusy: boolean,
+  perHour: ResourceAmounts,
+  /** While the HQ builds: its remaining time and each card's build time (same clock); a lower card may start if it ends first. */
+  during?: { hqRemainingMs: number; durationMs: (r: Recommendation) => number },
+): { index: number; wait: boolean } | null {
+  for (let i = 0; i < suggestions.length; i++) {
+    const r = suggestions[i]!;
+    const sideBuild = hqBusy && during !== undefined && !cardAllowed(suggestions, i, hqBusy) && during.durationMs(r) <= during.hqRemainingMs;
+    if (!cardAllowed(suggestions, i, hqBusy) && !sideBuild) continue;
+    if (r.affordable) return { index: i, wait: false };
+    if (sideBuild) continue; // side builds never make the player wait
+    // Not affordable yet: wait for it when production covers the shortfall soon (the same 2-hour
+    // limit as the card penalty); a longer wait lets the next card go first.
+    if (shortfallHours(r.missing, perHour) <= RECOMMEND.slowShortfallHours) return { index: i, wait: true };
+  }
+  return null;
+}
+
+/**
+ * Whether card `i` may be acted on now: at or above the HQ card (or the Warehouse the HQ needs when
+ * the HQ cannot be listed yet). While the HQ is already in a queue it is not listed: then only cards
+ * scored at least like the HQ (`RECOMMEND.scores.hq_next`). At the maximum HQ everything goes.
+ */
+export function cardAllowed(suggestions: readonly Recommendation[], i: number, hqBusy: boolean, hqScore: number = RECOMMEND.scores.hq_next): boolean {
+  const anchor = suggestions.findIndex((r) => r.key === 'hq' || r.reason === 'warehouse_for_hq');
+  if (anchor >= 0) return i <= anchor;
+  return hqBusy ? suggestions[i]!.score >= hqScore : true;
 }

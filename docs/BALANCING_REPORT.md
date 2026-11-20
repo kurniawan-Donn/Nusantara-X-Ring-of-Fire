@@ -1,6 +1,29 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-18 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-20 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+
+## Fase 11C-UI: Saran upgrade (pengikut saran vs pemain rajin)
+
+Pengikut saran memakai `recommendUpgrades` dan `pickSuggestion` dari shared, persis seperti kartu di HUD dan bot builder: dari atas ke bawah, hanya kartu yang skornya setara atau di atas Markas berikutnya (kartu di bawahnya baru boleh saat Markas sedang dibangun dan selesai sebelum Markas). Kartu yang belum terjangkau ditunggu kalau kekurangannya tertutup produksi (dan kumpul) dalam 2 jam; kalau lebih lama, kartu berikutnya didahulukan. Pemain rajin = urutan simulasi ini (plot produksi baru, instans yang tertinggal, lalu Markas; Pondok lebih dulu begitu kedatangan alami berhenti). Skenario c 11B-2 (dua antrean, item percepatan). Tanda + = pengikut lebih cepat.
+
+| Kasus | Pemain rajin Markas 6 / 8 / 10 | Pengikut saran | Selisih |
+| --- | --- | --- | --- |
+| kota saja | 8 j 11 m / 26 j 33 m / 91 j 24 m | 8 j 11 m / 26 j 35 m / 90 j 48 m | +0,0% / −0,1% / +0,7% |
+| kota saja + Penyintas | 8 j 1 m / 24 j 53 m / 84 j 51 m | 8 j 1 m / 24 j 48 m / 84 j 13 m | +0,0% / +0,4% / +0,8% |
+| kota + kumpul | 3 j 59 m / 14 j 23 m / 61 j 12 m | 4 j 0 m / 14 j 23 m / 60 j 30 m | −0,1% / −0,0% / +1,1% |
+| kota + kumpul + Penyintas | 4 j 0 m / 14 j 22 m / 61 j 15 m | 4 j 0 m / 14 j 22 m / 61 j 11 m | −0,2% / +0,1% / +0,1% |
+
+Skor baru (`config/recommend.ts`): Pondok 96, plot baru 95, tertinggal 92, Gudang untuk Markas 91, Markas 90, sumber daya paling kurang 60, slot kerja 40. Skor lama: Gudang 100, Markas 90, plot baru 70, paling kurang 60, slot kerja 40, Pondok 35, tertinggal 20.
+
+Sebelum perbaikan (skor lama dan aturan bot lama: kartu terjangkau pertama, selain Markas dibayar dari sisa setelah biaya Markas; diukur 2026-11-20 saat penelusuran): kota + kumpul Markas 6 / 8 / 10 = 7 j 18 m / 21 j 12 m / 144 j 42 m (pemain rajin 3 j 59 m / 14 j 23 m / 61 j 12 m), kota + kumpul + Penyintas 5 j 48 m / 22 j 6 m / 120 j 36 m, kota saja macet di Markas 7, kota saja + Penyintas Markas 6 di 14 j 36 m (pemain rajin 8 j 1 m) lalu macet. Uji bot TIME_SCALE 60: builder berhenti di Markas 7 (urutan lama bot: Markas 8).
+
+### Penyebab yang ditemukan
+
+- **Markas mendahului produksi.** Dengan skor lama, kartu Markas (90) di atas plot baru (70) dan instans tertinggal (20). Pengikut menaikkan Markas lebih dulu, sehingga produksinya tertinggal dan waktu tunggu sumber daya membengkak (bot 11C-UI: Markas 7, bukan 8). Pemain rajin membangun plot produksi baru dan menyusul instans tertinggal lebih dulu.
+- **Kartu Markas yang belum terjangkau kena penalti.** Kekurangan lebih dari 2 jam produksi mengurangi skor 20 poin, jadi Markas (90 → 70) turun di bawah kartu produksi yang terjangkau. Kartu itu lalu memakai slot bangun (berjam-jam) yang ditunggu Markas. Sekarang Markas dan Gudang untuk Markas tidak pernah kena penalti.
+- **Kartu di bawah Markas memakai slot dan percepatan.** Aturan tabungan lama (bayar kartu bawah dari sisa setelah biaya Markas) tetap mengisi slot dengan upgrade berjam-jam. Sekarang kartu di bawah Markas menunggu sampai Markas masuk antrean, dan saat Markas dibangun hanya kartu yang selesai lebih dulu yang boleh mulai.
+- **Gudang terlalu awal.** Gudang untuk Markas (100) didahulukan jauh sebelum Markas terjangkau, sehingga sumber daya terpakai sebelum produksi menyusul. Sekarang tepat di atas Markas (91).
+- Sisa selisih di bawah 0,25% (paling lama beberapa menit waktu game) berasal dari urutan seri: instans setingkat dengan waktu tunggu sama disusun pemain rajin menurut urutan daftarnya, kartu menurut urutan plot. Arah selisihnya berganti-ganti kalau urutan seri diubah.
 
 ## Fase 11C: Penyintas
 

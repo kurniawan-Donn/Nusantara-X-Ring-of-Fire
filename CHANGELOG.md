@@ -113,6 +113,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Lencana selalu berada di atas puncak bangunannya, sehingga tidak tertutup bangunan di depannya.
 
 ### Balancing
+- Urutan saran upgrade mengikuti pemain rajin: Pondok saat kedatangan alami berhenti, plot produksi baru, bangunan produksi yang tertinggal, Gudang untuk Markas, lalu Markas. Kartu Markas tidak lagi turun peringkat karena kekurangan yang lama, dan saran di bawah Markas menunggu sampai Markas dibangun. Pemain yang mengikuti saran kini sama cepat dengan pemain rajin di simulasi (laporan balancing "Saran upgrade"); sebelumnya Markas didahulukan sehingga produksi tertinggal.
 - Penyintas (laporan balancing "Fase 11C"):
   - biaya Pondok Penyintas sekitar seperempat basis Barak (Pangan 40 / Obsidian 30 di lv1), karena Pondok bersaing dengan Markas untuk sumber daya dan antrean;
   - bonus produksi per pekerja +9%;

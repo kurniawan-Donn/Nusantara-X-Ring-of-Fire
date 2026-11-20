@@ -22,6 +22,10 @@ import {
   type ItemId,
   planAutoAssign,
   resolveAutoPriority,
+  recommendUpgrades,
+  pickSuggestion,
+  cardAllowed,
+  type RECOMMEND,
   SURVIVORS,
   type AutoAssignPriority,
   type ItemStack,
@@ -93,6 +97,15 @@ export interface QueueSimOptions {
   targetHq?: number;
   /** Phase 11C: survivors (see SurvivorSim); absent = no survivors at all (11B-2 results). */
   survivors?: SurvivorSim;
+  /**
+   * Who picks the next build: 'diligent' (default, the hand-written order of this simulation) or
+   * 'suggestions' (Phase 11C-UI follower: the shared recommendUpgrades exactly as the client shows
+   * it — the first affordable card, anything but the HQ only from what the next HQ does not need, as
+   * the builder bot; with nothing affordable it waits for the top card).
+   */
+  picker?: 'diligent' | 'suggestions';
+  /** What-if suggestion scores for the follower (default: config/recommend.ts). */
+  recommendScores?: Partial<Record<keyof typeof RECOMMEND.scores, number>>;
 }
 
 /** Phase 11C survivors in the run: profile sources, Lodge rule, assignment strategy, params. */
@@ -390,6 +403,51 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       svStats.rejected += whole - granted;
     }
   };
+  /** Phase 11C-UI follower: the shared suggestions with the bot's HQ saving rule. */
+  const suggestionPick = (
+    busy: ReadonlySet<string>,
+    rates: ResourceAmounts,
+    capacity: number,
+    gather: { perHour: number; resources: readonly ResourceKey[] },
+  ): { pick: Pick; wait: boolean; needed?: ResourceAmounts } | null => {
+    const hq = levelOf(buildings, 'hq');
+    if (hq >= targetHq) return null;
+    const working = workerCount();
+    // The game floors the stock (canAfford); the simulation's continuous sums need the same tolerance.
+    const have = Object.fromEntries(RESOURCE_KEYS.map((r) => [r, amounts[r] + EPS])) as ResourceAmounts;
+    const suggestions = recommendUpgrades({
+      buildings: buildings.map((b) => ({ ...b, workers: workers.get(b.id) ?? 0 })),
+      busyBuildingIds: buildings.filter((b) => busy.has(b.plotId)).map((b) => b.id),
+      amounts: have,
+      perHour: rates,
+      survivors: sv
+        ? { total: svTotal, idle: Math.max(0, svTotal - working), naturalCap: naturalCapOf(sv.params, lodgeLevel()), capacity: capacityOf(sv.params, lodgeLevel()), reserveIdle: 0 }
+        : { total: 0, idle: 0, naturalCap: Infinity, capacity: 0, reserveIdle: 0 },
+      limit: Infinity,
+      ...(options.recommendScores ? { scores: options.recommendScores } : {}),
+    }).filter((r) => !busy.has(r.plotId));
+    if (suggestions.length === 0) return null;
+    const hqBusy = busy.has('hq');
+    const toPick = (r: (typeof suggestions)[number]): Pick => ({ plotId: r.plotId, key: r.key, toLevel: r.toLevel });
+    // A gathering player counts the gathering towards the wait (it flows to the resources of the stage).
+    const income = { ...rates };
+    for (const r of gather.resources) income[r] += gather.perHour;
+    const hqSlot = slots.find((x): x is Slot => x !== null && x.step.key === 'hq');
+    const chosen = pickSuggestion(
+      suggestions,
+      hqBusy,
+      income,
+      hqSlot ? { hqRemainingMs: hqSlot.endsAt - t, durationMs: (r) => duration(r.key, r.toLevel) } : undefined,
+    );
+    if (chosen) return { pick: toPick(suggestions[chosen.index]!), wait: chosen.wait };
+    // Every allowed card waits longer than the limit: wait for the first one that can be paid at all.
+    for (let k = 0; k < suggestions.length; k++) {
+      if (!cardAllowed(suggestions, k, hqBusy)) continue;
+      if (Number.isFinite(timeToAfford(amounts, rates, capacity, suggestions[k]!.cost, gather))) return { pick: toPick(suggestions[k]!), wait: true };
+    }
+    return null;
+  };
+
   let secondOpen = false;
   const slots: (Slot | null)[] = [null, null];
   const steps: QueueSimStep[] = [];
@@ -479,13 +537,21 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       ? { perHour: gatherCycle(stage.troops, stage.pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour, resources: stage.resources }
       : { perHour: 0, resources: [] as ResourceKey[] };
     let pending: Pick | null = null;
+    let pendingNeed: ResourceAmounts | null = null;
     for (let i = 0; i < openSlots(); i++) {
       if (slots[i]) continue;
       const busy = new Set(slots.filter((s): s is Slot => s !== null).map((s) => s.step.plotId));
-      const pick = choosePick(costOf, buildings, busy, amounts, rates, economy.capacity, targetHq, lodgeFirst);
+      let pick: Pick | null;
+      let wait = false;
+      if (options.picker === 'suggestions') {
+        const chosen = suggestionPick(busy, rates, economy.capacity, gather);
+        pick = chosen?.pick ?? null;
+        wait = chosen?.wait ?? false;
+        pendingNeed = chosen?.needed ?? null;
+      } else pick = choosePick(costOf, buildings, busy, amounts, rates, economy.capacity, targetHq, lodgeFirst);
       if (!pick) break;
       const cost = costOf(pick.key, pick.toLevel);
-      if (RESOURCE_KEYS.some((r) => cost[r] - amounts[r] > EPS)) {
+      if (wait || RESOURCE_KEYS.some((r) => cost[r] - amounts[r] > EPS)) {
         pending = pick;
         break;
       }
@@ -502,7 +568,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     if (slots.some((s) => s !== null && freeDue(s))) continue;
 
     const nextEnd = Math.min(...slots.map((s) => (s ? readyAt(s) : Infinity)));
-    const affordAt = pending ? t + timeToAfford(amounts, rates, economy.capacity, costOf(pending.key, pending.toLevel), gather) : Infinity;
+    const affordAt = pending ? t + timeToAfford(amounts, rates, economy.capacity, pendingNeed ?? costOf(pending.key, pending.toLevel), gather) : Infinity;
     // Items arrive over time: while a slot runs, look at the stock again every game hour.
     const itemCheck = options.items && slots.some((s) => s !== null) ? t + HOUR : Infinity;
     // Survivors arrive over time: look again every game hour so workers follow them.
