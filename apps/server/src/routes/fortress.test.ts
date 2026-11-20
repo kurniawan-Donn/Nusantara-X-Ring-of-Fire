@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { withoutSurvivorWorkers } from '../test/buildings';
 import {
   cityStateSchema,
   createRng,
@@ -63,6 +64,7 @@ async function newPlayer(username: string, zone = 'sumbawa_west'): Promise<P> {
   const { cookie } = await registerPlayer(ctx.app, username);
   await ctx.app.inject({ method: 'POST', url: '/api/me/faction', headers: { cookie }, payload: { faction: 'obsidian_order' } });
   const player = await ctx.prisma.player.findFirstOrThrow({ where: { username }, include: { city: true } });
+  await withoutSurvivorWorkers(ctx.prisma, player.city!.id); // production bonus checks of a bare city
   await req('POST', '/api/dev/city/move', cookie, { zone });
   return { cookie, playerId: player.id, cityId: player.city!.id };
 }

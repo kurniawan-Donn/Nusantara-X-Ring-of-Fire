@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cancelRefund, cityStateSchema, PRODUCTION_TABLES, QUEUES, type CityState, type CompletedItem } from '@nusantarax/shared';
-import { levelIn, plotOf, setBuilding } from '../test/buildings';
+import { levelIn, plotOf, setBuilding, withoutSurvivorWorkers } from '../test/buildings';
 import { createTestContext, registerPlayer, type TestContext } from '../test/context';
 
 /**
@@ -30,7 +30,7 @@ async function setup(options: { hq?: number; unlocked?: boolean; resources?: Par
   ({ cookie } = await registerPlayer(ctx.app));
   expect((await ctx.app.inject({ method: 'POST', url: '/api/me/faction', headers: { cookie }, payload: { faction: 'krakatau_league' } })).statusCode).toBe(201);
   // Production checks without survivor workers ("Atur ulang otomatis" is on for new cities since 11C-2).
-  await ctx.prisma.city.updateMany({ data: { autoReassign: false } });
+  await withoutSurvivorWorkers(ctx.prisma);
   const city = await ctx.prisma.city.findFirstOrThrow();
   cityId = city.id;
   playerId = city.playerId;

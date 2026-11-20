@@ -10,6 +10,7 @@ import {
   type World,
 } from '@nusantarax/shared';
 import { newCityLayout } from '../city/layout';
+import { planNewCity } from '../survivors/store';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import { requirePlayer } from '../auth/session';
 import { parseInput, sendError } from '../http';
@@ -63,6 +64,8 @@ export function registerMeRoutes(app: FastifyInstance, deps: MeRouteDeps): void 
             ...newCityLayout(now()),
           },
         });
+        // Phase 11C-2: "Atur ulang otomatis" is on for new cities: the starting survivors start working now.
+        await planNewCity(tx, city.id);
         if (!(await placeCity(tx, city.id, world, rng))) {
           // Starting zones full: the city stays unplaced; the next world sync places it.
           app.log.warn({ cityId: city.id }, 'no free tile in the starting zones; city left unplaced');

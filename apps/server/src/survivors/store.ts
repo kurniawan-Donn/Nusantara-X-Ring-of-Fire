@@ -54,9 +54,21 @@ export async function grantSurvivors(
  * production is not settled to `at`, nothing moves now (the next trigger re-plans).
  */
 export async function reassignIfAuto(db: Db, cityId: string, at: Date): Promise<boolean> {
+  return replanCity(db, cityId, at);
+}
+
+/**
+ * A brand-new city with "Atur ulang otomatis" on (Phase 11C-2): plan once at creation, so the starting
+ * survivors work at once (no production has run yet, so the time check does not apply).
+ */
+export async function planNewCity(db: Db, cityId: string): Promise<boolean> {
+  return replanCity(db, cityId, null);
+}
+
+async function replanCity(db: Db, cityId: string, at: Date | null): Promise<boolean> {
   const city = await db.city.findUniqueOrThrow({ where: { id: cityId }, include: { buildings: true, resources: true } });
   if (!city.autoReassign || isLegacyCity(city) || !city.resources) return false;
-  if (city.resources.lastUpdatedAt.getTime() !== at.getTime()) return false;
+  if (at !== null && city.resources.lastUpdatedAt.getTime() !== at.getTime()) return false;
   const instances = instancesOf(city.buildings);
   const stored = new Map(instances.map((b) => [b.id, b.workers]));
   const r = city.resources;

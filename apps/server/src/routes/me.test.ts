@@ -43,8 +43,10 @@ describe('POST /api/me/faction', () => {
       ['obsidian_mine_1', 1],
       ['ash_farm_1', 1],
     ]);
-    // Phase 11C: 2 idle survivors, at the level-1 natural limit (nothing scheduled).
-    expect(city.survivors).toMatchObject({ total: 2, idle: 2, capacity: 4, naturalCap: 2, nextArrivalAt: null });
+    // Phase 11C: 2 survivors, at the level-1 natural limit (nothing scheduled). 11C-2: "Atur ulang
+    // otomatis" is on for a new city and plans once at creation, so both work from the start.
+    expect(city.survivors).toMatchObject({ total: 2, idle: 0, capacity: 4, naturalCap: 2, nextArrivalAt: null, auto: { reassign: true } });
+    expect(city.buildings.reduce((n, b) => n + b.workers, 0)).toBe(2);
   });
 
   it('allows exactly one free change and keeps the city', async () => {

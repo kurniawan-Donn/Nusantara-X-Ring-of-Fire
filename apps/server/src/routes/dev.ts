@@ -46,6 +46,7 @@ import {
   plotHqLevel,
 } from '@nusantarax/shared';
 import { newCityLayout } from '../city/layout';
+import { planNewCity } from '../survivors/store';
 import type { PasswordHasher } from '../auth/password';
 import { requirePlayer, setSessionCookie } from '../auth/session';
 import { catchUpCity } from '../city/engine';
@@ -345,6 +346,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
           troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
         },
       });
+      await planNewCity(tx, city.id);
       const position = await putCityAt(tx, city.id, spot, world);
       const revealed = body.reveal ? await revealCircle(tx, me.id, spot, OPPONENT_REVEAL_RADIUS, world) : [];
       return { position, revealed };
@@ -398,6 +400,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
               troops: { create: mergeStacks(body.troops.filter((t) => t.count > 0)).map((t) => ({ unitType: t.unitType, tier: t.tier, count: t.count })) },
             },
           });
+          await planNewCity(tx, city.id);
           const position = await putCityAt(tx, city.id, spot, world);
           await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: bot.id, role: i === 0 ? 'leader' : 'member', joinedAt: at, chatReadAt: at } });
           revealed.push(...(await revealCircle(tx, me.id, spot, OPPONENT_REVEAL_RADIUS, world)));

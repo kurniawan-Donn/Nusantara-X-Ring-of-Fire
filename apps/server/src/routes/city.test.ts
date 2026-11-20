@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cityStateSchema, idleBuildDurationMultiplier, PRODUCTION_TABLES, upgradeDurationMs, type BuildingKey, type CityState } from '@nusantarax/shared';
 import { buildApp } from '../app';
-import { levelIn, plotOf } from '../test/buildings';
+import { levelIn, plotOf, withoutSurvivorWorkers } from '../test/buildings';
 import { createTestContext, registerPlayer, TEST_JWT_SECRET, type TestContext } from '../test/context';
 
 const T0 = new Date('2026-11-09T10:00:00.000Z');
@@ -26,7 +26,7 @@ async function setup(faction: 'ember_clan' | 'obsidian_order' | 'krakatau_league
   const chosen = await ctx.app.inject({ method: 'POST', url: '/api/me/faction', headers: { cookie }, payload: { faction } });
   expect(chosen.statusCode).toBe(201);
   // Production tests without survivor workers ("Atur ulang otomatis" is on for new cities since 11C-2).
-  await ctx.prisma.city.updateMany({ data: { autoReassign: false } });
+  await withoutSurvivorWorkers(ctx.prisma);
 }
 
 async function getCity(): Promise<CityState> {

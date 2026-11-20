@@ -17,7 +17,7 @@ import {
   type UnitStack,
 } from '@nusantarax/shared';
 import type { GameEvent } from '../events/gameEvents';
-import { setBuilding, plotOf } from '../test/buildings';
+import { setBuilding, plotOf, withoutSurvivorWorkers } from '../test/buildings';
 import { createTestContext, registerPlayer, type TestContext } from '../test/context';
 import { syncWorld } from '../world/sync';
 import { grantSurvivors } from '../survivors/store';
@@ -72,6 +72,8 @@ beforeEach(async () => {
   };
   ctx.app.gameEvents.on((e) => events.push(e));
   await ctx.prisma.resources.updateMany({ data: { food: 9_000, obsidian: 9_000, sulfur: 9_000, geothermal: 9_000, lastUpdatedAt: clock } });
+  // Most tests start from idle survivors and set the option themselves (new cities plan at creation).
+  await withoutSurvivorWorkers(ctx.prisma);
 });
 afterEach(async () => {
   await ctx.close();
@@ -170,16 +172,22 @@ describe('"Atur otomatis" settings and "Atur ulang otomatis" (11C-2)', () => {
   });
 
   it('defaults to "scarcest"; the choice is remembered per city; scarcest puts workers on the bottleneck', async () => {
-    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 3, autoReassign: false } });
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 3 } });
     expect((await post('/api/city/survivors/auto', { priority: 'scarcest', reserveIdle: 1, idempotencyKey: key() })).statusCode).toBe(200);
     expect(await workersOn('ash_farm')).toBe(1); // one farm at lv3 = 1 slot, then spread
     expect(await working()).toBe(2);
     expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 1, reassign: false });
   });
 
-  it('a new city starts with "scarcest" and "Atur ulang otomatis" ON; an older city (migration default) has it OFF', async () => {
-    expect((await getCity()).survivors.auto).toEqual({ priority: 'scarcest', reserveIdle: 0, reassign: true });
-    expect(await working()).toBe(0); // nothing re-plans before the first trigger
+  it('a new city starts with "scarcest" and "Atur ulang otomatis" ON and plans at creation; an older city (migration default) has it OFF', async () => {
+    const fresh = await registerPlayer(ctx.app, 'pemain_baru');
+    expect((await ctx.app.inject({ method: 'POST', url: '/api/me/faction', headers: { cookie: fresh.cookie }, payload: { faction: 'ember_clan' } })).statusCode).toBe(201);
+    const city = cityStateSchema.parse((await ctx.app.inject({ method: 'GET', url: '/api/city', headers: { cookie: fresh.cookie } })).json());
+    // The 2 starting survivors work from the first second: no "idle" dot in the HUD.
+    expect(city.survivors).toMatchObject({ total: 2, idle: 0, auto: { priority: 'scarcest', reserveIdle: 0, reassign: true } });
+    expect(city.buildings.reduce((n, b) => n + b.workers, 0)).toBe(2);
+    // The first trigger re-plans as usual.
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { autoReassign: true } });
     expect((await post('/api/dev/survivors', { delta: 1 })).statusCode).toBe(200);
     expect(await working()).toBe(3); // 3 survivors, 4 free slots: all at work
     // Rows created without the new-city fields get the column default (cities from before 11C-2).
@@ -190,7 +198,7 @@ describe('"Atur otomatis" settings and "Atur ulang otomatis" (11C-2)', () => {
   });
 
   it('off: arrivals stay idle; on: plans at once, then re-plans at each natural arrival', async () => {
-    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 2, autoReassign: false, survivorsNextAt: new Date(clock.getTime() + INTERVAL) } });
+    await ctx.prisma.city.update({ where: { id: cityId }, data: { survivors: 2, survivorsNextAt: new Date(clock.getTime() + INTERVAL) } });
     advance(INTERVAL);
     expect(await working()).toBe(0);
     expect((await getCity()).survivors.total).toBe(3);

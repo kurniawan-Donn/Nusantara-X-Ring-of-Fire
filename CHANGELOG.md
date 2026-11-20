@@ -14,7 +14,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Penyintas yang menganggur mempercepat pembangunan;
   - bonus waktu dikunci saat antrean mulai;
   - "Atur otomatis" dengan prioritas bawaan "Paling kurang untuk Markas berikutnya" (pekerja ke sumber daya yang paling lama ditunggu Markas), Seimbang, Militer, atau satu sumber daya, dan opsi menyisakan tukang; pilihannya diingat per kota;
-  - opsi "Atur ulang otomatis" per kota: penugasan dihitung ulang saat Penyintas bertambah, Markas naik level, atau bangunan dengan slot kerja selesai di-upgrade; menyala untuk kota baru, mati untuk kota lama agar penugasan manual tidak ditimpa;
+  - opsi "Atur ulang otomatis" per kota: penugasan dihitung ulang saat Penyintas bertambah, Markas naik level, atau bangunan dengan slot kerja selesai di-upgrade; menyala untuk kota baru (2 Penyintas awal langsung bekerja), mati untuk kota lama agar penugasan manual tidak ditimpa;
   - panel Pondok Penyintas (jumlah, kedatangan berikutnya, bonus tukang, Atur otomatis, daftar bangunan dengan slot) dengan petunjuk jika penugasan jauh dari prioritas terpilih;
   - baris pekerja "Pekerja 1/2 [−][+]" beserta efeknya di panel bangunan;
   - "Penyintas 12/30" di ringkasan kota, dengan penanda jika ada Penyintas menganggur sementara slot kerja kosong;

@@ -23,3 +23,13 @@ export function levelIn(buildings: readonly { key: string; plotId: string; level
   const plotId = plotOf(key, index);
   return buildings.find((b) => b.plotId === plotId)?.level ?? 0;
 }
+
+/**
+ * Test helper (Phase 11C-2): a new city has "Atur ulang otomatis" on and its starting survivors at
+ * work. Tests that measure production or durations of a bare city turn it off and clear the workers.
+ */
+export async function withoutSurvivorWorkers(prisma: PrismaClient, cityId?: string) {
+  const where = cityId ? { id: cityId } : {};
+  await prisma.city.updateMany({ where, data: { autoReassign: false } });
+  await prisma.building.updateMany({ where: cityId ? { cityId } : {}, data: { workers: 0 } });
+}
