@@ -121,6 +121,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Lencana selalu berada di atas puncak bangunannya, sehingga tidak tertutup bangunan di depannya.
 
 ### Balancing
+- Pasar Bara (laporan balancing "Fase 11D: Pasar Bara", kandidat Sedang):
+  - plot Pasar terbuka di Markas 5;
+  - nilai sumber daya Pangan 1 / Obsidian 0,74 / Sulfur 1,5 / Geotermal 8,3;
+  - biaya tukar 30% di lv1 turun ke 15% di lv10; kuota harian 4.000 → 80.000 nilai per hari game;
+  - saran tukar membeli sumber daya yang paling lama ditunggu walaupun sumber daya lain juga kurang, dan selalu menutup penuh kekurangannya;
+  - kartu Pasar di saran upgrade tepat di bawah Markas (bangun dan "tertinggal dari Markas"), kuota habis tetap rendah.
+  - Hasil simulasi: Markas 10 builder 9,5% lebih cepat dari 11C, Pangan 61–64% waktu tunggu (sebelumnya builder 87%), Pasar paling banyak 10% pendapatan.
 - Urutan saran upgrade mengikuti pemain rajin: Pondok saat kedatangan alami berhenti, plot produksi baru, bangunan produksi yang tertinggal, Gudang untuk Markas, lalu Markas. Kartu Markas tidak lagi turun peringkat karena kekurangan yang lama, dan saran di bawah Markas menunggu sampai Markas dibangun. Pemain yang mengikuti saran kini sama cepat dengan pemain rajin di simulasi (laporan balancing "Saran upgrade"); sebelumnya Markas didahulukan sehingga produksi tertinggal.
 - Penyintas (laporan balancing "Fase 11C"):
   - biaya Pondok Penyintas sekitar seperempat basis Barak (Pangan 40 / Obsidian 30 di lv1), karena Pondok bersaing dengan Markas untuk sumber daya dan antrean;
