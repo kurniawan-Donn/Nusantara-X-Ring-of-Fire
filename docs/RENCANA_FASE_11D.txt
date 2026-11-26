@@ -1,0 +1,238 @@
+RENCANA FASE 11D: Pasar Bara
+============================
+Status: DISETUJUI (titik 1, 2026-11-20). Titik 2 (2026-11-26): kandidat Sedang + aturan tukar
+"penghambat" (beli sumber daya dengan tunggu terlama walaupun sumber daya lain juga kurang; bagian 4
+di bawah masih menulis aturan lama "satu sumber daya"). Pengikut saran dengan Pasar boleh sedikit lebih
+lambat dari pemain rajin (Markas 10 <= 1%, Markas 6/8 <= 6%). FPS: diukur di 11F (K8).
+Dasar: brief 11D + tambahan (jam reset WIB, arbitrase lingkaran 3–4, suggestTrade melindungi dua
+tujuan), CLAUDE.md, GDD §4–§5, TODO, BALANCING_REPORT (P5, stamina, 11B-2, 11C, Saran upgrade),
+config/cityLayout.ts, config/economy.ts, PRODUCTION_TABLES, formulas/scarcity.ts, recommend.ts
+(recommendUpgrades + pickSuggestion), tools/bots/src/decide.ts.
+
+Commit: `feat:` (fitur, config market dengan angka SEMENTARA = kandidat "sedang") lalu `balance:`
+(angka kandidat pilihan Anda + laporan). Tidak push tanpa persetujuan.
+
+
+0. TEMUAN AWAL (dihitung dari config sekarang)
+---------------------------------------------
+0.1 Plot `ember_market` (Pusat, 14,13) sudah ada sebagai reruntuhan `{ version: '1.1' }`. Cukup ganti
+    `unlock` ke `{ hqLevel: N }`; posisi plot tidak berubah, jadi `layoutHash` aset dan
+    `CITY_LAYOUT.version` tetap. Kota lama otomatis melihat plot terbuka (kosong) saat Markas ≥ N.
+
+0.2 Kebutuhan vs pasokan sepanjang jalur pemain rajin (skenario c 11B-2 + Penyintas C, kota saja):
+    - total biaya bangun sampai Markas 10: Pangan 245.016, Obsidian 243.797, Sulfur 16.683,
+      Geotermal 23.738 (porsi 46 / 46 / 3 / 5%);
+    - produksi per jam di Markas 10: Pangan 3.765, Obsidian 4.268, Sulfur 1.640, Geotermal 876
+      (porsi 36 / 40 / 16 / 8%).
+    Artinya Sulfur jauh berlebih untuk bangunan (dipakai pasukan) dan Pangan paling kurang. Ini
+    sejalan dengan "Pangan ±75% waktu tunggu" di laporan.
+
+0.3 Nilai dasar bisa diturunkan dua cara (keduanya dari kurva P5, bukan angka bebas):
+    (A) "Harga produksi": investasi instans produksi (semua level, kurva P5, dinilai dengan nilai
+        itu sendiri, titik tetap) ÷ produksi per jam, rata-rata level 1–10.
+        Hasil: Pangan 1,00 · Obsidian 0,70 · Sulfur 3,18 · Geotermal 22,6.
+        Geotermal sangat mahal karena Sumur berproduksi sedikit.
+    (B) "Kelangkaan": (porsi kebutuhan bangun ÷ porsi pasokan) dari 0.2.
+        Hasil: Pangan 1,00 · Obsidian 0,88 · Sulfur 0,16 · Geotermal 0,42.
+    (C) Rata-rata geometris A dan B: Pangan 1,00 · Obsidian 0,78 · Sulfur 0,71 · Geotermal 3,07.
+    Nilai dasar adalah salah satu parameter kandidat (bagian 3). Dibulatkan 2 desimal.
+
+0.4 Kapasitas Gudang lv1/3/5/7/10: 10.000 / 22.500 / 50.625 / 113.906 / 384.434 per sumber daya.
+    Contoh di brief ("24.000 Obsidian → 9.600 Pangan") hanya muat mulai Gudang lv3.
+
+0.5 Belum ada konsep "jam game" absolut di kode; TIME_SCALE hanya memendekkan durasi
+    (`scaleDuration`) dan mempercepat produksi. Hari game butuh jam game yang kontinu (bagian 2.3).
+
+
+1. BANGUNAN
+-----------
+  - `ember_market` menjadi `BuildingKey` (dikeluarkan dari `FUTURE_BUILDING_KEYS`), kelas
+    non-produksi P5 (`BUILD_CURVES`), satu instans, level 1–10 ≤ Markas, tanpa slot Penyintas.
+    Basis biaya/durasi: usulan setara Gudang (Pangan/Obsidian, 30 detik dasar); final di kandidat.
+  - Plot: `unlock { hqLevel: N }`, N dari simulasi (kandidat lv3/4/5).
+  - Kota lama: plot terbuka sesuai Markas, tanpa Pasar gratis (tidak ada migrasi data).
+  - Saran upgrade: kartu baru `market_open` (bangun Pasar saat plotnya terbuka) dan `market_quota`
+    (naik level saat kuota hari ini habis); skornya ikut kandidat dan diuji dengan profil
+    "pengikut saran" (aturan 11C-UI: pengikut saran ≥ pemain rajin, toleransi 0,25%).
+  - Sprite Pasar placeholder lewat `assets:placeholders` (manifest), gambar reruntuhan Pasar tidak
+    dipakai lagi (catat di TODO seperti Pondok).
+
+
+2. MEKANISME TUKAR
+------------------
+2.1 Rumus (shared, murni, `formulas/market.ts`):
+    hasil = floor(jumlah × nilai_asal ÷ nilai_tujuan × (1 − biaya(level)))
+    - biaya(level) dari tabel config, selalu > 0 (lihat 2.5); asal ≠ tujuan; jumlah bulat ≥ 1.
+    - "Nilai keluaran" = hasil × nilai_tujuan (satuan nilai). Kuota harian dihitung dalam satuan ini.
+    - `marketQuote(from, to, amount, level)` → { received, fee, value } ; `maxSellFor(...)` untuk
+      kebalikan (berapa yang harus dijual agar menerima X).
+
+2.2 Batas harian (kuota): nilai keluaran per hari game, naik per level Pasar (tabel config).
+    Dipakai = jumlah `value` di ledger untuk (kota, hari game). Tukar ditolak kalau melewati sisa.
+
+2.3 Hari game dan jam reset (shared, murni, `formulas/gameDay.ts`):
+    - Jam game kontinu: gameNow = gameAnchor + (now − realAnchor) × TIME_SCALE.
+      Server menyimpan satu baris `GameClock { realAnchor, gameAnchor, timeScale }`.
+        - Start pertama: realAnchor = gameAnchor = now.
+        - Start dengan TIME_SCALE berbeda (development): jangkar baru = (now, gameNow saat ini),
+          jadi jam game TIDAK melompat mundur atau maju; hanya lajunya yang berubah.
+        - TIME_SCALE=1 (produksi): gameNow = waktu nyata.
+    - `gameDayIndex(gameNowMs, resetHourUtc)` = floor((gameNowMs − resetOffset) ÷ 24 jam), dengan
+      `GAME_DAY.resetHour` 0 dan `GAME_DAY.utcOffsetHours` 7 di config (bawaan 00.00 WIB). Juga
+      `nextResetGameMs` dan `msUntilReset` (nyata = sisa game ÷ TIME_SCALE).
+    - Perilaku:
+        - TIME_SCALE 1: reset tiap hari pukul 00.00 WIB.
+        - TIME_SCALE 10/60: satu hari game = 2 j 24 m / 24 m nyata; batas hari jatuh pada jam
+          00.00 "WIB game" yang berjalan lebih cepat, bukan jam dinding.
+        - TIME_SCALE diubah di tengah jalan: hari yang sedang berjalan berlanjut dengan laju baru
+          (tidak ada hari terlewat atau terulang); kuota yang sudah dipakai tetap tercatat.
+        - Catch-up panjang tidak relevan untuk kuota (tukar selalu terjadi "sekarang"), tetapi
+          test memeriksa indeks hari setelah lompatan waktu panjang.
+    - Dipakai 11E (misi harian). Client mendapat jangkar lewat `GET /health` (`gameClock`) dan
+      menampilkan "reset dalam 3 j 12 m" (waktu NYATA sampai reset, aturan K3: hitung mundur = nyata),
+      ditambah "hari game ke-N" di Panel Dev.
+
+2.4 Server (`market/` + `routes/market.ts`, lewat `createCityHandler`, satu transaksi):
+    catch-up dunia + kota (produksi di-settle) → cek Pasar dibangun, kuota, stok asal, kapasitas
+    Gudang tujuan → kurangi asal, tambah tujuan → ledger `MarketTrade { cityId, gameDay, from, to,
+    amount, received, fee, value, idempotencyKey, createdAt }` (unik [cityId, idempotencyKey];
+    kunci yang sama mengembalikan hasil lama).
+    - `POST /api/city/market/trade { from, to, amount, idempotencyKey }`
+    - `POST /api/city/market/quote` (pratinjau tanpa perubahan; client juga menghitung sendiri).
+    - `CityState.market = { level, quotaValue, usedValue, gameDay, resetsAt, recent[5] }`.
+    - Tolakan `market_blocked` dengan alasan: `no_market`, `same_resource`, `not_enough`,
+      `quota_exceeded` (+ sisa), `warehouse_full` (+ jumlah maksimum yang muat), `too_small`
+      (hasil 0). Kapasitas ditolak SEBELUM transaksi, tidak dibuang diam-diam.
+    - Stok di atas kapasitas (paket) boleh dijual; tujuan dibatasi kapasitas.
+    - Endpoint dev: atur level Pasar (`dev/city/building` sudah bisa), `POST /api/dev/market/reset`
+      (hapus pemakaian hari ini), `GET /api/dev/market/ledger`.
+    - Migrasi `market` (tabel `MarketTrade`, `GameClock`), diuji di salinan dev.db dulu, LF.
+
+2.5 Tanpa arbitrase: karena nilai berupa rasio, hasil satu lingkaran mana pun (A→B→A, A→B→C→A,
+    A→B→C→D→A) = jumlah × Π(1 − biaya) dibulatkan ke bawah tiap langkah < jumlah, asalkan biaya > 0
+    di setiap level. Dikunci test berbasis properti untuk SEMUA pasangan, lingkaran 3 dan 4 sumber daya,
+    semua level 1–10, banyak jumlah (generator acak deterministik `createRng`, tanpa dependensi baru),
+    termasuk jumlah kecil dan besar.
+
+
+3. BALANCING (tools/balance, laporan "Fase 11D")
+-------------------------------------------------
+3.1 Model: profil pedagang di `sim/queues.ts` (opsi `market`): setiap jam game dan saat menunggu,
+    kalau pilihan berikutnya terhambat satu sumber daya, tukar sesuai `suggestTrade` (fungsi shared
+    yang sama dengan UI dan bot), dalam kuota harian per hari game. Pasar dibangun dan dinaikkan
+    lewat kartu saran (pengikut) atau aturan sederhana (pemain rajin: Pasar = Markas − 2).
+    Raider: hadiah kamp dimodelkan dari profil 11B-1c (pendapatan per jam) supaya rasio
+    raider : gatherer bisa dihitung; gatherer dari `gatherCycle`.
+
+3.2 Tiga kandidat:
+    | | Konservatif | Sedang | Longgar |
+    | Markas pembuka | 5 | 4 | 3 |
+    | Nilai dasar | (B) kelangkaan | (C) geometris | (A) harga produksi |
+    | Biaya lv1 → lv10 | 40% → 25% | 30% → 15% | 25% → 10% |
+    | Kuota/hari game lv1 → lv10 (satuan nilai Pangan) | 2.000 → 40.000 | 4.000 → 80.000 | 6.000 → 140.000 |
+    (Angka kuota awal; disesuaikan supaya porsi pendapatan lewat Pasar ≈ 5% / 10% / 15%.)
+
+3.3 Laporan per kandidat (builder, gatherer, raider; kota saja dan kota + kumpul):
+    - waktu ke Markas 6 dan 10 vs acuan 11C dan 11B-2;
+    - porsi waktu tunggu per sumber daya (Pangan sekarang ±75%);
+    - porsi pendapatan lewat Pasar;
+    - rasio raider : gatherer (pendapatan dan Penyintas per hari);
+    - manfaat Penyintas dengan dan tanpa Pasar;
+    - nilai kumpul dan berburu kamp per jam setelah Pasar (dinilai dengan nilai dasar kandidat).
+    Sasaran (dari brief): Markas 10 ≤ 10% lebih cepat dari acuan 11C; Pangan tetap penghambat
+    terbesar 50–65%; Pasar ≤ 15% pendapatan; raider : gatherer 0,8–1,2; manfaat Penyintas ≥ 70%;
+    kumpul dan kamp tetap berperan. Pengikut saran (dengan kartu tukar) ≥ pemain rajin.
+3.4 BERHENTI setelah laporan + rekomendasi; tunggu pilihan Anda sebelum `balance:`.
+
+
+4. INTEGRASI SARAN (`formulas/marketSuggest.ts`, shared)
+--------------------------------------------------------
+  - `suggestTrade(city, context)`: tujuan = kartu yang dipilih `pickSuggestion` (yang sedang
+    ditunggu); tujuan sesudahnya = kartu berikutnya dalam urutan yang sama setelah tujuan dianggap
+    terbeli, atau Markas berikutnya kalau tujuan bukan Markas.
+    - Hanya kalau tujuan terhambat SATU sumber daya.
+    - Yang boleh dijual: stok − (biaya tujuan + biaya tujuan sesudahnya), per sumber daya; sumber
+      daya yang dibutuhkan kedua tujuan tidak pernah dijual (tambahan 3).
+    - Jumlah: minimum yang memenuhi kekurangan (kebalikan rumus, dibulatkan ke atas), dari sumber
+      daya dengan kelebihan nilai terbesar; dalam kuota tersisa dan kapasitas Gudang.
+    - Tidak menyarankan: Pasar belum dibangun, kuota habis, tidak ada kelebihan, atau tukar tidak
+      menutup kekurangan (kecuali sebagian tetap mempercepat; usulan: hanya kalau menutup penuh).
+  - Kartu di slot antrean (pola 11C-UI): "Tukar 24.000 Obsidian → 9.600 Pangan · cukup untuk
+    Ladang Abu #4 → lv7". Klik membuka panel Pasar dengan isian terisi.
+  - Bot memakai fungsi yang sama.
+
+
+5. UI PASAR (`market/MarketPanel.tsx` di panel bangunan Pasar)
+--------------------------------------------------------------
+  - pilih asal/tujuan (ikon sumber daya), jumlah (slider + isian), kurs, biaya, hasil;
+  - sisa kuota hari ini + "reset dalam …" (waktu nyata, format sama dengan HUD);
+  - peringatan kapasitas Gudang (dan tombol "Isi maksimum yang muat");
+  - "Isi untuk kebutuhan berikutnya" (dari `suggestTrade`);
+  - riwayat 5 tukar terakhir (dari ledger, waktu nyata "x menit lalu");
+  - kartu tukar di antrean kosong; ikon lewat manifest; i18n ID/EN (`market.*`, `marketBlocked.*`);
+    uji 1280 px dan ±1000 px dengan akun uji (bukan dony).
+
+
+6. BOT
+------
+  - Semua profil: langkah tukar sebelum aksi strategi kalau `suggestTrade` memberi saran (maks satu
+    tukar per keputusan). Statistik `action:trade`, `state:market_value`.
+  - Builder: Pasar lewat kartu saran (sama dengan pemain); gatherer/raider: Pasar = Markas − 2.
+  - Uji bot TIME_SCALE 60, 60 menit, dunia bersih, hanya server uji, akun bot baru (tidak menyentuh
+    dony): error, pemakaian Pasar per profil, Markas akhir, tick terlama.
+
+
+7. PANEL DEV (`dev/DevMarketTools.tsx`)
+---------------------------------------
+  Atur level Pasar, reset kuota hari ini, lihat ledger, hari game sekarang dan sisa waktu reset.
+
+
+8. PENGUKURAN (catatan 11F)
+---------------------------
+  - Tick scheduler terlama: sebelum 11D = 366 ms (uji bot 11C-UI, hanya server uji). Sesudah 11D
+    diukur dengan uji bot yang sama, plus `tickPhases` dari `GET /api/dev/metrics` selama run.
+  - FPS kota: perlu panel Browser aplikasi TERLIHAT (atau Chrome dengan akun uji). Diukur sebelum
+    dan sesudah 11D. Lihat K8.
+
+
+9. TEST
+-------
+  Shared: tanpa arbitrase (properti: semua pasangan, lingkaran 3 dan 4, semua level); kurs dan
+  pembulatan; kebalikan rumus; gameDayIndex (WIB, batas hari, TIME_SCALE 1/10/60, jangkar ulang saat
+  TIME_SCALE berubah, lompatan panjang); suggestTrade (terhambat satu sumber daya, tanpa kelebihan,
+  kuota habis, Pasar belum ada, tidak menjual kebutuhan dua tujuan, kapasitas); recommend (kartu Pasar).
+  Server: tukar dalam transaksi, settle produksi sebelum tukar, kuota dan reset hari, kapasitas
+  ditolak sebelum transaksi, jual stok di atas kapasitas, idempotensi, GameClock, endpoint dev 404.
+  Balance: sasaran kandidat terpilih; pengikut ≥ rajin. Client: view murni panel Pasar dan audit i18n.
+
+
+10. DOKUMEN
+-----------
+  GDD (Pasar Bara, kurs, kuota, hari game/jam reset), CLAUDE.md (gameDayIndex, GameClock, config
+  market), TODO (pengiriman sumber daya antar aliansi v1.5; bonus kurs Serikat Maritim ditinjau
+  bersama pasukan khas faksi v1.3; gambar reruntuhan Pasar), CHANGELOG [Unreleased].
+
+
+11. RISIKO
+----------
+  - Pasar bisa menghapus peran penghambat (Pangan). Dijaga oleh kuota dan biaya, diukur di laporan.
+  - Nilai (A) membuat Geotermal sangat mahal: menjual Geotermal sangat menguntungkan dan membeli
+    Geotermal mahal. Kandidat (B)/(C) lebih jinak.
+  - Jam game kontinu adalah konsep baru; kesalahan di sini merusak misi harian 11E. Dikunci test.
+  - Kartu tukar mengubah urutan saran; pengikut saran diuji ulang terhadap pemain rajin.
+
+
+12. KEPUTUSAN YANG SAYA MINTA
+-----------------------------
+K1. Nilai dasar diturunkan lewat (A), (B), atau (C) di 0.3, dan dipilih di titik 2 sebagai bagian
+    kandidat? Usulan: ketiganya diuji, rekomendasi di laporan.
+K2. Jam game kontinu dengan tabel `GameClock` (jangkar ulang saat TIME_SCALE berubah) supaya hari
+    game tidak melompat. Setuju?
+K3. Kuota dalam satuan nilai keluaran (bukan jumlah unit), satu kuota untuk semua pasangan. Setuju?
+K4. "Tujuan sesudahnya" di suggestTrade = kartu berikutnya setelah tujuan dianggap terbeli, atau
+    Markas berikutnya. Setuju?
+K5. suggestTrade hanya menyarankan tukar yang menutup kekurangan PENUH (tidak tukar sebagian). Setuju?
+K6. Kartu saran Pasar (`market_open`, `market_quota`) ikut sistem saran 11C-UI. Setuju?
+K7. Test properti tanpa dependensi baru (generator acak deterministik sendiri, bukan fast-check). Setuju?
+K8. FPS kota: Anda tampilkan panel Browser aplikasi saat pengukuran, atau saya pakai Chrome Anda
+    dengan akun uji (perlu keluar dari akun dony di tab itu)?

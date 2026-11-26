@@ -22,6 +22,14 @@ export const RECOMMEND = {
     scarce_resource: 60,
     /** An upgrade that adds a work slot while survivors are idle beyond the builders kept. */
     worker_slots: 40,
+    /**
+     * Phase 11D: build the Ember Market once its plot opens, keep it within `marketBelowHq` of the HQ,
+     * raise it when today's quota is used up. Balance 11D: just below the HQ anchor (90), checked with the
+     * follower profile (BALANCING_REPORT "Saran upgrade").
+     */
+    market_open: 89,
+    market_quota: 45,
+    market_behind: 92,
   },
   /** scarce_resource: + scarceBonusMax × min(1, wait ÷ scarceFullWaitHours) (game hours). */
   scarceBonusMax: 15,
@@ -40,10 +48,14 @@ export const RECOMMEND = {
    * took the build slots the HQ was waiting for.
    */
   slowShortfallExempt: ['hq_next', 'warehouse_for_hq'] as readonly string[],
+  /** market_quota: suggested once this share of today's quota is used. */
+  marketQuotaUsedShare: 0.9,
+  /** market_behind: the Market more than this many levels below the HQ (the diligent player's rule, balance 11D). */
+  marketBelowHq: 2,
   /** Cards per empty build slot in the queue list, and suggestions returned at most. */
   cardsPerSlot: 2,
   maxSuggestions: 3,
 } as const;
 
-export const RECOMMEND_REASONS = ['warehouse_for_hq', 'hq_next', 'new_plot', 'scarce_resource', 'scarce_for_training', 'worker_slots', 'lodge_room', 'keep_up'] as const;
+export const RECOMMEND_REASONS = ['warehouse_for_hq', 'hq_next', 'new_plot', 'scarce_resource', 'scarce_for_training', 'worker_slots', 'lodge_room', 'keep_up', 'market_open', 'market_quota', 'market_behind'] as const;
 export type RecommendReason = (typeof RECOMMEND_REASONS)[number];

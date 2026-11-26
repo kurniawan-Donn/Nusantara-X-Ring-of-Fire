@@ -10,6 +10,8 @@ import {
   hospitalCapacity,
   isPlotOpen,
   lodgeCapacity,
+  marketDailyQuota,
+  marketFee,
   levelOf,
   plotById,
   plotHqLevel,
@@ -31,7 +33,8 @@ import { LodgePanel } from './LodgePanel';
 import { formatClock } from './hooks';
 import { CostList, QueueStatus, RefundHint, useAction } from './panelParts';
 import { QueueActions } from './QueueActions';
-import { tabsFor, type PanelTab } from './panelTarget';
+import { tabsFor, type PanelTab, type PanelTarget } from './panelTarget';
+import { MarketPanel } from '../market/MarketPanel';
 import { firstPlot, plotName, ruinVersion } from './plots';
 import { TrainingTab } from './TrainingTab';
 import { TroopsTab } from './TroopsTab';
@@ -47,10 +50,12 @@ interface Props {
   onClose: () => void;
   /** Open another plot's panel (e.g. the Warehouse when it is too small). */
   onOpenPlot: (plotId: string) => void;
+  /** Phase 11D: Ember Market panel filled in (trade card). */
+  market?: PanelTarget['market'];
 }
 
 /** Panel of one plot (Phase 11A-1): its building instance, or the empty/locked/ruin plot. */
-export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, onClose, onOpenPlot }: Props) {
+export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, onClose, onOpenPlot, market }: Props) {
   const { t } = useTranslation();
   const plot = plotById(plotId);
   const building = city.buildings.find((b) => b.plotId === plotId) ?? null;
@@ -100,6 +105,9 @@ export function BuildingPanel({ plotId, tab, city, amounts, serverNow, onTab, on
           serverNow={serverNow}
           onOpenPlot={onOpenPlot}
         />
+      )}
+      {active === 'building' && buildingKey === 'ember_market' && building && building.level > 0 && (
+        <MarketPanel city={city} amounts={amounts} serverNow={serverNow} {...(market ? { prefill: market } : {})} />
       )}
       {active === 'train' && <TrainingTab city={city} amounts={amounts} serverNow={serverNow} />}
       {active === 'troops' && <TroopsTab city={city} />}
@@ -157,6 +165,11 @@ function UpgradeTab({
   if (buildingKey === 'barracks') line('city.effect.trainingBatch', trainingBatchLimit);
   if (buildingKey === 'field_hospital') line('city.effect.woundedCapacity', hospitalCapacity);
   if (buildingKey === 'survivor_lodge') line('city.effect.lodgeCapacity', lodgeCapacity);
+  if (buildingKey === 'ember_market') {
+    const pct = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent', maximumFractionDigits: 0 });
+    effects.push({ labelKey: 'city.effect.marketFee', current: level > 0 ? pct.format(marketFee(level)) : '—', next: hasNext ? pct.format(marketFee(nextLevel)) : undefined });
+    line('city.effect.marketQuota', marketDailyQuota);
+  }
 
   const cost = hasNext ? upgradeCost(buildingKey, nextLevel) : null;
   const durationMs = hasNext ? upgradeDurationMs(buildingKey, nextLevel, bonuses, city.timeScale) : 0;

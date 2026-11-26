@@ -6,6 +6,7 @@ import { attachSocket } from './socket';
 import { syncCityLayout } from './city/layout';
 import { syncUpdateGifts } from './items/sync';
 import { syncSurvivors } from './survivors/sync';
+import { syncGameClock } from './market/clock';
 import { syncWorld } from './world/sync';
 import { ensureEruptionSchedule } from './world/eruption';
 import { generateWorld } from '@nusantarax/shared';
@@ -28,6 +29,8 @@ await syncCityLayout({ prisma, timeScale: config.timeScale, log: app.log });
 await syncUpdateGifts({ prisma, log: app.log });
 // Survivor Lodge level 1 + 4 survivors, once per existing city (Phase 11C; idempotent through the survivor ledger).
 await syncSurvivors({ prisma, timeScale: config.timeScale, log: app.log });
+// Phase 11D: the continuous game clock (re-anchored when TIME_SCALE changed).
+await syncGameClock(prisma, new Date(), config.timeScale);
 // Keep dynamic world objects consistent with the static map (re-validates on a generator change).
 await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log });
 // Ring of Fire: schedule the first eruption if the database has no cycle yet (later ones chain on).

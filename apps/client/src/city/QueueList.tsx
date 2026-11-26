@@ -1,10 +1,12 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QUEUES, type CityState, type ResourceAmounts, type SpeedupQueue } from '@nusantarax/shared';
 import type { PanelTarget } from './panelTarget';
 import { formatClock } from './hooks';
 import { firstPlot, plotName } from './plots';
 import { QueueActions } from './QueueActions';
-import { RecommendCards, useHideSuggestions } from './RecommendCards';
+import { RecommendCards, TradeCard, useHideSuggestions } from './RecommendCards';
+import { cityTradeSuggestion } from '../market/marketView';
 import { cardsForSlots, cityRecommendations } from './recommendView';
 
 interface Props {
@@ -59,6 +61,9 @@ export function QueueList({ city, amounts, serverNow, onOpen }: Props) {
   // Phase 11C-UI: suggestions in the empty, open build slots (computed locally from the city state).
   const emptySlots = buildRows.flatMap((r) => (r.buildSlot ? [r.buildSlot] : []));
   const cards = !hideSuggestions && emptySlots.length > 0 ? cardsForSlots(cityRecommendations(city, amounts), emptySlots) : new Map();
+  // Phase 11D: a trade card for the bottleneck of the next upgrade: in the first empty slot, or under the
+  // build slots when every slot is busy (the trade is then for the next card the stock cannot pay).
+  const trade = !hideSuggestions ? cityTradeSuggestion(city, amounts) : null;
 
   const rows: Row[] = [
     ...buildRows,
@@ -90,35 +95,48 @@ export function QueueList({ city, amounts, serverNow, onOpen }: Props) {
         </button>
       )}
       {rows.map((row) => {
-        if (!row.startsAt || !row.endsAt) {
+        if (row.id === 'training' && trade && emptySlots.length === 0) {
           return (
-            <div key={row.id} className="queue-slot">
-              <div className={`queue queue-empty hud-muted${row.locked ? ' queue-locked' : ''}`} data-testid={`queue-${row.id}`}>
-                {row.title}
-              </div>
-              {row.buildSlot && <RecommendCards cards={cards.get(row.buildSlot) ?? []} onOpen={onOpen} />}
-            </div>
+            <Fragment key="trade-and-training">
+              <TradeCard trade={trade} onOpen={onOpen} />
+              {renderRow(row)}
+            </Fragment>
           );
         }
-        const start = Date.parse(row.startsAt);
-        const end = Date.parse(row.endsAt);
-        const remaining = end - serverNow;
-        const progress = Math.min(1, Math.max(0, (serverNow - start) / Math.max(1, end - start)));
-        return (
-          <div key={row.id} className="queue-row">
-            <button type="button" className="queue" onClick={() => onOpen(row.target)}>
-              <span className="queue-title">{row.title}</span>
-              <span className="queue-time" data-testid={`queue-${row.id}`}>
-                {remaining > 0 ? formatClock(remaining) : t('city.queue.finishing')}
-              </span>
-              <span className="progress" aria-hidden="true">
-                <span className="progress-fill" style={{ width: `${progress * 100}%` }} />
-              </span>
-            </button>
-            {remaining > 0 && <QueueActions city={city} queue={row.queue} serverNow={serverNow} compact />}
-          </div>
-        );
+        return renderRow(row);
       })}
     </div>
   );
+
+  function renderRow(row: Row) {
+    if (!row.startsAt || !row.endsAt) {
+      return (
+        <div key={row.id} className="queue-slot">
+          <div className={`queue queue-empty hud-muted${row.locked ? ' queue-locked' : ''}`} data-testid={`queue-${row.id}`}>
+            {row.title}
+          </div>
+          {row.buildSlot && trade && row.buildSlot === emptySlots[0] && <TradeCard trade={trade} onOpen={onOpen} />}
+          {row.buildSlot && <RecommendCards cards={cards.get(row.buildSlot) ?? []} onOpen={onOpen} />}
+        </div>
+      );
+    }
+    const start = Date.parse(row.startsAt);
+    const end = Date.parse(row.endsAt);
+    const remaining = end - serverNow;
+    const progress = Math.min(1, Math.max(0, (serverNow - start) / Math.max(1, end - start)));
+    return (
+      <div key={row.id} className="queue-row">
+        <button type="button" className="queue" onClick={() => onOpen(row.target)}>
+          <span className="queue-title">{row.title}</span>
+          <span className="queue-time" data-testid={`queue-${row.id}`}>
+            {remaining > 0 ? formatClock(remaining) : t('city.queue.finishing')}
+          </span>
+          <span className="progress" aria-hidden="true">
+            <span className="progress-fill" style={{ width: `${progress * 100}%` }} />
+          </span>
+        </button>
+        {remaining > 0 && <QueueActions city={city} queue={row.queue} serverNow={serverNow} compact />}
+      </div>
+    );
+  }
 }

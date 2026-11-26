@@ -549,6 +549,20 @@ Bantuan keputusan (Fase 11C-UI, rencana `docs/RENCANA_FASE_11C-UI.txt`):
 - **Banner serangan:** `CityHud` prop `onGoHome` (Kota: `cityBridge.focusHq`; Peta: pusat ke kota sendiri), "Tarik pasukan" = recall per march untuk `recallableMarches` (`city/incoming.ts`: outbound/gathering, garnisun tidak), `isUrgent` (< 60 s nyata).
 - **Nomor versi (roadmap 11C-UI):** reruntuhan di `cityLayout.ts` → militer/Menara/Tembok v1.3, riset v1.4, Kedutaan v1.5, hero v1.6 (event v1.7); `convertsTo` Barak Tombak v1.3. `layoutHash` tidak berubah. Arsip `RENCANA_*`/laporan lama tidak diubah.
 
+Pasar Bara (Fase 11D, rencana `docs/RENCANA_FASE_11D.txt`):
+- **Config:** `config/market.ts` (`MARKET`: `unlockHqLevel` 5, `values` Pangan 1 / Obsidian 0,74 / Sulfur 1,5 / Geotermal 8,3, `feeByLevel` 30% → 15%, `dailyQuotaByLevel` 4.000 → 80.000 nilai per hari game, `recentTrades`, `maxTradeAmount`; `MARKET_BLOCK_REASONS`) dan `config/gameDay.ts` (`GAME_DAY`: `utcOffsetHours` 7, `resetHour` 0 = 00.00 WIB). `ember_market` adalah `BuildingKey` (P5 non-produksi, tanpa slot); plot `{ hqLevel: MARKET.unlockHqLevel }`.
+- **Rumus murni:**
+  - `formulas/market.ts`: `marketFee`, `marketDailyQuota`, `marketReceive` (floor), `tradeValue`, `amountForReceive`, `maxAmountFor` (0 kalau tidak ada satu unit pun yang muat), `checkTrade` (`ok` + `received/value/feeValue`, atau alasan + `quotaLeft`/`maxAmount`). Tanpa arbitrase dikunci test properti (lingkaran 2/3/4, semua level).
+  - `formulas/gameDay.ts`: `GameClock`, `gameTimeAt`, `realTimeAt`, `reanchorClock`, `gameDayIndex`, `gameDayStart`, `msUntilReset` (nyata).
+  - `formulas/marketSuggest.ts`: `suggestTrade(ctx)` (tujuan = kartu yang ditunggu `pickSuggestion`, atau kartu pertama yang belum terjangkau kalau `freeSlots` 0; beli **penghambat** = `scarcestResource`; tidak pernah menjual biaya tujuan + langkah sesudahnya; menutup penuh, tanpa tukar sebagian) dan `tradeAmountFor` (juga dipakai simulasi).
+  - `recommend.ts`: kartu `market_open`, `market_behind` (Pasar < Markas − `RECOMMEND.marketBelowHq`), `market_quota` (`input.market.usedValue`).
+- **Skema (migrasi `market`):** `MarketTrade` (ledger; unik `[cityId, idempotencyKey]`, indeks `[cityId, gameDay]`) dan `GameClock` (satu baris: `realAnchor`, `gameAnchor`, `timeScale`).
+- **Server:** `market/clock.ts` (`syncGameClock` di `index.ts` setelah `syncSurvivors`; jangkar ulang saat TIME_SCALE berubah), `market/store.ts` (`currentGameDay`, `usedValueOn`, `marketView`), `market/routes.ts`: `POST /api/city/market/trade { from, to, amount, idempotencyKey }` lewat `createCityHandler`; tolakan `market_blocked`. `CityState.market = { level, quotaValue, usedValue, gameDay, resetsAt, recent }`; `GET /health` → `gameClock`. Dev: `POST /api/dev/market/reset`, `GET /api/dev/market/ledger` (level lewat `dev/city/building`).
+- **Aturan wajib:** semua yang memakai "hari game" (kuota Pasar, misi harian 11E) memakai `gameDayIndex` dengan jam dari `GameClock`, bukan `Date.now()` langsung.
+- **Client:** `market/marketView.ts` (murni: `cityTradeSuggestion`, `previewTrade`, `shownRate`, `maxTradable`, `msUntilQuotaReset`), `market/MarketPanel.tsx` (di panel Pasar), `TradeCard` di `RecommendCards.tsx` (antrean kosong pertama, atau di bawah antrean bangun kalau semua sibuk), `PanelTarget.market` untuk isian, `dev/DevMarketTools.tsx`, ikon HUD `market`.
+- **Bot:** `chooseTrade` (= `suggestTrade`) di semua profil, `chooseMarketUpgrade` (gatherer/raider: Pasar = Markas − 2; builder lewat kartu saran). Statistik `action:trade`, `state:market_received`.
+- **Balance:** `tools/balance/src/market11d.ts` (tiga kandidat, aturan `single` vs `bottleneck`, sasaran brief) dan opsi `market` di `sim/queues.ts` (pemain rajin: Pasar = Markas − 2, tukar penghambat; pengikut: kartu + `suggestTrade`). Kandidat **Sedang** + aturan penghambat dipilih 2026-11-26. Pengikut saran dengan Pasar boleh lebih lambat dari pemain rajin sampai Markas 10 ≤ 1%, Markas 6/8 ≤ 6% (`MARKET_TOLERANCE` di `recommend11cui.ts`, keputusan 2026-11-26).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -578,3 +592,4 @@ Bantuan keputusan (Fase 11C-UI, rencana `docs/RENCANA_FASE_11C-UI.txt`):
     - [x] Fase 11C-1 — Data, server, migrasi, simulasi, angka final (kandidat C)
     - [x] Fase 11C-2 — UI, atur ulang otomatis, bot (FPS kota belum diukur, diukur ulang di 11F sebelum rilis v1.1.0)
     - [x] Fase 11C-UI — Bantuan keputusan (saran upgrade, peluang menang, info benteng, banner serangan, nomor versi)
+  - [x] Fase 11D — Pasar Bara (tukar NPC, hari game WIB, saran tukar, kandidat Sedang; FPS kota belum diukur, diukur di 11F)

@@ -9,6 +9,7 @@ const GROUP_FALLBACK: Record<string, string> = {
   itemBlocked: 'errors.item_blocked',
   speedupBlocked: 'errors.speedup_blocked',
   survivorsBlocked: 'errors.survivors_blocked',
+  marketBlocked: 'errors.market_blocked',
   validation: 'errors.validation_failed',
 };
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BuildingKey } from '../config/buildings';
 import { plotsOfType } from '../config/cityLayout';
+import { MARKET } from '../config/market';
 import { RECOMMEND } from '../config/recommend';
+import { marketDailyQuota } from './market';
 import type { ResourceAmounts } from '../config/resources';
 import { upgradeCost, warehouseLevelFor } from './buildings';
 import { cardAllowed, pickSuggestion, recommendUpgrades, type Recommendation, type RecommendInput, type RecommendInstance } from './recommend';
@@ -140,5 +142,22 @@ describe('pickSuggestion: what a follower (and the builder bot) acts on', () => 
     expect(pickSuggestion(list, true, perHour, during(45_000))).toEqual({ index: 1, wait: false });
     expect(pickSuggestion(list, true, perHour, during(90_000))).toEqual({ index: 0, wait: false });
     expect(pickSuggestion([card('ash_farm', 'keep_up', 92, true)], true, perHour)).toEqual({ index: 0, wait: false });
+  });
+});
+
+describe('Ember Market cards (11D)', () => {
+  it('build it once the plot opens; raise it when today\'s quota is used up', () => {
+    const at = (hq: number, extra: [BuildingKey, number][] = []) => city([['hq', hq], ['warehouse', hq], ...extra]);
+    const open = MARKET.unlockHqLevel;
+    expect(recommendUpgrades(base(at(open - 1))).some((r) => r.key === 'ember_market')).toBe(false);
+    expect(recommendUpgrades(base(at(open))).find((r) => r.key === 'ember_market')).toMatchObject({ action: 'build', reason: 'market_open' });
+    // Kept within marketBelowHq of the HQ (the diligent player's rule): a Market left behind is offered first.
+    const behind = at(open, [['ember_market', 1]]);
+    expect(recommendUpgrades(base(behind)).find((r) => r.key === 'ember_market')).toMatchObject({ reason: 'market_behind', toLevel: 2 });
+    const level = open - RECOMMEND.marketBelowHq;
+    const built = at(open, [['ember_market', level]]);
+    expect(recommendUpgrades(base(built, { market: { usedValue: 0 } })).some((r) => r.key === 'ember_market' && (r.reason === 'market_quota' || r.reason === 'market_behind'))).toBe(false);
+    const used = marketDailyQuota(level) * RECOMMEND.marketQuotaUsedShare;
+    expect(recommendUpgrades(base(built, { market: { usedValue: used } })).find((r) => r.key === 'ember_market')).toMatchObject({ reason: 'market_quota', toLevel: level + 1 });
   });
 });

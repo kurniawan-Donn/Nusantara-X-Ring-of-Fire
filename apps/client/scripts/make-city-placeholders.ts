@@ -342,13 +342,20 @@ function icon(kind: IconKind): Canvas {
 
 // ------------------------------------------------------------------ HUD icons (Phase 11C-2)
 
-/** Placeholder HUD icon: a survivor (head and shoulders). */
+/** Placeholder HUD icons: a survivor (head and shoulders), the Ember Market (scales). */
 function hudIcon(kind: HudIconKey): Canvas {
-  void kind; // one kind so far (survivor)
   const c = new Canvas(64, 64);
   const m = { x: 32, y: 32 };
   c.fill(circle(m, 30), 0x15130f, 0.9);
   c.outline(circle(m, 29), 3, 0xc8a060, 0.95);
+  if (kind === 'market') {
+    c.line({ x: 32, y: 14 }, { x: 32, y: 48 }, 3, 0xe8c66a);
+    c.line({ x: 16, y: 22 }, { x: 48, y: 22 }, 3, 0xe8c66a);
+    c.fill([{ x: 12, y: 34 }, { x: 24, y: 34 }, { x: 18, y: 24 }], 0xd9822b);
+    c.fill([{ x: 40, y: 34 }, { x: 52, y: 34 }, { x: 46, y: 24 }], 0xd9822b);
+    c.line({ x: 22, y: 50 }, { x: 42, y: 50 }, 3, 0xc8a060);
+    return c;
+  }
   c.fill(circle({ x: 32, y: 24 }, 9), 0xe8c66a);
   c.fill([{ x: 16, y: 50 }, { x: 20, y: 38 }, { x: 32, y: 34 }, { x: 44, y: 38 }, { x: 48, y: 50 }], 0x9c7a4f);
   return c;

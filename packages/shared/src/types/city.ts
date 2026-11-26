@@ -1,3 +1,4 @@
+import { marketViewSchema } from './market';
 import { z } from 'zod';
 import { BUILDING_KEYS, type BuildingKey } from '../config/buildings';
 import type { Tier, UnitType } from '../config/units';
@@ -163,6 +164,8 @@ export const cityStateSchema = z.object({
     .nullable(),
   /** Ring of Fire's Wrath (Phase 9). `cityInArea`: production −50% during eruptions. */
   eruption: eruptionViewSchema.extend({ cityInArea: z.boolean() }),
+  /** Phase 11D: the Ember Market and today's quota. */
+  market: marketViewSchema,
   /** World speed; game time = real time × timeScale. */
   timeScale: z.number().positive(),
   /** ISO-8601 server clock when the snapshot was made (client uses it to correct its clock). */

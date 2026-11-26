@@ -203,6 +203,10 @@
     "survivors": {
       "workers": "Invalid worker count.",
       "reserve": "Invalid reserve."
+    },
+    "market": {
+      "resource": "Invalid resource.",
+      "amount": "Invalid trade amount."
     }
   },
   "errors": {
@@ -236,7 +240,8 @@
     "item_blocked": "The item cannot be used.",
     "speedup_blocked": "The speedup cannot be used.",
     "survivors_blocked": "Survivors cannot be assigned like that.",
-    "preview_rate_limited": "Too many win-chance requests. Wait a moment."
+    "preview_rate_limited": "Too many win-chance requests. Wait a moment.",
+    "market_blocked": "The trade is not possible now."
   },
   "buildings": {
     "hq": {
@@ -277,7 +282,7 @@
     },
     "ember_market": {
       "name": "Ember Market",
-      "description": "Trade resources. Coming in a later v1.1 update."
+      "description": "Trades a surplus of one resource for a scarce one with an NPC merchant. Rates follow the resource values; the fee falls and the daily quota rises per level."
     },
     "spear_barracks": {
       "name": "Spear Barracks",
@@ -347,7 +352,9 @@
       "levelCap": "Building level cap",
       "trainingBatch": "Training batch size",
       "woundedCapacity": "Wounded capacity",
-      "lodgeCapacity": "Survivor capacity"
+      "lodgeCapacity": "Survivor capacity",
+      "marketFee": "Trade fee",
+      "marketQuota": "Trade quota per game day"
     },
     "free": "Free",
     "instanceName": "{{name}} #{{n}}",
@@ -618,6 +625,16 @@
         "update": "update",
         "dev": "dev"
       }
+    },
+    "market": {
+      "title": "Ember Market",
+      "state": "Level {{level}} · quota {{used}} / {{quota}} · game day {{day}}",
+      "level": "Market level",
+      "setLevel": "Set level",
+      "reset": "Reset today's quota",
+      "ledger": "Show ledger",
+      "ledgerEmpty": "Ledger is empty.",
+      "ledgerRow": "Day {{day}}: {{amount}} {{from}} → {{received}} {{to}} (value {{value}}, fee {{fee}})"
     }
   },
   "terrain": {
@@ -1380,7 +1397,10 @@
       "scarce_for_training": "{{resource}} is the scarcest for training",
       "worker_slots": "A new work slot for {{idle}} idle survivors",
       "lodge_room": "Natural arrivals stopped: the Lodge needs room",
-      "keep_up": "Behind HQ {{hqLevel}}"
+      "keep_up": "Behind HQ {{hqLevel}}",
+      "market_open": "The Ember Market can be built",
+      "market_quota": "Today's trade quota is used up: raise it to lv{{level}}",
+      "market_behind": "The Ember Market lags behind the HQ: raise it to lv{{level}}"
     }
   },
   "battlePreview": {
@@ -1398,5 +1418,34 @@
     "basisScout": "Based on a scout {{time}} ago.",
     "basisScoutNow": "Based on a scout just now.",
     "stale": "Scout data older than 2 game hours: the enemy troops may have changed."
+  },
+  "market": {
+    "title": "Ember Market",
+    "quota": "Today's quota: {{left}} of {{total}} left (value)",
+    "reset": "resets in {{time}} ({{game}} game time)",
+    "sell": "Sell",
+    "receive": "Receive",
+    "amount": "Amount (you have {{have}})",
+    "amountSlider": "Slide the amount",
+    "fillMax": "Fill the most that fits",
+    "fillNext": "Fill for the next need",
+    "rate": "Rate",
+    "rateValue": "1 {{from}} = {{rate}} {{to}}",
+    "fee": "Fee",
+    "result": "Received",
+    "resultValue": "{{value}} {{resource}}",
+    "trade": "Trade",
+    "history": "Recent trades",
+    "historyRow": "{{amount}} {{from}} → {{received}} {{to}} · {{ago}} ago",
+    "card": "Trade {{amount}} {{from}} → {{received}} {{to}}",
+    "cardFor": "enough for {{goal}}"
+  },
+  "marketBlocked": {
+    "no_market": "Build the Ember Market first.",
+    "same_resource": "Pick two different resources.",
+    "not_enough": "Not enough {{resource}}.",
+    "quota_exceeded": "Over today's quota ({{left}} left). At most {{max}} {{resource}}.",
+    "warehouse_full": "The result does not fit the Warehouse. At most {{max}} {{resource}}.",
+    "too_small": "Too small an amount to get anything."
   }
 }

@@ -18,6 +18,8 @@ export const BUILDING_KEYS = [
   'field_hospital',
   /** Phase 11C: Survivor Lodge (capacity in config/survivors.ts). */
   'survivor_lodge',
+  /** Phase 11D: Ember Market (trades in config/market.ts). */
+  'ember_market',
 ] as const;
 export type BuildingKey = (typeof BUILDING_KEYS)[number];
 
@@ -76,6 +78,12 @@ export const BUILDINGS: Readonly<Record<BuildingKey, BuildingConfig>> = {
   survivor_lodge: {
     key: 'survivor_lodge',
     baseCost: cost(40, 30, 0),
+    baseDurationSec: 30,
+  },
+  // Phase 11D: non-production class with the P5 curves, Warehouse-like base (one instance, no work slots).
+  ember_market: {
+    key: 'ember_market',
+    baseCost: cost(100, 100, 0),
     baseDurationSec: 30,
   },
 };

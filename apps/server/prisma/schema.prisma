@@ -77,6 +77,7 @@ model City {
   autoAssignReserve  Int     @default(0)
   autoReassign       Boolean @default(false)
   survivorLedger  SurvivorLedger[]
+  marketTrades    MarketTrade[]
   createdAt DateTime @default(now())
 
   resources Resources?
@@ -528,4 +529,35 @@ model SurvivorLedger {
 
   @@unique([cityId, idempotencyKey])
   @@index([cityId, createdAt])
+}
+
+/// Phase 11D: Ember Market trades (ledger; also the daily quota per game day).
+model MarketTrade {
+  id             String   @id @default(cuid())
+  cityId         String
+  city           City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  /// gameDayIndex of the trade (formulas/gameDay.ts).
+  gameDay        Int
+  fromResource   String
+  toResource     String
+  amount         Int
+  received       Int
+  /// Output value (received × value[to]): what the daily quota counts.
+  value          Float
+  /// Value lost to the fee (amount × value[from] − value).
+  feeValue       Float
+  idempotencyKey String
+  createdAt      DateTime @default(now())
+
+  @@unique([cityId, idempotencyKey])
+  @@index([cityId, gameDay])
+}
+
+/// Phase 11D: the continuous game clock (one row, id 1): gameNow = gameAnchor + (now − realAnchor) × timeScale.
+/// Re-anchored at start when TIME_SCALE changed, so game time never jumps.
+model GameClock {
+  id          Int      @id
+  realAnchor  DateTime
+  gameAnchor  DateTime
+  timeScale   Float
 }

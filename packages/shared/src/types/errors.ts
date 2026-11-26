@@ -30,6 +30,8 @@ export const API_ERROR_CODES = [
   'survivors_blocked',
   /** Phase 11C-UI: too many battle previews in a short time. */
   'preview_rate_limited',
+  /** Phase 11D: an Ember Market trade was refused (reason in MARKET_BLOCK_REASONS). */
+  'market_blocked',
   'internal',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

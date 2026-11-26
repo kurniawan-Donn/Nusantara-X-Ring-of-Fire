@@ -40,6 +40,7 @@ import { bonusesForPlayer } from '../alliance/territory';
 import { parseMarch, toMarchView } from '../march/store';
 import { eruptionWindows, gatherPauses, readEruptionView } from '../world/eruption';
 import { autoSettingsOf, replanWorkers, triggersReassign, writeWorkers } from '../survivors/auto';
+import { marketView } from '../market/store';
 
 /** The client inside an interactive transaction. */
 export type Db = Prisma.TransactionClient;
@@ -358,6 +359,7 @@ export async function readCityState(db: Db, cityId: string, now: Date, timeScale
     shieldUntil: city.shieldUntil && city.shieldUntil.getTime() > now.getTime() ? city.shieldUntil.toISOString() : null,
     stamina: staminaView(city.player, now, timeScale),
     survivors: survivorsView(city, buildings),
+    market: await marketView(db, cityId, buildings, now, timeScale),
     incomingAttacks: await readIncomingAttacks(db, city.player.id),
     zone: isZoneKey(city.zone) ? city.zone : 'lombok_west',
     migrationUsed: city.player.migrationUsed,

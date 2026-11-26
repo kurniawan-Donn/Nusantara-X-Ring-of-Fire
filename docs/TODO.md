@@ -59,6 +59,16 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Saran upgrade di sesi bermain** (11C-UI): amati apakah urutan baru terasa wajar (produksi dulu, Markas sesudahnya).
 - [ ] **11E: kemajuan quest dari data tersimpan** (keputusan K5, 11C): event bus `survivor_rescued` / `survivor_found` / `survivor_assigned` / `pondok_upgraded` hanya ada di memori dan dikirim setelah commit. Event bisa hilang kalau server mati tepat setelah commit. Kemajuan quest harus dihitung dari ledger, level bangunan, dan laporan; event hanya pemicu pembaruan.
 - [ ] **Gambar reruntuhan Pondok** (`ruins/survivor_lodge@2x.png`) tidak dipakai lagi sejak Pondok menjadi bangunan (11C). Hapus atau pakai ulang di render berikutnya. Gambar Pondok sendiri masih placeholder.
+- [x] **Fase 11D Pasar Bara (2026-11-26):** tukar NPC, hari game 00.00 WIB (`GameClock`), saran tukar, kandidat **Sedang** + aturan penghambat (laporan balancing "Fase 11D: Pasar Bara"; rencana `docs/RENCANA_FASE_11D.txt`).
+- [x] **Bot run 11D (TIME_SCALE 60, 2026-11-26):** 20 bot baru tanpa `--boost`, `--peaceful`, 60 menit nyata, server uji port 3100 dengan salinan dev.db yang di-reset ke dunia bersih, seed `11d2`.
+  - Server: 0 error. Bot: tidak ada `market_blocked`. 16 tolakan lain adalah balapan waktu yang sudah ada sebelumnya (`march_blocked:nothing_to_attack` 13, `occupied` 1, `speedup_blocked:queue_finished` 2).
+  - Markas akhir: builder 9 (semua 8, sama dengan 11C-UI), gatherer 6, raider 6–8.
+  - Pasar: builder lv7, 44 tukar di 8 kota (nilai 211.029; ke Pangan 22, ke Obsidian 22); gatherer lv4, 10 tukar di 4 kota (38.242; semua ke Pangan); raider lv4–5, 2 tukar di 1 kota (9.412; ke Geotermal).
+  - **Tick scheduler:** 64 tick lambat, terlama 2.368 ms, tetapi hampir semuanya pada 09.55–10.20, saat server dev utama, uji browser, `npm test`, typecheck, dan `vite build` juga berjalan di mesin yang sama. Jendela bersih 10.20–10.55 (hanya server uji): 6 tick lambat, terlama 411 ms (sebelum 11D: 366 ms). **Belum bersih: ulangi di 11F** dengan hanya server uji yang berjalan.
+- [ ] **Pengikut saran dengan Pasar sedikit lebih lambat dari pemain rajin** (diterima 2026-11-26): paling buruk kota + kumpul + Penyintas Markas 6 ≈ +5%, kota + Penyintas Markas 6 +1,4%; Markas 10 ≤ 1%. Penyebab: kartu tukar menyisakan biaya tujuan DAN langkah sesudahnya (tambahan 3 brief 11D). Tukar sebagian memperbaikinya tetapi mendorong Sedang melewati sasaran. Amati di sesi bermain apakah kartu tukar terasa terlalu hati-hati.
+- [ ] **Amati "kumpul lalu jual"** (11D): Geotermal bernilai 8,3 Pangan, jadi kumpul Geotermal lalu dijual sangat menguntungkan; yang membatasi hanya kuota harian (lv10: 80.000 nilai ≈ 9.600 Geotermal per hari game).
+- [ ] **FPS kota 11D: belum diukur, diukur di 11F** (keputusan 2026-11-26), termasuk dengan panel Pasar terbuka.
+- [ ] **Gambar reruntuhan Pasar** (`ruins/ember_market@2x.png`) tidak dipakai lagi sejak Pasar menjadi bangunan (11D). Gambar Pasar sendiri masih placeholder.
 
 ## Catatan sesi Markas 6 → 9 (2026-11-17, dipetakan di 11C-UI)
 
@@ -72,6 +82,8 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 ## 11F — Persiapan rilis v1.1.0
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
+- [ ] Ukur FPS kota dengan panel Pasar terbuka (tertunda sejak 11D).
+- [ ] Ulangi pengukuran tick 11D tanpa beban lain (run 2026-11-26 tercampur uji browser dan build; jendela bersih: terlama 411 ms).
 - [ ] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. **Uji pertama hanya dengan server uji (2026-11-20): 5 tick lambat, terlama 366 ms**, jadi bukan hanya akibat server kedua. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); ukur `tickPhases` (`GET /api/dev/metrics`) selama uji bot untuk mencari fase yang lambat.
 
 ## v1.2 — Peta dunia
@@ -89,6 +101,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Tembok** di cincin tepi kota (petak 0 dan 23 sudah dikosongkan di `CITY_LAYOUT`).
 - [ ] **Alur intai di panel penanda benteng** (penanda menembus Kabut Abu): tombol Intai di panel benteng "Belum diintai" sekarang membuka kirim march Pengintai. Saat unit Pengintai diganti Menara Pengintai, alur ini perlu disesuaikan (slot intai menara, bukan march).
 - [ ] **Pertempuran terasa kurang seru** (masukan bermain 2026-11-16): masukan untuk perombakan militer v1.3.
+- [ ] **Bonus kurs Pasar untuk Serikat Maritim Krakatau** (dari brief 11D): ditinjau bersama pasukan faksi v1.3. Pasar 11D sengaja tanpa bonus faksi.
 
 ## v1.4 dan sesudahnya (ide yang sudah dipetakan; nomor versi diperbarui di 11C-UI, 2026-11-20)
 
@@ -101,6 +114,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
   - **PERTANYAAN TERBUKA:** durasi jendela perebutan.
   - Kepemilikan zona tetap publik (GDD §8), karena sistem ini membutuhkannya.
 - [ ] **v1.5: jenis monster lebih banyak,** perburuan bertingkat, induk monster lewat rally, boss Titan Abu (sebelumnya v1.4/v1.6).
+- [ ] **v1.5: kirim sumber daya antaranggota aliansi** (di luar lingkup Pasar Bara 11D, yang hanya berdagang dengan NPC). Pasar antarpemain tidak direncanakan.
 - [ ] **v1.5 (aliansi lanjutan, keputusan K4 11C-UI): pertimbangkan berbagi laporan intai antaranggota aliansi** untuk indikator peluang menang. Sekarang laporan bersifat pribadi walau kabut dibagi.
 - [ ] **v1.5: Kedutaan** (sebelumnya v1.4). **v1.6: Hero** (sebelumnya v1.5). **v1.7: event dan peringkat** (sebelumnya v1.6), termasuk event letusan dikaitkan dengan event lain.
 

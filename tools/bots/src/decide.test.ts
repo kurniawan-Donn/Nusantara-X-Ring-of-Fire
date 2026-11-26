@@ -6,6 +6,8 @@ import {
   chooseAutoSettings,
   chooseBuilderUpgrade,
   chooseLodgeUpgrade,
+  chooseMarketUpgrade,
+  chooseTrade,
   spendableAfterHqReserve,
   chooseFreeFinish,
   chooseHqSpeedup,
@@ -58,6 +60,7 @@ function city(over: Partial<CityState> = {}): CityState {
     shieldUntil: null,
     stamina: { value: 120, at: new Date().toISOString(), max: 120, regenPerHour: 12 },
     survivors: { total: 2, idle: 2, capacity: 4, naturalCap: 2, nextArrivalAt: null, idleBuildBonus: 0.02, auto: { priority: 'scarcest', reserveIdle: 0, reassign: false } },
+    market: { level: 0, quotaValue: 0, usedValue: 0, gameDay: 0, resetsAt: new Date().toISOString(), recent: [] },
     incomingAttacks: [],
     zone: 'sumbawa_west',
     migrationUsed: true,
@@ -377,5 +380,14 @@ describe('survivors (Phase 11C-2)', () => {
     expect(chooseLodgeUpgrade(lodgeCity(4, 1, 2), rich)).toMatchObject({ key: 'survivor_lodge' });
     expect(chooseLodgeUpgrade(lodgeCity(4, 1, 1), rich)).toBeNull(); // natural arrivals still coming
     expect(chooseLodgeUpgrade(lodgeCity(4, 3, 2), rich)).toBeNull(); // already HQ − 1
+  });
+});
+
+describe('Ember Market (Phase 11D)', () => {
+  it('no trade without a Market; gatherers and raiders keep it at HQ − 2', () => {
+    expect(chooseTrade(city(), rich)).toBeNull();
+    const at = (hq: number, market: number) => city({ buildings: buildings({ hq, warehouse: hq, ember_market: market, ash_farm: 1 }) });
+    expect(chooseMarketUpgrade(at(6, 3), rich)).toMatchObject({ key: 'ember_market' });
+    expect(chooseMarketUpgrade(at(6, 4), rich)).toBeNull();
   });
 });

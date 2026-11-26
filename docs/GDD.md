@@ -1007,7 +1007,7 @@ Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`
 - Kandidat: semua bangun/upgrade yang bisa sekarang atau hanya menunggu sumber daya. Instans di antrean, plot terkunci, di atas Markas, dan level maksimum tidak pernah disarankan.
 - Skor (penyeimbangan 11C-UI, laporan balancing "Saran upgrade"; urutan pemain rajin simulasi): Pondok saat kedatangan alami berhenti dan Pondok < Markas − 1 96; plot produksi baru yang terbuka 95; instans produksi yang tertinggal ≥ 2 level dari Markas 92 (level terendah dulu, lalu sumber daya yang paling lama ditunggu Markas); Gudang yang dibutuhkan Markas berikutnya 91; Markas berikutnya 90; instans terendah dari sumber daya paling kurang untuk Markas berikutnya (atau batch latihan yang sedang berjalan) 60 + hingga 15; upgrade yang menambah slot kerja saat ada Penyintas menganggur 40. +10 kalau terjangkau, −20 kalau kekurangannya butuh > 2 jam produksi (kecuali Markas dan Gudang untuk Markas).
 - Cara mengikuti saran (`pickSuggestion`, sama untuk bot builder dan simulasi "pengikut saran"): dari atas ke bawah, hanya kartu yang setara atau di atas Markas berikutnya; kartu di bawahnya menunggu sampai Markas masuk antrean, lalu hanya yang selesai sebelum Markas. Kartu yang belum terjangkau ditunggu kalau kekurangannya tertutup dalam 2 jam, kalau tidak kartu berikutnya didahulukan.
-- Di simulasi, pemain yang mengikuti saran sama cepat dengan pemain rajin ke Markas 6, 8, dan 10 (selisih ≤ 0,25% dari urutan seri), kota saja maupun kota + kumpul. Sebelum penyeimbangan, Markas mendahului produksi dan bot yang mengikuti saran berhenti di Markas 7.
+- Di simulasi, pemain yang mengikuti saran sama cepat dengan pemain rajin ke Markas 6, 8, dan 10 (selisih ≤ 0,25% dari urutan seri), kota saja maupun kota + kumpul. Sebelum penyeimbangan, Markas mendahului produksi dan bot yang mengikuti saran berhenti di Markas 7. Sejak 11D (dengan Pasar) batasnya Markas 10 ≤ 1% dan Markas 6/8 ≤ 6% lebih lambat (lihat Pasar Bara).
 - "Paling kurang" memakai fungsi yang sama dengan "Atur otomatis" (`formulas/scarcity.ts`).
 - Tampil di antrean bangun yang kosong (paling banyak 2 kartu per antrean), klik memfokuskan kamera dan membuka panel. Bisa disembunyikan per pemain.
 
@@ -1021,6 +1021,42 @@ Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`
 **Informasi benteng:** `territories[].since` (waktu rebut, publik seperti kepemilikan). Panel benteng dan penanda benteng tersamar menampilkan "dikuasai sejak … (X jam lalu)". Perebutan selesai saat menang, jadi tidak ada progres untuk ditampilkan (bertahan 10 menit di v1.5).
 
 **Banner serangan masuk** (Kota dan Peta): "Ke kota", "Tarik pasukan" (semua march sendiri yang berangkat atau mengumpulkan, setelah konfirmasi; garnisun benteng tidak ikut), "N march di luar", warna mendesak saat tiba < 1 menit nyata.
+
+### Pasar Bara (Fase 11D)
+
+Pasar Bara menukar kelebihan satu sumber daya dengan sumber daya yang kurang, **hanya dengan pedagang NPC** (tanpa pasar antarpemain; kirim sumber daya antaranggota aliansi menyusul di v1.5). Semua angka di `config/market.ts`, rumus murni di `formulas/market.ts`, saran di `formulas/marketSuggest.ts`. Rencana: `docs/RENCANA_FASE_11D.txt`.
+
+**Bangunan**
+- Plot Pasar (Pusat) terbuka di **Markas 5**. Satu instans, level 1–10 ≤ Markas, kurva biaya/durasi P5 non-produksi, tanpa slot Penyintas.
+- Kota lama melihat plotnya terbuka sesuai Markas, tanpa Pasar gratis.
+
+**Rumus tukar**
+- Diterima = floor(jumlah × nilai_asal ÷ nilai_tujuan × (1 − biaya[level])).
+- Nilai dasar (Pangan = 1): Obsidian 0,74 · Sulfur 1,5 · Geotermal 8,3. Asalnya rata-rata geometris "harga produksi" (investasi instans ÷ produksi per jam, kurva P5) dan nilai (C) rencana.
+- Biaya per level 30% → 15% (linear). Biaya selalu > 0, jadi lingkaran tukar mana pun (2, 3, atau 4 sumber daya) selalu rugi. Ini dikunci test berbasis properti untuk semua level.
+- Kuota harian dihitung dalam **nilai keluaran** (diterima × nilai_tujuan) per hari game: 4.000 → 80.000 (geometris).
+- Hasil tidak boleh melewati kapasitas Gudang dan ditolak sebelum transaksi (`warehouse_full` dengan jumlah maksimum yang muat). Stok di atas kapasitas (dari paket) boleh dijual.
+- Server: satu transaksi (catch-up → cek → pindah → ledger `MarketTrade`), idempoten lewat kunci permintaan. Tolakan `market_blocked`: `no_market`, `same_resource`, `not_enough`, `quota_exceeded`, `warehouse_full`, `too_small`.
+
+**Hari game dan jam reset** (`formulas/gameDay.ts`, `config/gameDay.ts`)
+- Jam game kontinu: waktu game = jangkar game + (sekarang − jangkar nyata) × TIME_SCALE, disimpan di tabel `GameClock`. Saat server mulai dengan TIME_SCALE lain, jangkar dipasang ulang pada waktu game sekarang, jadi jam game tidak melompat. Hanya lajunya yang berubah, dan tidak ada hari yang terlewat atau terulang.
+- `gameDayIndex`: hari berganti pukul **00.00 WIB** (UTC+7, bisa diatur di config). Di TIME_SCALE 1, reset tiap tengah malam WIB. Di TIME_SCALE 10/60, satu hari game = 2 j 24 m / 24 m nyata.
+- Panel Pasar menampilkan sisa kuota dan "reset dalam …" (waktu nyata) + waktu game. Dipakai juga oleh misi harian 11E.
+
+**Saran tukar** (`suggestTrade`, sama untuk kartu, panel, bot, dan simulasi pengikut)
+- Tujuan: kartu saran yang sedang ditunggu (`pickSuggestion`). Kalau semua slot bangun sibuk: kartu pertama yang belum terjangkau.
+- Dibeli: **sumber daya penghambat** tujuan, yaitu kekurangan dengan tunggu terlama menurut produksi sekarang (`scarcestResource`). Sumber daya lain yang juga kurang tetap ditunggu (keputusan balance 11D, aturan "penghambat").
+- Tidak pernah menjual yang dibutuhkan tujuan DAN langkah sesudahnya (kartu berikutnya setelah tujuan terbeli, atau Markas berikutnya).
+- Jumlah = minimum yang menutup penuh kekurangan penghambat, dari kelebihan dengan nilai terbesar, dalam kuota dan kapasitas Gudang. Tidak ada tukar sebagian.
+- Kartu "Tukar X → Y · cukup untuk …" di antrean bangun kosong pertama (atau di bawah antrean bangun kalau semua sibuk). Klik membuka panel Pasar yang sudah terisi.
+- Kartu saran Pasar: bangun (89), tertinggal lebih dari 1 level dari Markas (89), kuota hari ini terpakai ≥ 90% (45).
+
+**Balancing 11D** (laporan balancing "Fase 11D: Pasar Bara", kandidat **Sedang** dipilih 2026-11-26)
+- Pemain rajin: builder Markas 10 9,5% lebih cepat dari 11C, gatherer +3,3%, raider +3,5%.
+- Pangan 61–64% waktu tunggu (sebelumnya builder 87%).
+- Pasar ≤ 10% pendapatan; manfaat Penyintas tetap ≥ 93%.
+- Pengikut saran dengan Pasar boleh sedikit lebih lambat dari pemain rajin (Markas 10 ≤ 1%, Markas 6/8 ≤ 6%; paling buruk kota + kumpul + Penyintas di Markas 6 ≈ +5%). Batas ini diterima 2026-11-26. Penyebabnya: kartu tukar menyisakan biaya dua tujuan.
+- Kuota harian adalah pengaman utama terhadap "kumpul lalu jual" (misalnya Geotermal bernilai 8,3).
 
 ## 15. Roadmap setelah MVP
 

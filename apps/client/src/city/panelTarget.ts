@@ -1,4 +1,4 @@
-import type { BuildingKey } from '@nusantarax/shared';
+import type { BuildingKey, ResourceKey } from '@nusantarax/shared';
 
 export type PanelTab = 'building' | 'train' | 'troops' | 'heal';
 
@@ -6,6 +6,8 @@ export type PanelTab = 'building' | 'train' | 'troops' | 'heal';
 export interface PanelTarget {
   plotId: string;
   tab: PanelTab;
+  /** Phase 11D: Ember Market panel filled in (from a trade card). */
+  market?: { from: ResourceKey; to: ResourceKey; amount: number };
 }
 
 /** Tabs a building panel offers (extra tabs only once the building exists). */

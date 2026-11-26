@@ -203,6 +203,10 @@
     "survivors": {
       "workers": "Jumlah pekerja tidak valid.",
       "reserve": "Jumlah yang disisihkan tidak valid."
+    },
+    "market": {
+      "resource": "Sumber daya tidak valid.",
+      "amount": "Jumlah tukar tidak valid."
     }
   },
   "errors": {
@@ -236,7 +240,8 @@
     "item_blocked": "Item tidak bisa dipakai.",
     "speedup_blocked": "Percepatan tidak bisa dipakai.",
     "survivors_blocked": "Penugasan Penyintas tidak bisa dilakukan.",
-    "preview_rate_limited": "Terlalu sering meminta perkiraan peluang. Tunggu sebentar."
+    "preview_rate_limited": "Terlalu sering meminta perkiraan peluang. Tunggu sebentar.",
+    "market_blocked": "Tukar tidak bisa dilakukan sekarang."
   },
   "buildings": {
     "hq": {
@@ -277,7 +282,7 @@
     },
     "ember_market": {
       "name": "Pasar Bara",
-      "description": "Tempat menukar sumber daya. Hadir di pembaruan v1.1 berikutnya."
+      "description": "Menukar kelebihan satu sumber daya dengan sumber daya yang kurang, dengan pedagang NPC. Kurs berdasarkan nilai sumber daya; biaya turun dan kuota harian naik per level."
     },
     "spear_barracks": {
       "name": "Barak Tombak",
@@ -347,7 +352,9 @@
       "levelCap": "Batas level bangunan",
       "trainingBatch": "Kapasitas latih per batch",
       "woundedCapacity": "Kapasitas pasukan terluka",
-      "lodgeCapacity": "Kapasitas Penyintas"
+      "lodgeCapacity": "Kapasitas Penyintas",
+      "marketFee": "Biaya tukar",
+      "marketQuota": "Kuota tukar per hari game"
     },
     "free": "Gratis",
     "instanceName": "{{name}} #{{n}}",
@@ -618,6 +625,16 @@
         "update": "pembaruan",
         "dev": "dev"
       }
+    },
+    "market": {
+      "title": "Pasar Bara",
+      "state": "Level {{level}} · kuota {{used}} / {{quota}} · hari game {{day}}",
+      "level": "Level Pasar",
+      "setLevel": "Atur level",
+      "reset": "Reset kuota hari ini",
+      "ledger": "Lihat ledger",
+      "ledgerEmpty": "Ledger kosong.",
+      "ledgerRow": "Hari {{day}}: {{amount}} {{from}} → {{received}} {{to}} (nilai {{value}}, biaya {{fee}})"
     }
   },
   "terrain": {
@@ -1380,7 +1397,10 @@
       "scarce_for_training": "{{resource}} paling kurang untuk latihan",
       "worker_slots": "Slot kerja baru untuk {{idle}} Penyintas menganggur",
       "lodge_room": "Kedatangan alami berhenti: Pondok perlu ruang",
-      "keep_up": "Tertinggal dari Markas {{hqLevel}}"
+      "keep_up": "Tertinggal dari Markas {{hqLevel}}",
+      "market_open": "Pasar Bara sudah bisa dibangun",
+      "market_quota": "Kuota tukar hari ini habis: naikkan ke lv{{level}}",
+      "market_behind": "Pasar Bara tertinggal dari Markas: naikkan ke lv{{level}}"
     }
   },
   "battlePreview": {
@@ -1398,5 +1418,34 @@
     "basisScout": "Berdasarkan intai {{time}} lalu.",
     "basisScoutNow": "Berdasarkan intai barusan.",
     "stale": "Data intai lebih dari 2 jam waktu game: pasukan lawan mungkin sudah berubah."
+  },
+  "market": {
+    "title": "Pasar Bara",
+    "quota": "Kuota hari ini: sisa {{left}} dari {{total}} (nilai)",
+    "reset": "reset dalam {{time}} ({{game}} waktu game)",
+    "sell": "Jual",
+    "receive": "Terima",
+    "amount": "Jumlah (punya {{have}})",
+    "amountSlider": "Geser jumlah",
+    "fillMax": "Isi maksimum yang muat",
+    "fillNext": "Isi untuk kebutuhan berikutnya",
+    "rate": "Kurs",
+    "rateValue": "1 {{from}} = {{rate}} {{to}}",
+    "fee": "Biaya",
+    "result": "Diterima",
+    "resultValue": "{{value}} {{resource}}",
+    "trade": "Tukar",
+    "history": "Tukar terakhir",
+    "historyRow": "{{amount}} {{from}} → {{received}} {{to}} · {{ago}} lalu",
+    "card": "Tukar {{amount}} {{from}} → {{received}} {{to}}",
+    "cardFor": "cukup untuk {{goal}}"
+  },
+  "marketBlocked": {
+    "no_market": "Bangun Pasar Bara dulu.",
+    "same_resource": "Pilih sumber daya yang berbeda.",
+    "not_enough": "{{resource}} tidak cukup.",
+    "quota_exceeded": "Melebihi kuota hari ini (sisa {{left}}). Maksimum {{max}} {{resource}}.",
+    "warehouse_full": "Hasilnya tidak muat di Gudang. Maksimum {{max}} {{resource}}.",
+    "too_small": "Jumlahnya terlalu kecil untuk menghasilkan apa pun."
   }
 }

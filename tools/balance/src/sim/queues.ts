@@ -24,6 +24,9 @@ import {
   resolveAutoPriority,
   recommendUpgrades,
   pickSuggestion,
+  suggestTrade,
+  tradeAmountFor,
+  type MarketParams,
   cardAllowed,
   type RECOMMEND,
   SURVIVORS,
@@ -106,6 +109,16 @@ export interface QueueSimOptions {
   picker?: 'diligent' | 'suggestions';
   /** What-if suggestion scores for the follower (default: config/recommend.ts). */
   recommendScores?: Partial<Record<keyof typeof RECOMMEND.scores, number>>;
+  /**
+   * Phase 11D: the Ember Market. The Market is built once its plot opens (`unlockHqLevel`) and kept at
+   * HQ − 2; while the next pick waits, the player trades the minimum that covers its bottleneck (the
+   * missing resource that waits longest; rule 'bottleneck' = the game's suggestTrade since balance 11D,
+   * 'single' = only when exactly one resource is missing, the plan's first rule) from a surplus beyond
+   * the pick and the next HQ, within the daily quota of the game day and the Warehouse capacity.
+   */
+  market?: { params: MarketParams; unlockHqLevel: number; rule?: 'single' | 'bottleneck' };
+  /** Income from outside the city per game hour by HQ level (raider camp rewards, Phase 11D). */
+  extraIncome?: (hq: number) => ResourceAmounts;
 }
 
 /** Phase 11C survivors in the run: profile sources, Lodge rule, assignment strategy, params. */
@@ -209,6 +222,11 @@ export interface QueueSimResult {
   /** Warehouse level at the end. */
   warehouseLevel: number;
   survivors?: SurvivorSimResult;
+  /** Phase 11D: game ms waited per bottleneck resource (the slowest one of the waited pick). */
+  waitByResource: ResourceAmounts;
+  /** Phase 11D: Market trades, units received, their value; income from outside (extraIncome). */
+  market: { trades: number; received: number; receivedValue: number; soldValue: number };
+  extraIncome: number;
 }
 
 interface Slot {
@@ -403,6 +421,38 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       svStats.rejected += whole - granted;
     }
   };
+  /** Input of the shared suggestions (the game floors the stock: canAfford; the continuous sums need the tolerance). */
+  const recommendInput = (busy: ReadonlySet<string>, rates: ResourceAmounts, working: number) => ({
+    buildings: buildings.map((b) => ({ ...b, workers: workers.get(b.id) ?? 0 })),
+    busyBuildingIds: buildings.filter((b) => busy.has(b.plotId)).map((b) => b.id),
+    amounts: Object.fromEntries(RESOURCE_KEYS.map((r) => [r, amounts[r] + EPS])) as ResourceAmounts,
+    perHour: rates,
+    survivors: sv
+      ? { total: svTotal, idle: Math.max(0, svTotal - working), naturalCap: naturalCapOf(sv.params, lodgeLevel()), capacity: capacityOf(sv.params, lodgeLevel()), reserveIdle: 0 }
+      : { total: 0, idle: 0, naturalCap: Infinity, capacity: 0, reserveIdle: 0 },
+    market: { usedValue: dayUsed.get(Math.floor(t / DAY)) ?? 0 },
+    ...(options.recommendScores ? { scores: options.recommendScores } : {}),
+  });
+  /** Phase 11D follower: the trade of the shared suggestTrade (the game's card), within the run's Market params. */
+  const followerTrade = (rates: ResourceAmounts, capacity: number): boolean => {
+    const m = options.market;
+    const level = marketLevel();
+    if (!m || level <= 0) return false;
+    const busy = new Set(slots.filter((x): x is Slot => x !== null).map((x) => x.step.plotId));
+    const day = Math.floor(t / DAY);
+    const usedValue = dayUsed.get(day) ?? 0;
+    const s = suggestTrade({ ...recommendInput(busy, rates, workerCount()), capacity, market: { level, usedValue }, hqBusy: busy.has('hq'), freeSlots: slots.slice(0, openSlots()).filter((x) => x === null).length }, m.params);
+    if (!s) return false;
+    amounts[s.from] -= s.amount;
+    amounts[s.to] += s.received;
+    const value = s.received * m.params.values[s.to];
+    dayUsed.set(day, usedValue + value);
+    marketStats.trades++;
+    marketStats.received += s.received;
+    marketStats.receivedValue += value;
+    marketStats.soldValue += s.amount * m.params.values[s.from];
+    return true;
+  };
   /** Phase 11C-UI follower: the shared suggestions with the bot's HQ saving rule. */
   const suggestionPick = (
     busy: ReadonlySet<string>,
@@ -414,18 +464,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     if (hq >= targetHq) return null;
     const working = workerCount();
     // The game floors the stock (canAfford); the simulation's continuous sums need the same tolerance.
-    const have = Object.fromEntries(RESOURCE_KEYS.map((r) => [r, amounts[r] + EPS])) as ResourceAmounts;
-    const suggestions = recommendUpgrades({
-      buildings: buildings.map((b) => ({ ...b, workers: workers.get(b.id) ?? 0 })),
-      busyBuildingIds: buildings.filter((b) => busy.has(b.plotId)).map((b) => b.id),
-      amounts: have,
-      perHour: rates,
-      survivors: sv
-        ? { total: svTotal, idle: Math.max(0, svTotal - working), naturalCap: naturalCapOf(sv.params, lodgeLevel()), capacity: capacityOf(sv.params, lodgeLevel()), reserveIdle: 0 }
-        : { total: 0, idle: 0, naturalCap: Infinity, capacity: 0, reserveIdle: 0 },
-      limit: Infinity,
-      ...(options.recommendScores ? { scores: options.recommendScores } : {}),
-    }).filter((r) => !busy.has(r.plotId));
+    const suggestions = recommendUpgrades({ ...recommendInput(busy, rates, working), limit: Infinity }).filter((r) => !busy.has(r.plotId));
     if (suggestions.length === 0) return null;
     const hqBusy = busy.has('hq');
     const toPick = (r: (typeof suggestions)[number]): Pick => ({ plotId: r.plotId, key: r.key, toLevel: r.toLevel });
@@ -446,6 +485,64 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       if (Number.isFinite(timeToAfford(amounts, rates, capacity, suggestions[k]!.cost, gather))) return { pick: toPick(suggestions[k]!), wait: true };
     }
     return null;
+  };
+
+  // Phase 11D: Market state and statistics.
+  const waitByResource: ResourceAmounts = { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
+  const marketStats = { trades: 0, received: 0, receivedValue: 0, soldValue: 0 };
+  const dayUsed = new Map<number, number>();
+  let extraIncome = 0;
+  const marketLevel = () => levelOf(buildings, 'ember_market');
+  /** The Market pick of the diligent rule: built once open, kept at HQ − 2. */
+  const marketPick = (busy: ReadonlySet<string>): Pick | null => {
+    const m = options.market;
+    const hq = levelOf(buildings, 'hq');
+    if (!m || hq < m.unlockHqLevel || busy.has('ember_market')) return null;
+    const level = marketLevel();
+    if (level >= Math.max(1, hq - 2) || level >= ECONOMY.maxBuildingLevel) return null;
+    return { plotId: 'ember_market', key: 'ember_market', toLevel: level + 1 };
+  };
+  /** One trade for a pick waiting on exactly one resource; true when it happened. */
+  let ratesNow: ResourceAmounts = { food: 1, obsidian: 1, sulfur: 1, geothermal: 1 };
+  const tryTrade = (pick: Pick, capacity: number): boolean => {
+    const m = options.market;
+    const level = marketLevel();
+    if (!m || level <= 0) return false;
+    const cost = costOf(pick.key, pick.toLevel);
+    const short = RESOURCE_KEYS.filter((r) => cost[r] - amounts[r] > EPS);
+    if (short.length === 0 || (short.length > 1 && (m.rule ?? 'bottleneck') === 'single')) return false;
+    // 'bottleneck' (what-if): buy the missing resource that waits longest even if another one is short too.
+    const to = short.reduce((a, b) => ((cost[b] - amounts[b]) / Math.max(1e-9, ratesNow[b]) > (cost[a] - amounts[a]) / Math.max(1e-9, ratesNow[a]) ? b : a)) as ResourceKey;
+    const need = Math.ceil(cost[to] - amounts[to] - EPS);
+    const hq = levelOf(buildings, 'hq');
+    const nextHq = pick.key === 'hq' ? Math.min(ECONOMY.maxBuildingLevel, hq + 2) : Math.min(ECONOMY.maxBuildingLevel, hq + 1);
+    const hqCost = hq < ECONOMY.maxBuildingLevel ? costOf('hq', nextHq) : { food: 0, obsidian: 0, sulfur: 0, geothermal: 0 };
+    const day = Math.floor(t / DAY);
+    const usedValue = dayUsed.get(day) ?? 0;
+    const have = Object.fromEntries(RESOURCE_KEYS.map((r) => [r, amounts[r] + EPS])) as ResourceAmounts;
+    const sources = RESOURCE_KEYS.filter((r) => r !== to)
+      .map((r) => ({ r, units: Math.floor(have[r]) - cost[r] - hqCost[r] }))
+      .filter((s) => s.units > 0)
+      .sort((a, b) => b.units * m.params.values[b.r] - a.units * m.params.values[a.r]);
+    // The game's amount rule (shared tradeAmountFor): the whole shortfall of the bottleneck.
+    let best: { r: ResourceKey; amount: number; received: number } | null = null;
+    for (const { r, units } of sources) {
+      const tr = tradeAmountFor({ from: r, to, need, surplus: units, level, amounts: have, capacity, usedValue }, m.params);
+      if (tr) {
+        best = { r, ...tr };
+        break;
+      }
+    }
+    if (!best) return false;
+    const value = best.received * m.params.values[to];
+    amounts[best.r] -= best.amount;
+    amounts[to] += best.received;
+    dayUsed.set(day, usedValue + value);
+    marketStats.trades++;
+    marketStats.received += best.received;
+    marketStats.receivedValue += value;
+    marketStats.soldValue += best.amount * m.params.values[best.r];
+    return true;
   };
 
   let secondOpen = false;
@@ -548,7 +645,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
         pick = chosen?.pick ?? null;
         wait = chosen?.wait ?? false;
         pendingNeed = chosen?.needed ?? null;
-      } else pick = choosePick(costOf, buildings, busy, amounts, rates, economy.capacity, targetHq, lodgeFirst);
+      } else pick = (lodgeFirst ? null : marketPick(busy)) ?? choosePick(costOf, buildings, busy, amounts, rates, economy.capacity, targetHq, lodgeFirst);
       if (!pick) break;
       const cost = costOf(pick.key, pick.toLevel);
       if (wait || RESOURCE_KEYS.some((r) => cost[r] - amounts[r] > EPS)) {
@@ -566,6 +663,9 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     }
     accelerate();
     if (slots.some((s) => s !== null && freeDue(s))) continue;
+    // Phase 11D: a Market trade for the waited pick, then place it at once.
+    ratesNow = rates;
+    if (options.picker === 'suggestions' ? followerTrade(rates, economy.capacity) : pending && !pendingNeed && tryTrade(pending, economy.capacity)) continue;
 
     const nextEnd = Math.min(...slots.map((s) => (s ? readyAt(s) : Infinity)));
     const affordAt = pending ? t + timeToAfford(amounts, rates, economy.capacity, pendingNeed ?? costOf(pending.key, pending.toLevel), gather) : Infinity;
@@ -580,6 +680,21 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     if (pending) {
       resourceMs += dt;
       stageResource += dt;
+      // Phase 11D: the bottleneck of the wait = the missing resource that takes longest.
+      const need = pendingNeed ?? costOf(pending.key, pending.toLevel);
+      let worst: ResourceKey | null = null;
+      let worstWait = -1;
+      for (const r of RESOURCE_KEYS) {
+        const miss = need[r] - amounts[r];
+        if (miss <= EPS) continue;
+        const inflow = rates[r] + (gather.resources.includes(r) ? gather.perHour / gather.resources.length : 0);
+        const w = inflow > 0 ? miss / inflow : Infinity;
+        if (w > worstWait) {
+          worstWait = w;
+          worst = r;
+        }
+      }
+      if (worst) waitByResource[worst] += dt;
     } else {
       queueMs += dt;
       stageQueue += dt;
@@ -597,6 +712,14 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     gathered += gather.perHour * (dt / HOUR);
     amounts = addTowards(amounts, gather.perHour * (dt / HOUR), gather.resources, goal);
     for (const r of RESOURCE_KEYS) amounts[r] += ((packs[r] ?? 0) * dt) / DAY;
+    if (options.extraIncome) {
+      const inc = options.extraIncome(levelOf(buildings, 'hq'));
+      for (const r of RESOURCE_KEYS) {
+        const add = (inc[r] * dt) / HOUR;
+        extraIncome += add;
+        amounts[r] = Math.min(Math.max(amounts[r], economy.capacity), amounts[r] + add);
+      }
+    }
     bank += speedRate * dt;
     if (options.items && levelOf(buildings, 'hq') >= (options.items.flowFromHq ?? 0)) {
       for (const [id, n] of Object.entries(options.items.perDay)) credit(id as ItemId, ((n ?? 0) * dt) / DAY);
@@ -619,6 +742,9 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     produced,
     gathered,
     warehouseLevel: levelOf(buildings, 'warehouse'),
+    waitByResource,
+    market: marketStats,
+    extraIncome,
     ...(sv ? { survivors: { ...svStats, productionUplift: prodBase > 0 ? prodWith / prodBase - 1 : 0, atHq: svAtHq } } : {}),
   };
 }

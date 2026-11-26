@@ -26,6 +26,7 @@ const PLOT_1: Record<BuildingKey, string> = {
   sulfur_refinery: 'sulfur_refinery_1',
   geothermal_well: 'geothermal_well_1',
   survivor_lodge: 'survivor_lodge',
+  ember_market: 'ember_market',
 };
 
 let ctx: TestContext;

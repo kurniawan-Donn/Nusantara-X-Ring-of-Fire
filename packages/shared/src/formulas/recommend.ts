@@ -5,6 +5,7 @@ import { RECOMMEND, type RecommendReason } from '../config/recommend';
 import type { ResourceAmounts, ResourceKey } from '../config/resources';
 import { RESOURCE_KEYS } from '../config/resources';
 import { levelOf } from './buildings';
+import { marketDailyQuota } from './market';
 import { nextHqGoal, scarcestResource } from './scarcity';
 import { slotsFor } from './survivors';
 import { checkBuild, checkUpgrade, type UpgradeCheck } from './upgrade';
@@ -39,6 +40,8 @@ export interface RecommendInput {
   goal?: { kind: 'hq' } | { kind: 'training'; cost: ResourceAmounts };
   /** Suggestions returned at most (default RECOMMEND.maxSuggestions). */
   limit?: number;
+  /** Phase 11D: today's Market use (output value), for the "raise the Market" card. */
+  market?: { usedValue: number };
   /** What-if scores (balance tool only); the game always uses RECOMMEND.scores. */
   scores?: Partial<Record<keyof typeof RECOMMEND.scores, number>>;
 }
@@ -149,6 +152,15 @@ export function recommendUpgrades(input: RecommendInput): Recommendation[] {
   // The Lodge once natural arrivals stopped.
   if (input.survivors.total >= input.survivors.naturalCap) {
     offer(candidates.find((c) => c.key === 'survivor_lodge' && c.level < hq - RECOMMEND.lodgeBelowHq), 'lodge_room', S.lodge_room);
+  }
+
+  // Phase 11D: the Ember Market — build it once its plot opens; keep it at most marketBelowHq levels
+  // below the HQ (the quota of a low Market is smaller than one trade); raise it when today's quota is used up.
+  for (const c of candidates) {
+    if (c.key !== 'ember_market') continue;
+    if (c.action === 'build') offer(c, 'market_open', S.market_open);
+    else if (c.level < hq - RECOMMEND.marketBelowHq) offer(c, 'market_behind', S.market_behind, { level: c.toLevel });
+    else if (input.market && input.market.usedValue >= marketDailyQuota(c.level) * RECOMMEND.marketQuotaUsedShare) offer(c, 'market_quota', S.market_quota, { level: c.toLevel });
   }
 
   // Production instances left behind: the lowest level first, then the resource the HQ waits on

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RESOURCE_KEYS, type Recommendation } from '@nusantarax/shared';
+import { RESOURCE_KEYS, type Recommendation, type TradeSuggestion } from '@nusantarax/shared';
 import { useAuth } from '../auth/AuthContext';
 import { cityBridge } from '../game/cityBridge';
 import type { PanelTarget } from './panelTarget';
@@ -72,6 +72,35 @@ export function RecommendCards({ cards, onOpen }: { cards: readonly Recommendati
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+/**
+ * Trade card (Phase 11D): "Tukar 24.000 Obsidian → 9.600 Pangan · cukup untuk Ladang Abu #4 → lv7".
+ * A click opens the Ember Market panel filled in (suggestTrade, shared with the bots).
+ */
+export function TradeCard({ trade, onOpen }: { trade: TradeSuggestion; onOpen: (target: PanelTarget) => void }) {
+  const { t, i18n } = useTranslation();
+  const num = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
+  const goal = trade.goal.action === 'build' ? t('recommend.build', { name: plotName(t, trade.goal.plotId) }) : t('recommend.upgrade', { name: plotName(t, trade.goal.plotId), level: trade.goal.toLevel });
+  return (
+    <ul className="recommend-cards">
+      <li>
+        <button
+          type="button"
+          className="recommend-card recommend-card-trade"
+          onClick={() => {
+            cityBridge.focusPlot.emit('ember_market');
+            onOpen({ plotId: 'ember_market', tab: 'building', market: { from: trade.from, to: trade.to, amount: trade.amount } });
+          }}
+        >
+          <span className="recommend-title">
+            {t('market.card', { amount: num.format(trade.amount), from: t(`resources.${trade.from}`), received: num.format(trade.received), to: t(`resources.${trade.to}`) })}
+          </span>
+          <span className="recommend-reason">{t('market.cardFor', { goal })}</span>
+        </button>
+      </li>
     </ul>
   );
 }

@@ -269,7 +269,7 @@ export const itemAssets = {
 } as const;
 
 // HUD icons (Phase 11C-2): HTML images in the HUD and panels. Placeholders from the same script.
-export const HUD_ICON_KEYS = ['survivor'] as const;
+export const HUD_ICON_KEYS = ['survivor', 'market'] as const;
 export type HudIconKey = (typeof HUD_ICON_KEYS)[number];
 export const hudAssets = {
   icons: Object.fromEntries(
@@ -299,6 +299,7 @@ export const assetManifest = {
       barracks: 0x6b7480,
       field_hospital: 0xb8b2a6,
       survivor_lodge: 0x9c7a4f,
+      ember_market: 0xd9822b,
     } satisfies Record<BuildingKey, number>,
 
     /** World map placeholders (Phase 4). */

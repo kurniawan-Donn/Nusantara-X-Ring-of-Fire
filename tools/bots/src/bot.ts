@@ -54,6 +54,8 @@ import {
   chooseAutoSettings,
   chooseBuilderUpgrade,
   chooseLodgeUpgrade,
+  chooseMarketUpgrade,
+  chooseTrade,
   msUntilFreeFinish,
   requestKey,
   spendableAfterHqReserve,
@@ -283,6 +285,14 @@ export class Bot {
     const item = await this.itemStep(city, amounts);
     if (item) return item;
 
+    // Phase 11D: one Ember Market trade when the next upgrade waits on one resource (suggestTrade).
+    const trade = chooseTrade(city, amounts);
+    if (trade) {
+      const done = await this.act('trade', () => this.client.call('POST', '/api/city/market/trade', null, { from: trade.from, to: trade.to, amount: trade.amount, idempotencyKey: requestKey(this.rng) }));
+      if (done) this.stats.add('state:market_received', trade.received);
+      return done;
+    }
+
     const heal = chooseHealing(city, amounts);
     if (heal) return this.act('heal', () => this.client.call('POST', '/api/city/healing', null, { items: heal }));
 
@@ -313,6 +323,8 @@ export class Bot {
     if (this.strategy !== 'builder') {
       const lodge = chooseLodgeUpgrade(city, spendableAfterHqReserve(city, amounts));
       if (lodge) return this.act('upgrade_lodge', () => this.client.call('POST', buildActionPath(lodge), null, {}));
+      const market = chooseMarketUpgrade(city, spendableAfterHqReserve(city, amounts));
+      if (market) return this.act('upgrade_market', () => this.client.call('POST', buildActionPath(market), null, {}));
     }
 
     if (this.strategy === 'builder') return this.builder(city, amounts);

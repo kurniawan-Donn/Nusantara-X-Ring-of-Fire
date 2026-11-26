@@ -7,6 +7,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Pasar Bara (plot Pusat, terbuka saat Markas mencapai level tertentu): tukar kelebihan satu sumber daya dengan sumber daya yang kurang, dengan pedagang NPC.
+  - Kurs mengikuti nilai sumber daya; biaya turun dan kuota harian naik per level Pasar. Kuota dihitung dalam nilai per hari game dan direset pukul 00.00 WIB.
+  - Tukar yang hasilnya tidak muat di Gudang ditolak dengan jumlah maksimum yang muat; stok di atas kapasitas boleh dijual. Tidak ada lingkaran tukar yang menguntungkan.
+  - Panel Pasar: pilih jual/terima, jumlah (geser atau ketik), kurs, biaya, hasil, sisa kuota dan hitung mundur reset, "Isi maksimum yang muat", "Isi untuk kebutuhan berikutnya", dan 5 tukar terakhir.
+  - Kartu tukar di antrean bangun, misalnya "Tukar 40 Geotermal → 243 Pangan · cukup untuk Pondok Penyintas → lv5", yang membuka panel Pasar sudah terisi. Saran tidak pernah menjual yang dibutuhkan upgrade berikutnya dan sesudahnya.
+  - Kartu saran upgrade untuk membangun Pasar, menaikkan Pasar yang tertinggal dari Markas, dan saat kuota hari ini hampir habis.
+  - Bot penguji menukar lewat saran yang sama dan menaikkan Pasar; Panel Dev bisa mengatur level Pasar, mereset kuota hari ini, dan melihat ledger tukar.
 - Saran upgrade di antrean bangun yang kosong: paling banyak dua kartu per antrean, misalnya "Ladang Abu #3 → lv5 · Pangan paling kurang untuk Markas 8", dengan kekurangan biayanya. Klik kartu memfokuskan kamera dan membuka panel plot. Saran bisa disembunyikan, dan pilihannya diingat per pemain.
 - Peluang menang di panel serang (kamp, kota, benteng): Mustahil, Sulit, Sedang, atau Mudah, dengan perkiraan gugur dan terluka. Kamp memakai garnisun publik per level; kota dan benteng hanya memakai laporan intai terakhirmu untuk target yang sama, dengan usia data dan peringatan jika lebih dari 2 jam waktu game. Tanpa laporan: "tidak diketahui, intai dulu".
 - Panel benteng menampilkan "dikuasai sejak … (X jam lalu)", juga untuk penanda benteng di dalam Kabut Abu.

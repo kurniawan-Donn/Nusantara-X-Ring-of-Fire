@@ -10,7 +10,8 @@ import { legacyProductionPerHour } from './legacy';
 
 const ember = FACTIONS.ember_clan.bonuses;
 const city = (hq: number, level: number): Partial<Record<BuildingKey, number>> =>
-  Object.fromEntries(BUILDING_KEYS.map((k) => [k, k === 'hq' ? hq : level]));
+  // Only the building types v1.0 had (the Lodge and the Market came later).
+  Object.fromEntries(BUILDING_KEYS.filter((k) => k !== 'survivor_lodge' && k !== 'ember_market').map((k) => [k, k === 'hq' ? hq : level]));
 const farmTotal = (levels: number[]) => levels.reduce((s, l) => s + (l > 0 ? (PRODUCTION_TABLES.ash_farm[l - 1]?.perHour ?? 0) : 0), 0);
 
 describe('planCityMigration (v1.0 city → plots)', () => {

@@ -60,7 +60,7 @@ export function CityView({
       {city && hover && <PlotTooltip city={city} hover={hover} />}
       {city && amounts && panel && (
         <BuildingPanel
-          key={panel.plotId}
+          key={`${panel.plotId}:${panel.market ? `${panel.market.from}-${panel.market.to}-${panel.market.amount}` : ''}`}
           plotId={panel.plotId}
           tab={panel.tab}
           city={city}
@@ -69,6 +69,7 @@ export function CityView({
           onTab={(tab) => setPanel({ plotId: panel.plotId, tab })}
           onClose={() => setPanel(null)}
           onOpenPlot={(plotId) => open({ plotId, tab: 'building' })}
+          {...(panel.market ? { market: panel.market } : {})}
         />
       )}
     </>

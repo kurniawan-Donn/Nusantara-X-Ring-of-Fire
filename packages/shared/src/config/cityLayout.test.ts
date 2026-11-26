@@ -1,3 +1,4 @@
+import { MARKET } from './market';
 import { describe, expect, it } from 'vitest';
 import {
   CITY_LAYOUT,
@@ -56,11 +57,16 @@ describe('city layout', () => {
   });
 
   it('shows future buildings as ruins and hides reserve plots', () => {
-    for (const type of ['cavalry_stable', 'archery_range', 'scout_tower', 'research_center', 'embassy', 'hero_hall', 'ember_market'] as const) {
+    for (const type of ['cavalry_stable', 'archery_range', 'scout_tower', 'research_center', 'embassy', 'hero_hall'] as const) {
       const [p] = plotsOfType(type);
       expect(p && isPlotOpen(p, 10)).toBe(false);
       expect(p && 'version' in p.unlock).toBe(true);
     }
+    // Phase 11D: the Ember Market plot opens at MARKET.unlockHqLevel.
+    const [market] = plotsOfType('ember_market');
+    expect(market!.unlock).toEqual({ hqLevel: MARKET.unlockHqLevel });
+    expect(isPlotOpen(market!, MARKET.unlockHqLevel - 1)).toBe(false);
+    expect(isPlotOpen(market!, MARKET.unlockHqLevel)).toBe(true);
     expect(CITY_PLOTS.filter((p) => p.buildingType === null).every((p) => p.hidden)).toBe(true);
     expect(plotsOfType('barracks')[0]).toMatchObject({ id: 'spear_barracks', district: 'west', convertsTo: { version: '1.3', type: 'spear_barracks' } });
   });

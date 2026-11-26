@@ -13,6 +13,8 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerCityRoutes } from './routes/city';
 import { registerSpeedupRoutes } from './routes/speedup';
 import { registerDevSurvivorRoutes, registerSurvivorRoutes } from './survivors/routes';
+import { registerDevMarketRoutes, registerMarketRoutes } from './market/routes';
+import { gameClockOf, gameClockView } from './market/clock';
 import { eventsFromCompleted, GameEventBus } from './events/gameEvents';
 import { registerDevRoutes } from './routes/dev';
 import { registerMeRoutes } from './routes/me';
@@ -127,12 +129,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       app.log.error({ err: error }, 'database health check failed');
       return false;
     });
+    const clock = dbOk ? await gameClockOf(deps.prisma, now(), deps.timeScale).catch(() => null) : null;
     const body: HealthResponse = {
       status: dbOk ? 'ok' : 'degraded',
       db: dbOk ? 'ok' : 'error',
       timeScale: deps.timeScale,
       serverTime: new Date().toISOString(),
       version: GAME_VERSION,
+      ...(clock ? { gameClock: gameClockView(clock) } : {}),
     };
     return reply.code(dbOk ? 200 : 503).send(body);
   });
@@ -149,9 +153,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerMigrationRoutes(app, cityDeps);
   registerItemRoutes(app, cityDeps);
   registerSurvivorRoutes(app, cityDeps);
+  registerMarketRoutes(app, cityDeps);
   if (deps.devTools) {
     registerDevRoutes(app, { ...cityDeps, passwords });
     registerDevSurvivorRoutes(app, cityDeps);
+    registerDevMarketRoutes(app, cityDeps);
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');
   }
 

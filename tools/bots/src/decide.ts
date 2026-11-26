@@ -1,5 +1,7 @@
 import {
   accrueResources,
+  suggestTrade,
+  type TradeSuggestion,
   FACTIONS,
   pickSuggestion,
   recommendUpgrades,
@@ -480,6 +482,7 @@ export function chooseBuilderUpgrade(city: CityState, amounts: ResourceAmounts, 
     amounts,
     perHour: city.productionPerHour,
     survivors: { ...city.survivors, reserveIdle: city.survivors.auto.reserveIdle },
+    market: { usedValue: city.market.usedValue },
     limit: Infinity,
   });
   if (suggestions.length === 0) return chooseUpgrade(city, spendableAfterHqReserve(city, amounts), UPGRADE_PRIORITY.builder);
@@ -515,4 +518,29 @@ export function chooseLodgeUpgrade(city: CityState, amounts: ResourceAmounts): B
   const lodge = levelOf(city.buildings, 'survivor_lodge');
   if (city.survivors.total < city.survivors.naturalCap || lodge >= levelOf(city.buildings, 'hq') - 1) return null;
   return chooseUpgrade(city, amounts, ['survivor_lodge'], ['survivor_lodge']);
+}
+
+/**
+ * Phase 11D: the trade the HUD card would suggest (shared suggestTrade): only when the next upgrade
+ * waits on exactly one resource and another one has a surplus beyond the next two goals.
+ */
+export function chooseTrade(city: CityState, amounts: ResourceAmounts): TradeSuggestion | null {
+  return suggestTrade({
+    buildings: city.buildings,
+    busyBuildingIds: city.queues.map((q) => q.buildingId),
+    amounts,
+    perHour: city.productionPerHour,
+    survivors: { ...city.survivors, reserveIdle: city.survivors.auto.reserveIdle },
+    market: { level: city.market.level, usedValue: city.market.usedValue },
+    capacity: city.capacity,
+    hqBusy: city.queues.some((q) => q.buildingKey === 'hq'),
+    freeSlots: buildQueueInput(city).freeSlots,
+  });
+}
+
+/** Phase 11D (gatherer, raider): keep the Ember Market at HQ − 2 (the builder follows the HUD cards). */
+export function chooseMarketUpgrade(city: CityState, amounts: ResourceAmounts): BuildAction | null {
+  const market = levelOf(city.buildings, 'ember_market');
+  if (market >= levelOf(city.buildings, 'hq') - 2) return null;
+  return chooseUpgrade(city, amounts, ['ember_market'], ['ember_market']);
 }

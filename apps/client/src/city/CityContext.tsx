@@ -16,6 +16,7 @@ import {
   type SpeedupPreview,
   type SpeedupQueue,
   type AutoAssignPriority,
+  type ResourceKey,
   type TrainRequest,
   type UnitStack,
 } from '@nusantarax/shared';
@@ -60,6 +61,8 @@ export interface CityApi {
   refresh: () => Promise<void>;
   /** Phase 11C-2: workers of one instance (an absolute count, safe to repeat). */
   assignWorkers: (buildingId: string, workers: number, requestKey: string) => Promise<void>;
+  /** Phase 11D: an Ember Market trade (refused with marketBlocked.*). */
+  marketTrade: (from: ResourceKey, to: ResourceKey, amount: number, requestKey: string) => Promise<void>;
   /** "Atur otomatis" with a priority and builders kept idle (the choice is remembered per city). */
   autoAssign: (priority: AutoAssignPriority, reserveIdle: number, requestKey: string) => Promise<void>;
   /** "Atur ulang otomatis" on/off with the priority and reserve to use (on = plans at once). */
@@ -181,6 +184,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
         await postSpeedup(`/api/city/queue/${slot}/free-finish`, { idempotencyKey: requestKey });
       },
       assignWorkers: (buildingId, workers, requestKey) => post('/api/city/survivors/assign', { buildingId, workers, idempotencyKey: requestKey }),
+      marketTrade: (from, to, amount, requestKey) => post('/api/city/market/trade', { from, to, amount, idempotencyKey: requestKey }),
       autoAssign: (priority, reserveIdle, requestKey) => post('/api/city/survivors/auto', { priority, reserveIdle, idempotencyKey: requestKey }),
       setAutoSettings: (priority, reserveIdle, reassign, requestKey) =>
         post('/api/city/survivors/auto-settings', { priority, reserveIdle, reassign, idempotencyKey: requestKey }),
