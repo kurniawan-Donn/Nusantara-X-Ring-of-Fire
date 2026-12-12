@@ -1086,7 +1086,7 @@ Rencana: `docs/RENCANA_FASE_11E.txt`. Definisi di `config/quests.ts`, evaluator 
 **Klaim**
 - Manual, lewat `grantItems`/`grantSurvivors` dengan kunci tetap `quest:{id}` dan `chapter:{id}` (klik ganda dan dua tab tidak bisa memberi dua kali).
 - Hadiah berisi Penyintas yang tidak muat di Pondok ditolak utuh (`lodge_full`, "Pondok penuh: naikkan Pondok untuk menerima hadiah ini") dan bisa diklaim nanti; tidak pernah diberikan sebagian.
-- Hadiah 11E-1 SEMENTARA sampai pilihan kandidat hadiah di 11E-3.
+- Hadiah: kandidat B "sedang" (keputusan 2026-12-12, laporan "Fase 11E-3"): angka sementara 11E-1 dibagi dua per item.
 
 **Kota lama (migrasi, keputusan K6)**
 - Saat start (`syncQuests`), kota tanpa status quest: Bab yang semua quest WAJIB-nya tujuan keadaan yang sudah terpenuhi dilewati tanpa hadiah (beserta quest hitungan dan opsionalnya). Di Bab pertama yang tidak dilewati, quest keadaan yang sudah terpenuhi selesai tanpa hadiah. Quest keadaan Bab sesudahnya yang sudah terpenuhi juga disimpan selesai tanpa hadiah (tetap tersembunyi sampai Babnya terbuka). Aman dijalankan dua kali.
@@ -1129,10 +1129,10 @@ Rincian per versi ada di `docs/TODO.md`. Arsip rencana fase (`docs/RENCANA_*.txt
 - Setiap hari game (reset 00.00 WIB) pemain mendapat 7 misi: 3 umum (selesaikan upgrade 30 poin, lalu dua dari latih/percepatan 25 dan 15 poin), 2 pemburu (25 dan 20 poin), 2 pengumpul (25 dan 20 poin). Target mengikuti pita Markas saat pertama kali membuka hari itu, dan daftar tidak berubah sampai reset.
 - Total poin sehari paling banyak 160. Pemain murni (pemburu saja atau pengumpul saja) bisa mencapai 115–120 poin, dan tetap mencapai 100 walau melewatkan satu misi terkecil.
 - Tonggak 20/40/60/80/100 poin memberi item (percepatan, sumber daya, peti). Tonggak tidak pernah memberi Penyintas. Tonggak yang tercapai tapi belum diambil diberikan otomatis setelah reset.
-- Kemajuan dihitung dari data tersimpan dalam jendela hari itu, sama seperti misi Bab. Hadiah tonggak masih sementara sampai 11E-3.
+- Kemajuan dihitung dari data tersimpan dalam jendela hari itu, sama seperti misi Bab. Hadiah tonggak: kandidat B "sedang" (2026-12-12), dengan Ramuan Stamina Kecil di tonggak 80.
 
 
 ### Pencapaian (Fase 11E-3)
 
 - Penghitung seumur akun dengan tingkat: Pembangun (upgrade selesai 10/50/150/400), Pemburu Abu (kamp 5/25/100/300), Pemburu Puncak (kamp lv3/5/7/8), Penyelamat (Penyintas dari kamp/kumpul 5/15/40/100), Pengumpul (50 rb/250 rb/1 jt/5 jt), Pedagang Bara (nilai tukar 20 rb/100 rb/500 rb).
-- Tingkat diklaim berurutan; hadiah hanya item. Dihitung dari data tersimpan (upgrade tercatat sejak 11E-1). Hadiah ditetapkan di titik persetujuan 2 (laporan "Fase 11E-3").
+- Tingkat diklaim berurutan; hadiah hanya item. Dihitung dari data tersimpan (upgrade tercatat sejak 11E-1). Hadiah: kandidat B "sedang" (2026-12-12, laporan "Fase 11E-3").

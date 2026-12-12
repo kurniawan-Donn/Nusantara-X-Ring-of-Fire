@@ -1,6 +1,117 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-10 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-12 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+
+## Fase 11E-3: anggaran hadiah quest, misi harian, dan Pencapaian
+
+Anggaran (keputusan 11B-2): percepatan dari 11E boleh menutup 60% anggaran, yaitu sisi bangun (umum + bangun) ≤ 60% × 20% waktu bangun harian (2 j 32 m/hari), dan sisi latih + rawat ≤ 60% × 25% waktu latih + rawat harian raider aktif di tiap tahap. `any` dihitung ke sisi bangun menurut porsi waktu bangun tahap itu. Hadiah sekali (quest, Bab, Pencapaian) sengaja menumpuk di awal (tahap Markas 1–5 hanya beberapa jam game), jadi dinilai secara KUMULATIF: total sejak awal sampai Markas 5 / 7 / 9 / 10 dibanding anggaran per hari × hari game yang sudah lewat (waktu pengikut quest dengan anggaran lama). Harian: builder hanya misi umum, raider/gatherer misi umum + gayanya. Pemeriksaan utama adalah tabel kemajuan di akhir: kandidat tidak boleh membuat Markas 10 jauh lebih cepat dari acuan (yang sudah memuat cadangan 11E penuh).
+
+Asumsi Pencapaian: upgrade = langkah simulasi; kamp, Penyintas selamat, dan level kamp = raider aktif varian B (stamina penuh terpakai) di tiap tahap; kumpul = gatherer dengan semua march; nilai tukar = Pasar simulasi. Penyintas dari temuan kumpul tidak dihitung (perkiraan rendah).
+
+### Poin harian per profil (aturan lama vs baru, keputusan 2026-12-10)
+
+| Profil | Semua misi: lama / baru | Lewati misi terkecil: lama / baru | Tonggak tercapai (baru): semua / lewati satu |
+| --- | --- | --- | --- |
+| builder | — / 70 | — / 55 | 20/40/60 · 20/40 |
+| gatherer | 105 / 115 | 90 / 100 | 20/40/60/80/100 · 20/40/60/80/100 |
+| raider | 105 / 115 | 90 / 100 | 20/40/60/80/100 · 20/40/60/80/100 |
+
+Aturan lama: raider/gatherer murni tepat 105 poin, jadi tonggak 100 hilang begitu satu misi terlewat (90 poin, tonggak 80 masih). Aturan baru: tonggak 100 tetap tercapai walau satu misi terlewat, tonggak 80 tetap walau dua terlewat. Builder murni (hanya misi umum) berhenti di tonggak 60 pada kedua aturan. Dampaknya: tonggak 80 + 100 kini menjadi hadiah harian rutin raider/gatherer, sehingga isinya menentukan anggaran (tabel di bawah).
+
+### Kandidat A hemat
+
+Tonggak 20/40/60/80/100: 2× speed_any_5m · 1× speed_build_15m · 1× speed_train_15m + 1× res_food_s · 2× speed_any_15m · 1× speed_any_1h. Hadiah sekali = config × 0,5.
+
+| Profil | Sampai | Hari game | Bangun: sekali + harian / anggaran kumulatif | Latih + rawat: sekali + harian / anggaran kumulatif | Harian ÷ anggaran harian (bangun / latih+rawat) |
+| --- | --- | --- | --- | --- | --- |
+| builder | Markas 5 | 0,2 | 38 m + 4 m = 42 m / 30 m (**139%**) | 17 m + 4 m = 21 m / 21 m (**100%**) | 14% / 17% |
+| builder | Markas 7 | 0,6 | 2 j 34 m + 12 m = 2 j 46 m / 1 j 28 m (**188%**) | 58 m + 11 m = 1 j 10 m / 1 j 19 m (**88%**) | 13% / 13% |
+| builder | Markas 9 | 1,9 | 4 j 11 m + 39 m = 4 j 51 m / 4 j 57 m (**98%**) | 2 j 6 m + 38 m = 2 j 45 m / 5 j 41 m (**48%**) | 13% / 10% |
+| builder | Markas 10 | 3,7 | 6 j 52 m + 1 j 15 m = 8 j 7 m / 9 j 25 m (**86%**) | 3 j 35 m + 1 j 14 m = 4 j 48 m / 11 j 19 m (**42%**) | 13% / 10% |
+| gatherer | Markas 5 | 0,1 | 38 m + 6 m = 44 m / 12 m (**366%**) | 17 m + 4 m = 21 m / 8 m (**254%**) | 52% / 48% |
+| gatherer | Markas 7 | 0,3 | 2 j 35 m + 21 m = 2 j 57 m / 45 m (**394%**) | 1 j 0 m + 17 m = 1 j 16 m / 41 m (**185%**) | 46% / 39% |
+| gatherer | Markas 9 | 1,2 | 4 j 20 m + 1 j 19 m = 5 j 39 m / 3 j 0 m (**188%**) | 2 j 15 m + 1 j 15 m = 3 j 30 m / 3 j 32 m (**99%**) | 43% / 34% |
+| gatherer | Markas 10 | 2,5 | 7 j 1 m + 2 j 46 m = 9 j 47 m / 6 j 24 m (**153%**) | 3 j 43 m + 2 j 42 m = 6 j 25 m / 7 j 48 m (**82%**) | 43% / 34% |
+| raider | Markas 5 | 0,2 | 38 m + 16 m = 53 m / 30 m (**177%**) | 32 m + 10 m = 42 m / 21 m (**201%**) | 52% / 48% |
+| raider | Markas 7 | 0,6 | 2 j 35 m + 43 m = 3 j 18 m / 1 j 28 m (**224%**) | 1 j 45 m + 33 m = 2 j 17 m / 1 j 19 m (**173%**) | 46% / 39% |
+| raider | Markas 9 | 1,9 | 4 j 16 m + 2 j 11 m = 6 j 28 m / 4 j 57 m (**131%**) | 4 j 11 m + 2 j 2 m = 6 j 13 m / 5 j 41 m (**109%**) | 43% / 34% |
+| raider | Markas 10 | 3,7 | 6 j 57 m + 4 j 5 m = 11 j 3 m / 9 j 25 m (**117%**) | 5 j 39 m + 3 j 57 m = 9 j 36 m / 11 j 19 m (**85%**) | 43% / 34% |
+
+Melewatkan satu misi terkecil tiap hari: sampai Markas 10 sisi bangun gatherer 153%, raider 117% (tonggak tetap sama, jadi hampir tidak berubah).
+
+Stamina dari hadiah: builder 0,0/hari + 12,0 sekali, gatherer 0,0/hari + 12,0 sekali, raider 0,0/hari + 36,0 sekali.
+
+Raider : gatherer (pendapatan luar kota, ramuan stamina = serangan kamp tambahan): Lombok (Markas 5) 1,3 → 1,3, Sumbawa (Markas 7) 1,4 → 1,4, Kaldera Tambora (Markas 9) 1,4 → 1,4.
+
+### Kandidat B sedang (config)
+
+Tonggak 20/40/60/80/100: 2× speed_any_5m · 1× speed_build_15m + 1× res_food_s · 1× speed_train_15m + 1× res_obsidian_s · 2× speed_any_15m + 1× stamina_s · 1× speed_any_1h + 1× chest_ash. Hadiah sekali = config × 1,0.
+
+| Profil | Sampai | Hari game | Bangun: sekali + harian / anggaran kumulatif | Latih + rawat: sekali + harian / anggaran kumulatif | Harian ÷ anggaran harian (bangun / latih+rawat) |
+| --- | --- | --- | --- | --- | --- |
+| builder | Markas 5 | 0,2 | 1 j 15 m + 4 m = 1 j 19 m / 30 m (**263%**) | 35 m + 4 m = 38 m / 21 m (**182%**) | 14% / 17% |
+| builder | Markas 7 | 0,6 | 5 j 8 m + 12 m = 5 j 20 m / 1 j 28 m (**362%**) | 1 j 57 m + 11 m = 2 j 8 m / 1 j 19 m (**162%**) | 13% / 13% |
+| builder | Markas 9 | 1,9 | 8 j 23 m + 39 m = 9 j 2 m / 4 j 57 m (**183%**) | 4 j 12 m + 38 m = 4 j 51 m / 5 j 41 m (**85%**) | 13% / 10% |
+| builder | Markas 10 | 3,7 | 13 j 44 m + 1 j 15 m = 14 j 59 m / 9 j 25 m (**159%**) | 7 j 9 m + 1 j 14 m = 8 j 23 m / 11 j 19 m (**74%**) | 13% / 10% |
+| gatherer | Markas 5 | 0,1 | 1 j 15 m + 7 m = 1 j 22 m / 12 m (**682%**) | 35 m + 4 m = 39 m / 8 m (**466%**) | 55% / 52% |
+| gatherer | Markas 7 | 0,3 | 5 j 11 m + 23 m = 5 j 34 m / 45 m (**742%**) | 1 j 59 m + 18 m = 2 j 17 m / 41 m (**333%**) | 49% / 43% |
+| gatherer | Markas 9 | 1,2 | 8 j 40 m + 1 j 23 m = 10 j 4 m / 3 j 0 m (**335%**) | 4 j 30 m + 1 j 21 m = 5 j 51 m / 3 j 32 m (**166%**) | 45% / 37% |
+| gatherer | Markas 10 | 2,5 | 14 j 2 m + 2 j 55 m = 16 j 57 m / 6 j 24 m (**265%**) | 7 j 26 m + 2 j 56 m = 10 j 22 m / 7 j 48 m (**133%**) | 45% / 37% |
+| raider | Markas 5 | 0,2 | 1 j 15 m + 17 m = 1 j 32 m / 30 m (**304%**) | 1 j 5 m + 11 m = 1 j 16 m / 21 m (**358%**) | 55% / 52% |
+| raider | Markas 7 | 0,6 | 5 j 11 m + 45 m = 5 j 56 m / 1 j 28 m (**403%**) | 3 j 29 m + 36 m = 4 j 5 m / 1 j 19 m (**309%**) | 49% / 43% |
+| raider | Markas 9 | 1,9 | 8 j 33 m + 2 j 18 m = 10 j 51 m / 4 j 57 m (**220%**) | 8 j 22 m + 2 j 12 m = 10 j 35 m / 5 j 41 m (**186%**) | 45% / 37% |
+| raider | Markas 10 | 3,7 | 13 j 55 m + 4 j 19 m = 18 j 14 m / 9 j 25 m (**194%**) | 11 j 19 m + 4 j 17 m = 15 j 36 m / 11 j 19 m (**138%**) | 45% / 37% |
+
+Melewatkan satu misi terkecil tiap hari: sampai Markas 10 sisi bangun gatherer 265%, raider 194% (tonggak tetap sama, jadi hampir tidak berubah).
+
+Stamina dari hadiah: builder 0,0/hari + 24,0 sekali, gatherer 24,0/hari + 24,0 sekali, raider 24,0/hari + 72,0 sekali.
+
+Raider : gatherer (pendapatan luar kota, ramuan stamina = serangan kamp tambahan): Lombok (Markas 5) 1,3 → 1,4, Sumbawa (Markas 7) 1,4 → 1,5, Kaldera Tambora (Markas 9) 1,4 → 1,5.
+
+### Kandidat C longgar
+
+Tonggak 20/40/60/80/100: 1× speed_any_15m · 1× speed_build_1h · 1× speed_train_1h + 1× stamina_s · 1× speed_any_1h · 1× speed_any_3h + 1× chest_ember. Hadiah sekali = config × 2,0.
+
+| Profil | Sampai | Hari game | Bangun: sekali + harian / anggaran kumulatif | Latih + rawat: sekali + harian / anggaran kumulatif | Harian ÷ anggaran harian (bangun / latih+rawat) |
+| --- | --- | --- | --- | --- | --- |
+| builder | Markas 5 | 0,2 | 2 j 30 m + 14 m = 2 j 44 m / 30 m (**544%**) | 1 j 10 m + 13 m = 1 j 22 m / 21 m (**390%**) | 46% / 61% |
+| builder | Markas 7 | 0,6 | 10 j 16 m + 40 m = 10 j 56 m / 1 j 28 m (**743%**) | 3 j 54 m + 38 m = 4 j 32 m / 1 j 19 m (**344%**) | 45% / 44% |
+| builder | Markas 9 | 1,9 | 16 j 45 m + 2 j 12 m = 18 j 57 m / 4 j 57 m (**383%**) | 8 j 25 m + 2 j 11 m = 10 j 35 m / 5 j 41 m (**186%**) | 44% / 35% |
+| builder | Markas 10 | 3,7 | 27 j 29 m + 4 j 11 m = 31 j 39 m / 9 j 25 m (**336%**) | 14 j 18 m + 4 j 10 m = 18 j 28 m / 11 j 19 m (**163%**) | 44% / 35% |
+| gatherer | Markas 5 | 0,1 | 2 j 30 m + 19 m = 2 j 49 m / 12 m (**1.409%**) | 1 j 10 m + 12 m = 1 j 22 m / 8 m (**975%**) | 154% / 148% |
+| gatherer | Markas 7 | 0,3 | 10 j 22 m + 1 j 4 m = 11 j 26 m / 45 m (**1.527%**) | 3 j 58 m + 52 m = 4 j 50 m / 41 m (**702%**) | 139% / 119% |
+| gatherer | Markas 9 | 1,2 | 17 j 21 m + 3 j 59 m = 21 j 20 m / 3 j 0 m (**710%**) | 8 j 59 m + 3 j 46 m = 12 j 46 m / 3 j 32 m (**362%**) | 129% / 103% |
+| gatherer | Markas 10 | 2,5 | 28 j 4 m + 8 j 22 m = 36 j 26 m / 6 j 24 m (**569%**) | 14 j 53 m + 8 j 9 m = 23 j 2 m / 7 j 48 m (**295%**) | 129% / 103% |
+| raider | Markas 5 | 0,2 | 2 j 30 m + 47 m = 3 j 17 m / 30 m (**653%**) | 2 j 10 m + 31 m = 2 j 41 m / 21 m (**761%**) | 154% / 148% |
+| raider | Markas 7 | 0,6 | 10 j 22 m + 2 j 8 m = 12 j 29 m / 1 j 28 m (**848%**) | 6 j 58 m + 1 j 40 m = 8 j 39 m / 1 j 19 m (**655%**) | 139% / 119% |
+| raider | Markas 9 | 1,9 | 17 j 6 m + 6 j 36 m = 23 j 42 m / 4 j 57 m (**479%**) | 16 j 44 m + 6 j 9 m = 22 j 53 m / 5 j 41 m (**402%**) | 129% / 103% |
+| raider | Markas 10 | 3,7 | 27 j 49 m + 12 j 23 m = 40 j 12 m / 9 j 25 m (**427%**) | 22 j 38 m + 11 j 56 m = 34 j 33 m / 11 j 19 m (**305%**) | 129% / 103% |
+
+Melewatkan satu misi terkecil tiap hari: sampai Markas 10 sisi bangun gatherer 569%, raider 427% (tonggak tetap sama, jadi hampir tidak berubah).
+
+Stamina dari hadiah: builder 24,0/hari + 48,0 sekali, gatherer 24,0/hari + 48,0 sekali, raider 24,0/hari + 144,0 sekali.
+
+Raider : gatherer (pendapatan luar kota, ramuan stamina = serangan kamp tambahan): Lombok (Markas 5) 1,3 → 1,4, Sumbawa (Markas 7) 1,4 → 1,5, Kaldera Tambora (Markas 9) 1,4 → 1,5.
+
+### Kemajuan: waktu ke Markas 6 dan 10
+
+| Profil | Acuan (cadangan 11E rata) | A hemat | B sedang (config) | C longgar | Selisih Markas 10 (A / B / C) |
+| --- | --- | --- | --- | --- | --- |
+| builder | 7 j 59 m / 88 j 59 m | 7 j 59 m / 90 j 5 m | 7 j 59 m / 88 j 52 m | 7 j 59 m / 83 j 11 m | +1,2% / −0,1% / −6,5% |
+| gatherer | 4 j 1 m / 60 j 28 m | 4 j 1 m / 61 j 24 m | 4 j 1 m / 58 j 34 m | 4 j 1 m / 53 j 32 m | +1,5% / −3,1% / −11,5% |
+| raider | 7 j 59 m / 88 j 59 m | 7 j 59 m / 87 j 26 m | 7 j 59 m / 86 j 56 m | 7 j 59 m / 79 j 19 m | −1,7% / −2,3% / −10,9% |
+
+Acuan = skenario c 11B-2 (sumber 11B + cadangan 11E sebagai percepatan bangun rata per hari), dengan Pasar dan pengikut quest seperti laporan 11E-1. Kandidat = sumber 11B + item harian sisi bangun profil itu (semua misi) + hadiah Bab dan quest saat Markas menyelesaikan Bab. Raider disimulasikan sebagai kota saja (pendapatan kamp di luar simulasi kemajuan).
+
+### Bacaan dan rekomendasi
+
+- Hitungan nominal (detik percepatan) dan efek (simulasi kemajuan) berbeda: hadiah sekali datang menumpuk di awal, saat tahap masih pendek, dan sebagian percepatan disimpan (aturan tanpa boros) atau tidak mempercepat karena kemajuan tertahan sumber daya. Efek pada Markas 10: A −1,7% s.d. +1,5%, B −3,1% s.d. −0,1%, C (hadiah sekali 2× config) −11,5% s.d. −6,5% dibanding acuan.
+- Simulasi kemajuan berderau di sekitar B: hadiah sekali × 0,9 / 1,0 / 1,1 memberi −3,1% s.d. +0,2% (tidak monoton, karena urutan antrean berubah per langkah). Selisih di dalam rentang itu dianggap sama dengan acuan.
+- Hadiah sekali dua kali lipat (C, kira-kira angka sementara 11E-1/11E-2) membuat Markas 10 jelas lebih cepat dari anggaran yang diasumsikan sejak 11B-2.
+- **Dipilih: B sedang (keputusan 2026-12-12, sekarang di config).** Kemajuannya sama dengan acuan (cadangan 11E penuh yang sudah dipakai di laporan 11B-2, 11D, dan 11E-1), tonggak harian raider/gatherer memakai gatherer 45%, raider 45% anggaran bangun harian, dan ramuan stamina harian menjaga raider : gatherer di pita 11C (≤ 1,5). Hadiah sekali dibagi dua per item dari angka sementara (durasi percepatan dan jumlah paket dibagi dua, Peti Bara menjadi Peti Ash Walker; item tunggal yang tidak bisa dibagi tetap). Catatan: secara nominal kumulatif B tetap di atas anggaran (tabel di atas); A adalah pilihan kalau anggaran nominal yang dipegang.
+
+Penyintas dari hadiah Bab: 2 selama Bab 1–6 (Bab 3 dan Bab 5), tidak ada di tonggak harian atau Pencapaian, jadi manfaat Penyintas dan porsi Pasar dari 11C/11D tidak berubah berarti.
+
 
 ## Fase 11E-1: pengikut quest vs pengikut saran
 

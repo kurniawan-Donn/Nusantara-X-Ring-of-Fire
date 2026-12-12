@@ -6,6 +6,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Balancing
+- Hadiah misi Bab, misi harian, dan Pencapaian ditetapkan (kandidat "sedang"): hadiah sekali dari misi Bab dan Pencapaian dibagi dua dari angka awal, dan tonggak harian 80 poin kini juga memberi Ramuan Stamina Kecil. Kemajuan ke Markas 10 tetap sesuai anggaran percepatan sejak 11B-2.
+
 ### Ditambahkan
 - Misi bertahap per Bab (Bab 1–6, dari "Keluar dari Bunker" sampai "Bayang Tambora"): setiap Bab berisi 4–6 misi yang aktif bersamaan, dengan teks cerita singkat dan hadiah Bab.
   - Misi wajib membuka Bab berikutnya; misi opsional (pindah ke zona perang, aliansi, berburu atau mengumpulkan saja, Pasar) bisa dikerjakan kapan saja.

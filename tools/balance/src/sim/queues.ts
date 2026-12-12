@@ -178,6 +178,8 @@ export interface SpeedupItems {
   flowFromHq?: number;
   /** The starting items arrive only when the HQ reaches this level (what-if lever; default: minute 0). */
   startAtHq?: number;
+  /** Phase 11E-3: one-time rewards (quests, chapters, achievements) granted when the HQ reaches `hq`. */
+  grantsAtHq?: readonly { hq: number; items: readonly ItemStack[] }[];
 }
 
 /** Items of some stacks with chests opened at their expected contents (fractions kept). */
@@ -616,6 +618,9 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       if (sv) svAtHq.push({ hq: slot.step.toLevel, total: svTotal, lodge: lodgeLevel(), workers: workerCount() });
       if (unlocks(slot.step.toLevel)) secondOpen = true;
       if (options.items?.startAtHq === slot.step.toLevel) grantStart();
+      for (const g of options.items?.grantsAtHq ?? []) {
+        if (g.hq === slot.step.toLevel) for (const [id, n] of Object.entries(openChestsExpected(g.items))) credit(id as ItemId, n ?? 0);
+      }
       const total = stageQueue + stageResource;
       milestones.push({ hq: slot.step.toLevel, reachedAtMs: t, queueShare: total > 0 ? stageQueue / total : 0, resourceShare: total > 0 ? stageResource / total : 0 });
       stageQueue = 0;

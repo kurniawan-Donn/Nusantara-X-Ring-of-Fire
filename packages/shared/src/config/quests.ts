@@ -108,21 +108,21 @@ const items = (...stacks: [ItemStack['itemId'], number][]): QuestReward['items']
  * survivors from camps/gathering in Chapter 3 made optional — they depend on the play style, and pure
  * builders/gatherers were stuck in Chapter 2 in the 11E-1 bot test). Targets checked with the "quest follower" simulation
  * (tools/balance quests11e.ts: ≤ 2% slower than the suggestion follower to HQ 6/8/10; Warehouse lv3
- * in Chapter 2, not lv4, which pulled the Warehouse ahead of the HQ). DESIGN-TODO (11E balance, decision point 2): the
- * rewards are TEMPORARY until the reward candidate is chosen.
+ * in Chapter 2, not lv4, which pulled the Warehouse ahead of the HQ). Rewards: candidate B "sedang"
+ * (decision 2026-12-12, report "Fase 11E-3"): the temporary 11E-1 rewards halved per item.
  */
 export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: 'c1',
     hq: [1, 3],
     quests: [
-      q('c1_ash_farm_2', true, { kind: 'building', key: 'ash_farm', level: 1, plotId: 'ash_farm_2' }, { items: items(['speed_build_5m', 2], ['res_food_s', 1]) }),
-      q('c1_obsidian_mine_2', true, { kind: 'building', key: 'obsidian_mine', level: 1, plotId: 'obsidian_mine_2' }, { items: items(['speed_build_5m', 2], ['res_obsidian_s', 1]) }),
-      q('c1_lodge_2', true, { kind: 'building', key: 'survivor_lodge', level: 2 }, { items: items(['speed_any_5m', 2]) }),
-      q('c1_workers_2', true, { kind: 'workers', count: 2 }, { items: items(['speed_any_5m', 2]) }),
-      q('c1_hq_3', true, { kind: 'building', key: 'hq', level: 3 }, { items: items(['speed_build_15m', 1]) }),
+      q('c1_ash_farm_2', true, { kind: 'building', key: 'ash_farm', level: 1, plotId: 'ash_farm_2' }, { items: items(['speed_build_5m', 1], ['res_food_s', 1]) }),
+      q('c1_obsidian_mine_2', true, { kind: 'building', key: 'obsidian_mine', level: 1, plotId: 'obsidian_mine_2' }, { items: items(['speed_build_5m', 1], ['res_obsidian_s', 1]) }),
+      q('c1_lodge_2', true, { kind: 'building', key: 'survivor_lodge', level: 2 }, { items: items(['speed_any_5m', 1]) }),
+      q('c1_workers_2', true, { kind: 'workers', count: 2 }, { items: items(['speed_any_5m', 1]) }),
+      q('c1_hq_3', true, { kind: 'building', key: 'hq', level: 3 }, { items: items(['speed_build_5m', 1]) }),
     ],
-    reward: { items: items(['speed_any_15m', 2], ['res_food_s', 2], ['res_obsidian_s', 2]) },
+    reward: { items: items(['speed_any_15m', 1], ['res_food_s', 1], ['res_obsidian_s', 1]) },
   },
   {
     id: 'c2',
@@ -131,59 +131,59 @@ export const CHAPTERS: readonly ChapterDef[] = [
       q('c2_camps_2', false, { kind: 'camps_defeated', count: 2 }, { items: items(['speed_train_15m', 1]) }),
       q('c2_gather_8k', false, { kind: 'gathered', amount: 8000 }, { items: items(['res_food_s', 1]) }),
       q('c2_train_100', true, { kind: 'units_trained', count: 100 }, { items: items(['speed_train_15m', 1]) }),
-      q('c2_hq_4', true, { kind: 'building', key: 'hq', level: 4 }, { items: items(['speed_build_15m', 1]) }),
-      q('c2_warehouse_3', true, { kind: 'building', key: 'warehouse', level: 3 }, { items: items(['speed_build_15m', 1]) }),
+      q('c2_hq_4', true, { kind: 'building', key: 'hq', level: 4 }, { items: items(['speed_build_5m', 1]) }),
+      q('c2_warehouse_3', true, { kind: 'building', key: 'warehouse', level: 3 }, { items: items(['speed_build_5m', 1]) }),
     ],
-    reward: { items: items(['speed_any_1h', 1], ['res_food_m', 1]) },
+    reward: { items: items(['speed_any_15m', 2], ['res_food_s', 2]) },
   },
   {
     id: 'c3',
     hq: [5, 6],
     quests: [
-      q('c3_market', true, { kind: 'building', key: 'ember_market', level: 1 }, { items: items(['speed_build_15m', 1]) }),
+      q('c3_market', true, { kind: 'building', key: 'ember_market', level: 1 }, { items: items(['speed_build_5m', 1]) }),
       q('c3_trade_1', false, { kind: 'market_trades', count: 1 }, { items: items(['res_obsidian_s', 1]) }),
-      q('c3_workers_4', true, { kind: 'workers', count: 4 }, { items: items(['speed_any_15m', 1]) }),
-      q('c3_survivors_2', false, { kind: 'survivors_gained', count: 2 }, { items: items(['speed_any_15m', 1]) }),
-      q('c3_lodge_4', true, { kind: 'building', key: 'survivor_lodge', level: 4 }, { items: items(['speed_build_15m', 1]) }),
-      q('c3_hq_6', true, { kind: 'building', key: 'hq', level: 6 }, { items: items(['speed_build_1h', 1]) }),
+      q('c3_workers_4', true, { kind: 'workers', count: 4 }, { items: items(['speed_any_5m', 1]) }),
+      q('c3_survivors_2', false, { kind: 'survivors_gained', count: 2 }, { items: items(['speed_any_5m', 1]) }),
+      q('c3_lodge_4', true, { kind: 'building', key: 'survivor_lodge', level: 4 }, { items: items(['speed_build_5m', 1]) }),
+      q('c3_hq_6', true, { kind: 'building', key: 'hq', level: 6 }, { items: items(['speed_build_15m', 2]) }),
     ],
-    reward: { items: items(['speed_any_3h', 1]), survivors: 1 },
+    reward: { items: items(['speed_any_1h', 1], ['speed_any_15m', 2]), survivors: 1 },
   },
   {
     id: 'c4',
     hq: [6, 7],
     quests: [
-      q('c4_war_zone', false, { kind: 'zone_tier', tier: 'war' }, { items: items(['speed_any_1h', 1]) }),
-      q('c4_camp_lv5', false, { kind: 'camps_defeated', count: 1, minLevel: 5 }, { items: items(['speed_heal_1h', 1]) }),
-      q('c4_gather_30k', false, { kind: 'gathered', amount: 30_000 }, { items: items(['res_food_m', 1]) }),
-      q('c4_hospital_6', true, { kind: 'building', key: 'field_hospital', level: 6 }, { items: items(['speed_build_1h', 1]) }),
-      q('c4_hq_7', true, { kind: 'building', key: 'hq', level: 7 }, { items: items(['speed_build_1h', 1]) }),
+      q('c4_war_zone', false, { kind: 'zone_tier', tier: 'war' }, { items: items(['speed_any_15m', 2]) }),
+      q('c4_camp_lv5', false, { kind: 'camps_defeated', count: 1, minLevel: 5 }, { items: items(['speed_heal_15m', 2]) }),
+      q('c4_gather_30k', false, { kind: 'gathered', amount: 30_000 }, { items: items(['res_food_s', 2]) }),
+      q('c4_hospital_6', true, { kind: 'building', key: 'field_hospital', level: 6 }, { items: items(['speed_build_15m', 2]) }),
+      q('c4_hq_7', true, { kind: 'building', key: 'hq', level: 7 }, { items: items(['speed_build_15m', 2]) }),
     ],
-    reward: { items: items(['speed_any_3h', 1], ['stamina_s', 1]) },
+    reward: { items: items(['speed_any_1h', 1], ['speed_any_15m', 2], ['stamina_s', 1]) },
   },
   {
     id: 'c5',
     hq: [7, 8],
     quests: [
-      q('c5_alliance', false, { kind: 'alliance' }, { items: items(['speed_any_1h', 1]) }),
-      q('c5_heal_100', false, { kind: 'units_healed', count: 100 }, { items: items(['speed_heal_1h', 1]) }),
-      q('c5_speedup_60', true, { kind: 'speedup_minutes', minutes: 60 }, { items: items(['speed_any_1h', 1]) }),
-      q('c5_market_5', true, { kind: 'building', key: 'ember_market', level: 5 }, { items: items(['speed_build_1h', 1]) }),
-      q('c5_hq_8', true, { kind: 'building', key: 'hq', level: 8 }, { items: items(['speed_build_1h', 1]) }),
+      q('c5_alliance', false, { kind: 'alliance' }, { items: items(['speed_any_15m', 2]) }),
+      q('c5_heal_100', false, { kind: 'units_healed', count: 100 }, { items: items(['speed_heal_15m', 2]) }),
+      q('c5_speedup_60', true, { kind: 'speedup_minutes', minutes: 60 }, { items: items(['speed_any_15m', 2]) }),
+      q('c5_market_5', true, { kind: 'building', key: 'ember_market', level: 5 }, { items: items(['speed_build_15m', 2]) }),
+      q('c5_hq_8', true, { kind: 'building', key: 'hq', level: 8 }, { items: items(['speed_build_15m', 2]) }),
     ],
-    reward: { items: items(['speed_any_8h', 1]), survivors: 1 },
+    reward: { items: items(['speed_any_3h', 1], ['speed_any_1h', 1]), survivors: 1 },
   },
   {
     id: 'c6',
     hq: [8, 10],
     quests: [
       q('c6_camp_lv7', false, { kind: 'camps_defeated', count: 1, minLevel: 7 }, { items: items(['stamina_s', 1]) }),
-      q('c6_material', false, { kind: 'material_gathered', count: 1 }, { items: items(['res_geo_m', 1]) }),
-      q('c6_ash_farms_8', true, { kind: 'building_count', key: 'ash_farm', count: 3, minLevel: 8 }, { items: items(['speed_build_1h', 2]) }),
-      q('c6_lodge_7', true, { kind: 'building', key: 'survivor_lodge', level: 7 }, { items: items(['speed_build_1h', 1]) }),
-      q('c6_hq_10', true, { kind: 'building', key: 'hq', level: 10 }, { items: items(['speed_any_3h', 1]) }),
+      q('c6_material', false, { kind: 'material_gathered', count: 1 }, { items: items(['res_geo_s', 2]) }),
+      q('c6_ash_farms_8', true, { kind: 'building_count', key: 'ash_farm', count: 3, minLevel: 8 }, { items: items(['speed_build_1h', 1]) }),
+      q('c6_lodge_7', true, { kind: 'building', key: 'survivor_lodge', level: 7 }, { items: items(['speed_build_15m', 2]) }),
+      q('c6_hq_10', true, { kind: 'building', key: 'hq', level: 10 }, { items: items(['speed_any_1h', 1], ['speed_any_15m', 2]) }),
     ],
-    reward: { items: items(['speed_any_8h', 1], ['chest_ember', 2]) },
+    reward: { items: items(['chest_ash', 2], ['speed_any_3h', 1], ['speed_any_1h', 1]) },
   },
 ];
 

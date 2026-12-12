@@ -45,7 +45,7 @@ const m = (id: string, style: DailyStyle, goal: DailyMissionDef['goal'], targets
   ...(minHq ? { minHq } : {}),
 });
 
-/** The pool. DESIGN-TODO (11E balance, decision point 2): targets checked in the 11E-3 report. */
+/** The pool. Targets per HQ band; points and milestone rewards checked in the report "Fase 11E-3". */
 export const DAILY_MISSIONS: readonly DailyMissionDef[] = [
   // Shared.
   m('d_upgrades', 'shared', (n) => ({ kind: 'upgrades_completed', count: n }), [3, 3, 2, 2]),
@@ -81,12 +81,12 @@ export const DAILY_MAX_TOTAL = 160;
 export const DAILY = {
   /** Points of the milestones (claimable once reached; unclaimed ones are granted at the reset). */
   milestones: [20, 40, 60, 80, 100] as readonly number[],
-  /** Rewards per milestone: items only (no survivors, see above). DESIGN-TODO: temporary until 11E-3. */
+  /** Rewards per milestone: items only (no survivors). Candidate B "sedang" (decision 2026-12-12, report "Fase 11E-3"). */
   milestoneRewards: [
     [{ itemId: 'speed_any_5m', count: 2 }],
     [{ itemId: 'speed_build_15m', count: 1 }, { itemId: 'res_food_s', count: 1 }],
     [{ itemId: 'speed_train_15m', count: 1 }, { itemId: 'res_obsidian_s', count: 1 }],
-    [{ itemId: 'speed_any_15m', count: 2 }],
+    [{ itemId: 'speed_any_15m', count: 2 }, { itemId: 'stamina_s', count: 1 }],
     [{ itemId: 'speed_any_1h', count: 1 }, { itemId: 'chest_ash', count: 1 }],
   ] as readonly (readonly ItemStack[])[],
 } as const;
