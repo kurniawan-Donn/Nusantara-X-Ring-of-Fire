@@ -582,6 +582,13 @@ Misi harian (Fase 11E-2):
 - **Client:** tab "Harian" di `QuestDrawer` (`quests/DailyPanel.tsx`: poin, bilah, tonggak + Klaim, hitung mundur reset waktu nyata, misi dengan gaya dan poin, tombol Pergi). `goalText(t, goal, language)` memformat jumlah. Panel Dev: pilih ulang misi harian, hari game berikutnya.
 - **Bot:** `chooseClaim` mengklaim tonggak harian lebih dulu (statistik `state:daily_milestone_<i>`).
 
+Pencapaian (Fase 11E-3, bagian fitur):
+- **Shared:** `config/achievements.ts` (`ACHIEVEMENTS`: `builder`, `ash_hunter`, `ash_hunter_high`, `rescuer`, `gatherer`, `ember_trader`; metrik `upgrades | camps | camp_level_max | survivors | gathered | trade_value`; tingkat = target + hadiah item saja) dan `formulas/achievements.ts` (`achievementValue`, `achievementsProgress`, murni).
+- **Skema (migrasi `achievements`):** `AchievementClaim` (unik `[playerId, achievementId, tier]`). Kemajuan tidak disimpan: dihitung dari SEMUA baris tersimpan (`progressRows` sejak epoch); upgrade baru tercatat sejak 11E-1 (ActivityLog).
+- **Server** `quests/achievements.ts`: `achievementsView`, `claimAchievement` (tingkat berurutan, kunci `achv:{id}:{tier}`). Dihitung hanya di `GET /api/quests` dan klaim (bukan di refresh ber-debounce). `POST /api/quests/claim { kind: 'achievement', id: '<id>:<tier>' }`; `QuestsResponse.achievements`, `claimable` ikut menghitung tingkat yang siap.
+- **Client:** tab "Pencapaian" (`quests/AchievementPanel.tsx`), teks `quests.achv.<id>.title|goal`. **Bot:** `chooseClaim` mengklaim tingkat terendah setelah quest dan Bab.
+- **Anggaran hadiah:** `tools/balance/src/rewards11e.ts` (kandidat A/B/C, kumulatif nominal + simulasi kemajuan dengan `items.grantsAtHq`), bagian laporan "Fase 11E-3". Hadiah masih sementara sampai titik persetujuan 2.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi

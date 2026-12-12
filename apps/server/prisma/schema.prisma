@@ -54,6 +54,7 @@ model Player {
   questStates      QuestState[]
   chapterStates    ChapterState[]
   dailyStates      DailyState[]
+  achievementClaims AchievementClaim[]
 }
 
 model City {
@@ -636,4 +637,16 @@ model DailyState {
   autoGranted Boolean  @default(false)
 
   @@unique([playerId, gameDay])
+}
+
+/// Phase 11E-3: an achievement tier claimed (progress itself is computed from stored rows).
+model AchievementClaim {
+  id            String   @id @default(cuid())
+  playerId      String
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  achievementId String
+  tier          Int
+  claimedAt     DateTime
+
+  @@unique([playerId, achievementId, tier])
 }

@@ -39,7 +39,7 @@ export function progressText(t: TFunction, quest: QuestView, goal: QuestGoal, nu
 }
 
 /** Claim + Go buttons for a quest or a chapter reward (errors shown under, e.g. Pondok penuh). */
-export function QuestButtons({ kind, id, claimable, goal, onGo }: { kind: 'quest' | 'chapter' | 'daily'; id: string; claimable: boolean; goal?: QuestGoal; onGo?: (target: GoTarget) => void }) {
+export function QuestButtons({ kind, id, claimable, goal, onGo }: { kind: 'quest' | 'chapter' | 'daily' | 'achievement'; id: string; claimable: boolean; goal?: QuestGoal; onGo?: (target: GoTarget) => void }) {
   const { t } = useTranslation();
   const { city } = useCity();
   const { claim } = useQuests();

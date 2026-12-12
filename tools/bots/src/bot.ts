@@ -305,6 +305,7 @@ export class Bot {
         this.quests = res.quests;
         if (claim.kind === 'chapter') this.stats.add(`state:chapter_${claim.id}`);
         if (claim.kind === 'daily') this.stats.add(`state:daily_milestone_${claim.id}`);
+        if (claim.kind === 'achievement') this.stats.add('state:achievement_tier');
         return 'claim';
       } catch (err) {
         // lodge_full (or a race): try again later; everything else counts as an error.

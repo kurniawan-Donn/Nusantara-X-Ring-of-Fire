@@ -49,6 +49,14 @@ export const dailyViewSchema = z.object({
 });
 export type DailyView = z.infer<typeof dailyViewSchema>;
 
+/** Phase 11E-3: achievements (lifetime counters, tiers). */
+export const achievementViewSchema = z.object({
+  id: z.string(),
+  value: z.number(),
+  tiers: z.array(z.object({ target: z.number(), reached: z.boolean(), claimed: z.boolean() })),
+});
+export type AchievementView = z.infer<typeof achievementViewSchema>;
+
 export const questsResponseSchema = z.object({
   chapters: z.array(chapterViewSchema),
   /** Quests of the open chapters (and earlier ones not claimed yet). */
@@ -57,12 +65,14 @@ export const questsResponseSchema = z.object({
   claimable: z.number().int(),
   /** Phase 11E-2 (absent without a city). */
   daily: dailyViewSchema.nullable().default(null),
+  /** Phase 11E-3. */
+  achievements: z.array(achievementViewSchema).default([]),
 });
 export type QuestsResponse = z.infer<typeof questsResponseSchema>;
 
 export const questClaimRequestSchema = z.object({
-  kind: z.enum(['quest', 'chapter', 'daily']),
-  /** Quest or chapter id; for `daily` the milestone index (0–4) of today. */
+  kind: z.enum(['quest', 'chapter', 'daily', 'achievement']),
+  /** Quest or chapter id; `daily`: the milestone index (0–4) of today; `achievement`: `<id>:<tier>`. */
   id: z.string().min(1).max(64),
   idempotencyKey: z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/),
 });

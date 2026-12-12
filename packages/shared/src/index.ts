@@ -49,6 +49,8 @@ export * from './config/quests';
 export * from './formulas/progress';
 export * from './config/dailyMissions';
 export * from './formulas/daily';
+export * from './config/achievements';
+export * from './formulas/achievements';
 export * from './types/quests';
 export * from './formulas/battlePreview';
 export * from './config/battlePreview';

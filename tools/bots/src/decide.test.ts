@@ -403,6 +403,7 @@ describe('chooseClaim (11E)', () => {
     ],
     claimable: 2,
     daily: null,
+    achievements: [],
   };
   it('claims done quests first, then the complete chapter, skipping refused ones', () => {
     expect(chooseClaim(view)).toEqual({ kind: 'quest', id: 'c1_lodge_2' });
@@ -425,11 +426,17 @@ describe('chooseClaim (11E)', () => {
     expect(chooseClaim({ ...view, daily })).toEqual({ kind: 'daily', id: '1' });
     expect(chooseClaim({ ...view, daily }, new Set(['daily:7:1']))).toEqual({ kind: 'quest', id: 'c1_lodge_2' });
   });
+  it('claims achievement tiers in order, after quests and chapters (11E-3)', () => {
+    const achievements = [{ id: 'ash_hunter', value: 30, tiers: [{ target: 5, reached: true, claimed: true }, { target: 25, reached: true, claimed: false }, { target: 100, reached: false, claimed: false }] }];
+    const done = new Set(['quest:c1_lodge_2', 'chapter:c1']);
+    expect(chooseClaim({ ...view, achievements }, done)).toEqual({ kind: 'achievement', id: 'ash_hunter:1' });
+    expect(chooseClaim({ ...view, achievements }, new Set([...done, 'achievement:ash_hunter:1']))).toBeNull();
+  });
 });
 
 describe('questTrainingNeed (11E)', () => {
   it('is what a required training quest still needs, 0 otherwise', () => {
-    const view = (status: 'active' | 'done', value: number) => ({ chapters: [], quests: [{ id: 'c2_train_100', chapterId: 'c2', status, value, target: 100, activatedAt: '' }], claimable: 0, daily: null });
+    const view = (status: 'active' | 'done', value: number) => ({ chapters: [], quests: [{ id: 'c2_train_100', chapterId: 'c2', status, value, target: 100, activatedAt: '' }], claimable: 0, daily: null, achievements: [] });
     expect(questTrainingNeed(view('active', 30))).toBe(70);
     expect(questTrainingNeed(view('done', 100))).toBe(0);
     expect(questTrainingNeed(null)).toBe(0);

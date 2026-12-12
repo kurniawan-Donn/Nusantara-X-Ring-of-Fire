@@ -1537,7 +1537,8 @@
     },
     "tab": {
       "chapters": "Bab",
-      "daily": "Harian"
+      "daily": "Harian",
+      "achievements": "Pencapaian"
     },
     "daily": {
       "points": "{{points}} poin hari ini",
@@ -1549,6 +1550,34 @@
         "shared": "Umum",
         "raider": "Pemburu",
         "gatherer": "Pengumpul"
+      }
+    },
+    "achvTier": "Tingkat {{n}}/{{max}}",
+    "achvDone": "Semua tingkat selesai.",
+    "achv": {
+      "builder": {
+        "title": "Pembangun",
+        "goal": "Selesaikan {{target}} upgrade bangunan"
+      },
+      "ash_hunter": {
+        "title": "Pemburu Abu",
+        "goal": "Kalahkan {{target}} kamp Ash Walker"
+      },
+      "ash_hunter_high": {
+        "title": "Pemburu Puncak",
+        "goal": "Kalahkan kamp Ash Walker lv{{target}}"
+      },
+      "rescuer": {
+        "title": "Penyelamat",
+        "goal": "Dapatkan {{target}} Penyintas dari kamp atau kumpul"
+      },
+      "gatherer": {
+        "title": "Pengumpul",
+        "goal": "Kumpulkan {{target}} sumber daya"
+      },
+      "ember_trader": {
+        "title": "Pedagang Bara",
+        "goal": "Tukar senilai {{target}} di Pasar Bara"
       }
     }
   },

@@ -15,6 +15,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Hadiah berisi Penyintas yang tidak muat di Pondok tidak hilang: klaim ditolak sampai Pondok dinaikkan.
   - Kota lama: misi dan Bab yang sudah terpenuhi sebelum fitur ini ditandai selesai tanpa hadiah.
   - Bot penguji mengklaim hadiah misi; Panel Dev bisa menyelesaikan atau mereset misi, membuka Bab, dan menampilkan data yang dihitung.
+- Pencapaian (tab "Pencapaian" di panel Misi): Pembangun, Pemburu Abu, Pemburu Puncak, Penyelamat, Pengumpul, dan Pedagang Bara, masing-masing dengan beberapa tingkat dan hadiah item. Dihitung dari seluruh riwayat akun yang tersimpan. Bot penguji mengklaim tingkat yang tercapai.
 - Misi harian (tab "Harian" di panel Misi): 7 misi per hari (umum, pemburu, pengumpul) dengan poin, reset pukul 00.00 WIB.
   - Tonggak 20/40/60/80/100 poin memberi item. Tonggak yang tercapai tapi lupa diambil diberikan otomatis setelah reset.
   - Pemain yang hanya berburu atau hanya mengumpulkan tetap bisa mencapai 100 poin, walau melewatkan satu misi kecil.

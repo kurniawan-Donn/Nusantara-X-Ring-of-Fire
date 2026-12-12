@@ -132,3 +132,44 @@ describe('daily missions (11E-2)', () => {
     expect((await quests()).daily!.day).toBe(day.day + 1);
   });
 });
+
+describe('achievements (11E-3)', () => {
+  const claimAchv = (ref: string, idempotencyKey = key()) => post('/api/quests/claim', { kind: 'achievement', id: ref, idempotencyKey });
+  const campWin = (at: Date, level: number) =>
+    ctx.prisma.report.create({
+      data: { playerId, kind: 'battle', data: JSON.stringify({ kind: 'battle', role: 'attacker', targetKind: 'camp', campLevel: level, winner: 'attacker' }), createdAt: at },
+    });
+
+  it('lifetime counters from stored rows (also rows older than 11E); tiers claimed once, in order, items only', async () => {
+    for (let i = 0; i < 5; i++) await campWin(new Date('2025-01-01T00:00:00Z'), i === 4 ? 5 : 2);
+    let q = await quests();
+    const hunter = q.achievements.find((a) => a.id === 'ash_hunter')!;
+    expect(hunter.value).toBe(5);
+    expect(hunter.tiers[0]).toEqual({ target: 5, reached: true, claimed: false });
+    const high = q.achievements.find((a) => a.id === 'ash_hunter_high')!;
+    expect(high.value).toBe(5);
+    expect(high.tiers.map((t) => t.reached)).toEqual([true, true, false, false]);
+    expect(q.claimable).toBeGreaterThanOrEqual(3);
+
+    expect((await claimAchv('ash_hunter_high:1')).json()).toMatchObject({ error: 'quest_blocked', reason: 'locked' });
+    expect((await claimAchv('ash_hunter:1')).json()).toMatchObject({ reason: 'not_done' });
+    expect((await claimAchv('nope:0')).json()).toMatchObject({ reason: 'unknown' });
+    const survivors = (await ctx.prisma.city.findUniqueOrThrow({ where: { id: cityId } })).survivors;
+    const before = await itemCount('stamina_s');
+    const same = key();
+    const res = await claimAchv('ash_hunter:0', same);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().survivors).toBe(0);
+    expect(await itemCount('stamina_s')).toBe(before + 1);
+    expect((await claimAchv('ash_hunter:0', same)).json()).toMatchObject({ reason: 'already_claimed' });
+    expect(await itemCount('stamina_s')).toBe(before + 1);
+    expect((await ctx.prisma.city.findUniqueOrThrow({ where: { id: cityId } })).survivors).toBe(survivors);
+    expect((await claimAchv('ash_hunter_high:0')).statusCode).toBe(200);
+    expect((await claimAchv('ash_hunter_high:1')).statusCode).toBe(200);
+    q = await quests();
+    expect(q.achievements.find((a) => a.id === 'ash_hunter_high')!.tiers.map((t) => t.claimed)).toEqual([true, true, false, false]);
+    const op = await ctx.prisma.itemOperation.findUnique({ where: { playerId_idempotencyKey: { playerId, idempotencyKey: 'achv:ash_hunter:0' } } });
+    expect(op?.source).toBe('achievement');
+  });
+});
+

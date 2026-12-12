@@ -1130,3 +1130,9 @@ Rincian per versi ada di `docs/TODO.md`. Arsip rencana fase (`docs/RENCANA_*.txt
 - Total poin sehari paling banyak 160. Pemain murni (pemburu saja atau pengumpul saja) bisa mencapai 115–120 poin, dan tetap mencapai 100 walau melewatkan satu misi terkecil.
 - Tonggak 20/40/60/80/100 poin memberi item (percepatan, sumber daya, peti). Tonggak tidak pernah memberi Penyintas. Tonggak yang tercapai tapi belum diambil diberikan otomatis setelah reset.
 - Kemajuan dihitung dari data tersimpan dalam jendela hari itu, sama seperti misi Bab. Hadiah tonggak masih sementara sampai 11E-3.
+
+
+### Pencapaian (Fase 11E-3)
+
+- Penghitung seumur akun dengan tingkat: Pembangun (upgrade selesai 10/50/150/400), Pemburu Abu (kamp 5/25/100/300), Pemburu Puncak (kamp lv3/5/7/8), Penyelamat (Penyintas dari kamp/kumpul 5/15/40/100), Pengumpul (50 rb/250 rb/1 jt/5 jt), Pedagang Bara (nilai tukar 20 rb/100 rb/500 rb).
+- Tingkat diklaim berurutan; hadiah hanya item. Dihitung dari data tersimpan (upgrade tercatat sejak 11E-1). Hadiah ditetapkan di titik persetujuan 2 (laporan "Fase 11E-3").

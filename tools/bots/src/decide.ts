@@ -553,7 +553,7 @@ export function chooseMarketUpgrade(city: CityState, amounts: ResourceAmounts): 
  * The builder needs no other quest rule: the tracker highlights the quest the top upgrade suggestion
  * advances, and the builder already follows that suggestion (recommendUpgrades + pickSuggestion).
  */
-export function chooseClaim(view: QuestsResponse | null, skip: ReadonlySet<string> = new Set()): { kind: 'quest' | 'chapter' | 'daily'; id: string } | null {
+export function chooseClaim(view: QuestsResponse | null, skip: ReadonlySet<string> = new Set()): { kind: 'quest' | 'chapter' | 'daily' | 'achievement'; id: string } | null {
   if (!view) return null;
   // Phase 11E-2: daily milestones first (they reset at 00.00 WIB; the server grants missed ones anyway).
   const daily = view.daily;
@@ -562,7 +562,13 @@ export function chooseClaim(view: QuestsResponse | null, skip: ReadonlySet<strin
   const quest = view.quests.find((q) => q.status === 'done' && !skip.has(`quest:${q.id}`));
   if (quest) return { kind: 'quest', id: quest.id };
   const chapter = view.chapters.find((c) => c.status === 'complete' && !skip.has(`chapter:${c.id}`));
-  return chapter ? { kind: 'chapter', id: chapter.id } : null;
+  if (chapter) return { kind: 'chapter', id: chapter.id };
+  // Phase 11E-3: the lowest unclaimed tier of an achievement (tiers are claimed in order).
+  for (const a of view.achievements ?? []) {
+    const tier = a.tiers.findIndex((x) => !x.claimed);
+    if (tier >= 0 && a.tiers[tier]!.reached && !skip.has(`achievement:${a.id}:${tier}`)) return { kind: 'achievement', id: `${a.id}:${tier}` };
+  }
+  return null;
 }
 
 /**

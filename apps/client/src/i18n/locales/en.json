@@ -1537,7 +1537,8 @@
     },
     "tab": {
       "chapters": "Chapters",
-      "daily": "Daily"
+      "daily": "Daily",
+      "achievements": "Achievements"
     },
     "daily": {
       "points": "{{points}} points today",
@@ -1549,6 +1550,34 @@
         "shared": "General",
         "raider": "Raider",
         "gatherer": "Gatherer"
+      }
+    },
+    "achvTier": "Tier {{n}}/{{max}}",
+    "achvDone": "All tiers complete.",
+    "achv": {
+      "builder": {
+        "title": "Builder",
+        "goal": "Complete {{target}} building upgrades"
+      },
+      "ash_hunter": {
+        "title": "Ash Hunter",
+        "goal": "Defeat {{target}} Ash Walker camps"
+      },
+      "ash_hunter_high": {
+        "title": "Peak Hunter",
+        "goal": "Defeat an Ash Walker camp of lv{{target}}"
+      },
+      "rescuer": {
+        "title": "Rescuer",
+        "goal": "Gain {{target}} Survivors from camps or gathering"
+      },
+      "gatherer": {
+        "title": "Gatherer",
+        "goal": "Gather {{target}} resources"
+      },
+      "ember_trader": {
+        "title": "Ember Trader",
+        "goal": "Trade {{target}} in value at the Ember Market"
       }
     }
   },
