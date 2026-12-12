@@ -47,6 +47,8 @@ export * from './formulas/marketSuggest';
 export * from './types/market';
 export * from './config/quests';
 export * from './formulas/progress';
+export * from './config/dailyMissions';
+export * from './formulas/daily';
 export * from './types/quests';
 export * from './formulas/battlePreview';
 export * from './config/battlePreview';

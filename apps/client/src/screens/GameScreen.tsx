@@ -230,7 +230,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
       {quests.open && <QuestDrawer onGo={goTo} />}
       <NoticeToast
         className="toast-quests"
-        notice={quests.notice ? { text: t('quests.toast.done', { count: quests.notice.newlyDone.length }), id: quests.notice.id } : null}
+        notice={quests.notice ? { text: quests.notice.newlyDone.every((x) => x.kind === 'daily') ? t('quests.toast.daily') : t('quests.toast.done', { count: quests.notice.newlyDone.filter((x) => x.kind !== 'daily').length }), id: quests.notice.id } : null}
       />
       <NoticeToast
         className="toast-items"

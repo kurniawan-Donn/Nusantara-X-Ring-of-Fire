@@ -2,6 +2,7 @@ import type { PrismaClient } from '../generated/prisma/client';
 import type { QuestsChangedEvent } from '@nusantarax/shared';
 import { serverMetrics } from '../metrics';
 import { evaluateQuests, questsView } from './engine';
+import { dailyToday, dailyView } from './daily';
 
 /**
  * Debounced quest re-evaluation per player (Phase 11E). Triggers (game events, city pushes, finished
@@ -19,6 +20,7 @@ export interface QuestRefresher {
 export function createQuestRefresher(deps: {
   prisma: PrismaClient;
   now: () => Date;
+  timeScale: number;
   emit: (playerId: string, event: QuestsChangedEvent) => void;
   delayMs?: number;
   log?: { warn: (obj: unknown, msg: string) => void };
@@ -32,8 +34,12 @@ export function createQuestRefresher(deps: {
     const started = performance.now();
     try {
       const result = await deps.prisma.$transaction(async (tx) => {
-        const newlyDone = await evaluateQuests(tx, playerId, deps.now());
-        return newlyDone.length > 0 ? { newlyDone, claimable: (await questsView(tx, playerId)).claimable } : null;
+        const at = deps.now();
+        const newlyDone: QuestsChangedEvent['newlyDone'] = await evaluateQuests(tx, playerId, at);
+        const daily = await dailyToday(tx, playerId, at, deps.timeScale);
+        for (const m of daily?.crossed ?? []) newlyDone.push({ kind: 'daily', id: String(m) });
+        if (newlyDone.length === 0 && !(daily && daily.autoGranted.length > 0)) return null;
+        return { newlyDone, claimable: (await questsView(tx, playerId, daily ? dailyView(daily.today) : null)).claimable };
       });
       if (result) deps.emit(playerId, result);
     } catch (err) {

@@ -15,6 +15,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Hadiah berisi Penyintas yang tidak muat di Pondok tidak hilang: klaim ditolak sampai Pondok dinaikkan.
   - Kota lama: misi dan Bab yang sudah terpenuhi sebelum fitur ini ditandai selesai tanpa hadiah.
   - Bot penguji mengklaim hadiah misi; Panel Dev bisa menyelesaikan atau mereset misi, membuka Bab, dan menampilkan data yang dihitung.
+- Misi harian (tab "Harian" di panel Misi): 7 misi per hari (umum, pemburu, pengumpul) dengan poin, reset pukul 00.00 WIB.
+  - Tonggak 20/40/60/80/100 poin memberi item. Tonggak yang tercapai tapi lupa diambil diberikan otomatis setelah reset.
+  - Pemain yang hanya berburu atau hanya mengumpulkan tetap bisa mencapai 100 poin, walau melewatkan satu misi kecil.
+  - Bot penguji mengklaim tonggak harian; Panel Dev bisa memilih ulang misi harian dan maju ke hari game berikutnya.
 - Pasar Bara (plot Pusat, terbuka saat Markas mencapai level tertentu): tukar kelebihan satu sumber daya dengan sumber daya yang kurang, dengan pedagang NPC.
   - Kurs mengikuti nilai sumber daya; biaya turun dan kuota harian naik per level Pasar. Kuota dihitung dalam nilai per hari game dan direset pukul 00.00 WIB.
   - Tukar yang hasilnya tidak muat di Gudang ditolak dengan jumlah maksimum yang muat; stok di atas kapasitas boleh dijual. Tidak ada lingkaran tukar yang menguntungkan.

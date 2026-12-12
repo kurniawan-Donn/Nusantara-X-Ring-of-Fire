@@ -83,7 +83,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate('gameEvents', new GameEventBus());
   app.decorate(
     'questRefresh',
-    createQuestRefresher({ prisma: deps.prisma, now, emit: (playerId, event) => app.io?.to(playerRoom(playerId)).emit('quests:changed', event), log: app.log }),
+    createQuestRefresher({ prisma: deps.prisma, now, timeScale: deps.timeScale, emit: (playerId, event) => app.io?.to(playerRoom(playerId)).emit('quests:changed', event), log: app.log }),
   );
   // Every game event (and every city push below) only schedules a quest check for that player.
   app.gameEvents.on((event) => app.questRefresh.schedule(event.playerId));

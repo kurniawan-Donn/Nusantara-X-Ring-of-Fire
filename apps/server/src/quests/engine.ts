@@ -12,6 +12,7 @@ import {
   type QuestBlockReason,
   type QuestReward,
   type QuestsResponse,
+  type DailyView,
 } from '@nusantarax/shared';
 import type { Db } from '../city/engine';
 import { grantItems } from '../items/store';
@@ -169,7 +170,7 @@ export async function evaluateQuests(db: Db, playerId: string, at: Date): Promis
 }
 
 /** The player's quest view (GET /api/quests and pushes): chapters, quests of open chapters, claimable count. */
-export async function questsView(db: Db, playerId: string): Promise<QuestsResponse> {
+export async function questsView(db: Db, playerId: string, daily: DailyView | null = null): Promise<QuestsResponse> {
   const [chapters, quests] = await Promise.all([db.chapterState.findMany({ where: { playerId } }), db.questState.findMany({ where: { playerId } })]);
   const byChapter = new Map(chapters.map((c) => [c.chapterId, c]));
   // Quests of chapters not open yet (met before 11E by an old city) stay hidden until their chapter opens.
@@ -190,7 +191,8 @@ export async function questsView(db: Db, playerId: string): Promise<QuestsRespon
     return [{ id: s.questId, chapterId: s.chapterId, status, value: s.completedAt ? target : s.progress, target, activatedAt: s.activatedAt.toISOString() } as const];
   });
   questViews.sort((a, b) => QUEST_ORDER.get(a.id)! - QUEST_ORDER.get(b.id)!);
-  return { chapters: chapterViews, quests: questViews, claimable };
+  if (daily) claimable += daily.milestones.filter((m) => m.reached && !m.claimed).length;
+  return { chapters: chapterViews, quests: questViews, claimable, daily };
 }
 
 const QUEST_ORDER = new Map(CHAPTERS.flatMap((c) => c.quests.map((q) => q.id)).map((id, i) => [id, i]));

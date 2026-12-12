@@ -27,17 +27,42 @@ export const chapterViewSchema = z.object({
 });
 export type ChapterView = z.infer<typeof chapterViewSchema>;
 
+/** Phase 11E-2: today's daily missions (game day of the game clock, reset 00.00 WIB). */
+export const dailyViewSchema = z.object({
+  day: z.number().int(),
+  /** ISO real time of the next reset. */
+  resetsAt: z.string(),
+  points: z.number().int(),
+  missions: z.array(
+    z.object({
+      id: z.string(),
+      style: z.enum(['shared', 'raider', 'gatherer']),
+      points: z.number().int(),
+      /** The goal (QuestGoal) of this mission today. */
+      goal: z.object({ kind: z.string() }).passthrough(),
+      value: z.number(),
+      target: z.number(),
+      done: z.boolean(),
+    }),
+  ),
+  milestones: z.array(z.object({ points: z.number().int(), reached: z.boolean(), claimed: z.boolean() })),
+});
+export type DailyView = z.infer<typeof dailyViewSchema>;
+
 export const questsResponseSchema = z.object({
   chapters: z.array(chapterViewSchema),
   /** Quests of the open chapters (and earlier ones not claimed yet). */
   quests: z.array(questViewSchema),
-  /** Rewards ready to claim (badge). */
+  /** Rewards ready to claim (badge): quests, chapters and daily milestones. */
   claimable: z.number().int(),
+  /** Phase 11E-2 (absent without a city). */
+  daily: dailyViewSchema.nullable().default(null),
 });
 export type QuestsResponse = z.infer<typeof questsResponseSchema>;
 
 export const questClaimRequestSchema = z.object({
-  kind: z.enum(['quest', 'chapter']),
+  kind: z.enum(['quest', 'chapter', 'daily']),
+  /** Quest or chapter id; for `daily` the milestone index (0–4) of today. */
   id: z.string().min(1).max(64),
   idempotencyKey: z.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/),
 });
@@ -61,7 +86,7 @@ export const questBlockedSchema = z.object({
 /** Socket `quests:changed`: something became done or claimable; refetch GET /api/quests. */
 export interface QuestsChangedEvent {
   /** Quests and chapters newly done (for toasts). */
-  newlyDone: { kind: 'quest' | 'chapter'; id: string }[];
+  newlyDone: { kind: 'quest' | 'chapter' | 'daily'; id: string }[];
   claimable: number;
 }
 

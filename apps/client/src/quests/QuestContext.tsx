@@ -18,7 +18,7 @@ interface QuestApi {
   open: boolean;
   setOpen: (open: boolean) => void;
   /** Claims a quest or chapter reward (one request key per click). */
-  claim: (kind: 'quest' | 'chapter', id: string) => Promise<void>;
+  claim: (kind: 'quest' | 'chapter' | 'daily', id: string) => Promise<void>;
   notice: QuestNotice | null;
   reload: () => Promise<void>;
 }
@@ -67,7 +67,7 @@ export function QuestProvider({ children }: { children: ReactNode }) {
   }, [cityStamp, reload]);
 
   const claim = useCallback(
-    async (kind: 'quest' | 'chapter', id: string) => {
+    async (kind: 'quest' | 'chapter' | 'daily', id: string) => {
       const response = await api('POST', '/api/quests/claim', questClaimResponseSchema, { kind, id, idempotencyKey: newRequestKey() });
       setView(response.quests);
       void refreshCity();

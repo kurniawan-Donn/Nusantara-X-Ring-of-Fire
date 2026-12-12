@@ -647,7 +647,9 @@
       "reset": "Reset quests",
       "sourcesHead": "{{id}}: {{value}} / {{target}} since {{since}}",
       "noRows": "No rows counted.",
-      "row": "{{at}} · {{source}} · {{detail}}"
+      "row": "{{at}} · {{source}} · {{detail}}",
+      "dailyReset": "Re-pick daily missions",
+      "nextDay": "Next game day"
     }
   },
   "terrain": {
@@ -1484,7 +1486,8 @@
     "notYet": "Not yet",
     "met": "Met",
     "toast": {
-      "done": "Quest done ({{count}}). Open Quests to claim the reward."
+      "done": "Quest done ({{count}}). Open Quests to claim the reward.",
+      "daily": "Daily point milestone reached. Open Missions → Daily to claim."
     },
     "goal": {
       "build_instance": "Build {{name}} #{{instance}}",
@@ -1503,7 +1506,8 @@
       "units_trained": "Train {{count}} troops",
       "units_healed": "Heal {{count}} troops",
       "speedup_minutes": "Use {{minutes}} minutes of speedups",
-      "build": "Build {{name}}"
+      "build": "Build {{name}}",
+      "gathered_resource": "Gather {{amount}} {{resource}}"
     },
     "chapter": {
       "c1": {
@@ -1529,6 +1533,22 @@
       "c6": {
         "title": "Shadow of Tambora",
         "lore": "The great caldera rumbles in the distance. Ready the farms, the Lodge and the highest HQ for the next eruption."
+      }
+    },
+    "tab": {
+      "chapters": "Chapters",
+      "daily": "Daily"
+    },
+    "daily": {
+      "points": "{{points}} points today",
+      "resetIn": "Resets in {{time}}",
+      "milestone": "{{points}} points",
+      "autoGrant": "Reached milestones you haven't claimed are granted automatically after the reset (00.00 WIB).",
+      "missionPoints": "+{{points}} points",
+      "style": {
+        "shared": "General",
+        "raider": "Raider",
+        "gatherer": "Gatherer"
       }
     }
   },

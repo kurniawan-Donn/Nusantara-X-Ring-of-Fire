@@ -572,6 +572,15 @@ Quest bertahap per Bab (Fase 11E-1, rencana `docs/RENCANA_FASE_11E.txt`):
 - **Client `quests/`:** `QuestContext.tsx`, `questView.ts` (murni, diuji: `trackerEntry`, `goTarget`, `findOnMap`), `QuestTracker.tsx` (HUD kiri), `QuestDrawer.tsx` (tab Bab), `QuestParts.tsx`; "Pergi" lewat `goTo` di `GameScreen` dan `worldBridge.requestFind`. `dev/DevQuestTools.tsx`.
 - **Bot:** `chooseClaim` (klaim satu per siklus, tolakan `quest_blocked` dilewati sementara). Builder tidak butuh aturan lain (pelacak menyorot quest kartu saran teratas).
 - **Balance:** `tools/balance/src/quests11e.ts` + opsi `picker: 'quests'` di `sim/queues.ts`. Cek migrasi: `npm run db:check-quests -w @nusantarax/server -- --db <salinan.db>`.
+- **Aturan wajib (quest wajib):** quest wajib hanya boleh memakai `STYLE_NEUTRAL_GOAL_KINDS` (bangunan, pekerja, upgrade, latih, percepatan), yang bisa dicapai builder, gatherer, dan raider murni di zona aman tanpa aliansi. Dikunci test `progress.test.ts` (aturan config) dan `quests.test.ts` (tiga gaya sampai Bab 6).
+
+Misi harian (Fase 11E-2):
+- **Shared:** `config/dailyMissions.ts` (`DAILY_MISSIONS`: kumpulan per gaya `shared | raider | gatherer`, target per pita Markas `DAILY_HQ_BANDS`; `DAILY_SLOTS` 30/25/15 umum + 25/20 pemburu + 25/20 pengumpul; `DAILY_PROFILE_POINTS` 115–120; `DAILY_MAX_TOTAL` 160; `DAILY.milestones` 20/40/60/80/100 dan `milestoneRewards` HANYA item). `formulas/daily.ts`: `selectDailyMissions(playerId, day, hq)` (deterministik, `createRng('daily:'+playerId+':'+day)`), `dailyWindow`, `dailyProgress` (tujuan hitungan dari `ProgressRow` di jendela hari), `reachablePoints`. Test properti di `daily.test.ts` (profil murni 115–120, tetap ≥ 100 setelah melewatkan misi terkecil, total ≤ 160).
+- **Skema (migrasi `daily`):** `DailyState` (unik `[playerId, gameDay]`; `windowStart` nyata saat cek pertama hari itu, `hqLevel` saat itu, `claimed` JSON, `points` cache, `autoGranted`).
+- **Server** `quests/daily.ts`: `dailyToday` (memberi otomatis tonggak hari sebelumnya yang tercapai tapi belum diklaim, kunci `daily:{day}:{m}` + laporan `item_grant`; lalu hari ini), `claimDailyMilestone`, `dailyView`. `GET /api/quests` → `daily`; `POST /api/quests/claim { kind: 'daily', id: '<indeks tonggak>' }`; `quests:changed` membawa `{ kind: 'daily' }` saat tonggak baru tercapai. Dev: `POST /api/dev/daily/reset`, `POST /api/dev/game-day/advance { days }` (menggeser jam game, jadi kuota Pasar juga berganti hari).
+- **Aturan:** daftar hari itu dipilih sekali (Markas saat cek pertama) dan tidak berubah sepanjang hari; kemajuan hanya dari baris tersimpan di dalam jendela hari; hadiah tonggak tidak pernah berisi Penyintas.
+- **Client:** tab "Harian" di `QuestDrawer` (`quests/DailyPanel.tsx`: poin, bilah, tonggak + Klaim, hitung mundur reset waktu nyata, misi dengan gaya dan poin, tombol Pergi). `goalText(t, goal, language)` memformat jumlah. Panel Dev: pilih ulang misi harian, hari game berikutnya.
+- **Bot:** `chooseClaim` mengklaim tonggak harian lebih dulu (statistik `state:daily_milestone_<i>`).
 
 ## Status
 - [x] Fase 0 — Fondasi proyek
@@ -605,5 +614,5 @@ Quest bertahap per Bab (Fase 11E-1, rencana `docs/RENCANA_FASE_11E.txt`):
   - [x] Fase 11D — Pasar Bara (tukar NPC, hari game WIB, saran tukar, kandidat Sedang; FPS kota belum diukur, diukur di 11F)
   - [ ] Fase 11E — Quest bertahap, misi harian, Pencapaian
     - [x] Fase 11E-1 — Mesin kemajuan, Bab 1–6, pelacak dan panel, migrasi kota lama (hadiah sementara)
-    - [ ] Fase 11E-2 — Misi harian
+    - [x] Fase 11E-2 — Misi harian (hadiah tonggak sementara sampai 11E-3)
     - [ ] Fase 11E-3 — Pencapaian dan anggaran hadiah (titik persetujuan 2)

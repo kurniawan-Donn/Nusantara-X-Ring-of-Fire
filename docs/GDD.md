@@ -1122,3 +1122,11 @@ Rincian per versi ada di `docs/TODO.md`. Arsip rencana fase (`docs/RENCANA_*.txt
 - **v1.7:** event letusan dikaitkan dengan event lain.
 
 **Belum direncanakan (jangan dikerjakan dulu):** gacha, toko & monetisasi, kapal perang, perubahan peta permanen, versi mobile, server ganda, konsumsi Pangan oleh pasukan.
+
+
+### Misi harian (Fase 11E-2)
+
+- Setiap hari game (reset 00.00 WIB) pemain mendapat 7 misi: 3 umum (selesaikan upgrade 30 poin, lalu dua dari latih/percepatan 25 dan 15 poin), 2 pemburu (25 dan 20 poin), 2 pengumpul (25 dan 20 poin). Target mengikuti pita Markas saat pertama kali membuka hari itu, dan daftar tidak berubah sampai reset.
+- Total poin sehari paling banyak 160. Pemain murni (pemburu saja atau pengumpul saja) bisa mencapai 115–120 poin, dan tetap mencapai 100 walau melewatkan satu misi terkecil.
+- Tonggak 20/40/60/80/100 poin memberi item (percepatan, sumber daya, peti). Tonggak tidak pernah memberi Penyintas. Tonggak yang tercapai tapi belum diambil diberikan otomatis setelah reset.
+- Kemajuan dihitung dari data tersimpan dalam jendela hari itu, sama seperti misi Bab. Hadiah tonggak masih sementara sampai 11E-3.

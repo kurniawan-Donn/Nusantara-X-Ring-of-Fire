@@ -57,6 +57,14 @@ export function DevQuestTools({ busy, run, onDone }: { busy: boolean; run: (fn: 
           {t('dev.quests.reset')}
         </button>
       </div>
+      <div className="dev-row">
+        <button type="button" className="button button-small" disabled={busy} onClick={() => call('/api/dev/daily/reset')}>
+          {t('dev.quests.dailyReset')}
+        </button>
+        <button type="button" className="button button-small" disabled={busy} onClick={() => call('/api/dev/game-day/advance', { days: 1 })}>
+          {t('dev.quests.nextDay')}
+        </button>
+      </div>
       {sources && (
         <div>
           <p className="hud-muted small">{t('dev.quests.sourcesHead', { id: sources.questId, value: Math.floor(sources.value), target: sources.target, since: sources.since })}</p>

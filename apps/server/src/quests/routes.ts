@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { CHAPTERS, chapterById, devQuestSourcesSchema, goalProgress, questById, questClaimRequestSchema, type InventoryChangedEvent } from '@nusantarax/shared';
+import { GAME_DAY_MS, gameDayIndex, gameTimeAt, CHAPTERS, chapterById, devQuestSourcesSchema, goalProgress, questById, questClaimRequestSchema, type InventoryChangedEvent } from '@nusantarax/shared';
 import { requirePlayer } from '../auth/session';
 import { parseInput, sendError } from '../http';
 import { readInventory } from '../items/store';
 import { createCityHandler, refused, type CityRouteDeps } from '../routes/cityMutation';
 import { claimQuestReward, evaluateQuests, questsView, startQuestsForNewCity } from './engine';
+import { claimDailyMilestone, dailyToday, dailyView } from './daily';
+import { gameClockOf } from '../market/clock';
 import { progressSourceRows, progressState } from './sources';
 
 /**
@@ -18,9 +20,14 @@ export function registerQuestRoutes(app: FastifyInstance, deps: CityRouteDeps): 
   const handle = createCityHandler(app, deps);
 
   app.get('/api/quests', async (request, reply) =>
-    handle(request, reply, async ({ tx, playerId, at }) => {
+    handle(request, reply, async ({ tx, playerId, at, afterCommit }) => {
       await evaluateQuests(tx, playerId, at);
-      return { ok: true, extra: { quests: await questsView(tx, playerId) } };
+      const daily = await dailyToday(tx, playerId, at, deps.timeScale);
+      if (daily && daily.autoGranted.length > 0) {
+        const event: InventoryChangedEvent = { added: daily.autoGranted, removed: [], source: 'daily', unseen: (await readInventory(tx, playerId)).unseen };
+        afterCommit(() => app.notifyInventory(playerId, event));
+      }
+      return { ok: true, extra: { quests: await questsView(tx, playerId, daily ? dailyView(daily.today) : null) } };
     }),
   );
 
@@ -29,27 +36,32 @@ export function registerQuestRoutes(app: FastifyInstance, deps: CityRouteDeps): 
     if (!body) return reply;
     return handle(request, reply, async ({ tx, playerId, cityId, at, afterCommit }) => {
       await evaluateQuests(tx, playerId, at);
-      const outcome = await claimQuestReward(tx, playerId, cityId, body.kind, body.id, at);
+      const outcome =
+        body.kind === 'daily'
+          ? await claimDailyMilestone(tx, playerId, Number(body.id), at, deps.timeScale).then((r) => (r.ok ? { ok: true as const, items: r.items, survivors: 0 } : r))
+          : await claimQuestReward(tx, playerId, cityId, body.kind, body.id, at);
       if (!outcome.ok) {
         return refused(409, {
           error: 'quest_blocked',
           reason: outcome.reason,
-          ...(outcome.survivors !== undefined ? { survivors: outcome.survivors } : {}),
-          ...(outcome.room !== undefined ? { room: outcome.room } : {}),
+          ...('survivors' in outcome && outcome.survivors !== undefined ? { survivors: outcome.survivors } : {}),
+          ...('room' in outcome && outcome.room !== undefined ? { room: outcome.room } : {}),
         });
       }
       if (outcome.items.length > 0) {
         const inventory = await readInventory(tx, playerId);
-        const event: InventoryChangedEvent = { added: outcome.items, removed: [], source: 'quest', unseen: inventory.unseen };
+        const event: InventoryChangedEvent = { added: outcome.items, removed: [], source: body.kind === 'daily' ? 'daily' : 'quest', unseen: inventory.unseen };
         afterCommit(() => app.notifyInventory(playerId, event));
       }
-      return { ok: true, extra: { items: outcome.items, survivors: outcome.survivors, quests: await questsView(tx, playerId) } };
+      const daily = await dailyToday(tx, playerId, at, deps.timeScale);
+      return { ok: true, extra: { items: outcome.items, survivors: outcome.survivors, quests: await questsView(tx, playerId, daily ? dailyView(daily.today) : null) } };
     });
   });
 }
 
 const questIdSchema = z.object({ questId: z.string().min(1).max(64) });
 const chapterIdSchema = z.object({ chapterId: z.string().min(1).max(64) });
+const daysSchema = z.object({ days: z.number().int().min(1).max(30).default(1) });
 
 /** Development only (devTools): complete or reset quests, open a chapter, see a quest's sources. */
 export function registerDevQuestRoutes(app: FastifyInstance, deps: CityRouteDeps): void {
@@ -95,6 +107,28 @@ export function registerDevQuestRoutes(app: FastifyInstance, deps: CityRouteDeps
       }
       await evaluateQuests(tx, playerId, at);
       return { ok: true, extra: { quests: await questsView(tx, playerId) } };
+    });
+  });
+
+  /** Phase 11E-2: drop today's daily state (the list is chosen again at the next check). */
+  app.post('/api/dev/daily/reset', async (request, reply) =>
+    handle(request, reply, async ({ tx, playerId, at }) => {
+      const clock = await gameClockOf(tx, at, deps.timeScale);
+      await tx.dailyState.deleteMany({ where: { playerId, gameDay: gameDayIndex(gameTimeAt(clock, at.getTime())) } });
+      const daily = await dailyToday(tx, playerId, at, deps.timeScale);
+      return { ok: true, extra: { quests: await questsView(tx, playerId, daily ? dailyView(daily.today) : null) } };
+    }),
+  );
+
+  /** Phase 11E-2: move the game clock forward by whole game days (also the Market quota's day). */
+  app.post('/api/dev/game-day/advance', async (request, reply) => {
+    const body = parseInput(daysSchema, request.body ?? {}, reply);
+    if (!body) return reply;
+    return handle(request, reply, async ({ tx, playerId, at }) => {
+      const row = await tx.gameClock.findUnique({ where: { id: 1 } });
+      if (row) await tx.gameClock.update({ where: { id: 1 }, data: { gameAnchor: new Date(row.gameAnchor.getTime() + body.days * GAME_DAY_MS) } });
+      const daily = await dailyToday(tx, playerId, at, deps.timeScale);
+      return { ok: true, extra: { quests: await questsView(tx, playerId, daily ? dailyView(daily.today) : null) } };
     });
   });
 

@@ -53,6 +53,7 @@ model Player {
   activities       ActivityLog[]
   questStates      QuestState[]
   chapterStates    ChapterState[]
+  dailyStates      DailyState[]
 }
 
 model City {
@@ -616,4 +617,23 @@ model ChapterState {
   migrated    Boolean   @default(false)
 
   @@unique([playerId, chapterId])
+}
+
+/// Phase 11E-2: a player's daily missions for one game day (gameDayIndex). The list is chosen from
+/// (player, day, hqLevel stored at the day's first check); `windowStart` is the real start of the day
+/// at that check (kept when TIME_SCALE changes later); `points` is only a cache.
+model DailyState {
+  id          String   @id @default(cuid())
+  playerId    String
+  player      Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  gameDay     Int
+  windowStart DateTime
+  hqLevel     Int
+  /// JSON number[]: milestones claimed (by hand or automatically after the day).
+  claimed     String   @default("[]")
+  points      Int      @default(0)
+  /// The day is over and its reached milestones were granted.
+  autoGranted Boolean  @default(false)
+
+  @@unique([playerId, gameDay])
 }

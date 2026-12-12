@@ -21,7 +21,7 @@ items/store.ts (grantItems), survivors/store.ts (grantSurvivors), events/gameEve
 
 Pembagian (usulan K1): tiga sub-fase, masing-masing dengan commit `feat:` sendiri.
   - 11E-1: mesin kemajuan + Bab 1–6 + pelacak/panel Bab + migrasi kota lama + Panel Dev quest.
-  - 11E-2: misi harian (pemilihan, poin, tonggak, klaim otomatis saat reset) + tab Harian + bot.
+  - 11E-2: misi harian (pemilihan, poin, tonggak, klaim otomatis saat reset) + tab Harian + bot. SELESAI 2026-12-12.
   - 11E-3: Pencapaian + simulasi anggaran hadiah + laporan + BERHENTI (titik 2) → commit `balance:`.
   Hadiah di 11E-1/11E-2 memakai angka SEMENTARA (`DESIGN-TODO`), diganti di commit `balance:`.
   Tidak push tanpa persetujuan.

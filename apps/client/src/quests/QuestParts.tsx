@@ -10,14 +10,17 @@ import { useQuests } from './QuestContext';
 import { goalParams, goTarget, type GoTarget } from './questView';
 
 /** One line for a goal: "Bangun Ladang Abu #2", "Kalahkan 2 kamp Ash Walker", … (`quests.goal.<kind>`). */
-export function goalText(t: TFunction, goal: QuestGoal): string {
-  const params = goalParams(goal);
+export function goalText(t: TFunction, goal: QuestGoal, language?: string): string {
+  const raw = goalParams(goal);
+  // Large amounts read as "8.000" (id) / "8,000" (en).
+  const params = 'amount' in raw ? { ...raw, amount: new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(Number(raw.amount)) } : raw;
   const name = 'key' in params ? t(`buildings.${String(params.key)}.name`) : '';
   if (goal.kind === 'building') {
     if (goal.plotId && goal.level === 1) return t('quests.goal.build_instance', { name, instance: params.instance });
     if (goal.level === 1) return t('quests.goal.build', { name });
     return t('quests.goal.building', { name, level: goal.level });
   }
+  if (goal.kind === 'gathered' && goal.resource) return t('quests.goal.gathered_resource', { amount: params.amount, resource: t(`resources.${goal.resource}`) });
   if (goal.kind === 'camps_defeated' && (goal.minLevel ?? 1) > 1) return t('quests.goal.camps_defeated_level', { count: goal.count, level: goal.minLevel });
   return t(`quests.goal.${goal.kind}`, { ...params, name });
 }
@@ -36,7 +39,7 @@ export function progressText(t: TFunction, quest: QuestView, goal: QuestGoal, nu
 }
 
 /** Claim + Go buttons for a quest or a chapter reward (errors shown under, e.g. Pondok penuh). */
-export function QuestButtons({ kind, id, claimable, goal, onGo }: { kind: 'quest' | 'chapter'; id: string; claimable: boolean; goal?: QuestGoal; onGo?: (target: GoTarget) => void }) {
+export function QuestButtons({ kind, id, claimable, goal, onGo }: { kind: 'quest' | 'chapter' | 'daily'; id: string; claimable: boolean; goal?: QuestGoal; onGo?: (target: GoTarget) => void }) {
   const { t } = useTranslation();
   const { city } = useCity();
   const { claim } = useQuests();

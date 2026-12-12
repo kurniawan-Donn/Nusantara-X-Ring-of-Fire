@@ -25,7 +25,7 @@ export function QuestTracker({ onGo }: { onGo: (target: GoTarget) => void }) {
     <div className="quest-tracker" data-testid="quest-tracker">
       <button type="button" className="link-button quest-tracker-title" onClick={() => setOpen(true)}>
         <img className="hud-icon" src={hudAssets.icons.quest.url} alt="" width={18} height={18} />
-        {entry.kind === 'claim_chapter' ? t('quests.chapterDone', { title: t(`quests.chapter.${entry.chapterId}.title`) }) : goalText(t, entry.def.goal)}
+        {entry.kind === 'claim_chapter' ? t('quests.chapterDone', { title: t(`quests.chapter.${entry.chapterId}.title`) }) : goalText(t, entry.def.goal, i18n.resolvedLanguage)}
       </button>
       {entry.kind === 'quest' && <span className="hud-muted small">{progressText(t, entry.quest, entry.def.goal, num)}</span>}
       {entry.kind === 'claim_chapter' ? (

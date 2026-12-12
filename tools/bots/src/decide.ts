@@ -553,8 +553,12 @@ export function chooseMarketUpgrade(city: CityState, amounts: ResourceAmounts): 
  * The builder needs no other quest rule: the tracker highlights the quest the top upgrade suggestion
  * advances, and the builder already follows that suggestion (recommendUpgrades + pickSuggestion).
  */
-export function chooseClaim(view: QuestsResponse | null, skip: ReadonlySet<string> = new Set()): { kind: 'quest' | 'chapter'; id: string } | null {
+export function chooseClaim(view: QuestsResponse | null, skip: ReadonlySet<string> = new Set()): { kind: 'quest' | 'chapter' | 'daily'; id: string } | null {
   if (!view) return null;
+  // Phase 11E-2: daily milestones first (they reset at 00.00 WIB; the server grants missed ones anyway).
+  const daily = view.daily;
+  const milestone = daily ? daily.milestones.findIndex((m, i) => m.reached && !m.claimed && !skip.has(`daily:${daily.day}:${i}`)) : -1;
+  if (milestone >= 0) return { kind: 'daily', id: String(milestone) };
   const quest = view.quests.find((q) => q.status === 'done' && !skip.has(`quest:${q.id}`));
   if (quest) return { kind: 'quest', id: quest.id };
   const chapter = view.chapters.find((c) => c.status === 'complete' && !skip.has(`chapter:${c.id}`));

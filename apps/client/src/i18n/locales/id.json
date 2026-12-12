@@ -647,7 +647,9 @@
       "reset": "Reset misi",
       "sourcesHead": "{{id}}: {{value}} / {{target}} sejak {{since}}",
       "noRows": "Tidak ada baris yang dihitung.",
-      "row": "{{at}} · {{source}} · {{detail}}"
+      "row": "{{at}} · {{source}} · {{detail}}",
+      "dailyReset": "Pilih ulang misi harian",
+      "nextDay": "Hari game berikutnya"
     }
   },
   "terrain": {
@@ -1484,7 +1486,8 @@
     "notYet": "Belum",
     "met": "Terpenuhi",
     "toast": {
-      "done": "Misi selesai ({{count}}). Buka Misi untuk mengambil hadiah."
+      "done": "Misi selesai ({{count}}). Buka Misi untuk mengambil hadiah.",
+      "daily": "Target poin harian tercapai. Buka Misi → Harian untuk mengambil hadiah."
     },
     "goal": {
       "build_instance": "Bangun {{name}} #{{instance}}",
@@ -1503,7 +1506,8 @@
       "units_trained": "Latih {{count}} pasukan",
       "units_healed": "Rawat {{count}} pasukan",
       "speedup_minutes": "Gunakan percepatan {{minutes}} menit",
-      "build": "Bangun {{name}}"
+      "build": "Bangun {{name}}",
+      "gathered_resource": "Kumpulkan {{amount}} {{resource}}"
     },
     "chapter": {
       "c1": {
@@ -1529,6 +1533,22 @@
       "c6": {
         "title": "Bayang Tambora",
         "lore": "Kaldera besar bergemuruh di kejauhan. Siapkan ladang, Pondok, dan Markas tertinggi untuk menghadapi letusan berikutnya."
+      }
+    },
+    "tab": {
+      "chapters": "Bab",
+      "daily": "Harian"
+    },
+    "daily": {
+      "points": "{{points}} poin hari ini",
+      "resetIn": "Reset dalam {{time}}",
+      "milestone": "{{points}} poin",
+      "autoGrant": "Hadiah poin yang tercapai tapi belum diambil diberikan otomatis setelah reset (00.00 WIB).",
+      "missionPoints": "+{{points}} poin",
+      "style": {
+        "shared": "Umum",
+        "raider": "Pemburu",
+        "gatherer": "Pengumpul"
       }
     }
   },

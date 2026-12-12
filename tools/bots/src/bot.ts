@@ -304,10 +304,11 @@ export class Bot {
         const res = await this.client.call('POST', '/api/quests/claim', questClaimResponseSchema, { ...claim, idempotencyKey: requestKey(this.rng) });
         this.quests = res.quests;
         if (claim.kind === 'chapter') this.stats.add(`state:chapter_${claim.id}`);
+        if (claim.kind === 'daily') this.stats.add(`state:daily_milestone_${claim.id}`);
         return 'claim';
       } catch (err) {
         // lodge_full (or a race): try again later; everything else counts as an error.
-        this.claimSkip.set(`${claim.kind}:${claim.id}`, this.cycleCount + 10);
+        this.claimSkip.set(claim.kind === 'daily' ? `daily:${this.quests?.daily?.day}:${claim.id}` : `${claim.kind}:${claim.id}`, this.cycleCount + 10);
         if (err instanceof ApiFailure && err.code === 'quest_blocked') this.stats.add(`skip:claim_${err.reason ?? 'unknown'}`);
         else this.stats.add(`error:${err instanceof ApiFailure ? err.key : 'client'}`);
       }
