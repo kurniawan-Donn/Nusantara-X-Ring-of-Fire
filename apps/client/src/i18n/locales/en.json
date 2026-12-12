@@ -241,7 +241,8 @@
     "speedup_blocked": "The speedup cannot be used.",
     "survivors_blocked": "Survivors cannot be assigned like that.",
     "preview_rate_limited": "Too many win-chance requests. Wait a moment.",
-    "market_blocked": "The trade is not possible now."
+    "market_blocked": "The trade is not possible now.",
+    "quest_blocked": "The quest reward cannot be claimed now."
   },
   "buildings": {
     "hq": {
@@ -635,6 +636,18 @@
       "ledger": "Show ledger",
       "ledgerEmpty": "Ledger is empty.",
       "ledgerRow": "Day {{day}}: {{amount}} {{from}} → {{received}} {{to}} (value {{value}}, fee {{fee}})"
+    },
+    "quests": {
+      "title": "Quests",
+      "quest": "Active quest",
+      "chapter": "Chapter",
+      "complete": "Complete",
+      "sources": "Data sources",
+      "openChapter": "Open chapter",
+      "reset": "Reset quests",
+      "sourcesHead": "{{id}}: {{value}} / {{target}} since {{since}}",
+      "noRows": "No rows counted.",
+      "row": "{{at}} · {{source}} · {{detail}}"
     }
   },
   "terrain": {
@@ -1247,7 +1260,10 @@
       "chest_open": "Chest contents: {{items}}",
       "resource_pack": "Resource pack: {{items}}",
       "speedup": "Speedup: {{items}}",
-      "dev": "Items from the Dev Panel: {{items}}"
+      "dev": "Items from the Dev Panel: {{items}}",
+      "quest": "Quest reward: {{items}}",
+      "daily": "Daily mission reward: {{items}}",
+      "achievement": "Achievement reward: {{items}}"
     },
     "staminaAdded": "+{{amount}} stamina. Now {{value}}."
   },
@@ -1447,5 +1463,81 @@
     "quota_exceeded": "Over today's quota ({{left}} left). At most {{max}} {{resource}}.",
     "warehouse_full": "The result does not fit the Warehouse. At most {{max}} {{resource}}.",
     "too_small": "Too small an amount to get anything."
+  },
+  "quests": {
+    "button": "Quests",
+    "title": "Quests",
+    "chapters": "Chapters",
+    "chapterHeading": "Chapter {{n}}: {{title}}",
+    "optional": "Optional",
+    "claimed": "Reward claimed",
+    "migrated": "Done before quests existed (no reward)",
+    "reward": "Reward: {{reward}}",
+    "rewardSurvivors": "{{count}} Survivors",
+    "chapterReward": "Chapter reward:",
+    "chapterReady": "Every required quest is done. Claim the chapter reward.",
+    "chapterRule": "Finish every required quest to open the next chapter. Optional quests can be done any time.",
+    "chapterDone": "{{title}} done: claim the chapter reward",
+    "go": "Go",
+    "claim": "Claim",
+    "progress": "{{value}} / {{target}}",
+    "notYet": "Not yet",
+    "met": "Met",
+    "toast": {
+      "done": "Quest done ({{count}}). Open Quests to claim the reward."
+    },
+    "goal": {
+      "build_instance": "Build {{name}} #{{instance}}",
+      "building": "Raise {{name}} to lv{{level}}",
+      "building_count": "{{count}} {{name}} at lv{{level}} or higher",
+      "workers": "{{count}} Survivors working",
+      "alliance": "Join or found an alliance",
+      "zone_tier": "Move the city to a war zone",
+      "camps_defeated": "Defeat {{count}} Ash Walker camps",
+      "camps_defeated_level": "Defeat {{count}} Ash Walker camps of lv{{level}} or higher",
+      "gathered": "Gather {{amount}} resources",
+      "material_gathered": "Gather Eruption Material {{count}}×",
+      "survivors_gained": "Gain {{count}} Survivors from camps or gathering",
+      "market_trades": "Trade {{count}}× at the Ember Market",
+      "upgrades_completed": "Complete {{count}} building upgrades",
+      "units_trained": "Train {{count}} troops",
+      "units_healed": "Heal {{count}} troops",
+      "speedup_minutes": "Use {{minutes}} minutes of speedups",
+      "build": "Build {{name}}"
+    },
+    "chapter": {
+      "c1": {
+        "title": "Out of the Bunker",
+        "lore": "The bunker door opens. The sky is still grey, but the ash outside can be farmed. Build a second farm and mine, and make room for the survivors who come."
+      },
+      "c2": {
+        "title": "The Ash Breathes",
+        "lore": "Ash Walkers roam near the city. Drive them off, gather what is left on the ash plains, and ready the Warehouse for harder seasons."
+      },
+      "c3": {
+        "title": "New Hands",
+        "lore": "Word of the city spreads. Survivors arrive with skills, and the ember traders open their stalls. Give them work and a place to live."
+      },
+      "c4": {
+        "title": "Across the Strait",
+        "lore": "Across the strait the land is richer, and more dangerous. Strengthen the Hospital before you cross, or hold on to the safe land."
+      },
+      "c5": {
+        "title": "Embers United",
+        "lore": "No city lasts alone for long. Make allies, heal the wounded, and hurry the building before the mountain wakes again."
+      },
+      "c6": {
+        "title": "Shadow of Tambora",
+        "lore": "The great caldera rumbles in the distance. Ready the farms, the Lodge and the highest HQ for the next eruption."
+      }
+    }
+  },
+  "questBlocked": {
+    "unknown": "Unknown quest.",
+    "locked": "This chapter is not open yet.",
+    "not_done": "The quest is not done yet.",
+    "already_claimed": "Reward already claimed.",
+    "migrated_no_reward": "This quest was done before quests existed, so it has no reward.",
+    "lodge_full": "The Lodge is full: raise the Lodge to receive this reward."
   }
 }

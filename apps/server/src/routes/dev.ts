@@ -47,6 +47,7 @@ import {
 } from '@nusantarax/shared';
 import { newCityLayout } from '../city/layout';
 import { planNewCity } from '../survivors/store';
+import { startQuestsForNewCity } from '../quests/engine';
 import type { PasswordHasher } from '../auth/password';
 import { requirePlayer, setSessionCookie } from '../auth/session';
 import { catchUpCity } from '../city/engine';
@@ -210,6 +211,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
         respawns: serverMetrics.phases.respawns.lastMinute(),
         cities: serverMetrics.phases.cities.lastMinute(),
       },
+      questEval: { lastMinute: serverMetrics.questEval.lastMinute(), total: serverMetrics.questEval.total() },
       marches,
       activeMarches: Object.values(marches).reduce((a, b) => a + b, 0),
       bots,
@@ -347,6 +349,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
         },
       });
       await planNewCity(tx, city.id);
+      await startQuestsForNewCity(tx, bot.id, at);
       const position = await putCityAt(tx, city.id, spot, world);
       const revealed = body.reveal ? await revealCircle(tx, me.id, spot, OPPONENT_REVEAL_RADIUS, world) : [];
       return { position, revealed };
@@ -401,6 +404,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
             },
           });
           await planNewCity(tx, city.id);
+          await startQuestsForNewCity(tx, bot.id, at);
           const position = await putCityAt(tx, city.id, spot, world);
           await tx.allianceMember.create({ data: { allianceId: alliance.id, playerId: bot.id, role: i === 0 ? 'leader' : 'member', joinedAt: at, chatReadAt: at } });
           revealed.push(...(await revealCircle(tx, me.id, spot, OPPONENT_REVEAL_RADIUS, world)));

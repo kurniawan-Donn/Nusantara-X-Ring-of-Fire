@@ -167,6 +167,9 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
   const storedWorkers = new Map(buildings.map((b) => [b.id, b.workers]));
   const nowMs = now.getTime();
   const events: DueEvent[] = [];
+  // Phase 11E (decision K2): every completion is logged in this transaction, for count goals.
+  const logActivity = (kind: 'building_completed' | 'training_completed' | 'healing_completed', key: string, at: Date, count: number, level?: number) =>
+    db.activityLog.create({ data: { playerId: city.player.id, cityId, kind, key, at, count, level: level ?? null } });
 
   // Phase 11B-2: every busy build slot. The second slot opens for good when the HQ reaches level 4.
   let unlockSecond = false;
@@ -185,6 +188,7 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
         await db.building.update({ where: { id: upgrade.buildingId }, data: { level: upgrade.toLevel } });
         if (instance) instance.level = upgrade.toLevel;
         if (buildingKey === 'hq' && unlocksSecondQueue(upgrade.toLevel) && !city.secondQueueUnlocked) unlockSecond = true;
+        await logActivity('building_completed', buildingKey, upgrade.endsAt, 1, upgrade.toLevel);
         return { kind: 'building', buildingKey, plotId: upgrade.building.plotId, level: upgrade.toLevel, slot: upgrade.slot };
       },
     });
@@ -202,6 +206,7 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
         const removed = await db.trainingQueue.deleteMany({ where: { id: training.id } });
         if (removed.count !== 1) return null;
         await addTroops(db, cityId, trainingStack, 'count');
+        await logActivity('training_completed', trainingStack.unitType, training.endsAt, trainingStack.count, trainingStack.tier);
         return { kind: 'training', ...trainingStack };
       },
     });
@@ -220,6 +225,8 @@ export async function catchUpCity(db: Db, cityId: string, now: Date, timeScale: 
         const removed = await db.healingQueue.deleteMany({ where: { id: healing.id } });
         if (removed.count !== 1) return null;
         for (const stack of stacks) await addTroops(db, cityId, stack, 'count');
+        const healed = stacks.reduce((sum, s) => sum + s.count, 0);
+        if (healed > 0) await logActivity('healing_completed', stacks.length === 1 ? stacks[0]!.unitType : 'mixed', healing.endsAt, healed);
         return { kind: 'healing', items: stacks };
       },
     });

@@ -19,7 +19,8 @@ import { useCity } from '../city/CityContext';
 import { CityHud } from '../city/CityHud';
 import { eruptionCycles } from '../city/hooks';
 import type { PanelTarget } from '../city/panelTarget';
-import { worldBridge, type CameraRect, type MarchViewModel, type WorldViewModel } from '../game/worldBridge';
+import { worldBridge, type CameraRect, type MarchViewModel, type WorldFind, type WorldViewModel } from '../game/worldBridge';
+import { findOnMap } from '../quests/questView';
 import { socket } from '../net/socket';
 import { FormError } from '../ui/FormError';
 import { HudSlot } from '../ui/HudLayout';
@@ -62,6 +63,23 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
       setError(err instanceof ApiError ? err.messageKey : 'errors.internal');
     }
   }, []);
+
+  // Phase 11E: a quest's "Pergi" asks for the nearest camp / resource point once the map data is in.
+  useEffect(() => {
+    if (!data) return;
+    const apply = (find: WorldFind) => {
+      const tile = findOnMap(data, find);
+      if (!tile) return;
+      worldBridge.requestFocus(tile);
+      setSelected(tile);
+    };
+    const pending = worldBridge.takePendingFind();
+    if (pending) apply(pending);
+    return worldBridge.find.on((find) => {
+      worldBridge.takePendingFind();
+      apply(find);
+    });
+  }, [data]);
 
   const scheduleRefresh = useCallback(() => {
     if (refreshTimer.current) return;

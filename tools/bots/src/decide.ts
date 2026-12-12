@@ -56,6 +56,8 @@ import {
   type UnitType,
   type World,
   type WorldResponse,
+  type QuestsResponse,
+  questById,
 } from '@nusantarax/shared';
 import type { Strategy } from './cli';
 
@@ -543,4 +545,32 @@ export function chooseMarketUpgrade(city: CityState, amounts: ResourceAmounts): 
   const market = levelOf(city.buildings, 'ember_market');
   if (market >= levelOf(city.buildings, 'hq') - 2) return null;
   return chooseUpgrade(city, amounts, ['ember_market'], ['ember_market']);
+}
+
+/**
+ * Phase 11E: the next reward to claim — a done quest, else a complete chapter — skipping those the
+ * server refused for now (`lodge_full`: survivors that do not fit until the Lodge is raised).
+ * The builder needs no other quest rule: the tracker highlights the quest the top upgrade suggestion
+ * advances, and the builder already follows that suggestion (recommendUpgrades + pickSuggestion).
+ */
+export function chooseClaim(view: QuestsResponse | null, skip: ReadonlySet<string> = new Set()): { kind: 'quest' | 'chapter'; id: string } | null {
+  if (!view) return null;
+  const quest = view.quests.find((q) => q.status === 'done' && !skip.has(`quest:${q.id}`));
+  if (quest) return { kind: 'quest', id: quest.id };
+  const chapter = view.chapters.find((c) => c.status === 'complete' && !skip.has(`chapter:${c.id}`));
+  return chapter ? { kind: 'chapter', id: chapter.id } : null;
+}
+
+/**
+ * Phase 11E: troops a REQUIRED training quest still needs (0 when none is open). The builder trains
+ * them even from the HQ savings, so a pure builder is never stuck on a chapter's shared quest.
+ */
+export function questTrainingNeed(view: QuestsResponse | null): number {
+  if (!view) return 0;
+  let need = 0;
+  for (const q of view.quests) {
+    const def = q.status === 'active' ? questById(q.id) : undefined;
+    if (def?.required && def.goal.kind === 'units_trained') need = Math.max(need, Math.ceil(q.target - q.value));
+  }
+  return need;
 }

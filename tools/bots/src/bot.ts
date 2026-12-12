@@ -27,11 +27,17 @@ import {
   type World,
   type WorldResponse,
   levelOf,
+  plotsOfType,
+  freeBuildSlotCount,
   buildQueueInput,
   inventoryResponseSchema,
   type InventoryEntry,
   type ItemId,
+  questClaimResponseSchema,
+  questsResponseSchema,
+  type QuestsResponse,
 } from '@nusantarax/shared';
+import { z } from 'zod';
 import { allianceTag, type BotOptions, type Strategy } from './cli';
 import { ApiFailure, GameClient } from './client';
 import type { AllianceCoordinator } from './coordinator';
@@ -67,6 +73,8 @@ import {
   shareOf,
   UPGRADE_PRIORITY,
   type KnownPower,
+  chooseClaim,
+  questTrainingNeed,
 } from './decide';
 import { chatLine, FORTRESS_NAMES, type ChatEvent } from './messages';
 import type { Stats } from './stats';
@@ -76,6 +84,9 @@ const CYCLE_MS: [number, number] = [5_000, 15_000];
 /** Re-read the map every N cycles (it changes slowly). */
 const WORLD_EVERY = 3;
 const REPORTS_EVERY = 4;
+/** Phase 11E: re-read the quests every N cycles (claims answer with the new view). */
+const QUESTS_EVERY = 3;
+const questsEnvelope = z.object({ quests: questsResponseSchema });
 /** Re-read the inventory every N cycles (Phase 11B-2), and after every item use. */
 const INVENTORY_EVERY = 3;
 /** Wake-up margin into the free finish window (real ms). */
@@ -120,6 +131,9 @@ export class Bot {
   private lastRaid = new Map<string, number>();
   private lastRefill = 0;
   private inventory: InventoryEntry[] = [];
+  private quests: QuestsResponse | null = null;
+  /** Claims refused for now (lodge_full), retried after a while. */
+  private claimSkip = new Map<string, number>();
   private inventoryCycle = -INVENTORY_EVERY;
 
   constructor(
@@ -264,6 +278,7 @@ export class Bot {
     if (!this.data || this.cycleCount % WORLD_EVERY === 0) await this.refreshWorld();
     if (this.strategy === 'raider' && this.cycleCount % REPORTS_EVERY === 0) await this.refreshReports();
     if (this.cycleCount - this.inventoryCycle >= INVENTORY_EVERY) await this.refreshInventory();
+    if (this.cycleCount % QUESTS_EVERY === 1) this.quests = (await this.client.call('GET', '/api/quests', questsEnvelope)).quests;
     await this.boost(false);
     // Phase 11B-2: how often both build slots are busy (second queue really used).
     if ((this.city?.queues.length ?? 0) >= 2) this.stats.add('state:two_build_slots');
@@ -280,6 +295,23 @@ export class Bot {
     // Phase 11C-2: survivors on the default priority with "Atur ulang otomatis" (the server re-plans).
     const auto = chooseAutoSettings(city);
     if (auto) return this.act('survivor_auto', () => this.client.call('POST', '/api/city/survivors/auto-settings', null, { ...auto, idempotencyKey: requestKey(this.rng) }));
+
+    // Phase 11E: claim quest and chapter rewards (one per cycle, every bot).
+    for (const [k, until] of this.claimSkip) if (until <= this.cycleCount) this.claimSkip.delete(k);
+    const claim = chooseClaim(this.quests, new Set(this.claimSkip.keys()));
+    if (claim) {
+      try {
+        const res = await this.client.call('POST', '/api/quests/claim', questClaimResponseSchema, { ...claim, idempotencyKey: requestKey(this.rng) });
+        this.quests = res.quests;
+        if (claim.kind === 'chapter') this.stats.add(`state:chapter_${claim.id}`);
+        return 'claim';
+      } catch (err) {
+        // lodge_full (or a race): try again later; everything else counts as an error.
+        this.claimSkip.set(`${claim.kind}:${claim.id}`, this.cycleCount + 10);
+        if (err instanceof ApiFailure && err.code === 'quest_blocked') this.stats.add(`skip:claim_${err.reason ?? 'unknown'}`);
+        else this.stats.add(`error:${err instanceof ApiFailure ? err.key : 'client'}`);
+      }
+    }
 
     // Phase 11B-2: builder free finish / HQ speedups; packs and chests only when needed (everyone).
     const item = await this.itemStep(city, amounts);
@@ -404,6 +436,19 @@ export class Bot {
   }
 
   private async builder(city: CityState, amounts: ReturnType<typeof resourcesNow>) {
+    // Phase 11E: a required training quest is trained even from the HQ savings (not stuck in a chapter).
+    const questTroops = questTrainingNeed(this.quests);
+    if (questTroops > 0 && levelOf(city.buildings, 'barracks') === 0 && !city.buildings.some((b) => b.key === 'barracks')) {
+      const plot = plotsOfType('barracks')[0];
+      if (plot && freeBuildSlotCount(city.queues.map((q) => q.slot), city.secondQueueUnlocked) > 0) {
+        const done = await this.act('build', () => this.client.call('POST', buildActionPath({ kind: 'build', key: 'barracks', plotId: plot.id }), null, {}));
+        if (done) return done;
+      }
+    }
+    if (questTroops > 0 && !city.trainingQueue) {
+      const stack = chooseTraining(city, amounts, 'infantry', questTroops);
+      if (stack) return this.act('train_quest', () => this.client.call('POST', '/api/city/training', null, stack));
+    }
     // Training never eats the next HQ upgrade (no --boost: Food is the bottleneck).
     const spare = spendableAfterHqReserve(city, amounts);
     if (this.rng() < 0.75) return (await this.builderUpgrade(city, amounts)) ?? this.train(city, spare, 'infantry');

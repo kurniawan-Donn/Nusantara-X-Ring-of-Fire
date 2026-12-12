@@ -65,6 +65,11 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
   - Markas akhir: builder 9 (semua 8, sama dengan 11C-UI), gatherer 6, raider 6–8.
   - Pasar: builder lv7, 44 tukar di 8 kota (nilai 211.029; ke Pangan 22, ke Obsidian 22); gatherer lv4, 10 tukar di 4 kota (38.242; semua ke Pangan); raider lv4–5, 2 tukar di 1 kota (9.412; ke Geotermal).
   - **Tick scheduler:** 64 tick lambat, terlama 2.368 ms, tetapi hampir semuanya pada 09.55–10.20, saat server dev utama, uji browser, `npm test`, typecheck, dan `vite build` juga berjalan di mesin yang sama. Jendela bersih 10.20–10.55 (hanya server uji): 6 tick lambat, terlama 411 ms (sebelum 11D: 366 ms). **Belum bersih: ulangi di 11F** dengan hanya server uji yang berjalan.
+- [x] **Fase 11E-1 (2026-12-10):** mesin kemajuan (data tersimpan = sumber kebenaran), Bab 1–6, pelacak dan panel, migrasi kota lama, bot klaim. Hadiah SEMENTARA sampai 11E-3. Uji browser akun baru dari awal sampai Bab 2 selesai.
+- [ ] **11E: tujuan yang terikat nama wilayah (v1.2):** tujuan memakai tingkat zona, tetapi judul/cerita Bab 6 "Bayang Tambora" dan Bab 4 "Seberang Selat" menyebut tempat. Tinjau saat peta berubah di v1.2.
+- [ ] **Variasi misi harian bersama (v1.7 atau setelah umpan balik bermain):** kumpulan misi bersama hanya tiga (upgrade, latih, percepatan), jadi ketiganya muncul setiap hari dan misi harian bisa terasa berulang. Tambah variasi di v1.7 (event) atau setelah ada umpan balik bermain (catatan 2026-12-10, 11E-2).
+- [ ] **11E: Pencapaian monster** (perburuan bertingkat, Titan Abu) → v1.5.
+- [ ] **Sebelum online: pembersihan laporan.** Kemajuan quest dan Pencapaian seumur akun membaca `Report`; kalau laporan lama dihapus, simpan ringkasan per pemain lebih dulu.
 - [ ] **Pengikut saran dengan Pasar sedikit lebih lambat dari pemain rajin** (diterima 2026-11-26): paling buruk kota + kumpul + Penyintas Markas 6 ≈ +5%, kota + Penyintas Markas 6 +1,4%; Markas 10 ≤ 1%. Penyebab: kartu tukar menyisakan biaya tujuan DAN langkah sesudahnya (tambahan 3 brief 11D). Tukar sebagian memperbaikinya tetapi mendorong Sedang melewati sasaran. Amati di sesi bermain apakah kartu tukar terasa terlalu hati-hati.
 - [ ] **Amati "kumpul lalu jual"** (11D): Geotermal bernilai 8,3 Pangan, jadi kumpul Geotermal lalu dijual sangat menguntungkan; yang membatasi hanya kuota harian (lv10: 80.000 nilai ≈ 9.600 Geotermal per hari game).
 - [ ] **FPS kota 11D: belum diukur, diukur di 11F** (keputusan 2026-11-26), termasuk dengan panel Pasar terbuka.
@@ -82,7 +87,15 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 ## 11F — Persiapan rilis v1.1.0
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
-- [ ] Ukur FPS kota dengan panel Pasar terbuka (tertunda sejak 11D).
+- [ ] **WAJIB sebelum rilis v1.1.0: ukur FPS kota** (tertunda sejak 11C-2, lalu 11D dan 11E, keputusan 2026-12-03), termasuk dengan panel Pasar terbuka dan panel quest terbuka, panel browser terlihat.
+- [x] **Bot run 11E-1 (TIME_SCALE 60, 2026-12-12):** 20 bot baru, `--peaceful`, 60 menit, dunia bersih, HANYA server uji (port 3100), seed `11e3`.
+  - Server: 0 error (log level 50: 0, respons 5xx: 0). Penolakan aturan di sisi bot: 25 (`nothing_to_attack` 18, `occupied` 5, `invalid_target` 2).
+  - Bab: semua 20 bot menyelesaikan Bab 1–3 (builder 8/8, gatherer 6/6, raider 6/6); 1 raider juga Bab 4. 381 klaim, 21 latihan untuk quest builder.
+  - Tick terlama 211 ms (1 tick > 200 ms). Evaluasi quest: 13.467 kali, rata-rata 6 ms, maks 45 ms.
+  - Run pertama (Kamis) menemukan builder/gatherer murni tertahan di Bab 2 → kamp dan kumpul Bab 2 serta Penyintas kamp/kumpul Bab 3 dijadikan opsional; builder melatih untuk quest wajib.
+- [ ] **Tick scheduler naik:** terlama 588 ms di uji bot 11E-1 (Kamis 2026-12-10, run terputus di menit 45, hanya server uji; 11 tick > 200 ms), naik dari 366 ms di 11C-UI. Selidiki di 11F (fase tick, evaluasi quest yang dijadwalkan, catch-up) bersama hasil uji bot 11E-1 yang lengkap.
+- [ ] **Test server melewati batas 5 detik saat berjalan paralel** (11D: satu test server, `city/layout.test.ts`; 11E-1: test chat aliansi `routes/alliance.test.ts`, 6,0 s). Keduanya lolos saat dijalankan sendiri (chat: 1,5 s). Selidiki dan buat stabil (misalnya batasi paralelisme test server di `vitest.config` atau naikkan batas waktu hanya untuk test yang memang berat) supaya CI tidak gagal acak.
+- [ ] **Tinjau ulang batas pengikut** bersama-sama: pengikut quest kota saja di Markas 8 tepat +2,0% dari pengikut saran (batas 2%, laporan "Fase 11E-1"), dan celah pengikut saran setelah Pasar (Markas 6 sampai ±5%, keputusan 2026-11-26).
 - [ ] Ulangi pengukuran tick 11D tanpa beban lain (run 2026-11-26 tercampur uji browser dan build; jendela bersih: terlama 411 ms).
 - [ ] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. **Uji pertama hanya dengan server uji (2026-11-20): 5 tick lambat, terlama 366 ms**, jadi bukan hanya akibat server kedua. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); ukur `tickPhases` (`GET /api/dev/metrics`) selama uji bot untuk mencari fase yang lambat.
 

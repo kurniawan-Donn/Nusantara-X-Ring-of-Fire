@@ -8,7 +8,7 @@ export const itemIdSchema = z.enum(ITEM_IDS as unknown as [ItemId, ...ItemId[]],
 export const itemStackSchema = z.object({ itemId: itemIdSchema, count: z.number().int().positive() });
 
 /** Where items came from or went (ledger `source`). */
-export const ITEM_SOURCES = ['starter_pack', 'update_v1_1', 'camp_drop', 'eruption_material', 'chest_open', 'resource_pack', 'speedup', 'free_finish', 'dev'] as const;
+export const ITEM_SOURCES = ['starter_pack', 'update_v1_1', 'camp_drop', 'eruption_material', 'chest_open', 'resource_pack', 'speedup', 'free_finish', 'quest', 'daily', 'achievement', 'dev'] as const;
 export type ItemSource = (typeof ITEM_SOURCES)[number];
 
 /** Client-made key that makes a use request safe to retry (double clicks, reconnects). */

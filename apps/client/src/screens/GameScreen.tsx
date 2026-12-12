@@ -26,6 +26,10 @@ import { GameVersion } from '../ui/GameVersion';
 import { InventoryProvider, useInventory } from '../inventory/InventoryContext';
 import { InventoryDrawer, useItemList } from '../inventory/InventoryDrawer';
 import { SpeedupPickerProvider } from '../city/SpeedupPicker';
+import { QuestProvider, useQuests } from '../quests/QuestContext';
+import { QuestDrawer } from '../quests/QuestDrawer';
+import { QuestTracker } from '../quests/QuestTracker';
+import type { GoTarget } from '../quests/questView';
 
 type Screen = GameView | 'reports' | 'alliance';
 
@@ -34,12 +38,14 @@ export function GameScreen({ me }: { me: MeResponse }) {
     <ServerStatusProvider>
       <CityProvider>
         <InventoryProvider>
-          <HudLayout>
-            <SpeedupPickerProvider>
-              <GameScreenInner me={me} />
-            </SpeedupPickerProvider>
-            <ReconnectBanner />
-          </HudLayout>
+          <QuestProvider>
+            <HudLayout>
+              <SpeedupPickerProvider>
+                <GameScreenInner me={me} />
+              </SpeedupPickerProvider>
+              <ReconnectBanner />
+            </HudLayout>
+          </QuestProvider>
         </InventoryProvider>
       </CityProvider>
     </ServerStatusProvider>
@@ -51,6 +57,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const auth = useAuth();
   const { city: cityState, refresh } = useCity();
   const inventory = useInventory();
+  const quests = useQuests();
   const itemList = useItemList();
   const [changingFaction, setChangingFaction] = useState(false);
   const [leftCollapsed, setLeftCollapsed] = useCollapsed('leftHud', isNarrowWindow());
@@ -59,6 +66,8 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const [scene, setScene] = useState<GameView>('city');
   // A building panel to open when switching to the city from the map HUD (queues, army).
   const [cityPanel, setCityPanel] = useState<PanelTarget | null>(null);
+  // Phase 11E: a quest's "Pergi" remounts the city view with its panel open.
+  const [cityKey, setCityKey] = useState(0);
   const { player, city } = me;
   const faction = player.faction ? FACTIONS[player.faction] : null;
   const unread = cityState?.unreadReports ?? 0;
@@ -101,6 +110,20 @@ function GameScreenInner({ me }: { me: MeResponse }) {
     setScreen(next);
     if (next === 'city' || next === 'world') setScene(next);
   };
+  /** Phase 11E: where a quest's "Pergi" goes (a plot panel, the alliance, the migration button, the map). */
+  const goTo = (target: GoTarget) => {
+    if (target.kind === 'plot') {
+      setCityPanel({ plotId: target.plotId, tab: target.tab });
+      setCityKey((k) => k + 1);
+      setScreen('city');
+      setScene('city');
+    } else if (target.kind === 'alliance') show('alliance');
+    else if (target.kind === 'migrate') setLeftCollapsed(false);
+    else {
+      worldBridge.requestFind(target.find);
+      show('world');
+    }
+  };
   /** Look at a tile on the map, from any screen. */
   const showOnMap = (tile: { x: number; y: number }) => {
     worldBridge.requestFocus(tile);
@@ -110,7 +133,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   return (
     <>
       <PhaserGame view={scene} />
-      {screen === 'city' && <CityView initialPanel={cityPanel} onFocusMarch={showOnMap} />}
+      {screen === 'city' && <CityView key={cityKey} initialPanel={cityPanel} onFocusMarch={showOnMap} />}
       {screen === 'world' && (
         <WorldView
           onOpenInCity={(target) => {
@@ -156,6 +179,16 @@ function GameScreenInner({ me }: { me: MeResponse }) {
           {t('inventory.button')}
           {inventory.unseen > 0 && <span className="tab-badge">{inventory.unseen}</span>}
         </button>
+        <button
+          type="button"
+          className={`button button-small inventory-button${quests.open ? ' button-primary' : ''}`}
+          aria-pressed={quests.open}
+          onClick={() => quests.setOpen(!quests.open)}
+        >
+          {t('quests.button')}
+          {(quests.view?.claimable ?? 0) > 0 && <span className="tab-badge">{quests.view?.claimable}</span>}
+        </button>
+        <QuestTracker onGo={goTo} />
         {!leftCollapsed && (
         <>
         <div className="hud-row">
@@ -194,6 +227,11 @@ function GameScreenInner({ me }: { me: MeResponse }) {
       {import.meta.env.DEV && <DevPanel onShowOnMap={showOnMap} />}
 
       {inventory.open && <InventoryDrawer />}
+      {quests.open && <QuestDrawer onGo={goTo} />}
+      <NoticeToast
+        className="toast-quests"
+        notice={quests.notice ? { text: t('quests.toast.done', { count: quests.notice.newlyDone.length }), id: quests.notice.id } : null}
+      />
       <NoticeToast
         className="toast-items"
         notice={inventory.notice ? { text: t(`inventory.received.${inventory.notice.source}`, { items: itemList(inventory.notice.items) }), id: inventory.notice.id } : null}

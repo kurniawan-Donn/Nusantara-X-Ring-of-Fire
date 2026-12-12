@@ -41,6 +41,7 @@ tools/balance/data/*.local.*
 # Python bytecode (tools/render Blender scripts)
 __pycache__/
 apps/server/.smoke-account.local.json
+apps/server/.quest-account.local.json
 
 # Preview configurations: local per machine (template: .claude/launch.example.json)
 .claude/launch.json

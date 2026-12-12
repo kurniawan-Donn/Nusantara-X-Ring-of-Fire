@@ -269,7 +269,7 @@ export const itemAssets = {
 } as const;
 
 // HUD icons (Phase 11C-2): HTML images in the HUD and panels. Placeholders from the same script.
-export const HUD_ICON_KEYS = ['survivor', 'market'] as const;
+export const HUD_ICON_KEYS = ['survivor', 'market', 'quest'] as const;
 export type HudIconKey = (typeof HUD_ICON_KEYS)[number];
 export const hudAssets = {
   icons: Object.fromEntries(

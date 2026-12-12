@@ -156,6 +156,8 @@ export const gatherReportSchema = z.object({
   items: z.array(itemStackSchema).default([]),
   /** Survivors found on the way home (Phase 11C). */
   survivors: survivorGainSchema.nullable().default(null),
+  /** Gathered at an Eruption Material point (Phase 11E; older reports: false). */
+  material: z.boolean().default(false),
 });
 
 export const scoutReportSchema = z.object({

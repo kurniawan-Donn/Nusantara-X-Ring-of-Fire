@@ -71,6 +71,9 @@ class Channel<T> {
 }
 
 let pendingFocus: { x: number; y: number } | null = null;
+/** Phase 11E: what a quest's "Pergi" looks for on the map (resolved by WorldView once its data is in). */
+export type WorldFind = { kind: 'camp'; minLevel: number } | { kind: 'resource'; material: boolean };
+let pendingFind: WorldFind | null = null;
 
 /**
  * Bridge between React (data, i18n, HUD) and the Phaser world scene (drawing, input).
@@ -94,6 +97,17 @@ export const worldBridge = {
   requestFocus(tile: { x: number; y: number }): void {
     pendingFocus = tile;
     worldBridge.centerOnTile.emit(tile);
+  },
+  /** React → map screen: look at the nearest object of this kind (quest "Pergi"). */
+  find: new Channel<WorldFind>(false),
+  requestFind(find: WorldFind): void {
+    pendingFind = find;
+    worldBridge.find.emit(find);
+  },
+  takePendingFind(): WorldFind | null {
+    const find = pendingFind;
+    pendingFind = null;
+    return find;
   },
   /** Called by the scene once its camera is placed. */
   takePendingFocus(): { x: number; y: number } | null {

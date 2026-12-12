@@ -7,6 +7,7 @@ import { syncCityLayout } from './city/layout';
 import { syncUpdateGifts } from './items/sync';
 import { syncSurvivors } from './survivors/sync';
 import { syncGameClock } from './market/clock';
+import { syncQuests } from './quests/engine';
 import { syncWorld } from './world/sync';
 import { ensureEruptionSchedule } from './world/eruption';
 import { generateWorld } from '@nusantarax/shared';
@@ -31,6 +32,11 @@ await syncUpdateGifts({ prisma, log: app.log });
 await syncSurvivors({ prisma, timeScale: config.timeScale, log: app.log });
 // Phase 11D: the continuous game clock (re-anchored when TIME_SCALE changed).
 await syncGameClock(prisma, new Date(), config.timeScale);
+// Phase 11E: cities from before quests get their chapter state (met state quests done, no rewards).
+{
+  const migrated = await prisma.$transaction((tx) => syncQuests(tx, new Date()), { timeout: 120_000 });
+  if (migrated.length > 0) app.log.info({ players: migrated.length }, 'quests: old cities migrated (no rewards for what was already done)');
+}
 // Keep dynamic world objects consistent with the static map (re-validates on a generator change).
 await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log });
 // Ring of Fire: schedule the first eruption if the database has no cycle yet (later ones chain on).

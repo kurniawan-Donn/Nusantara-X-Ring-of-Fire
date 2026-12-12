@@ -563,6 +563,16 @@ Pasar Bara (Fase 11D, rencana `docs/RENCANA_FASE_11D.txt`):
 - **Bot:** `chooseTrade` (= `suggestTrade`) di semua profil, `chooseMarketUpgrade` (gatherer/raider: Pasar = Markas − 2; builder lewat kartu saran). Statistik `action:trade`, `state:market_received`.
 - **Balance:** `tools/balance/src/market11d.ts` (tiga kandidat, aturan `single` vs `bottleneck`, sasaran brief) dan opsi `market` di `sim/queues.ts` (pemain rajin: Pasar = Markas − 2, tukar penghambat; pengikut: kartu + `suggestTrade`). Kandidat **Sedang** + aturan penghambat dipilih 2026-11-26. Pengikut saran dengan Pasar boleh lebih lambat dari pemain rajin sampai Markas 10 ≤ 1%, Markas 6/8 ≤ 6% (`MARKET_TOLERANCE` di `recommend11cui.ts`, keputusan 2026-11-26).
 
+Quest bertahap per Bab (Fase 11E-1, rencana `docs/RENCANA_FASE_11E.txt`):
+- **Prinsip wajib: data tersimpan = sumber kebenaran, event = pemicu.** Kemajuan quest (dan nanti misi harian/Pencapaian) SELALU dihitung dari data tersimpan: keadaan kota, `Report` (battle/gather, `createdAt` = waktu kejadian), `SurvivorLedger`, `ItemOperation` (percepatan), `MarketTrade`, dan `ActivityLog`. Event (bus `app.gameEvents`, `notifyPlayer`, request yang selesai di `createCityHandler`/rute aliansi) hanya memanggil `app.questRefresh.schedule(playerId)` (debounce 500 ms). Jangan pernah menghitung kemajuan dari event.
+- **Shared:** `config/quests.ts` (`CHAPTERS`, `QUESTS`, `questById`, `chapterById`, `QuestGoal` = tujuan keadaan `building | building_count | workers | alliance | zone_tier` dan hitungan `camps_defeated | gathered | material_gathered | survivors_gained | market_trades | upgrades_completed | units_trained | units_healed | speedup_minutes`, `required`, `QUEST_BLOCK_REASONS`); `formulas/progress.ts` (`ProgressState`, `ProgressRow`, `goalProgress`, `countGoalValue`, `chapterComplete`, `migrationSkips`, `trackedQuest`, `questMatchesCard`, `zoneTierOf`); `types/quests.ts` (API, socket `quests:changed`).
+- **Skema (migrasi `quests`):** `ActivityLog` (bangunan/latihan/perawatan selesai, ditulis `catchUpCity` dalam transaksi yang sama), `QuestState` (`activatedAt` = jangkar tujuan hitungan, `migrated`, `progress` = cache), `ChapterState`. Laporan `gather` punya `material`.
+- **Server `quests/`:** `sources.ts` (`progressState`, `progressSourceRows`), `engine.ts` (`startQuestsForNewCity` di samping `planNewCity`, `migrateOldPlayer`/`syncQuests` di `index.ts` setelah `syncGameClock`, `evaluateQuests`, `questsView`, `claimQuestReward` dengan kunci `quest:{id}`/`chapter:{id}` dan tolakan `lodge_full`), `refresh.ts` (debounce, metrik `questEval`), `routes.ts` (`GET /api/quests`, `POST /api/quests/claim`; dev: `/api/dev/quests/complete|reset|open-chapter`, `GET /api/dev/quests/:id/sources`).
+- **Menambah quest:** tambahkan di `CHAPTERS` (id unik, `required`, tujuan, hadiah item + Penyintas opsional), teks lewat `quests.goal.<kind>` (atau kunci baru), lalu jalankan test balance `quests11e.test.ts` (pengikut quest ≤ 2% lebih lambat dari pengikut saran). Jenis tujuan baru: kasus di `goalProgress`/`rowValue`, sumber di `quests/sources.ts`, kunci `quests.goal.<kind>`, dan `goTarget` di client.
+- **Client `quests/`:** `QuestContext.tsx`, `questView.ts` (murni, diuji: `trackerEntry`, `goTarget`, `findOnMap`), `QuestTracker.tsx` (HUD kiri), `QuestDrawer.tsx` (tab Bab), `QuestParts.tsx`; "Pergi" lewat `goTo` di `GameScreen` dan `worldBridge.requestFind`. `dev/DevQuestTools.tsx`.
+- **Bot:** `chooseClaim` (klaim satu per siklus, tolakan `quest_blocked` dilewati sementara). Builder tidak butuh aturan lain (pelacak menyorot quest kartu saran teratas).
+- **Balance:** `tools/balance/src/quests11e.ts` + opsi `picker: 'quests'` di `sim/queues.ts`. Cek migrasi: `npm run db:check-quests -w @nusantarax/server -- --db <salinan.db>`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -593,3 +603,7 @@ Pasar Bara (Fase 11D, rencana `docs/RENCANA_FASE_11D.txt`):
     - [x] Fase 11C-2 — UI, atur ulang otomatis, bot (FPS kota belum diukur, diukur ulang di 11F sebelum rilis v1.1.0)
     - [x] Fase 11C-UI — Bantuan keputusan (saran upgrade, peluang menang, info benteng, banner serangan, nomor versi)
   - [x] Fase 11D — Pasar Bara (tukar NPC, hari game WIB, saran tukar, kandidat Sedang; FPS kota belum diukur, diukur di 11F)
+  - [ ] Fase 11E — Quest bertahap, misi harian, Pencapaian
+    - [x] Fase 11E-1 — Mesin kemajuan, Bab 1–6, pelacak dan panel, migrasi kota lama (hadiah sementara)
+    - [ ] Fase 11E-2 — Misi harian
+    - [ ] Fase 11E-3 — Pencapaian dan anggaran hadiah (titik persetujuan 2)

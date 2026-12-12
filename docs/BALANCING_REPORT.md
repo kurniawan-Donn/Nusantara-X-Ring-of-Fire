@@ -1,6 +1,19 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-11-26 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-10 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+
+## Fase 11E-1: pengikut quest vs pengikut saran
+
+Pengikut quest mengikuti kartu saran (pelacak menyorot quest yang dimajukan kartu teratas), dan saat tidak ada kartu yang bisa dimulai ia memakai slot yang menganggur untuk quest bangunan yang tidak ditawarkan kartu (tombol "Pergi"). Quest hitungan (kamp, kumpul, latih) dianggap selesai bersamaan. Keduanya dengan Pasar config, skenario c 11B-2. Sasaran: paling lambat 2% ke Markas 6, 8, dan 10. Hadiah quest belum dihitung (11E-3).
+
+| Kasus | Pengikut saran Markas 6 / 8 / 10 | Pengikut quest | Selisih (+ = lebih lambat) |
+| --- | --- | --- | --- |
+| kota saja | 7 j 55 m / 23 j 53 m / 88 j 39 m | 7 j 59 m / 24 j 22 m / 88 j 59 m | +0,7% / +2,0% / +0,4% |
+| kota saja + Penyintas | 7 j 42 m / 22 j 44 m / 77 j 23 m | 7 j 43 m / 22 j 48 m / 76 j 43 m | +0,2% / +0,3% / −0,9% |
+| kota + kumpul | 4 j 0 m / 14 j 19 m / 60 j 27 m | 4 j 1 m / 14 j 21 m / 60 j 28 m | +0,6% / +0,2% / +0,0% |
+| kota + kumpul + Penyintas | 4 j 13 m / 14 j 28 m / 59 j 33 m | 4 j 13 m / 14 j 25 m / 59 j 30 m | +0,2% / −0,3% / −0,1% |
+
+Temuan saat menyusun Bab: (1) kalau pengikut mendahulukan kartu quest di atas kartu saran yang skornya lebih tinggi (mis. Markas sebelum plot baru atau Pondok), Markas 6 sampai 24% lebih lambat; karena itu pelacak menyorot quest kartu teratas dulu, lalu quest aktivitas, baru quest bangunan lain. (2) "Gudang lv4" di Bab 2 menarik Gudang mendahului Markas (Markas 6 +5–6%); diganti "Gudang lv3".
 
 ## Fase 11D: Pasar Bara
 

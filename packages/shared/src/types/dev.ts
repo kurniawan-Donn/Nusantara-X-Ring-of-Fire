@@ -105,6 +105,8 @@ export const devMetricsSchema = z.object({
   tick: z.object({ lastMinute: window, total: window, lastMs: z.number(), slowTicks: z.number().int() }),
   /** Tick phases over the last minute. */
   tickPhases: z.object({ marches: window, respawns: window, cities: window }),
+  /** Phase 11E: quest evaluations (last minute and since start). */
+  questEval: z.object({ lastMinute: window, total: window }).optional(),
   marches: z.record(z.string(), z.number().int()),
   activeMarches: z.number().int(),
   bots: z.number().int(),

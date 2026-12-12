@@ -100,6 +100,7 @@ export function registerAllianceRoutes(app: FastifyInstance, deps: CityRouteDeps
       return { outcome: result, notices: await buildNotices(tx, out, at, deps.timeScale) };
     });
     sendNotices(app, notices);
+    app.questRefresh?.schedule(playerId);
     if (!outcome.ok) return reply.code(outcome.status).send(outcome.body);
     await outcome.after?.();
     return reply.send(outcome.value ?? { ok: true });

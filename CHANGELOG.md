@@ -7,6 +7,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Ditambahkan
+- Misi bertahap per Bab (Bab 1–6, dari "Keluar dari Bunker" sampai "Bayang Tambora"): setiap Bab berisi 4–6 misi yang aktif bersamaan, dengan teks cerita singkat dan hadiah Bab.
+  - Misi wajib membuka Bab berikutnya; misi opsional (pindah ke zona perang, aliansi, berburu atau mengumpulkan saja, Pasar) bisa dikerjakan kapan saja.
+  - Pelacak misi di HUD menyorot misi yang paling sejalan dengan saran upgrade, dengan tombol "Pergi" (ke bangunan, panel latih/rawat, Aliansi, atau kamp/titik sumber daya terdekat di peta) dan "Klaim".
+  - Tombol "Misi" dengan lencana hadiah yang bisa diambil, panel Bab, dan pemberitahuan saat misi selesai.
+  - Kemajuan dihitung dari data permainan yang tersimpan, jadi tidak hilang saat server mati. Misi hitungan (kamp, kumpul, latih, …) hanya menghitung sejak Babnya terbuka.
+  - Hadiah berisi Penyintas yang tidak muat di Pondok tidak hilang: klaim ditolak sampai Pondok dinaikkan.
+  - Kota lama: misi dan Bab yang sudah terpenuhi sebelum fitur ini ditandai selesai tanpa hadiah.
+  - Bot penguji mengklaim hadiah misi; Panel Dev bisa menyelesaikan atau mereset misi, membuka Bab, dan menampilkan data yang dihitung.
 - Pasar Bara (plot Pusat, terbuka saat Markas mencapai level tertentu): tukar kelebihan satu sumber daya dengan sumber daya yang kurang, dengan pedagang NPC.
   - Kurs mengikuti nilai sumber daya; biaya turun dan kuota harian naik per level Pasar. Kuota dihitung dalam nilai per hari game dan direset pukul 00.00 WIB.
   - Tukar yang hasilnya tidak muat di Gudang ditolak dengan jumlah maksimum yang muat; stok di atas kapasitas boleh dijual. Tidak ada lingkaran tukar yang menguntungkan.

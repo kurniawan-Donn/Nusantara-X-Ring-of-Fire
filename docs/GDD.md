@@ -1058,6 +1058,40 @@ Pasar Bara menukar kelebihan satu sumber daya dengan sumber daya yang kurang, **
 - Pengikut saran dengan Pasar boleh sedikit lebih lambat dari pemain rajin (Markas 10 ≤ 1%, Markas 6/8 ≤ 6%; paling buruk kota + kumpul + Penyintas di Markas 6 ≈ +5%). Batas ini diterima 2026-11-26. Penyebabnya: kartu tukar menyisakan biaya dua tujuan.
 - Kuota harian adalah pengaman utama terhadap "kumpul lalu jual" (misalnya Geotermal bernilai 8,3).
 
+### Misi bertahap per Bab (Fase 11E-1)
+
+Rencana: `docs/RENCANA_FASE_11E.txt`. Definisi di `config/quests.ts`, evaluator murni di `formulas/progress.ts`, server di `apps/server/src/quests/`.
+
+**Mesin kemajuan: data tersimpan = sumber kebenaran, event = pemicu**
+- Kemajuan selalu dihitung dari data tersimpan: level bangunan dan keadaan kota, laporan pertempuran dan kumpul, ledger Penyintas, item (percepatan), dan Pasar, serta tabel baru `ActivityLog` (bangunan, latihan, dan perawatan yang selesai; ditulis `catchUpCity` dalam transaksi yang sama).
+- Event (bus internal, push kota, request yang selesai) hanya menjadwalkan evaluasi ulang per pemain, digabung dalam 500 ms. Event yang hilang (misalnya server restart) tidak mengubah hasil: evaluasi berikutnya (login, panel dibuka, event lain) membaca sumber yang sama.
+- Dua jenis tujuan:
+  - **keadaan** (bangunan/level, jumlah instans, Penyintas bekerja, aliansi, tingkat zona): dicek dari kota sekarang;
+  - **hitungan** (kamp, kumpul, Material, Penyintas dari kamp/kumpul, tukar Pasar, upgrade, latih, rawat, menit percepatan): hanya baris SEJAK Bab dibuka, tidak berlaku surut.
+- Zona disebut sebagai tingkat (zona awal / zona perang), bukan nama pulau, karena peta berubah di v1.2.
+- Kolom kemajuan hanya cache; `activatedAt` (saat Bab dibuka) adalah jangkar tujuan hitungan.
+
+**Bab, quest wajib dan opsional**
+- Setiap Bab berisi 4–6 quest yang aktif bersamaan. Bab berikutnya terbuka, dan hadiah Bab bisa diklaim, saat semua quest WAJIB selesai. Quest opsional (gaya bermain tertentu: zona perang, aliansi, hanya berburu, hanya mengumpulkan, Pasar) bisa diselesaikan dan diklaim kapan saja. Pemain yang tidak pernah migrasi dan tidak beraliansi tetap bisa menyelesaikan Bab 6.
+- Bab 1 "Keluar dari Bunker" (Markas 1–3): Ladang Abu #2, Tambang Obsidian #2, Pondok lv2, 2 Penyintas bekerja, Markas lv3.
+- Bab 2 "Tanah Abu Bernapas" (Markas 3–5): 2 kamp (opsional), kumpulkan 8.000 (opsional), latih 100 pasukan, Markas lv4, Gudang lv3.
+- Bab 3 "Tangan-Tangan Baru" (Markas 5–6): bangun Pasar Bara, tukar 1× (opsional), 4 Penyintas bekerja, 2 Penyintas dari kamp/kumpul (opsional), Pondok lv4, Markas lv6.
+- Keputusan 2026-12-12: kamp dan kumpul di Bab 2 serta Penyintas dari kamp/kumpul di Bab 3 dijadikan opsional, karena bergantung gaya bermain (uji bot: builder dan gatherer murni tertahan di Bab 2). "Latih 100 pasukan" tetap wajib (semua gaya butuh pasukan).
+- Bab 4 "Seberang Selat" (Markas 6–7): pindah ke zona perang (opsional), kamp lv5+ (opsional), kumpulkan 30.000 (opsional), Rumah Sakit lv6, Markas lv7.
+- Bab 5 "Bara Bersatu" (Markas 7–8): aliansi (opsional), rawat 100 (opsional), percepatan 60 menit, Pasar lv5, Markas lv8.
+- Bab 6 "Bayang Tambora" (Markas 8–10): kamp lv7 (opsional), Material Letusan (opsional), 3 Ladang Abu lv8, Pondok lv7, Markas lv10.
+- Selaras dengan saran upgrade: pelacak HUD menyorot (1) quest yang dimajukan kartu saran teratas, (2) quest aktivitas, (3) quest bangunan yang ada di kartu saran, (4) quest pertama. Simulasi "pengikut quest" paling lambat 2% dari "pengikut saran" ke Markas 6/8/10 (laporan balancing "Fase 11E-1"). Usulan awal "Gudang lv4" di Bab 2 membuat pengikut quest ±6% lebih lambat ke Markas 6, jadi diganti "Gudang lv3".
+- Tombol "Pergi": plot dan panel bangunan (tab latih/rawat), layar Aliansi, tombol Migrasi, atau peta dunia di kamp / titik sumber daya terdekat yang terlihat.
+
+**Klaim**
+- Manual, lewat `grantItems`/`grantSurvivors` dengan kunci tetap `quest:{id}` dan `chapter:{id}` (klik ganda dan dua tab tidak bisa memberi dua kali).
+- Hadiah berisi Penyintas yang tidak muat di Pondok ditolak utuh (`lodge_full`, "Pondok penuh: naikkan Pondok untuk menerima hadiah ini") dan bisa diklaim nanti; tidak pernah diberikan sebagian.
+- Hadiah 11E-1 SEMENTARA sampai pilihan kandidat hadiah di 11E-3.
+
+**Kota lama (migrasi, keputusan K6)**
+- Saat start (`syncQuests`), kota tanpa status quest: Bab yang semua quest WAJIB-nya tujuan keadaan yang sudah terpenuhi dilewati tanpa hadiah (beserta quest hitungan dan opsionalnya). Di Bab pertama yang tidak dilewati, quest keadaan yang sudah terpenuhi selesai tanpa hadiah. Quest keadaan Bab sesudahnya yang sudah terpenuhi juga disimpan selesai tanpa hadiah (tetap tersembunyi sampai Babnya terbuka). Aman dijalankan dua kali.
+- Hasil di salinan DB (hadiah sementara): dony mulai di Bab 1 dengan 11 quest selesai tanpa hadiah (545 menit percepatan tidak diberikan); bot uji 11D Markas 6–9 mulai di Bab 2 (13–18 quest, 340–700 menit). Cek: `npm run db:check-quests -w @nusantarax/server -- --db <salinan.db>`.
+
 ## 15. Roadmap setelah MVP
 
 Urutan versi (diperbarui di Fase 11C-UI, 2026-11-20; menggantikan urutan 11A-1):

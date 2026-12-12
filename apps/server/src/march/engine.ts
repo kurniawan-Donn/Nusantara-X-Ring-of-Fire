@@ -246,7 +246,8 @@ async function arriveHome(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, o
       pointExpired: m.pointExpired,
       items,
       survivors,
-    });
+      material: m.gatherMaterial,
+    }, at);
   }
   await flushEruptionReport(db, m, ctx, false);
   await db.march.delete({ where: { id: m.id } });

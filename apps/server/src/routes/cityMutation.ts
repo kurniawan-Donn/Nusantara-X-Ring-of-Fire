@@ -104,6 +104,8 @@ export function createCityHandler(app: FastifyInstance, deps: CityRouteDeps): Ci
 
     sendNotices(app, outcome.notices);
     for (const fn of outcome.after) await fn();
+    // Phase 11E: any committed request may advance a quest (trade, migration, workers...): schedule a check.
+    app.questRefresh?.schedule(player.id);
     if (!outcome.result.ok) return reply.code(outcome.result.status).send(outcome.result.body);
     return reply.send(outcome.result.extra ? { city: outcome.state, ...outcome.result.extra } : outcome.state);
   };

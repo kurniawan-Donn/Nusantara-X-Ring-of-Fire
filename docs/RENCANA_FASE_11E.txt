@@ -1,0 +1,378 @@
+RENCANA FASE 11E — Quest bertahap (Bab), misi harian, dan Pencapaian
+=====================================================================
+Status: DISETUJUI 2026-12-03 (titik 1) dengan K1–K7 dan K9 seperti usulan, plus perubahan:
+  - K8: FPS ditunda ke 11F (WAJIB sebelum rilis v1.1.0, termasuk panel Pasar dan panel quest terbuka).
+  - Perubahan 1 (quest wajib/opsional): setiap quest punya tanda `required` di config. Bab berikutnya
+    terbuka dan hadiah Bab bisa diklaim saat semua quest WAJIB selesai; quest opsional bisa
+    diselesaikan dan diklaim kapan saja. "Pindahkan kota ke zona perang" (Bab 4) dan "Bergabung
+    atau membuat aliansi" (Bab 5) opsional. Usulan status quest gaya bermain lain: lihat bagian 2.4.
+    Migrasi: Bab dilewati jika semua quest WAJIB keadaannya terpenuhi. Test: pemain tanpa migrasi dan
+    tanpa aliansi tetap bisa mencapai Bab 6.
+  - Perubahan 2 (hadiah Penyintas tidak hilang): klaim quest/Bab/Pencapaian berisi Penyintas yang
+    tidak muat di Pondok ditolak (`quest_blocked: lodge_full`, "Pondok penuh: naikkan Pondok untuk
+    menerima hadiah ini"), tanpa pemberian sebagian; hadiah tetap bisa diklaim nanti. Tonggak misi
+    harian (termasuk klaim otomatis saat reset) tidak pernah berisi Penyintas. Test untuk keduanya.
+Titik 2: pilihan kandidat hadiah sebelum commit `balance:`. Tidak push tanpa persetujuan.
+Dasar: brief 11E, CLAUDE.md, GDD (§ antrean/percepatan 11B-2, Penyintas 11C, Saran upgrade 11C-UI,
+Pasar Bara 11D), TODO (ramuan stamina, percepatan 3 j / 8 j, "kemajuan dari data tersimpan" K5 11C),
+BALANCING_REPORT (anggaran percepatan 11B-2, manfaat Penyintas 11C, porsi Pasar 11D),
+items/store.ts (grantItems), survivors/store.ts (grantSurvivors), events/gameEvents.ts, schema Prisma
+(Report, ItemOperation/ItemLedger, SurvivorLedger, MarketTrade, GameClock), bot decide/bot.ts.
+
+Pembagian (usulan K1): tiga sub-fase, masing-masing dengan commit `feat:` sendiri.
+  - 11E-1: mesin kemajuan + Bab 1–6 + pelacak/panel Bab + migrasi kota lama + Panel Dev quest.
+  - 11E-2: misi harian (pemilihan, poin, tonggak, klaim otomatis saat reset) + tab Harian + bot.
+  - 11E-3: Pencapaian + simulasi anggaran hadiah + laporan + BERHENTI (titik 2) → commit `balance:`.
+  Hadiah di 11E-1/11E-2 memakai angka SEMENTARA (`DESIGN-TODO`), diganti di commit `balance:`.
+  Tidak push tanpa persetujuan.
+
+
+0. TEMUAN AWAL
+--------------
+0.1 Sumber data yang SUDAH ada (bisa dihitung ulang kapan saja):
+    - keadaan kota: level bangunan per plot, jumlah Penyintas dan pekerja, zona kota, keanggotaan
+      aliansi, Pasar (level), Gudang/Pondok;
+    - Report `battle` (targetKind, campLevel, winner, role) dan `gather` (resource, amount,
+      level, items, survivors). Laporan tidak pernah dihapus (belum ada pembersihan);
+    - SurvivorLedger (delta, source natural|camp|gather|quest|update|dev);
+    - ItemOperation (source speedup/free_finish, hasil JSON berisi item yang dipakai) + ItemLedger;
+    - MarketTrade (gameDay, value, received).
+0.2 Yang BELUM punya catatan tersimpan: bangunan/latihan/perawatan yang selesai. Baris antrean
+    dihapus saat selesai; jumlah pasukan berubah karena pertempuran, jadi tidak bisa dipakai untuk
+    "latih N pasukan". Usulan K2: tabel log baru (bagian 1.3).
+0.3 Event bus 11C hanya punya 4 jenis event dan tidak disimpan (K5 11C). 11E menambah jenis event,
+    tetapi tetap hanya sebagai PEMICU evaluasi.
+0.4 Anggaran percepatan (laporan 11B-2): sisi bangun (umum + bangun) ≤ 20% dari 21 j 10 m waktu
+    bangun harian = 4 j 14 m/hari; bagian 11E = 60% ≈ 2 j 32 m/hari. Sisi latih + rawat: porsi 11B
+    1 j 11 m / 1 j 41 m / 2 j 8 m per hari (Markas 5 / 7 / 9) = 40%, jadi bagian 11E ≈ 1 j 47 m /
+    2 j 32 m / 3 j 12 m per hari. Item tanpa sumber: `speed_any_3h`, `speed_any_8h`, `stamina_s`,
+    `stamina_m`.
+0.5 Syarat yang dipakai Bab: aliansi dibuat mulai Markas 5 (`ALLIANCE.create.hqLevel`), migrasi
+    mulai Markas 6 (`MIGRATION.hqLevel`), Pasar terbuka di Markas 5, antrean kedua di Markas 4.
+    "Zona perang" = zona yang bukan zona aman PvP (`isPvpSafeZone`), bukan nama pulau.
+0.6 dev.db sekarang kecil (dunia di-reset): dony (Markas 10, Sumbawa Barat, aliansi, Pondok lv1,
+    tanpa Pasar, 4 Penyintas tidak bekerja), akun uji (Markas 7), 1 akun Markas 1, 6 kota bot
+    Markas 1. Sampel bot yang lebih kaya: salinan uji bot 11D (`botrun-11d2.db`: 20 bot Markas 6–9).
+
+
+1. MESIN KEMAJUAN (11E-1, shared + server)
+------------------------------------------
+1.1 Definisi (shared, data-driven): `config/quests.ts` (Bab, quest, hadiah Bab),
+    `config/dailyMissions.ts` (kumpulan misi, poin, tonggak), `config/achievements.ts`
+    (Pencapaian dan tingkat). Semua teks lewat kunci i18n (`quests.*`, `daily.*`, `achv.*`).
+    Hadiah = daftar item (`ItemStack[]`) + Penyintas (opsional). Hadiah sumber daya lewat item
+    paket sumber daya yang sudah ada (K5), jadi satu jalur klaim: grantItems + grantSurvivors.
+
+1.2 Jenis tujuan (`types/progress.ts`, zod, union `kind`):
+    KEADAAN (dicek dari keadaan sekarang, tidak butuh waktu mulai):
+      - `building` { key, instance?, level } — mis. Ladang Abu #2 lv1, Pondok lv3, Pasar lv1;
+      - `building_count` { key, count, minLevel } — mis. 3 Ladang Abu lv5;
+      - `hq` { level };
+      - `workers` { count } — Penyintas yang bekerja;
+      - `alliance` {} — tergabung dalam aliansi (membuat atau bergabung);
+      - `zone_tier` { tier: 'start' | 'war' } — kota di zona perang (migrasi).
+    HITUNGAN (dari baris data SEJAK quest aktif / sejak awal hari game; tidak berlaku surut):
+      - `camps_defeated` { count, minLevel? } — Report battle, attacker, targetKind camp, menang;
+      - `gathered` { amount, resource? } — Report gather, amount (dan `gathers` { count });
+      - `survivors_gained` { count, sources? } — SurvivorLedger delta > 0, source camp|gather;
+      - `market_trades` { count } / `market_value` { value } — MarketTrade;
+      - `upgrades_completed` { count, key? } — ActivityLog (1.3);
+      - `units_trained` { count } / `units_healed` { count } — ActivityLog;
+      - `speedup_minutes` { minutes } — ItemOperation source speedup (menit waktu game dari hasil);
+      - `material_gathered` { count } — Report gather dengan Material Letusan.
+    Evaluator MURNI di `formulas/progress.ts`: `goalProgress(goal, snapshot) → { value, target,
+    done }`, dengan `snapshot = { state (keadaan kota), counters (angka hitungan) }`. Server hanya
+    mengambil baris dan menjumlahkannya lewat fungsi murni `countersFromRows(rows, since, until)`.
+
+1.3 Tabel baru (migrasi `quests`, diuji di salinan dev.db, berkas LF):
+    - `ActivityLog` (K2): { playerId, cityId, kind building_completed | training_completed |
+      healing_completed, key, level?, count, at }. Ditulis di `catchUpCity` DALAM transaksi yang sama
+      dengan penyelesaian antrean (termasuk via percepatan/selesai gratis, karena semuanya lewat
+      catchUpCity). Indeks [playerId, at]. Ini data tersimpan, bukan event.
+    - `QuestState` { playerId, questId, chapterId, activatedAt, completedAt?, claimedAt?,
+      migrated (bool), progress JSON (CACHE) }. `activatedAt` = saat Bab-nya terbuka; inilah jangkar
+      tujuan hitungan, jadi tidak bisa dibangun dari sumber lain dan tidak dianggap cache.
+    - `ChapterState` { playerId, chapterId, openedAt, completedAt?, claimedAt?, migrated }.
+    - `DailyState` { playerId, gameDay, windowStart (nyata), hqLevel, missions JSON, points (CACHE),
+      claimed JSON (tonggak yang diklaim), autoGranted bool }.
+    - `AchievementState` { playerId, achievementId, tierClaimed, tierMigrated }.
+    Kolom `progress`/`points` hanya cache: `rebuildProgress(playerId)` membangun ulang dari sumber,
+    dan test membandingkan keduanya.
+
+1.4 Evaluasi (`quests/engine.ts`):
+    - `evaluatePlayer(tx, playerId, at)`: baca keadaan kota (setelah catch-up) + hitungan sejak
+      `activatedAt` → perbarui cache, tandai `completedAt` (tanpa memberi hadiah), buka Bab
+      berikutnya saat semua quest Bab DIKLAIM? → usulan K3: Bab berikutnya terbuka saat semua quest
+      Bab sekarang SELESAI (bukan diklaim), supaya pemain yang lupa klaim tidak terhenti; hadiah Bab
+      bisa diklaim kapan saja.
+    - Pemicu: event bus (event baru: building_completed, training_completed, healing_completed,
+      battle_resolved, gather_returned, market_traded, speedup_used, alliance_changed,
+      city_migrated + 4 event 11C), login (`GET /api/me`), `GET /api/quests`, dan setelah catch-up
+      kota yang menghasilkan `completed`. Debounce per pemain 500 ms (antrean di memori,
+      digabung); scheduler TIDAK mengevaluasi semua pemain tiap tick.
+    - Event yang hilang tidak mengubah hasil: evaluasi berikutnya (login/panel/event lain) membaca
+      sumber yang sama. Diuji dengan menonaktifkan bus lalu memanggil evaluasi langsung.
+    - Notifikasi setelah commit: socket `quests:changed` { newlyDone, claimable } → toast + lencana.
+    - Metrik: `serverMetrics` mencatat durasi evaluasi (rata-rata/maks per menit), dibuka di
+      `GET /api/dev/metrics` (pengukuran bagian 11).
+
+1.5 Klaim (`POST /api/quests/claim { kind: quest|chapter|daily|achievement, id, tier?, idempotencyKey }`,
+    lewat createCityHandler): evaluasi dulu → cek selesai dan belum diklaim → grantItems +
+    grantSurvivors dengan kunci tetap `quest:{questId}`, `chapter:{chapterId}`,
+    `daily:{day}:{milestone}`, `achv:{id}:{tier}` (kunci hadiah, bukan kunci permintaan; klik ganda,
+    dua tab, dan klaim otomatis tidak bisa memberi dua kali). Tolakan `quest_blocked` dengan alasan
+    `not_done`, `already_claimed`, `locked`, `migrated_no_reward`. Penyintas yang tidak muat di Pondok
+    ditolak seperti sumber lain (dilaporkan, tidak disimpan). Sumber baru: ItemSource `quest`,
+    `daily`, `achievement`; SurvivorSource `quest` sudah ada (+ `daily`, `achievement`).
+
+
+2. BAB 1–6 (11E-1) — usulan, judul dan lore lewat i18n
+-------------------------------------------------------
+Semua quest dalam satu Bab aktif bersamaan. Hadiah Bab = hadiah besar (percepatan 3 j / 8 j mulai
+Bab 3). Angka target di bawah usulan awal; dicek dengan simulasi (2.2).
+
+Bab 1 "Keluar dari Bunker" (Markas 1–3). Lore: bunker dibuka, langit masih kelabu.
+  - Bangun Ladang Abu #2 (keadaan)                      - Bangun Tambang Obsidian #2 (keadaan)
+  - Naikkan Pondok Penyintas ke lv2 (keadaan)           - 2 Penyintas bekerja (keadaan)
+  - Markas lv3 (keadaan)
+Bab 2 "Tanah Abu Bernapas" (Markas 3–5).
+  - Kalahkan 2 kamp Ash Walker (hitungan)               - Kumpulkan 8.000 sumber daya (hitungan)
+  - Latih 100 pasukan (hitungan)                        - Markas lv4 → antrean kedua (keadaan)
+  - Gudang lv3 (keadaan; lv4 di usulan awal membuat pengikut quest 6% lebih lambat ke Markas 6)
+Bab 3 "Tangan-Tangan Baru" (Markas 5–6).
+  - Bangun Pasar Bara (keadaan)                         - Tukar 1× di Pasar (hitungan)
+  - 4 Penyintas bekerja (keadaan)                       - Dapatkan 2 Penyintas dari kamp/kumpul (hitungan)
+  - Pondok lv4 (keadaan)                                - Markas lv6 (keadaan)
+Bab 4 "Seberang Selat" (Markas 6–7).
+  - Pindahkan kota ke zona perang (keadaan zone_tier war)
+  - Kalahkan 1 kamp lv5 atau lebih (hitungan)          - Kumpulkan 30.000 sumber daya (hitungan)
+  - Rumah Sakit Lapangan lv6 (keadaan)                  - Markas lv7 (keadaan)
+Bab 5 "Bara Bersatu" (Markas 7–8).
+  - Bergabung atau membuat aliansi (keadaan)            - Rawat 100 pasukan (hitungan)
+  - Gunakan percepatan 60 menit total (hitungan)        - Pasar lv5 (keadaan)
+  - Markas lv8 (keadaan)
+Bab 6 "Bayang Tambora" (Markas 8–10).
+  - Kalahkan 1 kamp lv7 (hitungan)                      - Kumpulkan 1× Material Letusan (hitungan)
+  - 3 Ladang Abu lv8 (keadaan)                          - Pondok lv7 (keadaan)
+  - Markas lv10 (keadaan)
+2.4 Status wajib/opsional (Perubahan 1). REVISI 2026-12-12 setelah uji bot: c2_camps_2, c2_gather_8k, dan
+    c3_survivors_2 menjadi OPSIONAL (bergantung gaya bermain; builder/gatherer murni tertahan di Bab 2).
+    Teks di bawah adalah usulan awal. Opsional = bergantung pilihan gaya bermain:
+    - Bab 2 "Kalahkan 2 kamp" dan "Latih 100 pasukan": WAJIB (pengenalan dasar; kamp lv1–2 di zona
+      aman, semua gaya bisa). "Kumpulkan 8.000": WAJIB (dasar).
+    - Bab 3 "Tukar 1× di Pasar": OPSIONAL (pemain boleh tidak memakai Pasar). "Dapatkan 2 Penyintas
+      dari kamp/kumpul": WAJIB (raider lewat kamp, gatherer lewat kumpul, keduanya bisa).
+    - Bab 4 "Pindah ke zona perang": OPSIONAL (perubahan 1). "Kalahkan 1 kamp lv5+": OPSIONAL
+      (gatherer murni tidak berburu); diganti WAJIB "Kalahkan atau kumpulkan" tidak dipakai.
+      "Kumpulkan 30.000": OPSIONAL (raider murni tidak mengumpulkan). Agar Bab 4 tetap punya inti
+      wajib: RS lv6 dan Markas lv7 WAJIB.
+    - Bab 5 "Bergabung/membuat aliansi": OPSIONAL (perubahan 1). "Rawat 100 pasukan": OPSIONAL
+      (gatherer jarang terluka). "Gunakan percepatan 60 menit": WAJIB. Pasar lv5, Markas lv8 WAJIB.
+    - Bab 6 "Kalahkan kamp lv7": OPSIONAL. "Kumpulkan 1× Material Letusan": OPSIONAL (Material di
+      zona perang). 3 Ladang Abu lv8, Pondok lv7, Markas lv10 WAJIB.
+    Prinsip: quest bangunan/Markas WAJIB (semua gaya), aktivitas yang hanya cocok satu gaya atau butuh
+    zona perang/aliansi OPSIONAL. Target final setelah simulasi 2.2.
+Catatan: "Tambora" hanya di judul/lore (TODO v1.2: tinjau nama wilayah saat peta berubah); tujuan
+memakai tingkat zona dan level kamp, bukan nama tempat.
+
+2.2 Selaras dengan saran upgrade:
+    - Tujuan bangunan Bab diambil dari urutan pemain rajin/saran (plot produksi baru, Pondok saat
+      kedatangan berhenti, Gudang untuk Markas, Markas); tidak ada tujuan yang memaksa bangunan di
+      luar saran sebelum waktunya (Barak/RS hanya level yang memang dicapai jalur standar).
+    - Pelacak HUD menyorot quest yang paling sejalan dengan saran sekarang (K7): (1) quest yang
+      tujuannya = kartu saran teratas yang diizinkan `pickSuggestion`; (2) quest keadaan bangunan
+      yang ada di daftar saran; (3) quest hitungan (aktivitas); (4) quest pertama yang belum selesai.
+    - Simulasi `sim/queues.ts` profil `picker: 'quests'` ("pengikut quest"): mengambil kartu saran
+      yang memajukan quest yang disorot kalau `cardAllowed`, selain itu `pickSuggestion` biasa, plus
+      hadiah quest. Sasaran: ≤ 2% lebih lambat dari pengikut saran ke Markas 6 dan 10. Kalau gagal,
+      tujuan Bab disesuaikan sebelum 11E-1 selesai.
+
+2.3 Tombol "Pergi" (client, murni `quests/goTo.ts`): bangunan → fokus kamera ke plot (instans yang
+    dimaksud atau terendah) + buka panelnya (atau plot kosong untuk "bangun"); latih/rawat → panel
+    Barak/RS tab yang sesuai; Pasar → panel Pasar; Penyintas → panel Pondok; aliansi → layar
+    Aliansi; migrasi → tombol Migrasi; kamp/kumpul/Material → peta dunia di kamp/titik terdekat
+    yang terlihat dan sesuai level (dari data peta yang sudah dimuat client).
+
+
+3. MISI HARIAN (11E-2)
+----------------------
+3.1 Hari = `gameDayIndex` dengan jam dari `GameClock` (aturan wajib 11D). Jendela hari D =
+    [realTimeAt(gameDayStart(D)), realTimeAt(gameDayStart(D+1))) memakai jam saat ini; `windowStart`
+    disimpan di DailyState saat hari pertama kali dievaluasi.
+3.2 Pemilihan: kumpulan ±16 misi dengan kategori (bangun, latih, rawat, kumpul, kamp, Pasar,
+    Penyintas, percepatan), poin, dan rentang Markas. Tiap hari dipilih 6 misi secara deterministik
+    `selectDailyMissions(playerId, day, hqLevel)` (PRNG `createRng` dari hash pemain+hari, tanpa
+    Math.random). Markas yang dipakai = Markas saat hari itu pertama kali dievaluasi, disimpan di
+    DailyState (K4) supaya daftar tidak berubah saat Markas naik di tengah hari; evaluasi ulang dengan
+    (pemain, hari, Markas tersimpan) selalu memberi daftar yang sama (diuji).
+3.3 Poin: total ±140 per hari; tonggak 20/40/60/80/100. Syarat pemilihan (diuji dengan properti,
+    banyak pemain × hari × Markas): misi yang bisa diselesaikan raider murni (kamp, latih, rawat,
+    percepatan, bangun) ≥ 100 poin, dan gatherer murni (kumpul, bangun, Pasar, Penyintas,
+    percepatan) ≥ 100 poin. Contoh: kalahkan 3 kamp 25, kumpulkan 2 kali 25, latih 50 pasukan 20,
+    rawat 30 pasukan 15, 3 upgrade selesai 20, tukar 1× 15, pakai percepatan 30 menit 15, dapatkan
+    1 Penyintas 20. Target menyesuaikan pita Markas (1–3, 4–5, 6–7, 8–10).
+3.4 Reset: misi belum selesai hangus. Tonggak yang tercapai tetapi belum diklaim diberikan otomatis
+    saat hari berganti (dievaluasi malas pada evaluasi pertama sesudah reset; kunci
+    `daily:{day}:{milestone}` sama dengan klaim manual, jadi aman berulang) + laporan `item_grant`.
+    Catch-up panjang (offline beberapa hari): baris dihitung ke hari game menurut waktunya; hari
+    tanpa DailyState tidak punya misi (pemain tidak pernah aktif di hari itu). Dicatat di GDD.
+3.5 Perilaku saat TIME_SCALE berubah di tengah hari: jam game berlanjut (jangkar ulang 11D), jadi
+    jendela hari sekarang tetap; diuji dengan jangkar ulang.
+
+
+4. PENCAPAIAN (11E-3)
+---------------------
+4.1 Usulan (tingkat × target, hadiah kecil per tingkat; lencana di panel):
+    - Pembangun: N upgrade selesai (10 / 50 / 150 / 400) — ActivityLog;
+    - Pemburu Abu: N kamp dikalahkan (5 / 25 / 100 / 300) + "kamp tertinggi" (lv3 / lv5 / lv7 / lv8);
+    - Penyelamat: N Penyintas dari kamp/kumpul (5 / 15 / 40 / 100) — SurvivorLedger;
+    - Pengumpul: N sumber daya dikumpulkan (50 rb / 250 rb / 1 jt / 5 jt) — Report gather;
+    - Pedagang Bara: nilai tukar total (20 rb / 100 rb / 500 rb) — MarketTrade.
+    Hitungan seumur akun (dari awal data), bukan sejak 11E.
+4.2 TODO v1.5: Pencapaian monster (perburuan bertingkat, Titan Abu).
+
+
+5. MIGRASI KOTA LAMA (keputusan K6, 11E-1) — usulan seperti brief
+-------------------------------------------------------------------
+  - `syncQuests` saat start (setelah `syncGameClock`), idempoten: untuk pemain tanpa ChapterState,
+    buka Bab 1; selama SEMUA quest keadaan Bab sudah terpenuhi DAN Bab tidak punya quest hitungan,
+    tandai selesai `migrated` (tanpa hadiah) dan buka Bab berikutnya. Usulan rinci: quest keadaan
+    yang sudah terpenuhi → selesai tanpa hadiah; quest hitungan di Bab yang terbuka mulai dari nol
+    (`activatedAt` = saat migrasi); Bab berhenti di Bab pertama yang masih punya quest belum selesai.
+    Hadiah Bab untuk Bab yang selesai lewat migrasi juga tidak diberikan.
+  - Quest hitungan di Bab yang dilewati (karena semua quest keadaannya terpenuhi)? → usulan: Bab
+    dianggap selesai kalau semua quest KEADAAN terpenuhi; quest hitungan Bab itu ikut ditandai
+    `migrated` (tanpa hadiah). Pemain lama tidak diminta "kalahkan 2 kamp" untuk Bab 2 di Markas 10.
+  - Pencapaian: tingkat yang sudah terlampaui (dihitung dari data lama: laporan, ledger) ditandai
+    `tierMigrated` tanpa hadiah. "N upgrade" tidak punya log lama: dasar = jumlah level bangunan saat
+    migrasi (keadaan), tingkat di bawahnya `tierMigrated`.
+  - Laporan migrasi: `npm run db:check-quests -w @nusantarax/server -- --db <salinan.db>` (menolak
+    dev.db) → per kota: Bab sekarang, quest selesai otomatis, Pencapaian yang dilewati, dan nilai
+    hadiah yang TIDAK diberikan (menit percepatan, item, Penyintas) dibanding kalau diberikan.
+    Dijalankan untuk salinan dev.db (dony) dan salinan uji bot 11D. Dijalankan dua kali: hasil
+    kedua = tidak ada perubahan.
+  - Perkiraan awal dony (Markas 10, 19 plot, Pondok lv1, tanpa Pasar, aliansi, zona perang,
+    0 pekerja): Bab 1 berhenti di "Pondok lv2" dan "2 Penyintas bekerja" (quest lain otomatis
+    selesai), jadi dony mulai di Bab 1 dengan 3 quest selesai tanpa hadiah; Bab 2–6 belum. Angka
+    pasti keluar dari skrip di atas.
+  - Alternatif yang TIDAK diusulkan: memberi semua hadiah lama (kota lama mendapat banyak
+    percepatan sekaligus).
+
+
+6. ANGGARAN HADIAH (11E-3, tools/balance)
+------------------------------------------
+6.1 Modul `tools/balance/src/rewards11e.ts` + opsi simulasi `rewards` di `sim/queues.ts`:
+    - sekali: hadiah quest/Bab/Pencapaian masuk saat syaratnya tercapai di simulasi (Markas/
+      bangunan/aktivitas profil), lalu dipakai dengan `planSpeedup` no_waste seperti item 11B-2;
+    - berulang: misi harian per profil per hari (poin yang realistis untuk builder/gatherer/raider →
+      tonggak → item) per tahap Markas.
+6.2 Laporan per tahap Markas (5 / 7 / 9) dan per profil:
+    - sisi bangun vs 2 j 32 m/hari (60% dari 4 j 14 m) dan sisi latih + rawat vs 60% porsinya,
+      dipisah sekali (dibagi waktu tahap) dan berulang;
+    - waktu ke Markas 6 (batas bawah 3 j 30 m untuk pengikut quest) dan Markas 10 vs acuan 11D;
+    - raider : gatherer (pendapatan dengan ramuan stamina setara serangan kamp tambahan; Penyintas
+      per hari) 0,8–1,2;
+    - porsi Pasar (≤ 15%) dan manfaat Penyintas (≥ 70% tersisa) dengan hadiah Penyintas quest;
+    - pengikut quest vs pengikut saran (≤ 2%).
+6.3 Dua atau tiga kandidat isi hadiah (mis. A "hemat", B "sedang", C "longgar"), termasuk
+    `speed_any_3h`/`speed_any_8h` di hadiah Bab dan tonggak 100, serta ramuan stamina. Kalau ramuan
+    mendorong raider > 1,2, kandidat menggantinya dengan paket sumber daya/percepatan bangun untuk
+    tonggak yang sama.
+6.3b Poin harian (keputusan 2026-12-10): 7 misi, bersama 30 + 25 + 15, raider 25 + 20, gatherer
+    25 + 20; profil murni mencapai 115 (100 tetap tercapai setelah melewatkan misi 15 poin), total 160
+    (rancangan awal: 6 misi, profil 105, total 155). Laporan 11E-3 WAJIB menunjukkan dampaknya ke
+    anggaran: seberapa sering profil builder/gatherer/raider mencapai tonggak 80 dan 100 dengan
+    aturan lama vs baru, dan item harian per hari (menit percepatan, ramuan) per tahap Markas.
+6.4 BERHENTI setelah laporan di BALANCING_REPORT.md + rekomendasi; tunggu pilihan (titik 2).
+
+
+7. UI (client)
+--------------
+  - `quests/QuestContext.tsx` (state dari `GET /api/quests`, socket `quests:changed`, klaim dengan
+    `newRequestKey`), `quests/questView.ts` (murni, diuji: sorotan K7, teks progres, tujuan "Pergi").
+  - Pelacak HUD `quests/QuestTracker.tsx` (slot `left`, di bawah Stamina): satu quest tersorot,
+    progres "2/3", tombol "Pergi" dan "Klaim", bisa dilipat (`useCollapsed`).
+  - Panel `quests/QuestDrawer.tsx` (Drawer, tombol "Misi" di HUD kiri dengan lencana jumlah yang bisa
+    diklaim): tab Bab (lore, daftar quest, hadiah Bab), Harian (misi, poin, bilah tonggak, "reset
+    dalam …" nyata + waktu game), Pencapaian (tingkat, progres, hadiah).
+  - Toast saat quest/misi selesai dan saat hadiah bisa diklaim.
+  - Ikon lewat manifest (`hudAssets`: quest, daily, achievement; placeholder `assets:placeholders`);
+    i18n ID/EN (judul, lore, tujuan dengan placeholder angka); uji 1280 px dan ±1000 px.
+
+
+8. BOT
+------
+  - Semua bot: `chooseClaims` (klaim semua hadiah yang tersedia, satu klaim per siklus).
+  - Builder: kalau quest tersorot = kartu saran yang dipilih `pickSuggestion`, ambil itu; selain
+    itu saran upgrade menang (tidak ada jalur lain).
+  - Raider/gatherer: misi harian mereka tercakup aktivitas biasa (kamp/latih/rawat, kumpul/Pasar);
+    tambahan kecil: pakai percepatan untuk misi percepatan kalau ada item yang tidak boros.
+  - Statistik `action:claim`, `state:daily_points`, `state:chapter`.
+  - Uji bot TIME_SCALE 60 (20 bot baru, 60 menit, dunia bersih, HANYA server uji): 0 error, tonggak
+    harian tercapai (raider dan gatherer), semua bot menyelesaikan Bab 1–3. Tidak menyentuh dony.
+
+
+9. PANEL DEV (`dev/DevQuestTools.tsx`)
+--------------------------------------
+  - Selesaikan / reset quest, buka Bab tertentu (`POST /api/dev/quests/...`).
+  - Reset misi harian, geser hari game (+1 hari: `POST /api/dev/game-day/advance`, menggeser
+    `GameClock.gameAnchor`; berdampak juga ke kuota Pasar, sesuai harapan).
+  - Lihat sumber progres per quest: daftar baris (laporan/ledger/log) yang dihitung
+    (`GET /api/dev/quests/:id/sources`). Semua endpoint dev diuji 404 di produksi.
+
+
+10. TEST (wajib dari brief + tambahan)
+--------------------------------------
+  - Evaluasi ulang dari nol (`rebuildProgress`) = hasil pembaruan bertahap (urutan event acak).
+  - Event hilang / restart: bus dimatikan, aktivitas terjadi, evaluasi saat login → sama.
+  - Quest hitungan tidak berlaku surut: baris sebelum `activatedAt` tidak dihitung.
+  - Misi harian: pemilihan deterministik; reset di batas `gameDayIndex` (TIME_SCALE 1/10/60, jangkar
+    ulang, catch-up panjang melewati beberapa hari); tonggak tak diklaim diberikan otomatis sekali.
+  - Idempotensi semua klaim (kunci sama, paralel P2002 diulang sekali, klaim otomatis + manual).
+  - Migrasi kota lama: tanpa hadiah untuk keadaan terpenuhi, aman dijalankan dua kali.
+  - Properti: raider murni dan gatherer murni bisa ≥ 100 poin untuk setiap hari/pemain/Markas.
+  - Evaluator murni per jenis tujuan; ActivityLog ditulis tepat sekali per penyelesaian (termasuk
+    percepatan dan selesai gratis).
+
+
+11. PENGUKURAN
+--------------
+  - Tick scheduler terlama + durasi evaluasi quest (metrik baru) di uji bot, sebelum 11E (ulang
+    pengukuran 11D yang bersih, HANYA server uji, tanpa beban lain di mesin) dan sesudah 11E.
+  - FPS kota dengan panel quest terbuka, panel browser terlihat (lihat K8).
+
+
+12. DOKUMEN
+-----------
+  GDD (mesin kemajuan, Bab 1–6, misi harian, Pencapaian, anggaran hadiah), CLAUDE.md (prinsip "data
+  tersimpan = sumber kebenaran, event = pemicu", cara menambah quest/misi/Pencapaian, ActivityLog),
+  TODO (tujuan dengan nama wilayah → v1.2, Pencapaian monster → v1.5, risiko pembersihan laporan),
+  CHANGELOG `[Unreleased]`.
+
+
+13. RISIKO
+----------
+  - Biaya evaluasi: hitungan membaca laporan/ledger sejak `activatedAt`. Indeks [playerId,
+    createdAt] sudah ada untuk Report/ItemOperation; tambah [cityId, createdAt] untuk ledger yang
+    belum. Pencapaian seumur akun membaca semua baris → cache + hitung ulang hanya baris setelah
+    titik cache terakhir (`countedUntil`), dengan `rebuildProgress` tetap tersedia.
+  - Pembersihan laporan di masa depan (sebelum online) akan memutus hitungan seumur akun: TODO
+    "Sebelum online" — simpan ringkasan per pemain sebelum menghapus laporan.
+  - Report `battle` dibuat dengan waktu proses catch-up (bukan waktu kejadian). Untuk batas hari,
+    selisihnya paling lama satu tick; dicatat.
+  - Pemilihan misi bergantung pada Markas tersimpan saat evaluasi pertama hari itu (K4).
+
+
+KEPUTUSAN YANG DIMINTA (titik 1)
+--------------------------------
+K1  Dipecah 11E-1 / 11E-2 / 11E-3, hadiah sementara sampai titik 2.
+K2  Tabel `ActivityLog` baru untuk bangun/latih/rawat yang selesai (ditulis di catchUpCity).
+K3  Bab berikutnya terbuka saat semua quest Bab sekarang SELESAI (tidak perlu diklaim dulu).
+K4  Misi harian dipilih dengan Markas saat evaluasi pertama hari itu (disimpan), 6 misi ±140 poin.
+K5  Hadiah = item + Penyintas saja; sumber daya lewat item paket.
+K6  Migrasi kota lama seperti bagian 5, dengan aturan WAJIB: Bab dilewati (tanpa hadiah) jika semua
+    quest wajib keadaannya terpenuhi; quest hitungan dan quest opsional Bab itu ikut ditandai migrated.
+K7  Urutan sorotan pelacak seperti 2.2.
+K8  FPS: panel Browser aplikasi yang terlihat (Anda menjaga panel tetap tampil saat diukur), atau
+    ditunda ke 11F seperti 11D.
+K9  Daftar Bab 1–6 dan target di bagian 2 (boleh diubah; angka target final setelah simulasi 2.2).

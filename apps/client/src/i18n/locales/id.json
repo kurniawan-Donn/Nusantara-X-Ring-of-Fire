@@ -241,7 +241,8 @@
     "speedup_blocked": "Percepatan tidak bisa dipakai.",
     "survivors_blocked": "Penugasan Penyintas tidak bisa dilakukan.",
     "preview_rate_limited": "Terlalu sering meminta perkiraan peluang. Tunggu sebentar.",
-    "market_blocked": "Tukar tidak bisa dilakukan sekarang."
+    "market_blocked": "Tukar tidak bisa dilakukan sekarang.",
+    "quest_blocked": "Hadiah misi tidak bisa diambil sekarang."
   },
   "buildings": {
     "hq": {
@@ -635,6 +636,18 @@
       "ledger": "Lihat ledger",
       "ledgerEmpty": "Ledger kosong.",
       "ledgerRow": "Hari {{day}}: {{amount}} {{from}} → {{received}} {{to}} (nilai {{value}}, biaya {{fee}})"
+    },
+    "quests": {
+      "title": "Misi",
+      "quest": "Misi aktif",
+      "chapter": "Bab",
+      "complete": "Selesaikan",
+      "sources": "Sumber data",
+      "openChapter": "Buka Bab",
+      "reset": "Reset misi",
+      "sourcesHead": "{{id}}: {{value}} / {{target}} sejak {{since}}",
+      "noRows": "Tidak ada baris yang dihitung.",
+      "row": "{{at}} · {{source}} · {{detail}}"
     }
   },
   "terrain": {
@@ -1247,7 +1260,10 @@
       "chest_open": "Isi peti: {{items}}",
       "resource_pack": "Paket sumber daya: {{items}}",
       "speedup": "Percepatan: {{items}}",
-      "dev": "Item dari Panel Dev: {{items}}"
+      "dev": "Item dari Panel Dev: {{items}}",
+      "quest": "Hadiah misi: {{items}}",
+      "daily": "Hadiah misi harian: {{items}}",
+      "achievement": "Hadiah pencapaian: {{items}}"
     },
     "staminaAdded": "+{{amount}} stamina. Sekarang {{value}}."
   },
@@ -1447,5 +1463,81 @@
     "quota_exceeded": "Melebihi kuota hari ini (sisa {{left}}). Maksimum {{max}} {{resource}}.",
     "warehouse_full": "Hasilnya tidak muat di Gudang. Maksimum {{max}} {{resource}}.",
     "too_small": "Jumlahnya terlalu kecil untuk menghasilkan apa pun."
+  },
+  "quests": {
+    "button": "Misi",
+    "title": "Misi",
+    "chapters": "Bab",
+    "chapterHeading": "Bab {{n}}: {{title}}",
+    "optional": "Opsional",
+    "claimed": "Hadiah sudah diambil",
+    "migrated": "Selesai sebelum misi ada (tanpa hadiah)",
+    "reward": "Hadiah: {{reward}}",
+    "rewardSurvivors": "{{count}} Penyintas",
+    "chapterReward": "Hadiah Bab:",
+    "chapterReady": "Semua misi wajib selesai. Ambil hadiah Bab.",
+    "chapterRule": "Selesaikan semua misi wajib untuk membuka Bab berikutnya. Misi opsional boleh dikerjakan kapan saja.",
+    "chapterDone": "{{title}} selesai: ambil hadiah Bab",
+    "go": "Pergi",
+    "claim": "Klaim",
+    "progress": "{{value}} / {{target}}",
+    "notYet": "Belum",
+    "met": "Terpenuhi",
+    "toast": {
+      "done": "Misi selesai ({{count}}). Buka Misi untuk mengambil hadiah."
+    },
+    "goal": {
+      "build_instance": "Bangun {{name}} #{{instance}}",
+      "building": "Naikkan {{name}} ke lv{{level}}",
+      "building_count": "{{count}} {{name}} lv{{level}} atau lebih",
+      "workers": "{{count}} Penyintas bekerja",
+      "alliance": "Bergabung atau membuat aliansi",
+      "zone_tier": "Pindahkan kota ke zona perang",
+      "camps_defeated": "Kalahkan {{count}} kamp Ash Walker",
+      "camps_defeated_level": "Kalahkan {{count}} kamp Ash Walker lv{{level}} atau lebih",
+      "gathered": "Kumpulkan {{amount}} sumber daya",
+      "material_gathered": "Kumpulkan Material Letusan {{count}}×",
+      "survivors_gained": "Dapatkan {{count}} Penyintas dari kamp atau kumpul",
+      "market_trades": "Tukar {{count}}× di Pasar Bara",
+      "upgrades_completed": "Selesaikan {{count}} upgrade bangunan",
+      "units_trained": "Latih {{count}} pasukan",
+      "units_healed": "Rawat {{count}} pasukan",
+      "speedup_minutes": "Gunakan percepatan {{minutes}} menit",
+      "build": "Bangun {{name}}"
+    },
+    "chapter": {
+      "c1": {
+        "title": "Keluar dari Bunker",
+        "lore": "Pintu bunker terbuka. Langit masih kelabu, tapi tanah abu di luar bisa ditanami. Bangun ladang dan tambang kedua, beri ruang bagi para penyintas yang datang."
+      },
+      "c2": {
+        "title": "Tanah Abu Bernapas",
+        "lore": "Ash Walker berkeliaran di dekat kota. Usir mereka, kumpulkan apa yang tersisa di padang abu, dan siapkan Gudang untuk musim yang lebih keras."
+      },
+      "c3": {
+        "title": "Tangan-Tangan Baru",
+        "lore": "Kabar tentang kota ini menyebar. Penyintas datang membawa keahlian, dan pedagang bara membuka lapaknya. Beri mereka pekerjaan dan tempat tinggal."
+      },
+      "c4": {
+        "title": "Seberang Selat",
+        "lore": "Di seberang selat tanahnya lebih kaya, tapi lebih berbahaya. Perkuat Rumah Sakit sebelum menyeberang, atau bertahanlah di tanah yang aman."
+      },
+      "c5": {
+        "title": "Bara Bersatu",
+        "lore": "Tidak ada kota yang bertahan sendirian lama. Bersekutu, rawat yang terluka, dan percepat pembangunan sebelum gunung bangun lagi."
+      },
+      "c6": {
+        "title": "Bayang Tambora",
+        "lore": "Kaldera besar bergemuruh di kejauhan. Siapkan ladang, Pondok, dan Markas tertinggi untuk menghadapi letusan berikutnya."
+      }
+    }
+  },
+  "questBlocked": {
+    "unknown": "Misi tidak dikenal.",
+    "locked": "Bab ini belum terbuka.",
+    "not_done": "Misi belum selesai.",
+    "already_claimed": "Hadiah sudah diambil.",
+    "migrated_no_reward": "Misi ini sudah selesai sebelum fitur misi ada, jadi tanpa hadiah.",
+    "lodge_full": "Pondok penuh: naikkan Pondok untuk menerima hadiah ini."
   }
 }

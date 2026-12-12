@@ -158,7 +158,7 @@ export async function resolveAttack(db: Db, m: MarchRecord, at: Date, ctx: March
       reward,
       items,
       survivors,
-    });
+    }, at);
     await returnAfterBattle(db, m, at, result.attacker.remaining, attackerSplit.wounded, reward ?? EMPTY, ctx);
     out.complete(m.playerId, { kind: 'march', event: won ? 'battle_won' : 'battle_lost', marchKind: 'attack', target });
     return;

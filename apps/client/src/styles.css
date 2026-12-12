@@ -2303,3 +2303,91 @@ body {
   border-style: solid;
   border-color: #d9822b;
 }
+
+/* ---- Quests (Phase 11E) ---- */
+.quest-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid #c8a060;
+  border-radius: 6px;
+  background: rgba(200, 160, 96, 0.08);
+}
+
+.quest-tracker-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.quest-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quest-chapters {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.quest-chapter-tab {
+  min-width: 28px;
+}
+
+.quest-chapter-claimed,
+.quest-chapter-migrated {
+  opacity: 0.7;
+}
+
+.quest-lore {
+  font-style: italic;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.quest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quest-item {
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.quest-item.quest-done {
+  border-color: #7fd36b;
+}
+
+.quest-item.quest-claimed,
+.quest-item.quest-migrated {
+  opacity: 0.6;
+}
+
+.quest-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quest-optional {
+  background: #5a5a6a;
+}
+
+.quest-chapter-reward {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}

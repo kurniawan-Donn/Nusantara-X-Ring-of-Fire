@@ -49,6 +49,10 @@ model Player {
   itemOperations   ItemOperation[]
   /// Inventory last opened: items granted after it count for the badge.
   inventorySeenAt  DateTime?
+  /// Phase 11E: completed builds/training/healing (count goals) and quest/chapter state.
+  activities       ActivityLog[]
+  questStates      QuestState[]
+  chapterStates    ChapterState[]
 }
 
 model City {
@@ -551,6 +555,7 @@ model MarketTrade {
 
   @@unique([cityId, idempotencyKey])
   @@index([cityId, gameDay])
+  @@index([cityId, createdAt])
 }
 
 /// Phase 11D: the continuous game clock (one row, id 1): gameNow = gameAnchor + (now − realAnchor) × timeScale.
@@ -560,4 +565,55 @@ model GameClock {
   realAnchor  DateTime
   gameAnchor  DateTime
   timeScale   Float
+}
+
+/// Phase 11E (decision K2): completed builds, training and healing, written by catchUpCity in the same
+/// transaction as the completion (queue rows are deleted when done). A stored source for count goals.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  cityId    String
+  /// building_completed | training_completed | healing_completed
+  kind      String
+  /// BuildingKey, or the unit type ("mixed" for a healing batch).
+  key       String
+  level     Int?
+  count     Int      @default(1)
+  /// Completion time (the queue's endsAt).
+  at        DateTime
+
+  @@index([playerId, at])
+}
+
+/// Phase 11E: a player's quest. `activatedAt` anchors count goals (rows before it never count);
+/// `progress` is only a cache rebuilt from the stored sources.
+model QuestState {
+  id          String    @id @default(cuid())
+  playerId    String
+  player      Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  questId     String
+  chapterId   String
+  activatedAt DateTime
+  completedAt DateTime?
+  claimedAt   DateTime?
+  /// Done before 11E (old city): no reward.
+  migrated    Boolean   @default(false)
+  progress    Float     @default(0)
+
+  @@unique([playerId, questId])
+}
+
+/// Phase 11E: a player's chapter (open, complete = every required quest done, claimed).
+model ChapterState {
+  id          String    @id @default(cuid())
+  playerId    String
+  player      Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  chapterId   String
+  openedAt    DateTime
+  completedAt DateTime?
+  claimedAt   DateTime?
+  migrated    Boolean   @default(false)
+
+  @@unique([playerId, chapterId])
 }

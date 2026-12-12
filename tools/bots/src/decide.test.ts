@@ -26,6 +26,8 @@ import {
   isEruptionDanger,
   precheckMarch,
   UPGRADE_PRIORITY,
+  chooseClaim,
+  questTrainingNeed,
 } from './decide';
 
 const world = generateWorld();
@@ -389,5 +391,31 @@ describe('Ember Market (Phase 11D)', () => {
     const at = (hq: number, market: number) => city({ buildings: buildings({ hq, warehouse: hq, ember_market: market, ash_farm: 1 }) });
     expect(chooseMarketUpgrade(at(6, 3), rich)).toMatchObject({ key: 'ember_market' });
     expect(chooseMarketUpgrade(at(6, 4), rich)).toBeNull();
+  });
+});
+
+describe('chooseClaim (11E)', () => {
+  const view = {
+    chapters: [{ id: 'c1', status: 'complete' as const, openedAt: null }],
+    quests: [
+      { id: 'c1_hq_3', chapterId: 'c1', status: 'claimed' as const, value: 3, target: 3, activatedAt: '' },
+      { id: 'c1_lodge_2', chapterId: 'c1', status: 'done' as const, value: 2, target: 2, activatedAt: '' },
+    ],
+    claimable: 2,
+  };
+  it('claims done quests first, then the complete chapter, skipping refused ones', () => {
+    expect(chooseClaim(view)).toEqual({ kind: 'quest', id: 'c1_lodge_2' });
+    expect(chooseClaim(view, new Set(['quest:c1_lodge_2']))).toEqual({ kind: 'chapter', id: 'c1' });
+    expect(chooseClaim(view, new Set(['quest:c1_lodge_2', 'chapter:c1']))).toBeNull();
+    expect(chooseClaim(null)).toBeNull();
+  });
+});
+
+describe('questTrainingNeed (11E)', () => {
+  it('is what a required training quest still needs, 0 otherwise', () => {
+    const view = (status: 'active' | 'done', value: number) => ({ chapters: [], quests: [{ id: 'c2_train_100', chapterId: 'c2', status, value, target: 100, activatedAt: '' }], claimable: 0 });
+    expect(questTrainingNeed(view('active', 30))).toBe(70);
+    expect(questTrainingNeed(view('done', 100))).toBe(0);
+    expect(questTrainingNeed(null)).toBe(0);
   });
 });

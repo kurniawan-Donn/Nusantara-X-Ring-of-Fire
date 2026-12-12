@@ -3,6 +3,7 @@ import type { AllianceChangedEvent, AllianceMessage } from './alliance';
 import type { IncomingAttackEvent, WorldFogEvent } from './march';
 import type { EruptionChangedEvent } from './eruption';
 import type { InventoryChangedEvent } from './items';
+import type { QuestsChangedEvent } from './quests';
 
 /** Events the server pushes to clients. */
 export interface ServerToClientEvents {
@@ -21,6 +22,8 @@ export interface ServerToClientEvents {
   'eruption:changed': (payload: EruptionChangedEvent) => void;
   /** Items added or used (Phase 11B-1): refresh the inventory and its badge. */
   'inventory:changed': (payload: InventoryChangedEvent) => void;
+  /** Quests/chapters became done or claimable (Phase 11E): refetch GET /api/quests. */
+  'quests:changed': (payload: QuestsChangedEvent) => void;
 }
 
 /** Events (intents) clients send to the server. */

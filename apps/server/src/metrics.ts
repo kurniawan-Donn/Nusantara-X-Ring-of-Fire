@@ -54,6 +54,8 @@ export class ServerMetrics {
   /** Parts of a scheduler tick: march events + fog, respawns, city queues. */
   phases = { marches: new DurationStats(), respawns: new DurationStats(), cities: new DurationStats() };
   slowTicks = 0;
+  /** Phase 11E: quest evaluations (debounced per player). */
+  questEval = new DurationStats();
 
   recordRequest(now = Date.now()): void {
     this.requests.push(now);
@@ -71,6 +73,7 @@ export class ServerMetrics {
     this.tick = new DurationStats();
     this.phases = { marches: new DurationStats(), respawns: new DurationStats(), cities: new DurationStats() };
     this.slowTicks = 0;
+    this.questEval = new DurationStats();
   }
 }
 

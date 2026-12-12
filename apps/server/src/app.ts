@@ -23,6 +23,8 @@ import { registerMigrationRoutes } from './routes/migration';
 import { registerItemRoutes } from './items/routes';
 import { registerWorldRoutes } from './routes/world';
 import { playerRoom } from './socket';
+import { createQuestRefresher, type QuestRefresher } from './quests/refresh';
+import { registerDevQuestRoutes, registerQuestRoutes } from './quests/routes';
 
 export interface AppDeps {
   prisma: PrismaClient;
@@ -64,6 +66,8 @@ declare module 'fastify' {
     scheduler: UpgradeScheduler;
     /** Phase 11C: in-process game events for 11E (emitted after commit, not stored). */
     gameEvents: GameEventBus;
+    /** Phase 11E: debounced quest re-evaluation per player (triggers only; progress comes from stored data). */
+    questRefresh: QuestRefresher;
   }
 }
 
@@ -77,8 +81,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await registerSession(app, { jwtSecret: deps.jwtSecret, secureCookies: deps.secureCookies ?? false });
 
   app.decorate('gameEvents', new GameEventBus());
+  app.decorate(
+    'questRefresh',
+    createQuestRefresher({ prisma: deps.prisma, now, emit: (playerId, event) => app.io?.to(playerRoom(playerId)).emit('quests:changed', event), log: app.log }),
+  );
+  // Every game event (and every city push below) only schedules a quest check for that player.
+  app.gameEvents.on((event) => app.questRefresh.schedule(event.playerId));
+  app.addHook('onClose', async () => app.questRefresh.stop());
   app.decorate('notifyPlayer', (playerId: string, event: CityUpdatedEvent) => {
     app.io?.to(playerRoom(playerId)).emit('city:updated', event);
+    app.questRefresh.schedule(playerId);
     // Every city:updated push passes here (requests and scheduler), after the commit.
     for (const e of eventsFromCompleted(playerId, event.completed)) app.gameEvents.emit(e);
   });
@@ -154,10 +166,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   registerItemRoutes(app, cityDeps);
   registerSurvivorRoutes(app, cityDeps);
   registerMarketRoutes(app, cityDeps);
+  registerQuestRoutes(app, cityDeps);
   if (deps.devTools) {
     registerDevRoutes(app, { ...cityDeps, passwords });
     registerDevSurvivorRoutes(app, cityDeps);
     registerDevMarketRoutes(app, cityDeps);
+    registerDevQuestRoutes(app, cityDeps);
     app.log.warn('Developer endpoints enabled under /api/dev (NODE_ENV=development)');
   }
 

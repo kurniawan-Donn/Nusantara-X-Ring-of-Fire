@@ -6,6 +6,12 @@ import {
   cityEconomy,
   ECONOMY,
   isPlotOpen,
+  CHAPTERS,
+  goalProgress,
+  isStateGoal,
+  questMatchesCard,
+  trackedQuest,
+  type QuestDef,
   levelOf,
   PRODUCTION_BUILDING_KEYS,
   RESOURCE_KEYS,
@@ -28,7 +34,8 @@ import {
   tradeAmountFor,
   type MarketParams,
   cardAllowed,
-  type RECOMMEND,
+  RECOMMEND,
+  type Recommendation,
   SURVIVORS,
   type AutoAssignPriority,
   type ItemStack,
@@ -106,7 +113,12 @@ export interface QueueSimOptions {
    * it — the first affordable card, anything but the HQ only from what the next HQ does not need, as
    * the builder bot; with nothing affordable it waits for the top card).
    */
-  picker?: 'diligent' | 'suggestions';
+  /**
+   * 'suggestions' = the 11C-UI follower; 'quests' (Phase 11E) = the same, but the card that advances
+   * the quest the HUD tracker highlights (trackedQuest) is taken first, and a highlighted building
+   * quest no card offers is built anyway (its "Pergi"). Count/activity quests are assumed done.
+   */
+  picker?: 'diligent' | 'suggestions' | 'quests';
   /** What-if suggestion scores for the follower (default: config/recommend.ts). */
   recommendScores?: Partial<Record<keyof typeof RECOMMEND.scores, number>>;
   /**
@@ -453,6 +465,37 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     marketStats.soldValue += s.amount * m.params.values[s.from];
     return true;
   };
+  /**
+   * Phase 11E quest follower: follows the suggestion cards (the tracker highlights the quest the top
+   * card advances), and when no card can start now it uses the idle slot for the highlighted
+   * building quest that no card offers (its "Pergi"), if affordable now. Chapter = the first one
+   * whose required state goals are not all met (count goals assumed done).
+   */
+  const questIdlePick = (suggestions: readonly Recommendation[], busy: ReadonlySet<string>): Pick | null => {
+    const state = {
+      buildings: buildings.map((b) => ({ key: b.key, plotId: b.plotId, level: b.level, workers: workers.get(b.id) ?? 0 })),
+      zone: 'lombok_west' as const,
+      inAlliance: false,
+    };
+    const met = (q: QuestDef) => !isStateGoal(q.goal) || goalProgress(q.goal, state, [], 0).done;
+    const chapter = CHAPTERS.find((c) => c.quests.some((q) => q.required && !met(q)));
+    if (!chapter) return null;
+    const card = (r: Recommendation) => ({ plotId: r.plotId, key: r.key, toLevel: r.toLevel });
+    const open = chapter.quests.filter((q) => !met(q) && (q.goal.kind === 'building' || q.goal.kind === 'building_count'));
+    const unoffered = open.filter((q) => !suggestions.some((r) => questMatchesCard(q, card(r))));
+    const tracked = trackedQuest(unoffered, null, []);
+    if (!tracked) return null;
+    const g = tracked.goal;
+    if (g.kind !== 'building' && g.kind !== 'building_count') return null;
+    const target = g.kind === 'building' ? g.level : g.minLevel;
+    const hq = levelOf(buildings, 'hq');
+    const own = buildings
+      .filter((b) => b.key === g.key && (g.kind !== 'building' || !g.plotId || b.plotId === g.plotId) && b.level < target && !busy.has(b.plotId))
+      .sort((a, b) => a.level - b.level)[0];
+    if (!own || g.key === 'hq' || own.level + 1 > hq) return null;
+    const cost = costOf(g.key, own.level + 1);
+    return RESOURCE_KEYS.every((r) => amounts[r] + EPS >= cost[r]) ? { plotId: own.plotId, key: g.key, toLevel: own.level + 1 } : null;
+  };
   /** Phase 11C-UI follower: the shared suggestions with the bot's HQ saving rule. */
   const suggestionPick = (
     busy: ReadonlySet<string>,
@@ -478,6 +521,10 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       income,
       hqSlot ? { hqRemainingMs: hqSlot.endsAt - t, durationMs: (r) => duration(r.key, r.toLevel) } : undefined,
     );
+    if (options.picker === 'quests' && (!chosen || chosen.wait)) {
+      const quest = questIdlePick(suggestions, busy);
+      if (quest) return { pick: quest, wait: false };
+    }
     if (chosen) return { pick: toPick(suggestions[chosen.index]!), wait: chosen.wait };
     // Every allowed card waits longer than the limit: wait for the first one that can be paid at all.
     for (let k = 0; k < suggestions.length; k++) {
@@ -640,7 +687,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       const busy = new Set(slots.filter((s): s is Slot => s !== null).map((s) => s.step.plotId));
       let pick: Pick | null;
       let wait = false;
-      if (options.picker === 'suggestions') {
+      if (options.picker === 'suggestions' || options.picker === 'quests') {
         const chosen = suggestionPick(busy, rates, economy.capacity, gather);
         pick = chosen?.pick ?? null;
         wait = chosen?.wait ?? false;
@@ -665,7 +712,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     if (slots.some((s) => s !== null && freeDue(s))) continue;
     // Phase 11D: a Market trade for the waited pick, then place it at once.
     ratesNow = rates;
-    if (options.picker === 'suggestions' ? followerTrade(rates, economy.capacity) : pending && !pendingNeed && tryTrade(pending, economy.capacity)) continue;
+    if (options.picker === 'suggestions' || options.picker === 'quests' ? followerTrade(rates, economy.capacity) : pending && !pendingNeed && tryTrade(pending, economy.capacity)) continue;
 
     const nextEnd = Math.min(...slots.map((s) => (s ? readyAt(s) : Infinity)));
     const affordAt = pending ? t + timeToAfford(amounts, rates, economy.capacity, pendingNeed ?? costOf(pending.key, pending.toLevel), gather) : Infinity;

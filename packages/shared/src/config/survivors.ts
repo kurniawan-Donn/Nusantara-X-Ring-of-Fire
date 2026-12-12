@@ -49,7 +49,7 @@ export const SURVIVORS = {
   update: { lodgeLevel: 1, survivors: 4, grantKey: 'update_v1_1_survivors' },
 } as const;
 
-export const SURVIVOR_SOURCES = ['natural', 'camp', 'gather', 'quest', 'update', 'dev'] as const;
+export const SURVIVOR_SOURCES = ['natural', 'camp', 'gather', 'quest', 'achievement', 'update', 'dev'] as const;
 export type SurvivorSource = (typeof SURVIVOR_SOURCES)[number];
 
 /**
