@@ -1,5 +1,7 @@
 # Spesifikasi aset kota — Nusantara X: Ring of Fire
 
+Gaya visual (palet, material, varian level, siluet) ada di `docs/ART_GUIDE.md`.
+
 Dokumen acuan untuk semua gambar kota (Fase 11A-2) dan untuk script render Blender (11A-3). Kode tidak perlu diubah selama file mengikuti spesifikasi ini: **mengganti aset = mengganti file**. Cara merender ada di `docs/ASSET_PIPELINE.md`; angka render (kamera, cahaya, palet) tersimpan sebagai data di `tools/render/src/spec.ts`.
 
 - Daftar file dan angka per entri ada di `apps/client/src/assets/manifest.ts` (`cityAssets`). Itu satu-satunya tempat path aset ditulis.
@@ -167,7 +169,7 @@ Garis grid **tidak** digambar di latar. Garis grid digambar scene dan hanya munc
 | Ikon | `icons/<jenis>@2x.png` |
 | Latar | `background/bg_<kolom>_<baris>@2x.webp` (placeholder: `.png`) |
 
-Kunci bangunan: `hq`, `ash_farm`, `obsidian_mine`, `sulfur_refinery`, `geothermal_well`, `warehouse`, `barracks`, `field_hospital`. Kunci reruntuhan: `FUTURE_BUILDING_KEYS` di `packages/shared/src/config/cityLayout.ts`.
+Kunci bangunan: `hq`, `ash_farm`, `obsidian_mine`, `sulfur_refinery`, `geothermal_well`, `warehouse`, `barracks`, `field_hospital`, `survivor_lodge`, `ember_market` (`BUILDING_KEYS` di shared). Kunci reruntuhan: `FUTURE_BUILDING_KEYS` di `packages/shared/src/config/cityLayout.ts`.
 
 ## 8. Menambah atau mengganti aset
 

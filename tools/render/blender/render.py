@@ -25,6 +25,7 @@ import bpy  # noqa: E402
 
 import nx  # noqa: E402
 import nx_ground  # noqa: E402
+import nx_shapes  # noqa: E402
 
 
 def parse_args():
@@ -86,6 +87,12 @@ def build_recipe(spec, recipe, src):
     materials = {}
     for n, item in enumerate(recipe["items"]):
         copies = item.get("copies") or [{"at": item.get("at", [0, 0]), "rot": item.get("rot", 0)}]
+        if "shape" in item:
+            # Procedural shape (Fase Aset-0, blender/nx_shapes.py); the seed keeps jitter reproducible.
+            for k, copy in enumerate(copies):
+                objects.extend(nx_shapes.build_shape(spec, item, copy, f"shape_{n}_{k}", f"{recipe['name']}:{n}:{k}"))
+            materials[f"shape:{n}:{item['shape']}"] = item.get("color", "stone") + (" (emit)" if item.get("emit") else "")
+            continue
         for k, copy in enumerate(copies):
             imported = nx.import_model(os.path.join(src, item["model"]))
             root = nx.group(imported, f"item_{n}_{k}")
@@ -114,7 +121,15 @@ def build_recipe(spec, recipe, src):
 def job_inspect(spec, out, recipe, src):
     nx.reset_scene()
     report = {}
-    for item in recipe["items"]:
+    for n, item in enumerate(recipe["items"]):
+        if "shape" in item:
+            copies = item.get("copies") or [{"at": item.get("at", [0, 0]), "rot": item.get("rot", 0)}]
+            built = nx_shapes.build_shape(spec, item, copies[0], f"shape_{n}", f"{recipe['name']}:{n}:0")
+            lo, hi = nx.world_bbox(built)
+            report[f"shape:{n}:{item['shape']}"] = {"size": [round(hi.x - lo.x, 3), round(hi.y - lo.y, 3), round(hi.z - lo.z, 3)], "copies": len(copies)}
+            for o in built:
+                bpy.data.objects.remove(o, do_unlink=True)
+            continue
         imported = nx.import_model(os.path.join(src, item["model"]))
         bpy.context.view_layer.update()
         lo, hi = nx.world_bbox(imported)

@@ -201,40 +201,70 @@
       "source": "placeholder"
     },
     "cityart.b.hq.1": {
-      "height": 171,
+      "height": 185,
       "box": {
-        "x0": 109,
-        "y0": 213,
-        "x1": 456,
-        "y1": 484
+        "x0": 119,
+        "y0": 199,
+        "x1": 386,
+        "y1": 465
       },
       "borderAlpha": 0,
-      "halo": 0,
-      "source": "placeholder"
+      "halo": 0.0014,
+      "shadow": {
+        "box": {
+          "x0": 119,
+          "y0": 318,
+          "x1": 386,
+          "y1": 465
+        },
+        "dx": 67.5,
+        "dy": 50.9
+      },
+      "source": "hq_lv1-3 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.hq.4": {
-      "height": 244,
+      "height": 232,
       "box": {
-        "x0": 109,
-        "y0": 140,
-        "x1": 498,
-        "y1": 505
+        "x0": 120,
+        "y0": 152,
+        "x1": 404,
+        "y1": 461
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 120,
+          "y0": 316,
+          "x1": 405,
+          "y1": 462
+        },
+        "dx": 82.2,
+        "dy": 53.6
+      },
+      "source": "hq_lv4-6 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.hq.7": {
-      "height": 331,
+      "height": 303,
       "box": {
-        "x0": 93,
-        "y0": 53,
-        "x1": 471,
-        "y1": 491
+        "x0": 121,
+        "y0": 81,
+        "x1": 429,
+        "y1": 471
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 121,
+          "y0": 316,
+          "x1": 435,
+          "y1": 473
+        },
+        "dx": 83.3,
+        "dy": 59
+      },
+      "source": "hq_lv7-10 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.obsidian_mine.1": {
       "height": 111,

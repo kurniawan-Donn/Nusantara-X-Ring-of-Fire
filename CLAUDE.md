@@ -589,6 +589,12 @@ Pencapaian dan anggaran hadiah (Fase 11E-3):
 - **Client:** tab "Pencapaian" (`quests/AchievementPanel.tsx`), teks `quests.achv.<id>.title|goal`. **Bot:** `chooseClaim` mengklaim tingkat terendah setelah quest dan Bab.
 - **Anggaran hadiah:** `tools/balance/src/rewards11e.ts` (kandidat A/B/C, kumulatif nominal + simulasi kemajuan dengan `items.grantsAtHq`), bagian laporan "Fase 11E-3". **Kandidat B sedang dipilih 2026-12-12:** tonggak harian = B (ramuan stamina di tonggak 80), hadiah sekali quest/Bab/Pencapaian = angka sementara dibagi dua per item. Test `rewards11e.test.ts`: B mengikuti acuan dalam derau simulasi (4%).
 
+Arah visual dan Markas Kaldera (Fase Aset-0):
+- **Dokumen:** `docs/ART_GUIDE.md` (palet, material, detail, tiga varian, arah per bangunan, aturan siluet, inventaris model + daftar periksa CC0 paket baru, acuan gaya Markas §11: meru dan punden berundak) dan `docs/ICON_PROMPTS.md` (templat prompt gambar AI untuk ikon 2D Aset-3). Urutan produksi aset dan 11F sesudahnya ada di `docs/TODO.md` § "Produksi aset kota".
+- **Resep bentuk prosedural:** item resep `shape` (`ring`, `cylinder`, `box`, `gable`, `sphere`; `tools/render/blender/nx_shapes.py`) dan `emit` (material emisi, hanya lv7–10, tidak di tepi siluet). `validateRecipe` (`tools/render/src/recipe.ts`) dijalankan sebelum render dan diuji untuk semua resep di `recipes/`. Warna palet baru ada di `spec.ts` (`ijuk`, `tuff`, `basalt`, `glow_ember`, `obsidian_glass`, …).
+- **Lembar kontak:** `npm run render:contact -- [--out file.png] [png atau kunci…]` (`contact.ts` murni + `contactMain.ts`), berisi warna di atas tanah dan siluet hitam di zoom terjauh. Path relatif dihitung dari folder tempat npm dijalankan (`INIT_CWD`).
+- **Markas:** resep `hq_lv1-3/4-6/7-10.json` (kunci `cityart.b.hq.1/4/7`), gerbang menghadap selatan (`gap: [90, …]`). Dua resep dengan kunci yang sama dalam satu tag saling menimpa di `out/`, jadi pakai tag terpisah untuk membandingkan versi.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -623,3 +629,9 @@ Pencapaian dan anggaran hadiah (Fase 11E-3):
     - [x] Fase 11E-1 — Mesin kemajuan, Bab 1–6, pelacak dan panel, migrasi kota lama (hadiah sementara)
     - [x] Fase 11E-2 — Misi harian (hadiah tonggak sementara sampai 11E-3)
     - [x] Fase 11E-3 — Pencapaian dan anggaran hadiah (kandidat B sedang)
+  - [ ] Produksi aset kota (sebelum 11F)
+    - [x] Fase Aset-0 — Arah visual (ART_GUIDE), prompt ikon, Markas Kaldera sebagai acuan gaya
+    - [ ] Fase Aset-1 — Bangunan produksi
+    - [ ] Fase Aset-2 — Bangunan lain dan perancah
+    - [ ] Fase Aset-3 — Tanah kota dan ikon 2D
+  - [ ] Fase 11F — Persiapan rilis v1.1.0 (FPS, stabilitas)

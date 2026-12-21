@@ -110,6 +110,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Alat render aset kota untuk pengembang: `npm run render:assets` (Blender), `npm run render:compare`, panduan di `docs/ASSET_PIPELINE.md`, dan kredit model CC0 di `docs/ASSET_CREDITS.md`.
 
 ### Diubah
+- Gambar baru Markas Kaldera untuk tiga rentang level: kamp darurat dengan menara jaga (lv1–3), benteng tufa dengan menara beratap tumpang ijuk (lv4–6), dan benteng andesit berundak dengan sela bara dan atap kaca obsidian (lv7–10). Gerbang menghadap jalan selatan.
 - Peta jalan versi diperbarui: militer baru, Tembok, dan Menara Pengintai di v1.3, riset v1.4, Kedutaan v1.5, Balai Pahlawan v1.6. Keterangan reruntuhan di kota mengikuti nomor versi baru.
 - Laporan intai kota kini mencatat kota yang diintai, sehingga peluang menang hanya memakai laporan untuk kota yang sama.
 - Membatalkan antrean bangun kini per antrean. Percepatan yang sudah dipakai tidak dikembalikan; sumber daya tetap kembali 50%.

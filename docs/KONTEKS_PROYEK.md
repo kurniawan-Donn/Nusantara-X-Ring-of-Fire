@@ -38,7 +38,7 @@ Dokumen acuan lengkap ada di repository: `CLAUDE.md`, `docs/GDD.md`, `docs/TODO.
 
 | Versi | Fokus | Isi utama (rancangan awal) |
 |---|---|---|
-| **v1.1** (berjalan) | Kota lebih dalam | 11A, 11B, 11C (+ 11C-UI bantuan keputusan) selesai; berikutnya Pasar Bara (11D), quest bertahap dan misi harian (11E), persiapan rilis v1.1.0 (11F) |
+| **v1.1** (berjalan) | Kota lebih dalam | 11A–11E selesai (plot kota, item dan percepatan, Penyintas, bantuan keputusan, Pasar Bara, quest/misi harian/Pencapaian); berikutnya **produksi aset kota** (Aset-0 selesai 2026-12-22; Aset-1 sampai Aset-3), lalu persiapan rilis v1.1.0 (11F) |
 | v1.2 | Peta dunia | Perluasan dan visual peta dunia, kapasitas zona migrasi (wajib sebelum online) |
 | v1.3 | Militer baru + pertahanan | Kavaleri, Pemanah, Tombak; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai; Tembok |
 | v1.4 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
@@ -74,5 +74,11 @@ Dokumen acuan lengkap ada di repository: `CLAUDE.md`, `docs/GDD.md`, `docs/TODO.
 
 ## 8. Langkah berikutnya
 
-1. **Uji coba alur aset (prototipe kecil):** satu atau dua model 3D gratis (misalnya satu bangunan dan satu unit) dirender lewat script Blender, lalu dipasang menggantikan placeholder lewat manifest. Tujuannya membuktikan alur dan gaya sebelum produksi aset dalam jumlah besar.
-2. **Desain v1.1 (Kota lebih dalam):** rinci sistem Penyintas, daftar bangunan baru dan fungsinya, antrean kedua, item percepatan, quest dan misi harian, lalu tuangkan ke GDD dan susun prompt per fase.
+**Produksi aset kota sebelum 11F (keputusan 2026-12-22).** Alur aset Blender sudah terbukti di Fase 11A-3 (`docs/ASSET_PIPELINE.md`). Urutannya:
+
+1. **Aset-0:** panduan gaya (`docs/ART_GUIDE.md`), inventaris model, templat prompt ikon 2D, dan Markas Kaldera (3 varian level) sebagai acuan gaya. **Selesai 2026-12-22** (gerbang menghadap selatan; meru dan punden berundak sebagai ciri yang diulang, ART_GUIDE §11).
+2. **Aset-1:** Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal.
+3. **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan, perancah.
+4. **Aset-3:** tanah kota dan ikon 2D.
+
+Pasukan (v1.3) dan peta dunia (v1.2) tidak termasuk. **11F (termasuk pengukuran FPS kota dan peta) dikerjakan setelah aset selesai**, lalu rilis v1.1.0.

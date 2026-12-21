@@ -1,0 +1,353 @@
+{
+ "name": "hq_lv4-6",
+ "key": "cityart.b.hq.4",
+ "note": "Markas Kaldera level 4-6 (3×3), kokoh: tembok berundak, cincin tengah, keep batu beratap curam. Gerbang menghadap south (90°). Fase Aset-0, docs/ART_GUIDE.md.",
+ "items": [
+  {
+   "shape": "cylinder",
+   "r": 1.44,
+   "h": 0.03,
+   "seg": 24,
+   "color": "stone_dark"
+  },
+  {
+   "shape": "ring",
+   "r": [
+    1.08,
+    1.47
+   ],
+   "h": 0.26,
+   "seg": 32,
+   "gap": [
+    90,
+    30
+   ],
+   "taper": 0.16,
+   "jitter": 0.05,
+   "color": "basalt"
+  },
+  {
+   "shape": "ring",
+   "r": [
+    1.14,
+    1.32
+   ],
+   "h": 0.28,
+   "z": 0.2,
+   "seg": 32,
+   "gap": [
+    90,
+    30
+   ],
+   "taper": 0.02,
+   "color": "tuff",
+   "merlons": {
+    "count": 14,
+    "size": 0.09,
+    "h": 0.09
+   }
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.26,
+    0.26
+   ],
+   "h": 0.74,
+   "taper": 0.02,
+   "color": "tuff",
+   "copies": [
+    {
+     "at": [
+      0.41,
+      1.191
+     ],
+     "rot": -90
+    },
+    {
+     "at": [
+      -0.41,
+      1.191
+     ],
+     "rot": -90
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.22,
+   "h": 0.1364,
+   "seg": 4,
+   "top": 0.0924,
+   "color": "ijuk",
+   "z": 0.74,
+   "rot": 45,
+   "at": [
+    0.41,
+    1.191
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.0924,
+   "h": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "z": 0.838,
+   "rot": 45,
+   "at": [
+    0.41,
+    1.191
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.1606,
+   "h": 0.099572,
+   "seg": 4,
+   "top": 0.019271999999999997,
+   "tip": 0.06,
+   "color": "ijuk",
+   "z": 0.908,
+   "rot": 45,
+   "at": [
+    0.41,
+    1.191
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.22,
+   "h": 0.1364,
+   "seg": 4,
+   "top": 0.0924,
+   "color": "ijuk",
+   "z": 0.74,
+   "rot": 45,
+   "at": [
+    -0.41,
+    1.191
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.0924,
+   "h": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "z": 0.838,
+   "rot": 45,
+   "at": [
+    -0.41,
+    1.191
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.1606,
+   "h": 0.099572,
+   "seg": 4,
+   "top": 0.019271999999999997,
+   "tip": 0.06,
+   "color": "ijuk",
+   "z": 0.908,
+   "rot": 45,
+   "at": [
+    -0.41,
+    1.191
+   ]
+  },
+  {
+   "shape": "ring",
+   "r": [
+    0.62,
+    0.95
+   ],
+   "h": 1.1,
+   "seg": 28,
+   "gap": [
+    90,
+    34
+   ],
+   "taper": 0.05,
+   "color": "tuff",
+   "merlons": {
+    "count": 12,
+    "size": 0.08,
+    "h": 0.08
+   }
+  },
+  {
+   "shape": "ring",
+   "r": [
+    0.6,
+    0.97
+   ],
+   "h": 0.14,
+   "seg": 28,
+   "gap": [
+    90,
+    34
+   ],
+   "color": "basalt"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.3,
+    0.9
+   ],
+   "h": 0.06,
+   "color": "basalt",
+   "at": [
+    0.0,
+    1.05
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.42,
+   "h": 1.95,
+   "seg": 8,
+   "top": 0.38,
+   "color": "tuff"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.45,
+   "h": 0.1,
+   "seg": 8,
+   "color": "wood_dark",
+   "z": 1.95
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.6,
+   "h": 0.372,
+   "seg": 8,
+   "top": 0.252,
+   "color": "ijuk",
+   "z": 2.05
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.252,
+   "h": 0.07,
+   "seg": 8,
+   "color": "wood_dark",
+   "z": 2.318
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.438,
+   "h": 0.27156,
+   "seg": 8,
+   "top": 0.18395999999999998,
+   "color": "ijuk",
+   "z": 2.388
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.18395999999999998,
+   "h": 0.07,
+   "seg": 8,
+   "color": "wood_dark",
+   "z": 2.583
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.27599999999999997,
+   "h": 0.17111999999999997,
+   "seg": 8,
+   "top": 0.03312,
+   "tip": 0.14,
+   "color": "ijuk",
+   "z": 2.653
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.1,
+    0.03
+   ],
+   "h": 0.22,
+   "color": "glow_ember",
+   "emit": 1.6,
+   "copies": [
+    {
+     "at": [
+      0.0,
+      0.41
+     ],
+     "z": 1.3,
+     "rot": 0
+    },
+    {
+     "at": [
+      0.314,
+      0.264
+     ],
+     "z": 1.5,
+     "rot": 50
+    }
+   ]
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/rock_largeA.glb",
+   "copies": [
+    {
+     "at": [
+      1.372,
+      0.368
+     ],
+     "rot": 0,
+     "scale": 0.20800000000000002
+    },
+    {
+     "at": [
+      -1.23,
+      0.71
+     ],
+     "rot": 201,
+     "scale": 0.28600000000000003
+    },
+    {
+     "at": [
+      -1.372,
+      -0.368
+     ],
+     "rot": 268,
+     "scale": 0.20800000000000002
+    },
+    {
+     "at": [
+      -0.71,
+      -1.23
+     ],
+     "rot": 335,
+     "scale": 0.234
+    },
+    {
+     "at": [
+      0.368,
+      -1.372
+     ],
+     "rot": 42,
+     "scale": 0.26
+    },
+    {
+     "at": [
+      1.23,
+      -0.71
+     ],
+     "rot": 109,
+     "scale": 0.28600000000000003
+    }
+   ],
+   "materials": {
+    "*": "basalt_dark"
+   }
+  }
+ ]
+}

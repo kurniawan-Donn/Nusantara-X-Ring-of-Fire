@@ -85,7 +85,22 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Benteng: bertahan 10 menit dan "berkuasa sampai kapan"** → v1.5 (11C-UI hanya menampilkan "dikuasai sejak").
 - [ ] **Indikator peluang menang** (11C-UI) ditinjau ulang saat perombakan militer v1.3: rumus skenario, ambang label 20% / 50%.
 
-## 11F — Persiapan rilis v1.1.0
+## Produksi aset kota (sebelum 11F, keputusan 2026-12-22)
+
+Sebelum 11F dan rilis v1.1.0, aset kota diproduksi dulu. Setiap fase dimulai dengan rencana dan berhenti untuk ditinjau. Rincian per aset di bagian "Tahap aset" di bawah.
+
+1. [x] **Aset-0:** arah visual (`docs/ART_GUIDE.md`), inventaris model, templat prompt ikon 2D, dan **Markas Kaldera** lv1–3 / 4–6 / 7–10 sebagai acuan gaya.
+2. [ ] **Aset-1:** bangunan produksi: Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (× 3 rentang level).
+3. [ ] **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (× 3 rentang level), dan perancah (penanda `construction`).
+4. [ ] **Aset-3:** tanah kota (tekstur di dalam tembok) dan ikon 2D (status kota, item, HUD).
+
+Catatan dari tinjauan Aset-0 (2026-12-22):
+- [ ] **Siluet Markas lv4–6 dan lv7–10 mirip** (cincin + menara tumpang). Tidak masalah karena keduanya varian bangunan yang sama, tetapi lembar kontak Aset-1 dan Aset-2 harus memastikan Markas tidak tertukar dengan bangunan lain (§8 ART_GUIDE).
+- [ ] **Reruntuhan `ember_market` dan `survivor_lodge` tidak terpakai:** kedua kunci kini bangunan aktif, jadi gambar reruntuhannya tidak pernah tampil. Rapikan di Aset-2.
+
+Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, termasuk pengukuran FPS kota dan peta, dikerjakan setelah Aset-3 selesai**, supaya FPS diukur dengan aset final.
+
+## 11F — Persiapan rilis v1.1.0 (setelah produksi aset kota)
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
 - [ ] **WAJIB sebelum rilis v1.1.0: ukur FPS kota** (tertunda sejak 11C-2, lalu 11D dan 11E, keputusan 2026-12-03), termasuk dengan panel Pasar terbuka dan panel quest terbuka, panel browser terlihat.
@@ -95,7 +110,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
   - Tick terlama 211 ms (1 tick > 200 ms). Evaluasi quest: 13.467 kali, rata-rata 6 ms, maks 45 ms.
   - Run pertama (Kamis) menemukan builder/gatherer murni tertahan di Bab 2 → kamp dan kumpul Bab 2 serta Penyintas kamp/kumpul Bab 3 dijadikan opsional; builder melatih untuk quest wajib.
 - [ ] **Tick scheduler naik:** terlama 588 ms di uji bot 11E-1 (Kamis 2026-12-10, run terputus di menit 45, hanya server uji; 11 tick > 200 ms), naik dari 366 ms di 11C-UI. Selidiki di 11F (fase tick, evaluasi quest yang dijadwalkan, catch-up) bersama hasil uji bot 11E-1 yang lengkap.
-- [ ] **Test server melewati batas 5 detik saat berjalan paralel** (11D: satu test server, `city/layout.test.ts`; 11E-1: test chat aliansi `routes/alliance.test.ts`, 6,0 s). Keduanya lolos saat dijalankan sendiri (chat: 1,5 s). Selidiki dan buat stabil (misalnya batasi paralelisme test server di `vitest.config` atau naikkan batas waktu hanya untuk test yang memang berat) supaya CI tidak gagal acak.
+- [ ] **Test server melewati batas 5 detik saat berjalan paralel** (11D: satu test server, `city/layout.test.ts`; 11E-1: test chat aliansi `routes/alliance.test.ts`, 6,0 s). Keduanya lolos saat dijalankan sendiri (chat: 1,5 s). **Aset-0 (2026-12-22):** test client `cityAssets.test.ts` ("every sprite has measured metadata…") juga melewati 5 detik (5,3–6,7 s) saat Blender merender di latar; lolos saat diulang tanpa beban. Selidiki dan buat stabil (misalnya batasi paralelisme test server di `vitest.config` atau naikkan batas waktu hanya untuk test yang memang berat) supaya CI tidak gagal acak.
 - [ ] **Tinjau ulang batas pengikut** bersama-sama: pengikut quest kota saja di Markas 8 tepat +2,0% dari pengikut saran (batas 2%, laporan "Fase 11E-1"), dan celah pengikut saran setelah Pasar (Markas 6 sampai ±5%, keputusan 2026-11-26).
 - [ ] Ulangi pengukuran tick 11D tanpa beban lain (run 2026-11-26 tercampur uji browser dan build; jendela bersih: terlama 411 ms).
 - [ ] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. **Uji pertama hanya dengan server uji (2026-11-20): 5 tick lambat, terlama 366 ms**, jadi bukan hanya akibat server kedua. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); ukur `tickPhases` (`GET /api/dev/metrics`) selama uji bot untuk mencari fase yang lambat.
@@ -207,7 +222,7 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [x] **Resolusi render kota:** ditetapkan di `docs/ASSET_SPEC.md` (Fase 11A-2): file 2×, kanvas 512×512 untuk plot 2×2 dan 3×3, jangkar (256, 384), latar 4096×2048 dalam 4 potongan, kamera Blender ortografik 60°/45°.
 - [x] **11A-3 — prototipe alur aset** (2026-11-12): `tools/render` (Blender 5.3 tanpa layar + TypeScript), resep JSON, kalibrasi, metadata sprite otomatis, uji reprodusibilitas. Ladang Abu lv1–3 dan lv7–10, satu reruntuhan untuk semua bangunan versi mendatang, alas plot, dan latar kota terpasang lewat manifest tanpa mengubah kode game. Lihat `docs/ASSET_PIPELINE.md`.
 - [ ] **Aset kota yang dibutuhkan v1.1** (semua lewat `npm run render:assets`, batas tinggi di ASSET_SPEC §5):
-  - Markas Kaldera lv1–3 / 4–6 / 7–10 (3×3, **bertingkat**: benteng mengikuti bibir kaldera dengan menara pusat);
+  - ~~Markas Kaldera lv1–3 / 4–6 / 7–10~~ selesai di Aset-0 (2026-12-22);
   - Gudang, Barak, Rumah Sakit Lapangan × 3 rentang level;
   - Tambang Obsidian, Kilang Sulfur, Sumur Geotermal × 3 rentang level;
   - Ladang Abu lv4–6 (lv1–3 dan lv7–10 masih prototipe, lihat arahan di bawah);

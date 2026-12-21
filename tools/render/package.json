@@ -15,6 +15,7 @@
   "scripts": {
     "render": "tsx src/main.ts",
     "compare": "tsx src/compareMain.ts",
+    "contact": "tsx src/contactMain.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

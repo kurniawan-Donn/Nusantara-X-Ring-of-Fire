@@ -1,0 +1,484 @@
+{
+ "name": "hq_lv7-10",
+ "key": "cityart.b.hq.7",
+ "note": "Markas Kaldera level 7-10 (3×3), megah: tiga undakan obsidian dengan retakan bara, menara panas bumi bercahaya, pipa uap. Gerbang menghadap south (90°). Fase Aset-0, docs/ART_GUIDE.md.",
+ "items": [
+  {
+   "shape": "cylinder",
+   "r": 1.45,
+   "h": 0.03,
+   "seg": 24,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "ring",
+   "r": [
+    1.06,
+    1.48
+   ],
+   "h": 0.34,
+   "seg": 32,
+   "gap": [
+    90,
+    28
+   ],
+   "taper": 0.16,
+   "jitter": 0.04,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "ring",
+   "r": [
+    1.1,
+    1.3
+   ],
+   "h": 0.26,
+   "z": 0.28,
+   "seg": 32,
+   "gap": [
+    90,
+    28
+   ],
+   "taper": 0.02,
+   "color": "basalt",
+   "merlons": {
+    "count": 16,
+    "size": 0.09,
+    "h": 0.1
+   }
+  },
+  {
+   "shape": "ring",
+   "r": [
+    1.27,
+    1.31
+   ],
+   "h": 0.03,
+   "z": 0.2,
+   "seg": 32,
+   "gap": [
+    90,
+    28
+   ],
+   "color": "glow_ember",
+   "emit": 2
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.035,
+    0.14
+   ],
+   "h": 0.2,
+   "color": "glow_ember",
+   "emit": 1.8,
+   "copies": [
+    {
+     "at": [
+      1.35,
+      0.287
+     ],
+     "z": 0.0,
+     "rot": 78
+    },
+    {
+     "at": [
+      1.087,
+      0.85
+     ],
+     "z": 0.0,
+     "rot": 52
+    },
+    {
+     "at": [
+      0.605,
+      1.24
+     ],
+     "z": 0.0,
+     "rot": 26
+    }
+   ]
+  },
+  {
+   "shape": "ring",
+   "r": [
+    0.74,
+    1.02
+   ],
+   "h": 1.2,
+   "seg": 30,
+   "gap": [
+    90,
+    30
+   ],
+   "taper": 0.05,
+   "color": "basalt",
+   "merlons": {
+    "count": 14,
+    "size": 0.08,
+    "h": 0.09
+   }
+  },
+  {
+   "shape": "ring",
+   "r": [
+    0.72,
+    1.05
+   ],
+   "h": 0.16,
+   "seg": 30,
+   "gap": [
+    90,
+    30
+   ],
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "ring",
+   "r": [
+    1.02,
+    1.05
+   ],
+   "h": 0.03,
+   "z": 0.62,
+   "seg": 30,
+   "gap": [
+    90,
+    30
+   ],
+   "color": "glow_ember",
+   "emit": 2
+  },
+  {
+   "shape": "ring",
+   "r": [
+    0.48,
+    0.72
+   ],
+   "h": 1.85,
+   "seg": 24,
+   "taper": 0.04,
+   "color": "tuff_dark",
+   "merlons": {
+    "count": 10,
+    "size": 0.08,
+    "h": 0.09
+   }
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.28,
+    0.28
+   ],
+   "h": 0.95,
+   "taper": 0.02,
+   "color": "basalt",
+   "copies": [
+    {
+     "at": [
+      0.383,
+      1.179
+     ],
+     "rot": -90
+    },
+    {
+     "at": [
+      -0.383,
+      1.179
+     ],
+     "rot": -90
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.24,
+   "h": 0.1488,
+   "seg": 4,
+   "top": 0.10079999999999999,
+   "color": "obsidian_glass",
+   "z": 0.95,
+   "rot": 45,
+   "at": [
+    0.383,
+    1.179
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.10079999999999999,
+   "h": 0.07,
+   "seg": 4,
+   "color": "glow_ember",
+   "z": 1.057,
+   "emit": 2.5,
+   "rot": 45,
+   "at": [
+    0.383,
+    1.179
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.1752,
+   "h": 0.108624,
+   "seg": 4,
+   "top": 0.021023999999999998,
+   "tip": 0.07,
+   "color": "obsidian_glass",
+   "z": 1.127,
+   "rot": 45,
+   "at": [
+    0.383,
+    1.179
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.24,
+   "h": 0.1488,
+   "seg": 4,
+   "top": 0.10079999999999999,
+   "color": "obsidian_glass",
+   "z": 0.95,
+   "rot": 45,
+   "at": [
+    -0.383,
+    1.179
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.10079999999999999,
+   "h": 0.07,
+   "seg": 4,
+   "color": "glow_ember",
+   "z": 1.057,
+   "emit": 2.5,
+   "rot": 45,
+   "at": [
+    -0.383,
+    1.179
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.1752,
+   "h": 0.108624,
+   "seg": 4,
+   "top": 0.021023999999999998,
+   "tip": 0.07,
+   "color": "obsidian_glass",
+   "z": 1.127,
+   "rot": 45,
+   "at": [
+    -0.383,
+    1.179
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.3,
+    0.9
+   ],
+   "h": 0.06,
+   "color": "basalt_dark",
+   "at": [
+    0.0,
+    1.0
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.22,
+    0.04
+   ],
+   "h": 0.5,
+   "color": "glow_ember",
+   "emit": 1.8,
+   "at": [
+    0.0,
+    0.74
+   ],
+   "z": 0.16,
+   "rot": 0
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.4,
+   "h": 2.55,
+   "seg": 8,
+   "top": 0.34,
+   "color": "tuff_dark"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.42,
+   "h": 0.1,
+   "seg": 8,
+   "color": "basalt_dark",
+   "z": 2.55
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.03
+   ],
+   "h": 0.42,
+   "color": "glow_ember",
+   "emit": 2,
+   "copies": [
+    {
+     "at": [
+      0.0,
+      0.37
+     ],
+     "z": 2.0,
+     "rot": 0
+    },
+    {
+     "at": [
+      0.262,
+      0.262
+     ],
+     "z": 2.0,
+     "rot": 45
+    },
+    {
+     "at": [
+      -0.262,
+      0.262
+     ],
+     "z": 2.0,
+     "rot": -45
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.56,
+   "h": 0.3472,
+   "seg": 8,
+   "top": 0.23520000000000002,
+   "color": "obsidian_glass",
+   "z": 2.65
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.23520000000000002,
+   "h": 0.07,
+   "seg": 8,
+   "color": "glow_ember",
+   "z": 2.9,
+   "emit": 2.5
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.40880000000000005,
+   "h": 0.253456,
+   "seg": 8,
+   "top": 0.17169600000000002,
+   "color": "obsidian_glass",
+   "z": 2.97
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.17169600000000002,
+   "h": 0.07,
+   "seg": 8,
+   "color": "glow_ember",
+   "z": 3.152,
+   "emit": 2.5
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.2576,
+   "h": 0.159712,
+   "seg": 8,
+   "top": 0,
+   "color": "obsidian_glass",
+   "z": 3.222
+  },
+  {
+   "shape": "sphere",
+   "r": 0.11,
+   "seg": 1,
+   "color": "glow_ember",
+   "emit": 1.6,
+   "z": 3.27
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.035,
+   "h": 0.4,
+   "seg": 5,
+   "top": 0.01,
+   "color": "obsidian_dark",
+   "z": 3.45
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.06,
+   "h": 1.75,
+   "seg": 6,
+   "color": "metal",
+   "copies": [
+    {
+     "at": [
+      0.827,
+      0.301
+     ]
+    },
+    {
+     "at": [
+      -0.827,
+      0.301
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "sphere",
+   "r": 0.13,
+   "seg": 1,
+   "color": "steam",
+   "copies": [
+    {
+     "at": [
+      0.827,
+      0.301
+     ],
+     "z": 1.74
+    },
+    {
+     "at": [
+      0.902,
+      0.225
+     ],
+     "z": 1.92,
+     "r": 0.1
+    },
+    {
+     "at": [
+      -0.827,
+      0.301
+     ],
+     "z": 1.74
+    },
+    {
+     "at": [
+      -0.815,
+      0.203
+     ],
+     "z": 1.9,
+     "r": 0.09
+    }
+   ]
+  }
+ ]
+}

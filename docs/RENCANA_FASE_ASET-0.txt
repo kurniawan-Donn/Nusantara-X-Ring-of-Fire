@@ -1,0 +1,202 @@
+RENCANA FASE ASET-0 — Arah visual dan Markas Kaldera sebagai acuan
+Tanggal: 2026-12-22. Status: menunggu persetujuan.
+
+==================================================================
+0. KEADAAN AWAL (dicek di awal sesi)
+==================================================================
+- Git: branch main, bersih, HEAD 32bad4e = origin/main (0 di depan, 0 di belakang).
+- Blender 5.3.0 (build 2026-11-10) dapat dijalankan dari BLENDER_PATH di tools/render/.env.local.
+- NX_ASSETS_SRC = C:\data\assets-src dapat dibaca (6.004 file): kenney/Nature Kit, kenney/kenney_survival-kit,
+  quaternius/Farm Buildings, quaternius/medieval_village_megakitstandard, ditambah dua folder yang tidak
+  tercatat di ASSET_CREDITS: "Medieval Village MegaKit[Standard]" (salinan kedua kit yang sama, hanya
+  normal map berbeda) dan "Characters - Fantasy Races Kit[Standard]" (tidak dipakai, tidak dibutuhkan v1.1).
+- Sprite kota sekarang: 3 hasil render (Ladang Abu lv1–3, lv7–10, reruntuhan untuk 9 kunci) + alas plot +
+  latar; 28 sprite bangunan lain masih placeholder (termasuk Ladang Abu lv4–6 dan ketiga Markas).
+- Sudah dicatat (belum di-commit): urutan Aset-0 → Aset-3 lalu 11F di docs/TODO.md (bagian baru
+  "Produksi aset kota") dan docs/KONTEKS_PROYEK.md (§4 baris v1.1, §8 ditulis ulang).
+
+==================================================================
+1. HASIL YANG DISERAHKAN
+==================================================================
+A. docs/ART_GUIDE.md (baru) — panduan gaya
+B. Inventaris + kebutuhan model (bagian dari ART_GUIDE, §Inventaris), tanpa mengunduh apa pun
+C. Markas Kaldera lv1–3 / 4–6 / 7–10: resep, render, pasang, tangkapan layar perbandingan
+   → BERHENTI untuk ditinjau
+D. docs/ICON_PROMPTS.md (baru) — templat prompt gambar AI untuk ikon 2D Aset-3
+
+==================================================================
+2. ISI docs/ART_GUIDE.md
+==================================================================
+§1 Prinsip: low-poly stylized, warna datar dari palet (semua material diganti palet oleh resep),
+   tanpa tekstur foto, tanpa teks/huruf di bangunan, tanpa simbol nyata (palang merah, bendera negara,
+   lambang agama). Model sumber Barat/abad pertengahan boleh dipakai sebagai BAGIAN, tapi siluet akhirnya
+   harus terbaca "Nusantara pasca-letusan" (atap pelana curam/ijuk, rumah panggung, batu vulkanik).
+§2 Palet: tabel nama palet di tools/render/src/spec.ts + peran tiap warna (abu tanah, bara, obsidian,
+   lumut, kayu, batu, atap, logam). Usulan tambahan palet (data, bukan kode logika):
+     ijuk '#3b3028' (atap ijuk), thatch_light, sulfur '#c9b23a' / sulfur_dark, steam '#c9c4bb',
+     glow_ember (emisi oranye untuk panas bumi lv7–10), obsidian_glass (kaca vulkanik), cloth (kain tenda),
+     leaf_med (hijau daun obat untuk lambang Rumah Sakit).
+   Aturan porsi: ±60% netral (abu tanah/batu/kayu), ±30% warna khas bangunan, ≤10% aksen (bara/emisi).
+§3 Material: kayu, batu vulkanik, obsidian, ijuk, kain, logam daur ulang, kaca vulkanik, emisi.
+   Emisi hanya di lv7–10 dan hanya untuk "panas bumi" (retakan bara, mahkota menara, pipa uap).
+   Tidak ada bloom/volumetrik (render dan uji halo tidak mendukungnya); uap = gumpalan low-poly opaque.
+§4 Tingkat detail: detail kecil < 0,15 petak hilang di zoom terjauh (0,78 di 1280 px), jadi bentuk
+   utama dibentuk oleh 3–5 massa besar; detail kecil hanya bumbu.
+§5 Tiga varian level (aturan untuk semua bangunan):
+     lv1–3 "darurat": kayu, kain, karung, pagar; tinggi rendah; tidak simetris; warna kusam.
+     lv4–6 "kokoh": fondasi batu, atap lengkap, struktur rapi; tinggi sedang; tambah satu massa.
+     lv7–10 "megah": batu obsidian, aksen bara/emisi panas bumi, massa tertinggi; siluet paling ramai.
+   Setiap varian harus menaikkan tinggi atau massa agar pemain melihat kemajuan tanpa membaca label.
+§6 Cahaya, bayangan, tinggi: ringkasan ASSET_SPEC §5 (matahari 55° dari kiri atas, bayangan ke kanan
+   bawah 0,70 × tinggi, 2 px tepi kanvas kosong, tabel batas tinggi 2×2 dan 3×3, Markas wajib bertingkat).
+§7 Arah visual per bangunan (mengikuti usulan pengguna):
+     Markas Kaldera — benteng berundak mengikuti bibir kaldera, cincin tengah, menara pusat bercahaya.
+     Ladang Abu — terasering tanah abu, lumbung panggung beratap ijuk; lv7–10 rumah kaca kaca vulkanik.
+     Tambang Obsidian — galian bertingkat, kristal obsidian ungu-hitam, rangka katrol/derek kayu.
+     Kilang Sulfur — kolam belerang kuning, cerobong, pipa; lv7–10 tungku bara.
+     Sumur Geotermal — lubang semburan uap, menara bor; lv7–10 turbin daur ulang + pipa bercahaya.
+     Gudang — rumah batu persegi beratap pelana tahan abu (atap curam, tepi lebar), tumpukan peti.
+     Pondok Penyintas — rumah panggung kayu dengan lentera; lv7–10 beberapa rumah panggung tersambung.
+     Pasar Bara — lapak beratap kain dan tungku bara di tengah.
+     Barak — lapangan latihan, rak tombak, tenda/barak memanjang.
+     Rumah Sakit Lapangan — tenda perawatan; lambang SENDIRI: daun obat (hijau) atau bara berbentuk hati
+       (oranye). TIDAK ADA palang merah/bulan sabit merah (lambang dilindungi hukum).
+§8 Aturan siluet (uji zoom terjauh): setiap bangunan punya satu "penanda bentuk" yang unik:
+     Markas = cincin + menara tunggal tertinggi; Ladang = baris datar bergaris + lumbung kecil;
+     Tambang = lubang/undakan + rangka derek segitiga; Kilang = cerobong tinggi tipis;
+     Sumur = menara bor rangka + gumpalan uap; Gudang = balok besar atap pelana; Pondok = rumah di atas tiang;
+     Pasar = beberapa atap kain miring kecil; Barak = lapangan kosong + bangunan memanjang;
+     Rumah Sakit = tenda kubah/memanjang putih-krem.
+   Uji siluet: setiap render juga diekspor sebagai siluet hitam 1× (alat kecil di tools/render) lalu
+   dijejer dalam satu lembar kontak; dua bangunan tidak boleh tertukar.
+§9 Inventaris (lihat bagian 3 rencana ini), diperbarui setiap fase aset.
+
+==================================================================
+3. INVENTARIS DAN KEBUTUHAN MODEL (isi awal untuk ART_GUIDE §9)
+==================================================================
+Sprite yang dibutuhkan v1.1 (status sekarang):
+  Bangunan 10 jenis × 3 rentang = 30 sprite. Render: 2 (Ladang lv1–3, lv7–10 — prototipe, gaya Barat,
+    akan DIGANTI di Aset-1). Placeholder: 28.
+  Penanda plot 6 × 2 ukuran = 12 (placeholder; `construction` = perancah, Aset-2).
+  Reruntuhan: 1 gambar untuk 9 kunci (render). Dua kunci sudah bukan reruntuhan lagi (ember_market,
+    survivor_lodge, bangunan sejak 11C/11D): file dihapus atau dibiarkan; dicatat di TODO.
+  Ikon status kota 4, ikon item 11, ikon HUD 3 = 18 ikon 2D (placeholder; Aset-3).
+  Alas plot 10 + latar 4 potongan (render; tanah dalam tembok diperbaiki di Aset-3).
+
+Model per bangunan (TERSEDIA = di C:\data\assets-src; KURANG = saran unduh, CC0, Anda yang mengunduh):
+  Markas      TERSEDIA: Medieval MegaKit (Wall_UnevenBrick_*, Corner_Exterior_Brick, Floor_*, Stairs_Exterior_*,
+              Roof_Tower_RoundTiles, Prop_Support, Prop_Brick*), Nature Kit (cliff_*_rock untuk bibir kaldera,
+              rock_*, statue_column/obelisk), Survival Kit (fence-fortified, structure-*, campfire-pit, tent).
+              KURANG: tidak wajib untuk Aset-0 (lihat 4.1: bentuk utama dibuat primitif).
+              Opsional: Kenney "Castle Kit" (menara, tembok, gerbang; CC0).
+  Ladang Abu  TERSEDIA: crops_* (Nature), Survival Kit. KURANG: atap ijuk/lumbung panggung → primitif;
+              rumah kaca → primitif kaca vulkanik. Tidak perlu unduhan.
+  Tambang     TERSEDIA: cliff_steps/blockSlope (undakan), tool-pickaxe, workbench, resource-stone.
+              KURANG: kristal. Opsi 1 primitif (prisma/oktahedron obsidian); opsi 2 Kenney "Space Kit"
+              (berisi batu kristal; mohon cek isi paket). Rel/gerobak tambang: Kenney "Train Kit" atau
+              "Mini Railway" (opsional).
+  Kilang      TERSEDIA: Prop_Chimney/Chimney2, barrel, metal-panel*. KURANG: cerobong/tangki industri:
+              Kenney "City Kit (Industrial)" (CC0; cerobong, tangki, pipa).
+  Sumur Geo   TERSEDIA: structure-metal*, metal-panel*. KURANG: turbin/pipa/menara bor: Kenney
+              "City Kit (Industrial)" dan/atau Kenney "Space Kit" (antena, pipa). Uap → primitif.
+  Gudang      TERSEDIA: Medieval MegaKit (dinding bata, atap) + box/box-large/resource-* (Survival).
+  Pondok      TERSEDIA: Floor_WoodDark, Prop_Support (tiang), Stairs_Exterior_*, Roof_Wooden_*.
+              KURANG: atap ijuk → primitif; lentera → Kenney "Fantasy Town Kit" (CC0; juga lapak) atau primitif.
+  Pasar       TERSEDIA: tent-canvas*, structure-canvas, box, barrel, campfire-*. KURANG: lapak →
+              Kenney "Fantasy Town Kit" (stall) dan Kenney "Food Kit" (barang dagangan) — keduanya CC0.
+  Barak       TERSEDIA: fence*, tent*, Medieval MegaKit. KURANG: rak tombak/senjata → Quaternius
+              "Medieval Weapons Pack" (CC0) atau primitif (batang + mata tombak).
+  Rumah Sakit TERSEDIA: tent-canvas, tent_detailed*, bedroll*, box. Lambang daun/bara-hati → primitif
+              (pelat datar emisi/warna). Tidak perlu unduhan.
+  Perancah    TERSEDIA: Prop_Support, resource-planks, structure (Survival). Tidak perlu unduhan.
+Catatan: nama paket di atas ditulis dari pengetahuan saya; mohon cek isi dan lisensinya saat mengunduh
+(saya akan memeriksa ulang dengan `inspect:` dan menyimpan bukti lisensi). Layanan AI gambar-ke-3D
+(KONTEKS §5) tetap cadangan untuk objek khas yang tidak ada di paket CC0.
+Paket yang benar-benar diperlukan hanya untuk Aset-1/Aset-2 (Kilang, Sumur, Pasar). Aset-0 tidak
+butuh unduhan baru.
+
+==================================================================
+4. MARKAS KALDERA (3×3, kanvas 512, jangkar 256,384)
+==================================================================
+4.1 Perubahan alat render (tools/render, bukan kode game) — perlu persetujuan:
+  Resep sekarang hanya bisa mengimpor model. Bibir kaldera melingkar, cincin berundak, menara bulat,
+  dan atap ijuk tidak ada di paket. Usulan: item resep baru `shape` (primitif prosedural di nx.py):
+    ring  {inner, outer, height, segments, bevel, jitter}  — tembok/undakan melingkar low-poly
+    cylinder / cone / box / prism {size, height, segments}  — menara, atap, kristal, tiang
+    `emit`: true  → material emisi dari palet (glow panas bumi), tanpa memancarkan bayangan aneh
+  Primitif memakai PRNG ber-seed (jitter batu), jadi render tetap reprodusibel (uji render:compare).
+  Validasi resep di TypeScript (main.ts) + test unit kecil; `inspect:` mencetak ukuran primitif juga.
+  Tambahan palet di spec.ts (bagian 2 §2). Mengubah palet tidak mengubah layoutHash, jadi latar
+  tidak perlu dirender ulang (alas plot memakai warna ground_* yang tidak diubah).
+  Alat kecil `render:contact` (TS): lembar kontak + siluet dari sprite terpasang (untuk §8 dan tinjauan).
+
+4.2 Desain varian (setengah sisi plot 3×3 = 1,5 BU; batas dari ASSET_SPEC §5):
+  lv1–3 darurat: bibir kaldera rendah dari batu kasar (ring r 1,1–1,45, tinggi ±0,35 BU), celah gerbang
+    menghadap kiri bawah (selatan, sisi terang; diputuskan saat tinjauan: gerbang (b) selatan), palisade kayu dan karung di celah, menara jaga
+    kayu di tengah (r ≤ 0,35, tinggi ±1,8 BU) dengan lentera bara kecil, 2 tenda. Target tinggi ±150 px.
+  lv4–6 kokoh: tembok luar batu berundak (r 1,15–1,45, 0,5 BU), cincin tengah batu (r 0,6–1,0,
+    tinggi 1,3 BU), keep pusat batu (r 0,45, 2,8 BU) beratap curam, tangga di gerbang. Target ±230 px.
+  lv7–10 megah: tiga undakan obsidian dengan retakan bara (emisi), cincin tengah 2,2 BU (≤ 2,48),
+    menara pusat ramping (r ≤ 0,35, sampai ±4,1 BU ≤ 4,19) dengan mahkota panas bumi bercahaya dan
+    dua pipa uap. Target ±320 px (placeholder lv7–10 ±330 px).
+  Semua: bayangan tidak menyentuh 2 px tepi (cek otomatis). Kalau lv7–10 terasa kurang megah dalam 512,
+  saya laporkan dan cadangan kanvas 1024 (ASSET_SPEC §5) diputuskan Anda — tidak dikerjakan sendiri.
+
+4.3 Langkah:
+  a. inspect model kandidat → tulis resep hq_lv1-3.json, hq_lv4-6.json, hq_lv7-10.json (key cityart.b.hq.1/4/7).
+  b. Render ke tag `aset0` (tanpa pasang), cek log (tinggi, tepi, halo, arah bayangan), iterasi.
+  c. Tangkapan "sebelum" (placeholder) dulu, lalu `--install-only` dari tag `aset0`.
+  d. npm test -w @nusantarax/client (uji aset), npm run typecheck, npm run lint, npm test (tools/render).
+  e. Uji reprodusibilitas: render ulang ketiga resep ke tag lain + render:compare.
+
+4.4 Tangkapan layar (aturan kerja: tidak menyentuh dony, dev.db dicadangkan):
+  - Server KEDUA di port 3100 dengan SALINAN dev.db (dev.db sendiri tidak dibuka, jadi tidak perlu
+    dijalankan pada dev.db; cadangan tetap dibuat sebelum menyalin), client Vite kedua yang mem-proxy ke
+    3100, akun uji dari smoke-account (bukan bot, bukan dony), Panel Dev "Isi semua plot" (level campur
+    agar ketiga varian Markas bisa dilihat dengan mengganti level Markas lewat Panel Dev).
+  - Pane browser terlihat, 1280×800: zoom terjauh (±0,78), 1,0, 1,5; masing-masing Markas lv1–3, 4–6,
+    7–10, sebelum (placeholder) dan sesudah; ditambah satu bingkai Markas di samping Ladang Abu render.
+  - Lembar kontak: 3 Markas + Ladang Abu lv1–3/lv7–10 + placeholder, berwarna dan siluet.
+  - Disimpan di build/render/screens/aset0/ (di-ignore git) dan dikirim ke Anda.
+
+==================================================================
+5. docs/ICON_PROMPTS.md (templat untuk Aset-3)
+==================================================================
+- Blok gaya tetap (ditempel di setiap prompt): ikon game flat-shaded low-poly/semi-flat, sudut pandang
+  3/4 sedikit dari atas, cahaya dari kiri atas, garis tepi gelap tipis `#15130f`, palet ART_GUIDE §2,
+  tanpa teks, tanpa huruf, tanpa watermark, satu objek di tengah, LATAR TRANSPARAN.
+- Ukuran: buat 1024×1024 → diperkecil script ke 64×64 (2×) RGBA; objek mengisi ±80% kanvas;
+  harus terbaca di 14 px (ikon status) dan 24–32 px (item/HUD). Aturan cek: lihat versi 14 px.
+- Negatif: tanpa palang merah, tanpa emoji, tanpa bayangan jatuh ke kanvas, tanpa gradien latar.
+- Tabel isi per ikon (18): status kota (locked, construction, buildable, ruin), item (resource_food,
+  _obsidian, _sulfur, _geothermal, speedup_any/build/train/heal, chest_ash, chest_ember, stamina),
+  HUD (survivor, market, quest): subjek, warna utama, penanda bentuk, kesalahan yang harus dihindari.
+- Langkah pasca-produksi (dibuat di Aset-3, hanya direncanakan di sini): normalisasi PNG lewat
+  tools/render/src/png.ts, ukur, catat sumber/lisensi layanan AI di ASSET_CREDITS (syarat lisensi
+  layanan AI dicek dulu; jika tidak jelas komersial → tidak dipakai).
+
+==================================================================
+6. DOKUMEN, KREDIT, GIT
+==================================================================
+- ASSET_CREDITS: baris pemakaian Markas (model yang dipakai + "primitif prosedural"); catatan dua
+  folder tambahan di assets-src (salinan MegaKit, Characters kit tidak dipakai).
+- ASSET_SPEC §7: daftar kunci bangunan dilengkapi survivor_lodge dan ember_market. ASSET_PIPELINE §3:
+  kolom resep `shape`/`emit`.
+- TODO: Aset-0 dicentang setelah disetujui; catatan reruntuhan ember_market/survivor_lodge.
+- CHANGELOG [Unreleased] → ### Diubah: "Gambar Markas Kaldera baru untuk ketiga rentang level."
+- CLAUDE.md: bagian singkat "Produksi aset (Aset-0)" + baris Status.
+- Commit setelah Anda menyetujui hasil tinjauan (bukan sebelum): misalnya
+  `feat: arah visual dan gambar Markas Kaldera (fase Aset-0)`. PNG lewat LFS (sudah diatur
+  .gitattributes). Tidak ada push tanpa persetujuan.
+
+==================================================================
+7. RISIKO
+==================================================================
+- Menara lv7–10 setinggi 4,1 BU dalam 512: bayangan panjang ke kanan bawah dekat tepi; kalau gagal uji
+  tepi, menara diturunkan atau keputusan kanvas 1024 dikembalikan ke Anda.
+- Primitif prosedural bisa terlihat "terlalu bersih" dibanding model Kenney/Quaternius → jitter, bevel,
+  dan potongan miring (`cut`) dipakai; perbandingan dengan Ladang Abu di tangkapan layar menilai ini.
+- Emisi tanpa bloom terlihat sebagai warna terang saja, bukan cahaya; sengaja (konsisten, tanpa halo).
+- Ladang Abu yang ada bergaya Barat; dipakai hanya sebagai pembanding skala/warna, diganti di Aset-1.
+- Server kedua + Vite kedua makan memori; dijalankan hanya selama tangkapan layar.
+- Tidak ada perubahan kode game, skema, atau angka game.

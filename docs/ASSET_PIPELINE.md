@@ -34,6 +34,7 @@ Tidak ada file `.blend` template. Scene dibangun ulang oleh script dari `--facto
 | `npm run render:assets -- <resep> --tag coba --sun-elevation 45` | Render percobaan ke folder `coba` dengan sudut matahari lain (perbandingan). |
 | `npm run render:assets -- <resep> --tag coba --install-only` | Pasang hasil render yang sudah ada di folder `coba` tanpa merender ulang. |
 | `npm run render:compare -- build/render/raw/A build/render/raw/B` | Uji reprodusibilitas: bandingkan dua render mentah (lihat §6). |
+| `npm run render:contact -- [--out file.png] [hq ash_farm path.png …]` | Lembar kontak: sprite berwarna di atas warna tanah dan siluet hitam pada zoom terjauh (0,78), satu kolom per sprite, urutan kolom di `.txt` di sampingnya. Tanpa argumen: semua sprite bangunan terpasang (`docs/ART_GUIDE.md` §8). |
 
 Folder kerja (semua di-ignore git): `build/render/raw/<tag>/<job>/` berisi output Blender mentah, `blender.log`, dan `info.json`; `build/render/out/<tag>/` berisi file yang sudah dinormalisasi beserta `*.meta.json`.
 
@@ -70,6 +71,20 @@ Folder kerja (semua di-ignore git): `build/render/raw/<tag>/<job>/` berisi outpu
 | `sink` | Bagian tinggi yang dibenamkan ke bawah tanah. |
 | `tilt` | Putaran X/Y (benda roboh). |
 | `cut` | `[tinggi BU, miring X, miring Y]`: model dipotong miring di ketinggian itu (dinding runtuh). |
+| `shape` | **Pengganti `model`** (Fase Aset-0, `blender/nx_shapes.py`): primitif prosedural `ring`, `cylinder`, `box`, `gable`, `sphere`. Ukuran dalam petak; `z` = tinggi dasar; `color` (wajib) dan `roofColor` (`gable`) = nama palet. Sudut dalam ruang petak: 0° timur, 90° selatan, 180° barat, 270° utara. |
+| `emit` | Untuk `shape`: `true` atau kekuatan (1,5–2,5) = material emisi dari warna palet (cahaya panas bumi, `docs/ART_GUIDE.md` §3). |
+
+Kolom per bentuk:
+
+| Bentuk | Kolom |
+|---|---|
+| `ring` | `r` [dalam, luar], `h`, `seg`, `gap` [arah°, lebar°] (celah gerbang), `taper` (puncak sisi luar menyempit), `jitter` (tinggi puncak acak ±, PRNG ber-seed), `merlons` {`count`, `size`, `h`} |
+| `cylinder` | `r`, `h`, `seg`, `top` (jari-jari atas; 0 = kerucut), `tip` (kerucut di atas) |
+| `box` | `size` [x, y], `h`, `taper` |
+| `gable` | `size` [x, y], `h` (dinding), `roof` (tinggi bubungan), `overhang`, `roofColor`; bubungan searah x petak |
+| `sphere` | `r`, `squash` (faktor Z), `seg` (subdivisi icosphere) |
+
+Resep diperiksa `validateRecipe` (`tools/render/src/recipe.ts`) sebelum Blender dijalankan: setiap item punya tepat satu dari `model`/`shape`, kolom bentuk lengkap, dan semua warna ada di palet.
 
 4. **Cek:** jalankan `npm run render:assets -- inspect:<nama>`, lalu `npm run render:assets -- <nama>`, dan lihat hasilnya di `build/render/out/default/`. Log mencetak ukuran file, tinggi, sisa alpha di tepi (harus 0), halo, dan arah bayangan.
 5. **Pasang:** `npm run render:assets -- <nama> --install`. File ditimpa di folder aset, dan `city-art.meta.json` diperbarui (tinggi di atas jangkar, kotak gambar, bayangan, sumber).

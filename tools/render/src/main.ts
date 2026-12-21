@@ -9,6 +9,7 @@ import { applyEdgeFog, seamStep } from './fog';
 import { crop, cutAlpha } from './image';
 import { decodePng, encodePng } from './png';
 import { measureSprite } from './measure';
+import { validateRecipe } from './recipe';
 import { BLENDER_VERSION, buildRenderSpec, layoutHash } from './spec';
 
 /**
@@ -108,10 +109,16 @@ function readMeta(): { sprites: Record<string, unknown>; background?: unknown } 
   return JSON.parse(readFileSync(META_FILE, 'utf8'));
 }
 
+function checkRecipe(name: string, recipe: Recipe): void {
+  const errors = validateRecipe(recipe, buildRenderSpec().palette);
+  if (errors.length) fail(`${name}: invalid recipe\n  ${errors.join('\n  ')}`);
+}
+
 function renderRecipe(name: string, rawRoot: string, outRoot: string, specFile: string, install: boolean): void {
   const recipeFile = join(RECIPES, `${name}.json`);
   if (!existsSync(recipeFile)) fail(`no recipe ${name}`);
   const recipe = JSON.parse(readFileSync(recipeFile, 'utf8')) as Recipe;
+  checkRecipe(name, recipe);
   const asset = citySprites().find((s) => s.key === recipe.key);
   if (!asset) fail(`${name}: no sprite ${recipe.key} in the manifest`);
   const src = process.env.NX_ASSETS_SRC;
@@ -303,6 +310,7 @@ function main(): void {
     else if (job === 'pads') renderPads(rawRoot, outRoot, specFile, install);
     else if (job.startsWith('inspect:')) {
       const name = job.slice('inspect:'.length);
+      checkRecipe(name, JSON.parse(readFileSync(join(RECIPES, `${name}.json`), 'utf8')) as Recipe);
       blender('inspect', join(rawRoot, `inspect-${name}`), specFile, ['--recipe', join(RECIPES, `${name}.json`), '--src', process.env.NX_ASSETS_SRC ?? '']);
     } else if (installOnly) installRecipe(job, outRoot);
     else renderRecipe(job, rawRoot, outRoot, specFile, install);
