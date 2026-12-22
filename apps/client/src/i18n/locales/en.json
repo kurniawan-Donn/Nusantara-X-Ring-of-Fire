@@ -4,6 +4,13 @@
     "tagline": "Rise from the ashes of the Ring of Fire.",
     "version": "Version {{version}}"
   },
+  "game": {
+    "load": {
+      "progress": "Loading images… {{percent}}%",
+      "failed": "Some images could not be loaded. Check your connection, then try again.",
+      "retry": "Try again"
+    }
+  },
   "common": {
     "loading": "Loading…",
     "confirm": "Yes, continue",

@@ -4,6 +4,13 @@
     "tagline": "Bangkit dari abu Cincin Api.",
     "version": "Versi {{version}}"
   },
+  "game": {
+    "load": {
+      "progress": "Memuat gambar… {{percent}}%",
+      "failed": "Sebagian gambar gagal dimuat. Periksa koneksimu, lalu coba lagi.",
+      "retry": "Coba lagi"
+    }
+  },
   "common": {
     "loading": "Memuat…",
     "confirm": "Ya, lanjutkan",

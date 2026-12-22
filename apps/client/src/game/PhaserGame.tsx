@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { assetManifest } from '../assets/manifest';
-import { BootScene, START_SCENE_REGISTRY_KEY } from './scenes/BootScene';
+import { LoadingScreen } from './LoadingScreen';
+import { ASSETS_READY_REGISTRY_KEY, BootScene, START_SCENE_REGISTRY_KEY } from './scenes/BootScene';
 import { CITY_SCENE_KEY, CityScene } from './scenes/CityScene';
 import { WORLD_SCENE_KEY, WorldScene } from './scenes/WorldScene';
 
@@ -41,17 +42,25 @@ export function PhaserGame({ view }: { view: GameView }) {
     };
   }, []);
 
-  // Switch scenes when the view changes (after boot; Boot itself starts the initial one).
+  // Switch scenes when the view changes. While Boot is still loading only the target is noted: Boot
+  // starts it when every texture is there (starting it earlier drew green boxes, Phase 11F).
   useEffect(() => {
     viewRef.current = view;
     const game = gameRef.current;
-    if (!game || !game.isBooted) return;
+    if (!game) return;
     const target = SCENE_FOR[view];
+    game.registry?.set(START_SCENE_REGISTRY_KEY, target);
+    if (!game.registry?.get(ASSETS_READY_REGISTRY_KEY)) return;
     for (const key of Object.values(SCENE_FOR)) {
       if (key !== target && game.scene.isActive(key)) game.scene.stop(key);
     }
     if (!game.scene.isActive(target)) game.scene.start(target);
   }, [view]);
 
-  return <div ref={containerRef} className="game-container" />;
+  return (
+    <>
+      <div ref={containerRef} className="game-container" />
+      <LoadingScreen />
+    </>
+  );
 }
