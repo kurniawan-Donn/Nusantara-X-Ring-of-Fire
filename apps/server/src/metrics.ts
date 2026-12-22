@@ -46,6 +46,18 @@ class DurationStats {
 
 const round = (ms: number) => Math.round(ms * 10) / 10;
 
+/**
+ * Parts of a scheduler tick (Phase 11F). `wait` = time until SQLite's single connection was free
+ * (requests and quest checks run in between); `commit` = notices + commit of the march transaction.
+ */
+export const TICK_PARTS = ['wait', 'march', 'eruption', 'fog', 'commit', 'respawn', 'city'] as const;
+export type TickPart = (typeof TICK_PARTS)[number];
+export type TickTimings = Record<TickPart, number>;
+
+export const emptyTimings = (): TickTimings => ({ wait: 0, march: 0, eruption: 0, fog: 0, commit: 0, respawn: 0, city: 0 });
+
+const emptyParts = () => Object.fromEntries(TICK_PARTS.map((p) => [p, new DurationStats()])) as Record<TickPart, DurationStats>;
+
 export class ServerMetrics {
   readonly startedAt = Date.now();
   private requests: number[] = [];
@@ -53,9 +65,15 @@ export class ServerMetrics {
   tick = new DurationStats();
   /** Parts of a scheduler tick: march events + fog, respawns, city queues. */
   phases = { marches: new DurationStats(), respawns: new DurationStats(), cities: new DurationStats() };
+  parts = emptyParts();
   slowTicks = 0;
   /** Phase 11E: quest evaluations (debounced per player). */
   questEval = new DurationStats();
+
+  recordTick(ms: number, parts: TickTimings): void {
+    this.tick.record(ms);
+    for (const p of TICK_PARTS) this.parts[p].record(parts[p]);
+  }
 
   recordRequest(now = Date.now()): void {
     this.requests.push(now);
@@ -72,6 +90,7 @@ export class ServerMetrics {
     this.catchUp = new DurationStats();
     this.tick = new DurationStats();
     this.phases = { marches: new DurationStats(), respawns: new DurationStats(), cities: new DurationStats() };
+    this.parts = emptyParts();
     this.slowTicks = 0;
     this.questEval = new DurationStats();
   }

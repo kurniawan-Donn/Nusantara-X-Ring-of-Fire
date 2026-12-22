@@ -52,7 +52,7 @@ import type { PasswordHasher } from '../auth/password';
 import { requirePlayer, setSessionCookie } from '../auth/session';
 import { catchUpCity } from '../city/engine';
 import { addWounded } from '../city/military';
-import { serverMetrics } from '../metrics';
+import { serverMetrics, TICK_PARTS } from '../metrics';
 import { clearShield, setShield } from '../city/shield';
 import { parseInput, sendError } from '../http';
 import { ME_INCLUDE, toMeResponse } from '../players/view';
@@ -211,6 +211,7 @@ export function registerDevRoutes(app: FastifyInstance, deps: CityRouteDeps & { 
         respawns: serverMetrics.phases.respawns.lastMinute(),
         cities: serverMetrics.phases.cities.lastMinute(),
       },
+      tickParts: Object.fromEntries(TICK_PARTS.map((p) => [p, { lastMinute: serverMetrics.parts[p].lastMinute(), total: serverMetrics.parts[p].total() }])),
       questEval: { lastMinute: serverMetrics.questEval.lastMinute(), total: serverMetrics.questEval.total() },
       marches,
       activeMarches: Object.values(marches).reduce((a, b) => a + b, 0),

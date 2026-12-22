@@ -58,16 +58,23 @@ const isZoneKey = (value: string): value is ZoneKey => (ZONE_KEYS as readonly st
 
 /** Reveals radius 3 around every path point the march has reached by `at` (incrementally). */
 async function revealProgress(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, out: MarchOutbox): Promise<void> {
-  if (m.status === 'gathering') return;
+  const step = newlySeen(m, at, ctx);
+  if (!step) return;
+  out.reveal(m.playerId, await revealArea(db, m.playerId, step.tiles, ctx.world));
+  await db.march.update({ where: { id: m.id }, data: { revealedIndex: step.index } });
+  m.revealedIndex = step.index;
+}
+
+/** Tiles along the path a march has seen since its last reveal; null when it has not moved on. */
+function newlySeen(m: MarchRecord, at: Date, ctx: MarchContext): { index: number; tiles: TilePoint[] } | null {
+  if (m.status === 'gathering') return null;
   const position = positionAt(m.path, m.times, at.getTime() - m.startsAt.getTime());
-  if (position.index <= m.revealedIndex) return;
+  if (position.index <= m.revealedIndex) return null;
   const tiles: TilePoint[] = [];
   for (let j = m.revealedIndex + 1; j <= position.index; j++) {
     tiles.push(...circleTiles(roundTile(m.path[j] as TilePoint), MARCH.fogRevealRadius.path, ctx.world));
   }
-  out.reveal(m.playerId, await revealArea(db, m.playerId, tiles, ctx.world));
-  await db.march.update({ where: { id: m.id }, data: { revealedIndex: position.index } });
-  m.revealedIndex = position.index;
+  return { index: position.index, tiles };
 }
 
 /** What a scout sees on the target tile (all numbers ±10%). */
@@ -288,17 +295,29 @@ export async function catchUpMarches(
     budgetMs?: number;
     /** false = every eruption event one by one (the reference the tests compare with). */
     skipQuiet?: boolean;
+    /** Adds the ms spent on march and eruption events (scheduler metrics). */
+    timings?: { march: number; eruption: number };
   } = {},
 ): Promise<MarchOutbox> {
   const started = performance.now();
+  let mark = started;
+  const lap = (kind: 'march' | 'eruption') => {
+    const t = performance.now();
+    if (options.timings) options.timings[kind] += t - mark;
+    mark = t;
+  };
   for (let guard = 0; guard < 10_000; guard++) {
     if (options.budgetMs !== undefined && guard > 0 && performance.now() - started >= options.budgetMs) break;
     const due = await db.march.findFirst({ where: { endsAt: { lte: now } }, orderBy: [{ endsAt: 'asc' }, { id: 'asc' }] });
     // Ring of Fire events interleave with march events in time order (an eruption event first on a tie).
     const eruption = await nextDueEruption(db, now);
     if (eruption?.nextDueAt && (!due || eruption.nextDueAt.getTime() <= due.endsAt.getTime())) {
-      if (options.skipQuiet !== false && (await skipQuietCycles(db, eruption, now, ctx, out)) > 0) continue;
+      if (options.skipQuiet !== false && (await skipQuietCycles(db, eruption, now, ctx, out)) > 0) {
+        lap('eruption');
+        continue;
+      }
       await processEruptionEvent(db, eruption, ctx, out);
+      lap('eruption');
       continue;
     }
     if (!due) break;
@@ -308,6 +327,7 @@ export async function catchUpMarches(
     if (m.status === 'outbound') await arriveAtTarget(db, m, at, ctx, out);
     else if (m.status === 'gathering') await finishGathering(db, m, at, ctx);
     else await arriveHome(db, m, at, ctx, out);
+    lap('march');
   }
   return out;
 }
@@ -315,7 +335,18 @@ export async function catchUpMarches(
 /** Fog along the paths of marches still on the move (one player's, or everyone's). */
 export async function revealMoving(db: Db, now: Date, ctx: MarchContext, out: MarchOutbox, playerId?: string): Promise<MarchOutbox> {
   const moving = await db.march.findMany({ where: { ...(playerId ? { playerId } : {}), status: { in: ['outbound', 'returning'] } } });
-  for (const row of moving) await revealProgress(db, parseMarch(row), now, ctx, out);
+  // One fog read and write per player and tick, however many marches they have out (Phase 11F).
+  const seen = new Map<string, TilePoint[]>();
+  for (const row of moving) {
+    const m = parseMarch(row);
+    const step = newlySeen(m, now, ctx);
+    if (!step) continue;
+    const tiles = seen.get(m.playerId) ?? [];
+    for (const tile of step.tiles) tiles.push(tile);
+    seen.set(m.playerId, tiles);
+    await db.march.update({ where: { id: m.id }, data: { revealedIndex: step.index } });
+  }
+  for (const [id, tiles] of seen) out.reveal(id, await revealArea(db, id, tiles, ctx.world));
   return out;
 }
 

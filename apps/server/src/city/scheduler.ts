@@ -4,7 +4,7 @@ import type { PrismaClient } from '../generated/prisma/client';
 import { MarchOutbox, type MarchContext } from '../march/common';
 import { catchUpMarches, hasDueMarches, processRespawns, revealMoving } from '../march/engine';
 import { buildNotices, sendNotices } from '../march/notify';
-import { SLOW_TICK_MS, serverMetrics } from '../metrics';
+import { emptyTimings, SLOW_TICK_MS, serverMetrics } from '../metrics';
 import { catchUpCity, readCityState } from './engine';
 
 export const SCHEDULER_INTERVAL_MS = 1000;
@@ -51,6 +51,7 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
     if (running) return 0;
     running = true;
     const started = performance.now();
+    const parts = emptyTimings();
     try {
       const now = options.now();
       const prisma = options.prisma;
@@ -61,18 +62,25 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
         // A long backlog is worked off in several short transactions, so requests get their turn
         // in between and no transaction runs into Prisma's 5 s limit (Phase 11F).
         for (let more = true; more; ) {
+          const asked = performance.now();
+          let handed = asked;
           const { notices, left } = await prisma.$transaction(async (tx) => {
+            parts.wait += performance.now() - asked;
             const out = new MarchOutbox();
             let left = false;
             if (await hasDueMarches(tx, now)) {
               const t0 = performance.now();
-              await catchUpMarches(tx, now, marchContext, out, { budgetMs: CATCH_UP_BUDGET_MS });
+              await catchUpMarches(tx, now, marchContext, out, { budgetMs: CATCH_UP_BUDGET_MS, timings: parts });
               serverMetrics.catchUp.record(performance.now() - t0);
               left = await hasDueMarches(tx, now);
             }
+            const fogStart = performance.now();
             if (!left) await revealMoving(tx, now, marchContext, out);
+            handed = performance.now();
+            parts.fog += handed - fogStart;
             return { notices: await buildNotices(tx, out, now, options.timeScale), left };
           });
+          parts.commit += performance.now() - handed;
           completed += notices.reduce((sum, n) => sum + n.completed.length, 0) + (notices.eruption ? 1 : 0);
           sendNotices(notifier, notices);
           more = left;
@@ -92,7 +100,8 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
       } catch (error) {
         options.log.error({ err: error }, 'failed to respawn resource points / camps');
       }
-      serverMetrics.phases.respawns.record(performance.now() - phaseStart);
+      parts.respawn = performance.now() - phaseStart;
+      serverMetrics.phases.respawns.record(parts.respawn);
       phaseStart = performance.now();
 
       const due = { where: { endsAt: { lte: now } }, select: { cityId: true } } as const;
@@ -113,11 +122,14 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
           options.notify(result.caught.playerId, { city: result.state, completed: result.caught.completed });
         }
       };
+      const cityAsked = performance.now();
+      let cityWait = 0;
       if (cityIds.length > 0) {
         try {
           // All due cities in ONE transaction (one commit per tick instead of one per city).
           deliver(
             await prisma.$transaction(async (tx) => {
+              cityWait = performance.now() - cityAsked;
               const results = [];
               for (const cityId of cityIds) results.push(await settle(tx, cityId));
               return results;
@@ -135,14 +147,16 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
           }
         }
       }
+      parts.wait += cityWait;
+      parts.city = performance.now() - phaseStart - cityWait;
       serverMetrics.phases.cities.record(performance.now() - phaseStart);
       return completed;
     } finally {
       const ms = performance.now() - started;
-      serverMetrics.tick.record(ms);
+      serverMetrics.recordTick(ms, parts);
       if (ms > SLOW_TICK_MS) {
         serverMetrics.slowTicks++;
-        options.log.warn({ tickMs: Math.round(ms) }, `slow scheduler tick (> ${SLOW_TICK_MS} ms)`);
+        options.log.warn({ tickMs: Math.round(ms), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])) }, `slow scheduler tick (> ${SLOW_TICK_MS} ms)`);
       }
       running = false;
     }

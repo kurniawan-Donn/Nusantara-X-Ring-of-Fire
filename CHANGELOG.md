@@ -144,6 +144,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Diperbaiki
+- Kabut yang dibuka march yang sedang bergerak disimpan sekali per pemain, bukan sekali per march, jadi server lebih ringan saat banyak march.
 - Bot pengumpul dan penyerang membangun setiap jenis bangunan produksi yang belum mereka punya, termasuk Sumur Geotermal.
 - Bintik kasar di tepi distrik Utara kota hilang: kerikilnya berhenti sebelum warna tanahnya memudar.
 - Bangunan di belakang bangunan tinggi bisa diklik di bagian yang terlihat (misalnya Gudang di belakang Markas): klik kini mengikuti gambar, bukan kotak di sekitarnya.
