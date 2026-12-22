@@ -144,6 +144,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Diperbaiki
+- Build produksi tidak lagi memuat Panel Dev: sebelumnya ia ikut membaca mode development dari berkas pengaturan server.
 - Server tidak lagi macet beberapa menit setelah lama mati: siklus letusan yang tidak berakibat apa-apa dilompati, dan semua ketertinggalan dikejar sebelum server menerima pemain. Mati 30 hari di TIME_SCALE 10 kini siap dalam hitungan detik; hasil bagi pemain tetap sama.
 - Bot pembangun mengikuti saran upgrade yang sama dengan yang dilihat pemain dan kini mencapai Markas 9 dalam uji bot 60 menit TIME_SCALE 60 (sebelumnya 8).
 - Label kota tidak lagi saling menumpuk.
