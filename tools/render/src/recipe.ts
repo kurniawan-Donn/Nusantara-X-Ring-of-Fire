@@ -69,6 +69,13 @@ export function validateRecipe(recipe: { name?: unknown; key?: unknown; items?: 
         const gap = item.gap;
         if (gap !== undefined && !(Array.isArray(gap) && gap.length === 2 && gap.every(isNum) && (gap[1] as number) > 0 && (gap[1] as number) < 360)) errors.push(`${at}: gap must be [direction°, width° in (0, 360)]`);
       }
+      for (const c of copies) {
+        const tilt = (c.tilt ?? item.tilt) as unknown;
+        if (tilt !== undefined && !(Array.isArray(tilt) && tilt.length === 2 && tilt.every((v) => isNum(v) && Math.abs(v) <= 80))) {
+          errors.push(`${at}: tilt must be [x°, y°] within ±80°`);
+          break;
+        }
+      }
       const emit = item.emit;
       if (emit !== undefined && emit !== true && emit !== false && !(isNum(emit) && emit > 0)) errors.push(`${at}: emit must be true or a positive strength`);
     }

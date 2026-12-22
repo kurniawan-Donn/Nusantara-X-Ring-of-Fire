@@ -1,0 +1,208 @@
+{
+ "name": "sulfur_refinery_lv4-6",
+ "key": "cityart.b.sulfur_refinery.4",
+ "note": "Kilang Sulfur level 4\u20136 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "ring",
+   "r": [
+    0.4,
+    0.5
+   ],
+   "h": 0.08,
+   "seg": 16,
+   "jitter": 0.015,
+   "color": "tuff_dark",
+   "at": [
+    0.4,
+    0.4
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.41,
+   "h": 0.04,
+   "seg": 16,
+   "color": "sulfur",
+   "at": [
+    0.4,
+    0.4
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.18,
+   "h": 0.045,
+   "seg": 10,
+   "color": "sulfur_dark",
+   "at": [
+    0.3,
+    0.46
+   ]
+  },
+  {
+   "shape": "gable",
+   "size": [
+    0.7,
+    0.5
+   ],
+   "h": 0.42,
+   "roof": 0.24,
+   "overhang": 0.06,
+   "color": "tuff",
+   "roofColor": "ijuk",
+   "at": [
+    -0.25,
+    -0.35
+   ],
+   "rot": 90
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.16,
+    0.02
+   ],
+   "h": 0.16,
+   "color": "basalt_dark",
+   "at": [
+    -0.25,
+    -0.09
+   ]
+  },
+  {
+   "model": "kenney/kenney_city-kit-industrial_2.0/Models/GLB format/chimney-medium.glb",
+   "at": [
+    -0.62,
+    -0.62
+   ],
+   "height": 1.4,
+   "default": "tuff_dark"
+  },
+  {
+   "shape": "sphere",
+   "r": 0.13,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.59,
+    -0.65
+   ],
+   "z": 1.45
+  },
+  {
+   "shape": "sphere",
+   "r": 0.1,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.56,
+    -0.68
+   ],
+   "z": 1.613
+  },
+  {
+   "shape": "sphere",
+   "r": 0.08,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.65,
+    -0.71
+   ],
+   "z": 1.738
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.55,
+    0.05
+   ],
+   "h": 0.05,
+   "color": "metal",
+   "at": [
+    0.2,
+    -0.05
+   ],
+   "z": 0.18,
+   "rot": -45
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05
+   ],
+   "h": 0.2,
+   "color": "metal",
+   "at": [
+    0.4,
+    0.15
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "copies": [
+    {
+     "at": [
+      -0.75,
+      0.35
+     ]
+    },
+    {
+     "at": [
+      -0.6,
+      0.5
+     ],
+     "rot": 40
+    },
+    {
+     "at": [
+      -0.78,
+      0.6
+     ],
+     "rot": 70
+    }
+   ],
+   "scale": 1.1,
+   "default": "sulfur_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.16,
+    0.1
+   ],
+   "h": 0.08,
+   "color": "cloth",
+   "copies": [
+    {
+     "at": [
+      0.5,
+      -0.6
+     ],
+     "rot": 10
+    },
+    {
+     "at": [
+      0.7,
+      -0.5
+     ],
+     "rot": 60
+    }
+   ]
+  }
+ ]
+}

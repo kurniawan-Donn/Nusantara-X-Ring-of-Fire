@@ -1,0 +1,135 @@
+RENCANA FASE ASET-1 — Bangunan produksi
+Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal
+Disusun 2026-12-22 setelah Aset-0 (commit 317c651). Status: SELESAI, disetujui 2026-12-22. Paket: hanya City Kit (Industrial). Perubahan setelah tinjauan:
+Tambang Obsidian dibuat ulang sebagai galian terbuka berundak (lubang bundar + derek terbaca sebagai sumur air);
+tinggi Tambang di bawah target diterima (rendah dan melebar, tanpa menara). Lihat ART_GUIDE §12.
+
+==========================================================================
+0. Ringkas
+==========================================================================
+- 4 bangunan × 3 rentang level = 12 sprite, semuanya plot 2×2. Nama file dan kunci tetap
+  (apps/client/public/assets/city/buildings/<kunci>_lv1-3|4-6|7-10@2x.png, cityart.b.<kunci>.1/4/7),
+  jadi manifest dan kode game tidak berubah.
+- Prototipe 11A-3 Ladang Abu lv1–3 dan lv7–10 (lumbung dan silo bergaya Barat) diganti sesuai ART_GUIDE §7.
+- Gaya mengikuti acuan Markas (ART_GUIDE §11): bahan naik dari kayu/kain → tufa terang → andesit gelap + bara;
+  punden berundak rendah sebagai alas; atap meru paling banyak DUA tingkat (tiga hanya untuk Markas).
+- Rendering baru dimulai setelah kamu mengonfirmasi paket di §3 sudah diunduh (atau memutuskan tanpa paket).
+
+==========================================================================
+1. Batas dan sasaran ukuran (2×2, ASSET_SPEC §5)
+==========================================================================
+- Selebar plot: ≤ 2,76 BU. Menara/cerobong tipis di tengah: ≤ 4,19 BU, tetapi tetap di bawah
+  menara Markas lv7–10 (303 px), supaya hanya Markas yang punya menara tertinggi di kota.
+- Sasaran tinggi gambar (px di atas jangkar, file 2×):
+    lv1–3 ±90–130 · lv4–6 ±140–180 · lv7–10 ±180–240
+  Ladang Abu tetap paling rendah di setiap rentang (bangunan "datar").
+- Bara/emisi hanya lv7–10 dan tidak di tepi siluet (uji halo ≤ 0,005). 2 px tepi kanvas kosong.
+- Pintu, lubang tambang, dan mulut tungku menghadap selatan atau timur (sisi yang terlihat).
+
+==========================================================================
+2. Arah visual per bangunan (penanda bentuk = yang harus tetap terbaca di siluet)
+==========================================================================
+Ladang Abu — penanda: baris datar bergaris + lumbung panggung kecil
+  lv1–3  : 3–4 baris tanah abu (Nature Kit crops_dirt*), tunas kecil, gubuk kain (Survival tent-canvas-half),
+           ember dan cangkul.
+  lv4–6  : terasering dua undakan (punden berundak rendah, basalt + ash_soil), lumbung panggung
+           beratap ijuk satu tingkat di sudut belakang (primitif: 4 tiang + lantai + atap limas ijuk).
+  lv7–10 : terasering tiga undakan, lumbung panggung beratap tumpang dua tingkat, rumah kaca kecil
+           dari kaca obsidian (rangka + panel obsidian_glass, opaque), saluran air hangat bercahaya
+           samar di dalam undakan (tidak di tepi).
+
+Tambang Obsidian — penanda: lubang/undakan + derek segitiga
+  lv1–3  : galian dangkal (cincin batu rendah), beberapa kristal kecil ungu-hitam (primitif kerucut segi-4/6,
+           obsidian), beliung, keranjang (Survival tool-pickaxe, box).
+  lv4–6  : galian berundak (Nature Kit cliff_steps_* atau ring berundak), rangka derek kayu segitiga
+           (primitif balok miring + katrol), tumpukan bongkah (resource-stone).
+  lv7–10 : galian dalam bertepi andesit, kristal besar dengan sela bercahaya samar di muka depan,
+           derek logam, rel + gerobak tambang (Train Kit jika diunduh; tanpa itu: primitif).
+
+Kilang Sulfur — penanda: cerobong tinggi tipis
+  lv1–3  : kolam belerang kuning (cylinder sulfur), tungku batu kecil, satu cerobong pendek tanah liat,
+           karung dan tong (Survival barrel).
+  lv4–6  : kolam + rumah tungku tufa, cerobong batu tinggi tipis (±2,2 BU), pipa ke kolam,
+           gumpalan uap low-poly opaque (steam).
+  lv7–10 : tungku bara besar (mulut tungku menyala di sisi selatan), DUA cerobong (satu ±2,8 BU),
+           tangki sulfur, pipa logam (City Kit Industrial jika diunduh; tanpa itu: primitif).
+
+Sumur Geotermal — penanda: rangka bor + gumpalan uap
+  lv1–3  : lubang semburan dengan bibir batu, pagar kayu (Survival fence), gumpalan uap rendah.
+  lv4–6  : menara bor rangka kayu (primitif: 4 tiang miring + palang) di atas kepala sumur tufa,
+           uap di puncak, pipa pendek.
+  lv7–10 : menara bor logam (structure-metal / rangka primitif), turbin daur ulang (silinder + bilah),
+           pipa bercahaya samar di dalam siluet, uap.
+
+Uji tertukar (permintaan tinjauan Aset-0): Kilang (cerobong) dan Sumur (rangka bor) sama-sama tinggi dan tipis.
+Bedanya dijaga lewat siluet: cerobong = batang padat polos, rangka bor = bentuk segitiga berongga + uap di puncak.
+Lembar kontak memuat Markas ×3 supaya tidak ada bangunan produksi yang terbaca sebagai Markas
+(tidak ada cincin + menara pusat di bangunan produksi).
+
+==========================================================================
+3. Model: tersedia dan yang perlu diunduh
+==========================================================================
+Sudah ada di NX_ASSETS_SRC (dicek 2026-12-22):
+  - Kenney Nature Kit: crops_dirt*/crops_*Stage*, fence_*, cliff_steps*/cliff_block*, rock_*, campfire_*.
+  - Kenney Survival Kit: tool-pickaxe/shovel/hoe, box*, barrel*, bucket, resource-stone/-planks/-wood,
+    structure-metal*, metal-panel*, fence*, tent-canvas*, workbench*.
+  - Quaternius Medieval Village MegaKit: Prop_Chimney/Prop_Chimney2, Prop_Support, Prop_Crate, tangga.
+  - Quaternius Farm Buildings: Well, WaterTower (opsional untuk Sumur lv1–3); Silo/Barn TIDAK dipakai lagi.
+  - Primitif prosedural (shape): kristal, kolam, cerobong, rangka bor/derek, lumbung panggung, atap ijuk,
+    undakan, uap, turbin.
+
+Semua bangunan BISA dibuat hanya dengan yang sudah ada + primitif (seperti Markas). Paket di bawah
+menambah detail industri yang lebih meyakinkan dan menghemat waktu untuk lv4–10 Kilang dan Sumur.
+
+PAKET YANG DISARANKAN UNTUK DIUNDUH (urutan prioritas):
+  1. Kenney "City Kit (Industrial)"  — https://kenney.nl/assets/city-kit-industrial
+     Untuk: cerobong pabrik, tangki, pipa, tangga/pagar logam → Kilang Sulfur lv4–10, Sumur Geotermal lv7–10.
+     DISARANKAN.
+  2. Kenney "Train Kit"              — https://kenney.nl/assets/train-kit
+     Untuk: rel dan gerobak tambang → Tambang Obsidian lv7–10. OPSIONAL (tanpa ini: primitif).
+  3. Kenney "Space Kit"              — https://kenney.nl/assets/space-kit
+     Untuk: formasi batu/kristal dan pipa → Tambang, Sumur. OPSIONAL; gayanya futuristik,
+     jadi hanya dipakai sebagai bagian kecil.
+
+CATATAN: halaman kenney.nl menolak pengambilan otomatis (HTTP 403), jadi saya TIDAK bisa memeriksa
+isinya. Nama paket, isi, dan lisensi CC0 harus dicek langsung di halaman di browser. Kalau sebuah tautan
+tidak cocok, cari nama paketnya di kenney.nl/assets.
+
+Daftar periksa per paket (ART_GUIDE §9.3):
+  [ ] lisensi CC0 tercantum di halaman paket; catat URL dan tanggal cek;
+  [ ] License.txt paket tersimpan di samping paket (kalau tidak ada: salinan halaman + LICENSE.txt berisi URL/tanggal);
+  [ ] lokasi: C:\data\assets-src\kenney\<Nama Paket>\ (dengan folder GLB/glTF bila ada);
+  [ ] beri tahu saya nama foldernya; saya yang menambah baris di ASSET_CREDITS.md sebelum commit.
+
+==========================================================================
+4. Langkah (setelah konfirmasi unduhan)
+==========================================================================
+ 1. Inspect model baru (npm run render:assets -- inspect:<resep>), petakan material ke palet. Warna palet
+    baru hanya kalau perlu (mis. sulfur_pool, crystal_hi), dengan alasan, di spec.ts.
+ 2. Resep: tools/render/recipes/{ash_farm,obsidian_mine,sulfur_refinery,geothermal_well}_lv1-3|4-6|7-10.json
+    (12 berkas; dua resep Ladang lama ditimpa).
+ 3. Render ke tag aset1; cek log tiap sprite: tinggi, border alpha 0, halo ≤ 0,005, bayangan ke kanan bawah.
+ 4. Lembar kontak: 12 sprite baru + Markas ×3 (build/render/screens/aset1/contact.png); cek siluet di
+    zoom terjauh: empat bangunan saling berbeda dan tidak terbaca sebagai Markas.
+ 5. Pasang (--install-only --tag aset1), npm test -w @nusantarax/client.
+ 6. Tangkapan layar di server uji kedua dengan salinan database (bukan dev.db, bukan akun dony), akun uji,
+    1280×800: kota dengan campuran level (setiap bangunan produksi punya instans lv2, lv5, lv8), zoom
+    terjauh, 1,0, dan 1,5, sebelum (gambar sekarang) dan sesudah.
+ 7. Reprodusibilitas: render ulang ke tag lain + npm run render:compare.
+ 8. BERHENTI untuk tinjauan (lembar kontak + tangkapan layar).
+ 9. Setelah disetujui: ASSET_CREDITS (paket + baris pemakaian; Farm Buildings ditandai tidak dipakai lagi
+    kalau memang tidak dipakai), CHANGELOG [Unreleased] "Diubah", ART_GUIDE §9 (status), TODO (Aset-1 ✔),
+    CLAUDE.md Status, typecheck + lint + test, commit dengan LFS. Tanpa push.
+
+==========================================================================
+5. Risiko dan keputusan kecil
+==========================================================================
+- Banyak instans: Ladang Abu, Tambang, Kilang, dan Sumur punya beberapa plot. Semua instans memakai sprite
+  yang sama, jadi deretan plot terlihat berulang. Varian cermin/rotasi per instans DI LUAR lingkup
+  (perlu perubahan manifest/scene); dicatat sebagai DESIGN-TODO di TODO, bukan dikerjakan.
+- Kristal dan bara mudah memicu halo: kristal bercahaya hanya di muka depan, tidak di puncak siluet.
+- Paket Kenney berbentuk modular; skala dan material perlu dipetakan ulang. Kalau satu paket ternyata
+  tidak cocok gayanya, saya kembali ke primitif dan melaporkannya.
+- Anggaran ukuran: Markas 63–81 KB/sprite; 12 sprite baru diperkirakan < 1,2 MB total, jauh di bawah 32 MB.
+- Kalau hasil tinjauan meminta perubahan besar pada satu bangunan, bangunan lain tetap bisa di-commit
+  terpisah setelah kamu setujui.

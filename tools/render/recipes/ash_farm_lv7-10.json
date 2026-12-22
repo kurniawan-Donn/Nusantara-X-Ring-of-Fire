@@ -1,57 +1,466 @@
 {
-  "name": "ash_farm_lv7-10",
-  "key": "cityart.b.ash_farm.7",
-  "note": "Ladang Abu level 7–10 (2×2): barn and silo at the back, corn and wheat rows in front, fences on the front edges. Tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
-  "items": [
+ "name": "ash_farm_lv7-10",
+ "key": "cityart.b.ash_farm.7",
+ "note": "Ladang Abu level 7\u201310 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.3
+   ],
+   "h": 0.1,
+   "color": "basalt",
+   "at": [
+    0,
+    -0.3
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    0.75
+   ],
+   "h": 0.22,
+   "color": "basalt",
+   "at": [
+    0,
+    -0.575
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.84,
+    1.24
+   ],
+   "h": 0.02,
+   "color": "ash_soil",
+   "at": [
+    0,
+    -0.3
+   ],
+   "z": 0.1
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.84,
+    0.69
+   ],
+   "h": 0.02,
+   "color": "ash_soil",
+   "at": [
+    0,
+    -0.575
+   ],
+   "z": 0.22
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.5,
+    0.05
+   ],
+   "h": 0.02,
+   "color": "glow_hot",
+   "emit": 1.2,
+   "at": [
+    0.1,
+    0.33
+   ],
+   "z": 0.1
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtRow.glb",
+   "copies": [
     {
-      "model": "quaternius/Farm Buildings by Quaternius/FBX/Silo.fbx",
-      "at": [-0.52, -0.52],
-      "height": 1.9,
-      "materials": { "Grey": "stone_dark", "Brown": "wood", "DarkRed": "ember", "LightRed": "stone", "White": "stone_dark" }
+     "at": [
+      -0.45,
+      0.72
+     ]
     },
     {
-      "model": "quaternius/Farm Buildings by Quaternius/FBX/SmallBarn.fbx",
-      "at": [0.36, -0.44],
-      "rot": 90,
-      "fit": 1.0,
-      "materials": { "LightRed": "wood", "DarkRed": "wood_dark", "White": "stone", "RoofBlack": "roof" }
-    },
-    {
-      "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtDoubleRow.glb",
-      "copies": [{ "at": [-0.5, 0.52] }, { "at": [0.5, 0.52] }],
-      "scale": 0.95,
-      "materials": { "dirt": "ash_soil", "dirtDark": "ash_soil_dark" }
-    },
-    {
-      "model": "kenney/Nature Kit/Models/GLTF format/crops_cornStageD.glb",
-      "copies": [{ "at": [-0.72, 0.32] }, { "at": [-0.28, 0.32] }, { "at": [-0.72, 0.74] }, { "at": [-0.28, 0.74], "rot": 40 }],
-      "scale": 0.62,
-      "materials": { "corn": "ember", "grass": "moss" }
-    },
-    {
-      "model": "kenney/Nature Kit/Models/GLTF format/crops_wheatStageB.glb",
-      "copies": [{ "at": [0.28, 0.32] }, { "at": [0.72, 0.32], "rot": 30 }, { "at": [0.28, 0.74], "rot": 60 }, { "at": [0.72, 0.74] }],
-      "scale": 0.9,
-      "materials": { "_defaultMat": "moss", "woodInner": "wood" }
-    },
-    {
-      "model": "kenney/Nature Kit/Models/GLTF format/fence_simple.glb",
-      "copies": [{ "at": [-0.5, 0.97] }, { "at": [0.5, 0.97] }, { "at": [0.97, 0.5], "rot": 90 }],
-      "scale": 0.98,
-      "materials": { "wood": "wood", "woodDark": "wood_dark" }
-    },
-    {
-      "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
-      "copies": [{ "at": [-0.08, -0.02] }, { "at": [-0.02, 0.1], "rot": 25 }],
-      "scale": 1.1,
-      "default": "wood_dark"
-    },
-    {
-      "model": "kenney/kenney_survival-kit/Models/GLB format/resource-wood.glb",
-      "at": [-0.22, 0.06],
-      "rot": 20,
-      "scale": 1.6,
-      "default": "wood"
+     "at": [
+      0.45,
+      0.72
+     ]
     }
-  ]
+   ],
+   "scale": 0.9,
+   "materials": {
+    "dirt": "ash_soil",
+    "dirtDark": "ash_soil_dark"
+   }
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_cornStageC.glb",
+   "copies": [
+    {
+     "at": [
+      -0.65,
+      0.72
+     ],
+     "rot": 0
+    },
+    {
+     "at": [
+      -0.25,
+      0.72
+     ],
+     "rot": 37
+    },
+    {
+     "at": [
+      0.25,
+      0.72
+     ],
+     "rot": 74
+    },
+    {
+     "at": [
+      0.65,
+      0.72
+     ],
+     "rot": 21
+    }
+   ],
+   "scale": 0.55,
+   "materials": {
+    "corn": "sulfur",
+    "grass": "moss"
+   }
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtRow.glb",
+   "copies": [
+    {
+     "at": [
+      -0.45,
+      0.05
+     ],
+     "z": 0.12
+    },
+    {
+     "at": [
+      0.45,
+      0.05
+     ],
+     "z": 0.12
+    }
+   ],
+   "scale": 0.9,
+   "materials": {
+    "dirt": "ash_soil",
+    "dirtDark": "ash_soil_dark"
+   }
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_wheatStageB.glb",
+   "copies": [
+    {
+     "at": [
+      -0.65,
+      0.05
+     ],
+     "z": 0.12,
+     "rot": 0
+    },
+    {
+     "at": [
+      -0.25,
+      0.05
+     ],
+     "z": 0.12,
+     "rot": 31
+    },
+    {
+     "at": [
+      0.25,
+      0.05
+     ],
+     "z": 0.12,
+     "rot": 62
+    },
+    {
+     "at": [
+      0.65,
+      0.05
+     ],
+     "z": 0.12,
+     "rot": 3
+    }
+   ],
+   "scale": 0.75,
+   "materials": {
+    "_defaultMat": "leaf_med",
+    "woodInner": "moss_dark"
+   }
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.041,
+   "h": 0.432,
+   "seg": 5,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      -0.82,
+      -0.82
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      -0.82
+     ]
+    },
+    {
+     "at": [
+      -0.28,
+      -0.28
+     ]
+    },
+    {
+     "at": [
+      -0.82,
+      -0.28
+     ]
+    }
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.081,
+   "h": 0.02,
+   "seg": 8,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.82,
+      -0.82
+     ],
+     "z": 0.351
+    },
+    {
+     "at": [
+      -0.28,
+      -0.82
+     ],
+     "z": 0.351
+    },
+    {
+     "at": [
+      -0.28,
+      -0.28
+     ],
+     "z": 0.351
+    },
+    {
+     "at": [
+      -0.82,
+      -0.28
+     ],
+     "z": 0.351
+    }
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.702,
+    0.702
+   ],
+   "h": 0.054,
+   "color": "wood",
+   "at": [
+    -0.55,
+    -0.55
+   ],
+   "z": 0.672
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.54,
+    0.54
+   ],
+   "h": 0.27,
+   "color": "wood",
+   "at": [
+    -0.55,
+    -0.55
+   ],
+   "z": 0.726
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.567,
+   "h": 0.3515,
+   "seg": 4,
+   "rot": 45,
+   "color": "ijuk_light",
+   "z": 0.996,
+   "at": [
+    -0.55,
+    -0.55
+   ],
+   "top": 0.2381
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.2381,
+   "h": 0.06,
+   "seg": 4,
+   "rot": 45,
+   "color": "wood_dark",
+   "z": 1.249,
+   "at": [
+    -0.55,
+    -0.55
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.4139,
+   "h": 0.2566,
+   "seg": 4,
+   "rot": 45,
+   "color": "ijuk_light",
+   "z": 1.309,
+   "at": [
+    -0.55,
+    -0.55
+   ],
+   "top": 0.0497,
+   "tip": 0.0675
+  },
+  {
+   "shape": "gable",
+   "size": [
+    0.62,
+    0.42
+   ],
+   "h": 0.22,
+   "roof": 0.2,
+   "overhang": 0.02,
+   "color": "obsidian_glass",
+   "roofColor": "obsidian_glass",
+   "at": [
+    0.42,
+    -0.58
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.03,
+    0.44
+   ],
+   "h": 0.43,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      0.12,
+      -0.58
+     ],
+     "z": 0.24
+    },
+    {
+     "at": [
+      0.42,
+      -0.58
+     ],
+     "z": 0.24
+    },
+    {
+     "at": [
+      0.72,
+      -0.58
+     ],
+     "z": 0.24
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.01,
+   "color": "leaf_med",
+   "at": [
+    0.42,
+    -0.36
+   ],
+   "z": 0.24
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "copies": [
+    {
+     "at": [
+      -0.85,
+      0.2
+     ],
+     "z": 0.1
+    },
+    {
+     "at": [
+      -0.72,
+      0.28
+     ],
+     "z": 0.1
+    }
+   ],
+   "scale": 1.0,
+   "default": "wood_dark"
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/fence_simpleLow.glb",
+   "scale": 0.98,
+   "materials": {
+    "wood": "wood",
+    "woodDark": "wood_dark"
+   },
+   "copies": [
+    {
+     "at": [
+      -0.5,
+      0.97
+     ]
+    },
+    {
+     "at": [
+      0.5,
+      0.97
+     ]
+    },
+    {
+     "at": [
+      0.97,
+      0.5
+     ],
+     "rot": 90
+    }
+   ]
+  }
+ ]
 }

@@ -75,6 +75,8 @@ export const RENDER = {
     leaf_med: '#5f9a4e',
     glow_ember: '#ff8a2e',
     glow_hot: '#ffc46b',
+    // Fase Aset-1: faint violet glow inside obsidian crystals (lv7–10 only, never on the silhouette edge).
+    glow_crystal: '#a98be0',
     // Ground of the districts: muted, darker than the building palette (the ground is lit at full).
     ground_center: '#4a4238',
     ground_north: '#3d3744',

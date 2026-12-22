@@ -1,11 +1,33 @@
 {
   "sprites": {
     "cityart.b.ash_farm.1": {
-      "height": 118,
+      "height": 96,
       "box": {
         "x0": 125,
-        "y0": 266,
-        "x1": 394,
+        "y0": 288,
+        "x1": 371,
+        "y1": 453
+      },
+      "borderAlpha": 0,
+      "halo": 0.00127,
+      "shadow": {
+        "box": {
+          "x0": 128,
+          "y0": 336,
+          "x1": 371,
+          "y1": 453
+        },
+        "dx": 15.2,
+        "dy": 11.7
+      },
+      "source": "ash_farm_lv1-3 (Blender 5.3.0, sun 55°)"
+    },
+    "cityart.b.ash_farm.4": {
+      "height": 129,
+      "box": {
+        "x0": 125,
+        "y0": 255,
+        "x1": 382,
         "y1": 453
       },
       "borderAlpha": 0,
@@ -13,46 +35,34 @@
       "shadow": {
         "box": {
           "x0": 128,
-          "y0": 323,
-          "x1": 394,
+          "y0": 322,
+          "x1": 382,
           "y1": 453
         },
-        "dx": 24.6,
-        "dy": 9.3
+        "dx": 41.4,
+        "dy": 35
       },
-      "source": "ash_farm_lv1-3 (Blender 5.3.0, sun 55°)"
+      "source": "ash_farm_lv4-6 (Blender 5.3.0, sun 55°)"
     },
-    "cityart.b.ash_farm.4": {
-      "height": 171,
+    "cityart.b.ash_farm.7": {
+      "height": 163,
       "box": {
-        "x0": 157,
-        "y0": 213,
-        "x1": 416,
-        "y1": 464
+        "x0": 125,
+        "y0": 221,
+        "x1": 386,
+        "y1": 453
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
-    },
-    "cityart.b.ash_farm.7": {
-      "height": 188,
-      "box": {
-        "x0": 128,
-        "y0": 196,
-        "x1": 388,
-        "y1": 455
-      },
-      "borderAlpha": 0,
-      "halo": 0.0013,
       "shadow": {
         "box": {
           "x0": 128,
-          "y0": 333,
-          "x1": 388,
-          "y1": 455
+          "y0": 321,
+          "x1": 387,
+          "y1": 453
         },
-        "dx": 59.6,
-        "dy": 27.6
+        "dx": 43.1,
+        "dy": 32.6
       },
       "source": "ash_farm_lv7-10 (Blender 5.3.0, sun 55°)"
     },
@@ -165,40 +175,70 @@
       "source": "placeholder"
     },
     "cityart.b.geothermal_well.1": {
-      "height": 111,
+      "height": 116,
       "box": {
-        "x0": 157,
-        "y0": 273,
-        "x1": 387,
-        "y1": 449
+        "x0": 134,
+        "y0": 268,
+        "x1": 378,
+        "y1": 445
       },
       "borderAlpha": 0,
-      "halo": 0,
-      "source": "placeholder"
+      "halo": 0.00153,
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 323,
+          "x1": 378,
+          "y1": 445
+        },
+        "dx": 43.2,
+        "dy": 30.5
+      },
+      "source": "geothermal_well_lv1-3 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.geothermal_well.4": {
-      "height": 171,
+      "height": 190,
       "box": {
-        "x0": 157,
-        "y0": 213,
-        "x1": 416,
-        "y1": 464
+        "x0": 134,
+        "y0": 194,
+        "x1": 378,
+        "y1": 445
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 323,
+          "x1": 378,
+          "y1": 445
+        },
+        "dx": 81.5,
+        "dy": 27.9
+      },
+      "source": "geothermal_well_lv4-6 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.geothermal_well.7": {
-      "height": 251,
+      "height": 257,
       "box": {
-        "x0": 157,
-        "y0": 133,
-        "x1": 438,
-        "y1": 475
+        "x0": 134,
+        "y0": 127,
+        "x1": 401,
+        "y1": 445
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 322,
+          "x1": 402,
+          "y1": 445
+        },
+        "dx": 84.1,
+        "dy": 30.3
+      },
+      "source": "geothermal_well_lv7-10 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.hq.1": {
       "height": 185,
@@ -267,76 +307,136 @@
       "source": "hq_lv7-10 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.obsidian_mine.1": {
-      "height": 111,
+      "height": 79,
       "box": {
-        "x0": 157,
-        "y0": 273,
-        "x1": 387,
-        "y1": 449
+        "x0": 134,
+        "y0": 305,
+        "x1": 378,
+        "y1": 445
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 323,
+          "x1": 378,
+          "y1": 445
+        },
+        "dx": 33.4,
+        "dy": 28.8
+      },
+      "source": "obsidian_mine_lv1-3 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.obsidian_mine.4": {
-      "height": 171,
+      "height": 123,
       "box": {
-        "x0": 157,
-        "y0": 213,
-        "x1": 416,
-        "y1": 464
+        "x0": 134,
+        "y0": 261,
+        "x1": 394,
+        "y1": 445
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 322,
+          "x1": 394,
+          "y1": 445
+        },
+        "dx": 76.3,
+        "dy": 18.2
+      },
+      "source": "obsidian_mine_lv4-6 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.obsidian_mine.7": {
-      "height": 251,
+      "height": 165,
       "box": {
-        "x0": 157,
-        "y0": 133,
-        "x1": 438,
-        "y1": 475
+        "x0": 134,
+        "y0": 219,
+        "x1": 406,
+        "y1": 445
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 322,
+          "x1": 406,
+          "y1": 445
+        },
+        "dx": 82,
+        "dy": 20.6
+      },
+      "source": "obsidian_mine_lv7-10 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.sulfur_refinery.1": {
-      "height": 111,
+      "height": 150,
       "box": {
-        "x0": 157,
-        "y0": 273,
-        "x1": 387,
-        "y1": 449
+        "x0": 134,
+        "y0": 234,
+        "x1": 378,
+        "y1": 445
       },
       "borderAlpha": 0,
-      "halo": 0,
-      "source": "placeholder"
+      "halo": 0.00102,
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 323,
+          "x1": 378,
+          "y1": 445
+        },
+        "dx": 43.1,
+        "dy": 30
+      },
+      "source": "sulfur_refinery_lv1-3 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.sulfur_refinery.4": {
-      "height": 171,
+      "height": 191,
       "box": {
-        "x0": 157,
-        "y0": 213,
-        "x1": 416,
-        "y1": 464
+        "x0": 134,
+        "y0": 193,
+        "x1": 378,
+        "y1": 445
       },
       "borderAlpha": 0,
       "halo": 0,
-      "source": "placeholder"
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 323,
+          "x1": 378,
+          "y1": 445
+        },
+        "dx": 43.1,
+        "dy": 30
+      },
+      "source": "sulfur_refinery_lv4-6 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.sulfur_refinery.7": {
-      "height": 251,
+      "height": 242,
       "box": {
-        "x0": 157,
-        "y0": 133,
-        "x1": 438,
-        "y1": 475
+        "x0": 134,
+        "y0": 142,
+        "x1": 396,
+        "y1": 445
       },
       "borderAlpha": 0,
-      "halo": 0,
-      "source": "placeholder"
+      "halo": 0.00071,
+      "shadow": {
+        "box": {
+          "x0": 134,
+          "y0": 322,
+          "x1": 397,
+          "y1": 445
+        },
+        "dx": 88.4,
+        "dy": 15.4
+      },
+      "source": "sulfur_refinery_lv7-10 (Blender 5.3.0, sun 55°)"
     },
     "cityart.b.survivor_lodge.1": {
       "height": 111,

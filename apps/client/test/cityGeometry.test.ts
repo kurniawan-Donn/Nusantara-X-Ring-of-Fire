@@ -51,10 +51,11 @@ describe('city geometry (Phase 11A-2)', () => {
     const c = plotCenter(farm);
     expect(pointInPolygon(c, plotHitPolygon(farm, 32))).toBe(true);
     expect(pointInPolygon({ x: c.x, y: c.y - 60 }, plotHitPolygon(farm, 32))).toBe(false);
-    // Building art ≈ 85 world px tall (measured height in file px at 2×, city-art.meta.json): clicks reach up to it.
+    // Building art height in world px = measured height in file px at 2× (city-art.meta.json): clicks reach up to it.
+    // The Aset-1 farm (lv4–6) is ≈ 65 px tall, above the 60 px probe that misses the bare footprint.
     const tall = artHeight(buildingSprite('ash_farm', 5));
     expect(tall).toBe(buildingSprite('ash_farm', 5).height / 2);
-    expect(Math.abs(tall - 85)).toBeLessThanOrEqual(3);
+    expect(tall).toBeGreaterThan(62);
     expect(pointInPolygon({ x: c.x, y: c.y - 60 }, plotHitPolygon(farm, tall))).toBe(true);
     expect(pointInPolygon({ x: c.x, y: c.y - (tall + 5) }, plotHitPolygon(farm, tall))).toBe(false);
     const back = { polygon: plotHitPolygon(farm, tall), center: c, id: 'back' };

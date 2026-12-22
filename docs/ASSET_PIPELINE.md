@@ -69,7 +69,8 @@ Folder kerja (semua di-ignore git): `build/render/raw/<tag>/<job>/` berisi outpu
 | `materials` | Pola nama material (wildcard, huruf besar/kecil diabaikan, akhiran `.001` dibuang) → nama warna di palet. |
 | `default` | Warna palet untuk material yang tidak cocok dengan pola mana pun (kosong = material asli dipertahankan). |
 | `sink` | Bagian tinggi yang dibenamkan ke bawah tanah. |
-| `tilt` | Putaran X/Y (benda roboh). |
+| `tilt` | Putaran X/Y dalam derajat `[x, y]` (benda roboh). Untuk `shape` juga (Fase Aset-1, maks ±80°): +x memiringkan puncak ke selatan petak, +y ke timur. |
+| `z` | Tinggi dasar (BU). Untuk `shape` sejak Aset-0; untuk `model` sejak Aset-1 (mengangkat model ke atas teras). Juga per salinan di `copies`. |
 | `cut` | `[tinggi BU, miring X, miring Y]`: model dipotong miring di ketinggian itu (dinding runtuh). |
 | `shape` | **Pengganti `model`** (Fase Aset-0, `blender/nx_shapes.py`): primitif prosedural `ring`, `cylinder`, `box`, `gable`, `sphere`. Ukuran dalam petak; `z` = tinggi dasar; `color` (wajib) dan `roofColor` (`gable`) = nama palet. Sudut dalam ruang petak: 0° timur, 90° selatan, 180° barat, 270° utara. |
 | `emit` | Untuk `shape`: `true` atau kekuatan (1,5–2,5) = material emisi dari warna palet (cahaya panas bumi, `docs/ART_GUIDE.md` §3). |

@@ -1,0 +1,363 @@
+{
+ "name": "geothermal_well_lv4-6",
+ "key": "cityart.b.geothermal_well.4",
+ "note": "Sumur Geotermal level 4\u20136 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.32,
+   "h": 0.16,
+   "seg": 8,
+   "color": "tuff",
+   "at": [
+    -0.25,
+    -0.25
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.05
+   ],
+   "h": 1.875,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      -0.67,
+      -0.67
+     ],
+     "tilt": [
+      6.7,
+      6.7
+     ]
+    },
+    {
+     "at": [
+      0.17,
+      -0.67
+     ],
+     "tilt": [
+      6.7,
+      -6.7
+     ]
+    },
+    {
+     "at": [
+      0.17,
+      0.17
+     ],
+     "tilt": [
+      -6.7,
+      -6.7
+     ]
+    },
+    {
+     "at": [
+      -0.67,
+      0.17
+     ],
+     "tilt": [
+      -6.7,
+      6.7
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.689,
+    0.034999999999999996
+   ],
+   "h": 0.034999999999999996,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.25,
+      -0.594
+     ],
+     "z": 0.463
+    },
+    {
+     "at": [
+      -0.25,
+      0.094
+     ],
+     "z": 0.463
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.034999999999999996,
+    0.689
+   ],
+   "h": 0.034999999999999996,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.594,
+      -0.25
+     ],
+     "z": 0.463
+    },
+    {
+     "at": [
+      0.094,
+      -0.25
+     ],
+     "z": 0.463
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.538,
+    0.034999999999999996
+   ],
+   "h": 0.034999999999999996,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.25,
+      -0.519
+     ],
+     "z": 0.925
+    },
+    {
+     "at": [
+      -0.25,
+      0.019
+     ],
+     "z": 0.925
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.034999999999999996,
+    0.538
+   ],
+   "h": 0.034999999999999996,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.519,
+      -0.25
+     ],
+     "z": 0.925
+    },
+    {
+     "at": [
+      0.019,
+      -0.25
+     ],
+     "z": 0.925
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.386,
+    0.034999999999999996
+   ],
+   "h": 0.034999999999999996,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.25,
+      -0.443
+     ],
+     "z": 1.388
+    },
+    {
+     "at": [
+      -0.25,
+      -0.057
+     ],
+     "z": 1.388
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.034999999999999996,
+    0.386
+   ],
+   "h": 0.034999999999999996,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.443,
+      -0.25
+     ],
+     "z": 1.388
+    },
+    {
+     "at": [
+      -0.057,
+      -0.25
+     ],
+     "z": 1.388
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.315,
+    0.315
+   ],
+   "h": 0.05,
+   "color": "wood",
+   "at": [
+    -0.25,
+    -0.25
+   ],
+   "z": 1.85
+  },
+  {
+   "shape": "sphere",
+   "r": 0.12,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.25,
+    -0.25
+   ],
+   "z": 1.9
+  },
+  {
+   "shape": "sphere",
+   "r": 0.1,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.22,
+    -0.28
+   ],
+   "z": 2.05
+  },
+  {
+   "shape": "sphere",
+   "r": 0.14,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.05,
+    -0.05
+   ],
+   "z": 0.15
+  },
+  {
+   "shape": "sphere",
+   "r": 0.1,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.02,
+    -0.08
+   ],
+   "z": 0.325
+  },
+  {
+   "shape": "gable",
+   "size": [
+    0.5,
+    0.4
+   ],
+   "h": 0.3,
+   "roof": 0.2,
+   "overhang": 0.05,
+   "color": "tuff",
+   "roofColor": "ijuk",
+   "at": [
+    0.5,
+    0.35
+   ],
+   "rot": 90
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.6,
+    0.05
+   ],
+   "h": 0.05,
+   "color": "metal",
+   "at": [
+    0.15,
+    0.05
+   ],
+   "z": 0.1,
+   "rot": -45
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "copies": [
+    {
+     "at": [
+      0.6,
+      -0.45
+     ]
+    },
+    {
+     "at": [
+      0.75,
+      -0.3
+     ],
+     "rot": 40
+    }
+   ],
+   "scale": 1.0,
+   "default": "metal"
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/fence.glb",
+   "copies": [
+    {
+     "at": [
+      -0.35,
+      0.65
+     ],
+     "rot": 0
+    },
+    {
+     "at": [
+      -0.75,
+      0.45
+     ],
+     "rot": 90
+    }
+   ],
+   "scale": 1.0,
+   "default": "wood"
+  }
+ ]
+}

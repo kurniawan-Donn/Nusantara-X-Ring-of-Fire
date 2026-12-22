@@ -1,0 +1,489 @@
+{
+ "name": "geothermal_well_lv7-10",
+ "key": "cityart.b.geothermal_well.7",
+ "note": "Sumur Geotermal level 7\u201310 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.0,
+    1.0
+   ],
+   "h": 0.08,
+   "color": "basalt",
+   "at": [
+    -0.35,
+    -0.35
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.3,
+   "h": 0.22,
+   "seg": 8,
+   "color": "basalt_dark",
+   "at": [
+    -0.35,
+    -0.35
+   ],
+   "z": 0.08
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.055,
+    0.055
+   ],
+   "h": 2.472,
+   "color": "metal",
+   "copies": [
+    {
+     "at": [
+      -0.81,
+      -0.81
+     ],
+     "tilt": [
+      5.5,
+      5.5
+     ]
+    },
+    {
+     "at": [
+      0.11,
+      -0.81
+     ],
+     "tilt": [
+      5.5,
+      -5.5
+     ]
+    },
+    {
+     "at": [
+      0.11,
+      0.11
+     ],
+     "tilt": [
+      -5.5,
+      -5.5
+     ]
+    },
+    {
+     "at": [
+      -0.81,
+      0.11
+     ],
+     "tilt": [
+      -5.5,
+      5.5
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.788,
+    0.0385
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.35,
+      -0.744
+     ],
+     "z": 0.49
+    },
+    {
+     "at": [
+      -0.35,
+      0.044
+     ],
+     "z": 0.49
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.0385,
+    0.788
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.744,
+      -0.35
+     ],
+     "z": 0.49
+    },
+    {
+     "at": [
+      0.044,
+      -0.35
+     ],
+     "z": 0.49
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.655,
+    0.0385
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.35,
+      -0.678
+     ],
+     "z": 0.98
+    },
+    {
+     "at": [
+      -0.35,
+      -0.022
+     ],
+     "z": 0.98
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.0385,
+    0.655
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.678,
+      -0.35
+     ],
+     "z": 0.98
+    },
+    {
+     "at": [
+      -0.022,
+      -0.35
+     ],
+     "z": 0.98
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.523,
+    0.0385
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.35,
+      -0.611
+     ],
+     "z": 1.47
+    },
+    {
+     "at": [
+      -0.35,
+      -0.089
+     ],
+     "z": 1.47
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.0385,
+    0.523
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.611,
+      -0.35
+     ],
+     "z": 1.47
+    },
+    {
+     "at": [
+      -0.089,
+      -0.35
+     ],
+     "z": 1.47
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.39,
+    0.0385
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.35,
+      -0.545
+     ],
+     "z": 1.96
+    },
+    {
+     "at": [
+      -0.35,
+      -0.155
+     ],
+     "z": 1.96
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.0385,
+    0.39
+   ],
+   "h": 0.0385,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      -0.545,
+      -0.35
+     ],
+     "z": 1.96
+    },
+    {
+     "at": [
+      -0.155,
+      -0.35
+     ],
+     "z": 1.96
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.338,
+    0.338
+   ],
+   "h": 0.05,
+   "color": "stone_dark",
+   "at": [
+    -0.35,
+    -0.35
+   ],
+   "z": 2.45
+  },
+  {
+   "shape": "sphere",
+   "r": 0.13,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.35,
+    -0.35
+   ],
+   "z": 2.5
+  },
+  {
+   "shape": "sphere",
+   "r": 0.11,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.32,
+    -0.38
+   ],
+   "z": 2.663
+  },
+  {
+   "shape": "sphere",
+   "r": 0.08,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.41,
+    -0.41
+   ],
+   "z": 2.8
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.26,
+   "h": 0.42,
+   "seg": 10,
+   "color": "metal",
+   "at": [
+    0.45,
+    0.3
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.04,
+    0.56
+   ],
+   "h": 0.36,
+   "color": "stone_dark",
+   "copies": [
+    {
+     "at": [
+      0.45,
+      0.3
+     ],
+     "rot": 0,
+     "z": 0.03
+    },
+    {
+     "at": [
+      0.45,
+      0.3
+     ],
+     "rot": 60,
+     "z": 0.03
+    },
+    {
+     "at": [
+      0.45,
+      0.3
+     ],
+     "rot": 120,
+     "z": 0.03
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.3,
+   "h": 0.06,
+   "seg": 10,
+   "color": "basalt_dark",
+   "at": [
+    0.45,
+    0.3
+   ],
+   "z": 0.42
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.18,
+    0.02
+   ],
+   "h": 0.04,
+   "color": "glow_ember",
+   "emit": 1.8,
+   "at": [
+    0.45,
+    0.565
+   ],
+   "z": 0.2
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.9,
+    0.07
+   ],
+   "h": 0.07,
+   "color": "metal",
+   "at": [
+    0.05,
+    -0.02
+   ],
+   "z": 0.12,
+   "rot": -45
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.08,
+    0.08
+   ],
+   "h": 0.06,
+   "color": "glow_hot",
+   "emit": 1.6,
+   "copies": [
+    {
+     "at": [
+      -0.1,
+      -0.17
+     ],
+     "z": 0.12
+    },
+    {
+     "at": [
+      0.2,
+      0.13
+     ],
+     "z": 0.12
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_city-kit-industrial_2.0/Models/GLB format/detail-tank.glb",
+   "at": [
+    0.55,
+    -0.55
+   ],
+   "height": 0.4,
+   "default": "metal"
+  },
+  {
+   "shape": "sphere",
+   "r": 0.12,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    0.3,
+    0.6
+   ],
+   "z": 0.1
+  },
+  {
+   "shape": "sphere",
+   "r": 0.09,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    0.33,
+    0.57
+   ],
+   "z": 0.25
+  }
+ ]
+}

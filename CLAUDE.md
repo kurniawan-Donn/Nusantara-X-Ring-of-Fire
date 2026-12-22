@@ -595,6 +595,12 @@ Arah visual dan Markas Kaldera (Fase Aset-0):
 - **Lembar kontak:** `npm run render:contact -- [--out file.png] [png atau kunci…]` (`contact.ts` murni + `contactMain.ts`), berisi warna di atas tanah dan siluet hitam di zoom terjauh. Path relatif dihitung dari folder tempat npm dijalankan (`INIT_CWD`).
 - **Markas:** resep `hq_lv1-3/4-6/7-10.json` (kunci `cityart.b.hq.1/4/7`), gerbang menghadap selatan (`gap: [90, …]`). Dua resep dengan kunci yang sama dalam satu tag saling menimpa di `out/`, jadi pakai tag terpisah untuk membandingkan versi.
 
+Bangunan produksi (Fase Aset-1):
+- **Resep:** `{ash_farm,obsidian_mine,sulfur_refinery,geothermal_well}_lv{1-3,4-6,7-10}.json` (kunci `cityart.b.<bangunan>.1/4/7`). Penanda siluet dan tinggi per bangunan di `docs/ART_GUIDE.md` §12; kredit per sprite di `docs/ASSET_CREDITS.md`.
+- **Opsi resep baru:** `tilt [x°, y°]` untuk `shape` (±80°, divalidasi `validateRecipe`), `z` untuk `model` (`nx.place(..., lift)`), warna palet `glow_crystal`.
+- **Aturan siluet (wajib):** bentuk cincin dan lubang bundar hanya untuk Markas; tidak ada sprite yang lebih tinggi dari Markas lv7–10; Ladang dan Tambang sengaja rendah tanpa menara.
+- **Paket:** City Kit (Industrial) Kenney (Kilang lv4–10, Sumur lv7–10). LowPoly Farm Buildings tidak dipakai lagi. `cityGeometry.test.ts` membaca tinggi Ladang dari metadata, bukan angka tetap.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -631,7 +637,7 @@ Arah visual dan Markas Kaldera (Fase Aset-0):
     - [x] Fase 11E-3 — Pencapaian dan anggaran hadiah (kandidat B sedang)
   - [ ] Produksi aset kota (sebelum 11F)
     - [x] Fase Aset-0 — Arah visual (ART_GUIDE), prompt ikon, Markas Kaldera sebagai acuan gaya
-    - [ ] Fase Aset-1 — Bangunan produksi
+    - [x] Fase Aset-1 — Bangunan produksi
     - [ ] Fase Aset-2 — Bangunan lain dan perancah
     - [ ] Fase Aset-3 — Tanah kota dan ikon 2D
   - [ ] Fase 11F — Persiapan rilis v1.1.0 (FPS, stabilitas)

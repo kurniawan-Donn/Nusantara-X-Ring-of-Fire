@@ -111,6 +111,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Diubah
 - Gambar baru Markas Kaldera untuk tiga rentang level: kamp darurat dengan menara jaga (lv1–3), benteng tufa dengan menara beratap tumpang ijuk (lv4–6), dan benteng andesit berundak dengan sela bara dan atap kaca obsidian (lv7–10). Gerbang menghadap jalan selatan.
+- Gambar baru bangunan produksi untuk tiga rentang level, menggantikan balok placeholder dan prototipe Ladang Abu lama:
+  - Ladang Abu: baris tanaman dengan lumbung panggung beratap ijuk, lalu teras berundak dan rumah kaca kaca vulkanik;
+  - Tambang Obsidian: galian terbuka berundak dengan tumpukan kristal ungu, rel, dan gerobak, makin dalam dan bercahaya di level tinggi;
+  - Kilang Sulfur: kolam belerang kuning dengan tungku dan cerobong, lalu tanur bara dengan dua cerobong;
+  - Sumur Geotermal: lubang uap dengan menara bor kayu, lalu menara bor baja dengan turbin.
 - Peta jalan versi diperbarui: militer baru, Tembok, dan Menara Pengintai di v1.3, riset v1.4, Kedutaan v1.5, Balai Pahlawan v1.6. Keterangan reruntuhan di kota mengikuti nomor versi baru.
 - Laporan intai kota kini mencatat kota yang diintai, sehingga peluang menang hanya memakai laporan untuk kota yang sama.
 - Membatalkan antrean bangun kini per antrean. Percepatan yang sudah dipakai tidak dikembalikan; sumber daya tetap kembali 50%.

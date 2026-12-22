@@ -1,0 +1,673 @@
+{
+ "name": "obsidian_mine_lv7-10",
+ "key": "cityart.b.obsidian_mine.7",
+ "note": "Tambang Obsidian level 7\u201310 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.6,
+    1.6
+   ],
+   "h": 0.012,
+   "color": "obsidian_dark",
+   "at": [
+    -0.1,
+    -0.1
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.0
+   ],
+   "h": 0.18,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    0.0,
+    -0.45
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.0,
+    1.9
+   ],
+   "h": 0.18,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    -0.45,
+    0.0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    0.75
+   ],
+   "h": 0.36,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    0.0,
+    -0.575
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.75,
+    1.9
+   ],
+   "h": 0.36,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    -0.575,
+    0.0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    0.5
+   ],
+   "h": 0.54,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    0.0,
+    -0.7
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.5,
+    1.9
+   ],
+   "h": 0.54,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    -0.7,
+    0.0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    0.25
+   ],
+   "h": 0.72,
+   "taper": 0.035,
+   "color": "basalt",
+   "at": [
+    0.0,
+    -0.825
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.25,
+    1.9
+   ],
+   "h": 0.72,
+   "taper": 0.035,
+   "color": "basalt",
+   "at": [
+    -0.825,
+    0.0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.9,
+    0.02
+   ],
+   "h": 0.05,
+   "color": "glow_crystal",
+   "emit": 1.4,
+   "at": [
+    -0.15,
+    -0.44
+   ],
+   "z": 0.25
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.7
+   ],
+   "h": 0.05,
+   "color": "glow_crystal",
+   "emit": 1.4,
+   "at": [
+    -0.44,
+    0.05
+   ],
+   "z": 0.25
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.198,
+   "h": 0.363,
+   "top": 0.145,
+   "tip": 0.396,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.841,
+    -0.646
+   ],
+   "tilt": [
+    6.5,
+    -16.8
+   ],
+   "rot": 0,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.175,
+   "h": 0.321,
+   "top": 0.128,
+   "tip": 0.35,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.672,
+    -0.757
+   ],
+   "tilt": [
+    -16.2,
+    7.9
+   ],
+   "rot": 41,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.152,
+   "h": 0.278,
+   "top": 0.111,
+   "tip": 0.304,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.664,
+    -0.584
+   ],
+   "tilt": [
+    17.2,
+    5.3
+   ],
+   "rot": 82,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.129,
+   "h": 0.236,
+   "top": 0.094,
+   "tip": 0.257,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.856,
+    -0.79
+   ],
+   "tilt": [
+    -9.0,
+    -15.6
+   ],
+   "rot": 123,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.198,
+   "h": 0.363,
+   "top": 0.145,
+   "tip": 0.396,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.61,
+    -0.721
+   ],
+   "tilt": [
+    -4.0,
+    17.5
+   ],
+   "rot": 164,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.175,
+   "h": 0.321,
+   "top": 0.128,
+   "tip": 0.35,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.784,
+    -0.575
+   ],
+   "tilt": [
+    14.9,
+    -10.1
+   ],
+   "rot": 205,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.152,
+   "h": 0.278,
+   "top": 0.111,
+   "tip": 0.304,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.71,
+    -0.762
+   ],
+   "tilt": [
+    -17.8,
+    -2.8
+   ],
+   "rot": 246,
+   "z": 0.72
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.168,
+   "h": 0.308,
+   "top": 0.123,
+   "tip": 0.336,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    0.286,
+    0.086
+   ],
+   "tilt": [
+    3.4,
+    17.7
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.148,
+   "h": 0.272,
+   "top": 0.109,
+   "tip": 0.297,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.137,
+    0.198
+   ],
+   "tilt": [
+    9.5,
+    -15.3
+   ],
+   "rot": 41
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.129,
+   "h": 0.236,
+   "top": 0.094,
+   "tip": 0.258,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    0.137,
+    -0.089
+   ],
+   "tilt": [
+    -17.4,
+    4.7
+   ],
+   "rot": 82
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.109,
+   "h": 0.2,
+   "top": 0.08,
+   "tip": 0.218,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    0.21,
+    0.257
+   ],
+   "tilt": [
+    15.9,
+    8.5
+   ],
+   "rot": 123
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.168,
+   "h": 0.308,
+   "top": 0.123,
+   "tip": 0.336,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    0.007,
+    0.018
+   ],
+   "tilt": [
+    -5.9,
+    -17.0
+   ],
+   "rot": 164
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.148,
+   "h": 0.272,
+   "top": 0.109,
+   "tip": 0.297,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    0.273,
+    -0.027
+   ],
+   "tilt": [
+    -7.3,
+    16.4
+   ],
+   "rot": 205
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.129,
+   "h": 0.236,
+   "top": 0.094,
+   "tip": 0.258,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.009,
+    0.308
+   ],
+   "tilt": [
+    16.6,
+    -7.0
+   ],
+   "rot": 246
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.109,
+   "h": 0.2,
+   "top": 0.08,
+   "tip": 0.218,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    0.051,
+    -0.085
+   ],
+   "tilt": [
+    -16.9,
+    -6.2
+   ],
+   "rot": 287
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.09
+   ],
+   "h": 0.252,
+   "color": "glow_crystal",
+   "emit": 1.4,
+   "at": [
+    0.15,
+    0.193
+   ],
+   "z": 0.056,
+   "rot": 90
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.16
+   ],
+   "h": 0.02,
+   "color": "wood_dark",
+   "rot": 45.0,
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.159,
+      0.159
+     ]
+    },
+    {
+     "at": [
+      0.276,
+      0.276
+     ]
+    },
+    {
+     "at": [
+      0.393,
+      0.393
+     ]
+    },
+    {
+     "at": [
+      0.51,
+      0.51
+     ]
+    },
+    {
+     "at": [
+      0.627,
+      0.627
+     ]
+    },
+    {
+     "at": [
+      0.744,
+      0.744
+     ]
+    },
+    {
+     "at": [
+      0.861,
+      0.861
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.16,
+    0.02
+   ],
+   "h": 0.025,
+   "color": "metal",
+   "rot": 45.0,
+   "z": 0.02,
+   "copies": [
+    {
+     "at": [
+      0.475,
+      0.545
+     ]
+    },
+    {
+     "at": [
+      0.545,
+      0.475
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.288,
+    0.204
+   ],
+   "h": 0.144,
+   "taper": -0.03,
+   "color": "metal",
+   "at": [
+    0.45,
+    0.45
+   ],
+   "rot": 45,
+   "z": 0.06
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.228
+   ],
+   "h": 0.06,
+   "color": "stone_dark",
+   "at": [
+    0.45,
+    0.45
+   ],
+   "rot": 45
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.12,
+   "h": 0.048,
+   "seg": 5,
+   "tip": 0.108,
+   "color": "obsidian",
+   "at": [
+    0.45,
+    0.45
+   ],
+   "z": 0.204
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.288,
+    0.204
+   ],
+   "h": 0.144,
+   "taper": -0.03,
+   "color": "metal",
+   "at": [
+    0.75,
+    0.75
+   ],
+   "rot": 45,
+   "z": 0.06
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.228
+   ],
+   "h": 0.06,
+   "color": "stone_dark",
+   "at": [
+    0.75,
+    0.75
+   ],
+   "rot": 45
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.12,
+   "h": 0.048,
+   "seg": 5,
+   "tip": 0.108,
+   "color": "obsidian",
+   "at": [
+    0.75,
+    0.75
+   ],
+   "z": 0.204
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.14,
+    0.9
+   ],
+   "h": 0.04,
+   "color": "metal",
+   "at": [
+    -0.55,
+    0.35
+   ],
+   "z": 0.38,
+   "tilt": [
+    -38,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.26,
+    0.26
+   ],
+   "h": 0.2,
+   "taper": -0.04,
+   "color": "metal",
+   "at": [
+    -0.8,
+    -0.05
+   ],
+   "z": 0.72
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/workbench-grind.glb",
+   "at": [
+    0.65,
+    -0.55
+   ],
+   "rot": 180,
+   "scale": 1.2,
+   "default": "metal"
+  }
+ ]
+}

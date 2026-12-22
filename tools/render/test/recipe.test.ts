@@ -15,6 +15,7 @@ describe('validateRecipe', () => {
       { shape: 'cylinder', r: 0.3, h: 2, tip: 0.4, color: 'stone', copies: [{ at: [0.5, 0] }, { at: [-0.5, 0], h: 1 }] },
       { shape: 'gable', size: [1, 0.6], h: 0.5, roof: 0.5, color: 'wood', roofColor: 'ijuk' },
       { shape: 'sphere', r: 0.2, color: 'glow_ember', emit: 2 },
+      { shape: 'box', size: [0.05, 0.05], h: 1.5, color: 'wood', copies: [{ at: [0.3, 0], tilt: [-12, 0] }, { at: [-0.3, 0], tilt: [12, 0] }] },
     ];
     expect(validateRecipe({ ...base, items }, palette)).toEqual([]);
   });
@@ -28,9 +29,10 @@ describe('validateRecipe', () => {
       { shape: 'cylinder', r: 0.3, h: 1, color: 'magenta' },
       { shape: 'sphere', r: 0.2, color: 'steam', emit: -1 },
       { shape: 'ring', r: [1, 1.4], h: 0.4, color: 'stone', gap: [0, 360] },
+      { shape: 'box', size: [0.1, 0.1], h: 1, color: 'wood', tilt: [95, 0] },
     ];
     const errors = validateRecipe({ ...base, items }, palette);
-    expect(errors).toHaveLength(7);
+    expect(errors).toHaveLength(8);
     expect(validateRecipe({ name: '', key: 'b.hq', items: [] }, palette)).toEqual(['name missing', 'key must start with cityart.', 'items missing']);
   });
 

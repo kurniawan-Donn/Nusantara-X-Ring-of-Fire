@@ -1,0 +1,396 @@
+{
+ "name": "obsidian_mine_lv1-3",
+ "key": "cityart.b.obsidian_mine.1",
+ "note": "Tambang Obsidian level 1\u20133 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.0,
+    1.0
+   ],
+   "h": 0.012,
+   "color": "basalt_dark",
+   "at": [
+    -0.35,
+    -0.35
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.15,
+    0.6
+   ],
+   "h": 0.13,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    -0.375,
+    -0.65
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.6,
+    1.15
+   ],
+   "h": 0.13,
+   "taper": 0.035,
+   "color": "tuff_dark",
+   "at": [
+    -0.65,
+    -0.375
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.15,
+    0.3
+   ],
+   "h": 0.26,
+   "taper": 0.035,
+   "color": "tuff",
+   "at": [
+    -0.375,
+    -0.8
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.3,
+    1.15
+   ],
+   "h": 0.26,
+   "taper": 0.035,
+   "color": "tuff",
+   "at": [
+    -0.8,
+    -0.375
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.115,
+   "h": 0.211,
+   "top": 0.084,
+   "tip": 0.23,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.076,
+    -0.002
+   ],
+   "tilt": [
+    14.4,
+    10.8
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.098,
+   "h": 0.179,
+   "top": 0.072,
+   "tip": 0.195,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.348,
+    -0.135
+   ],
+   "tilt": [
+    -3.1,
+    -17.7
+   ],
+   "rot": 41
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.15,
+   "h": 0.275,
+   "top": 0.11,
+   "tip": 0.3,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.08,
+    -0.146
+   ],
+   "tilt": [
+    -9.8,
+    15.1
+   ],
+   "rot": 82
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.132,
+   "h": 0.243,
+   "top": 0.097,
+   "tip": 0.265,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.189,
+    0.057
+   ],
+   "tilt": [
+    17.5,
+    -4.4
+   ],
+   "rot": 123
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.115,
+   "h": 0.211,
+   "top": 0.084,
+   "tip": 0.23,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.266,
+    -0.31
+   ],
+   "tilt": [
+    -15.7,
+    -8.7
+   ],
+   "rot": 164
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.098,
+   "h": 0.179,
+   "top": 0.072,
+   "tip": 0.195,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    -0.033,
+    -0.062
+   ],
+   "tilt": [
+    5.6,
+    17.1
+   ],
+   "rot": 205
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.15,
+   "h": 0.275,
+   "top": 0.11,
+   "tip": 0.3,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    -0.332,
+    -0.015
+   ],
+   "tilt": [
+    7.6,
+    -16.3
+   ],
+   "rot": 246
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.047,
+   "h": 0.086,
+   "top": 0.034,
+   "tip": 0.094,
+   "seg": 5,
+   "color": "obsidian_dark",
+   "at": [
+    0.347,
+    -0.545
+   ],
+   "tilt": [
+    -9.5,
+    -15.3
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.072,
+   "h": 0.132,
+   "top": 0.053,
+   "tip": 0.144,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    0.591,
+    -0.468
+   ],
+   "tilt": [
+    -3.4,
+    17.7
+   ],
+   "rot": 41
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.064,
+   "h": 0.117,
+   "top": 0.047,
+   "tip": 0.127,
+   "seg": 5,
+   "color": "obsidian",
+   "at": [
+    0.411,
+    -0.328
+   ],
+   "tilt": [
+    14.6,
+    -10.6
+   ],
+   "rot": 82
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.05,
+    0.16
+   ],
+   "h": 0.02,
+   "color": "wood_dark",
+   "rot": 39.1,
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.03,
+      0.165
+     ]
+    },
+    {
+     "at": [
+      0.19,
+      0.295
+     ]
+    },
+    {
+     "at": [
+      0.35,
+      0.425
+     ]
+    },
+    {
+     "at": [
+      0.51,
+      0.555
+     ]
+    },
+    {
+     "at": [
+      0.67,
+      0.685
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.031,
+    0.02
+   ],
+   "h": 0.025,
+   "color": "metal",
+   "rot": 39.1,
+   "z": 0.02,
+   "copies": [
+    {
+     "at": [
+      0.318,
+      0.464
+     ]
+    },
+    {
+     "at": [
+      0.382,
+      0.386
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.17
+   ],
+   "h": 0.12,
+   "taper": -0.025,
+   "color": "metal",
+   "at": [
+    0.5,
+    0.55
+   ],
+   "rot": 39,
+   "z": 0.05
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.2,
+    0.19
+   ],
+   "h": 0.05,
+   "color": "stone_dark",
+   "at": [
+    0.5,
+    0.55
+   ],
+   "rot": 39
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.1,
+   "h": 0.04,
+   "seg": 5,
+   "tip": 0.09,
+   "color": "obsidian",
+   "at": [
+    0.5,
+    0.55
+   ],
+   "z": 0.17
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/tool-pickaxe.glb",
+   "at": [
+    0.2,
+    -0.65
+   ],
+   "rot": 120,
+   "scale": 1.6,
+   "default": "wood"
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/box-large-open.glb",
+   "at": [
+    -0.65,
+    0.65
+   ],
+   "rot": 20,
+   "scale": 1.15,
+   "default": "wood"
+  }
+ ]
+}

@@ -7,7 +7,8 @@ Sizes are in tiles (= Blender units). Angles in tile space: 0° = +x (east, lowe
 90° = +y (south, lower left), 180° = west (upper left), 270° = north (upper right). Every random
 choice (jitter) uses a seeded PRNG, so renders stay reproducible (docs/ASSET_PIPELINE.md §6).
 
-Shapes (common keys: at, rot, z, color, emit, copies):
+Shapes (common keys: at, rot, z, color, emit, copies, tilt [x°, y°]: Blender X/Y rotation as for models;
++x leans the top toward tile south, +y toward tile east; used for derrick legs and drill towers, Fase Aset-1):
   ring      r [inner, outer], h, seg, gap [direction°, width°], taper, jitter, merlons {count, size, h}
   cylinder  r, h, seg, top (top radius, default r), tip (cone height above the top)
   box       size [sx, sy], h, taper (top inset)
@@ -218,7 +219,9 @@ def build_shape(spec, item, copy, name, seed):
         obj = _object(f"{name}_{i}", bm, mat)
         at = copy.get("at", item.get("at", [0, 0]))
         obj.location = nx.tile_to_world(at[0], at[1], float(merged.get("z", 0.0)))
-        obj.rotation_euler = (0.0, 0.0, math.radians(float(merged.get("rot", 0.0))))
+        tilt = merged.get("tilt") or (0.0, 0.0)
+        # Same order as model items (nx.place): +X leans the top toward tile south, +Y toward tile east.
+        obj.rotation_euler = (math.radians(float(tilt[0])), math.radians(float(tilt[1])), math.radians(float(merged.get("rot", 0.0))))
         objects.append(obj)
     bpy.context.view_layer.update()
     return objects

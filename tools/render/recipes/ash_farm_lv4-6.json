@@ -1,0 +1,385 @@
+{
+ "name": "ash_farm_lv4-6",
+ "key": "cityart.b.ash_farm.4",
+ "note": "Ladang Abu level 4\u20136 (2\u00d72, Fase Aset-1, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    0.95
+   ],
+   "h": 0.12,
+   "color": "basalt",
+   "at": [
+    0,
+    -0.47
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.84,
+    0.89
+   ],
+   "h": 0.02,
+   "color": "ash_soil",
+   "at": [
+    0,
+    -0.47
+   ],
+   "z": 0.12
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtRow.glb",
+   "copies": [
+    {
+     "at": [
+      -0.45,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      0.45,
+      0.3
+     ]
+    },
+    {
+     "at": [
+      -0.45,
+      0.72
+     ]
+    },
+    {
+     "at": [
+      0.45,
+      0.72
+     ]
+    }
+   ],
+   "scale": 0.9,
+   "materials": {
+    "dirt": "ash_soil",
+    "dirtDark": "ash_soil_dark"
+   }
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_wheatStageB.glb",
+   "copies": [
+    {
+     "at": [
+      -0.65,
+      0.3
+     ],
+     "rot": 0
+    },
+    {
+     "at": [
+      -0.25,
+      0.3
+     ],
+     "rot": 37
+    },
+    {
+     "at": [
+      0.25,
+      0.3
+     ],
+     "rot": 74
+    },
+    {
+     "at": [
+      0.65,
+      0.3
+     ],
+     "rot": 21
+    },
+    {
+     "at": [
+      -0.65,
+      0.72
+     ],
+     "rot": 23
+    },
+    {
+     "at": [
+      -0.25,
+      0.72
+     ],
+     "rot": 60
+    },
+    {
+     "at": [
+      0.25,
+      0.72
+     ],
+     "rot": 7
+    },
+    {
+     "at": [
+      0.65,
+      0.72
+     ],
+     "rot": 44
+    }
+   ],
+   "scale": 0.75,
+   "materials": {
+    "_defaultMat": "leaf_med",
+    "woodInner": "moss_dark"
+   }
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_dirtRow.glb",
+   "copies": [
+    {
+     "at": [
+      0.25,
+      -0.3
+     ],
+     "z": 0.14
+    },
+    {
+     "at": [
+      0.75,
+      -0.3
+     ],
+     "z": 0.14
+    }
+   ],
+   "scale": 0.8,
+   "materials": {
+    "dirt": "ash_soil",
+    "dirtDark": "ash_soil_dark"
+   }
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/crops_leafsStageB.glb",
+   "copies": [
+    {
+     "at": [
+      0.1,
+      -0.3
+     ],
+     "z": 0.14
+    },
+    {
+     "at": [
+      0.45,
+      -0.3
+     ],
+     "z": 0.14,
+     "rot": 40
+    },
+    {
+     "at": [
+      0.8,
+      -0.3
+     ],
+     "z": 0.14,
+     "rot": 20
+    }
+   ],
+   "scale": 0.75,
+   "materials": {
+    "*": "leaf_med"
+   }
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.037,
+   "h": 0.4,
+   "seg": 5,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      -0.75,
+      -0.75
+     ]
+    },
+    {
+     "at": [
+      -0.25,
+      -0.75
+     ]
+    },
+    {
+     "at": [
+      -0.25,
+      -0.25
+     ]
+    },
+    {
+     "at": [
+      -0.75,
+      -0.25
+     ]
+    }
+   ],
+   "z": 0.14
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.075,
+   "h": 0.02,
+   "seg": 8,
+   "color": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.75,
+      -0.75
+     ],
+     "z": 0.325
+    },
+    {
+     "at": [
+      -0.25,
+      -0.75
+     ],
+     "z": 0.325
+    },
+    {
+     "at": [
+      -0.25,
+      -0.25
+     ],
+     "z": 0.325
+    },
+    {
+     "at": [
+      -0.75,
+      -0.25
+     ],
+     "z": 0.325
+    }
+   ],
+   "z": 0.14
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.65,
+    0.65
+   ],
+   "h": 0.05,
+   "color": "wood",
+   "at": [
+    -0.5,
+    -0.5
+   ],
+   "z": 0.54
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.5,
+    0.5
+   ],
+   "h": 0.25,
+   "color": "wood",
+   "at": [
+    -0.5,
+    -0.5
+   ],
+   "z": 0.59
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.525,
+   "h": 0.3255,
+   "seg": 4,
+   "rot": 45,
+   "color": "ijuk_light",
+   "z": 0.84,
+   "at": [
+    -0.5,
+    -0.5
+   ],
+   "top": 0.063,
+   "tip": 0.0625
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.14,
+    0.1
+   ],
+   "h": 0.08,
+   "color": "cloth_dark",
+   "copies": [
+    {
+     "at": [
+      -0.05,
+      -0.62
+     ],
+     "z": 0.14
+    },
+    {
+     "at": [
+      0.1,
+      -0.7
+     ],
+     "z": 0.14,
+     "rot": 30
+    },
+    {
+     "at": [
+      0.02,
+      -0.66
+     ],
+     "z": 0.22
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "at": [
+    -0.85,
+    0.15
+   ],
+   "scale": 1.1,
+   "default": "wood_dark"
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/fence_simpleLow.glb",
+   "scale": 0.98,
+   "materials": {
+    "wood": "wood",
+    "woodDark": "wood_dark"
+   },
+   "copies": [
+    {
+     "at": [
+      -0.5,
+      0.97
+     ]
+    },
+    {
+     "at": [
+      0.5,
+      0.97
+     ]
+    },
+    {
+     "at": [
+      0.97,
+      0.5
+     ],
+     "rot": 90
+    }
+   ]
+  }
+ ]
+}

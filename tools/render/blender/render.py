@@ -109,6 +109,7 @@ def build_recipe(spec, recipe, src):
                 item.get("height"),
                 copy.get("sink", item.get("sink", 0.0)),
                 tuple(copy.get("tilt", item.get("tilt", (0.0, 0.0)))),
+                float(copy.get("z", item.get("z", 0.0))),
             )
             cut = copy.get("cut", item.get("cut"))
             if cut:

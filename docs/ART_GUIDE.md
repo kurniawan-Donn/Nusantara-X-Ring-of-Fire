@@ -76,10 +76,10 @@ Ringkasan `docs/ASSET_SPEC.md` §5 dan §6. Angka resmi tetap di sana dan di `to
 | Bangunan | lv1–3 | lv4–6 | lv7–10 | Penanda bentuk (§8) |
 |---|---|---|---|---|
 | **Markas Kaldera** (3×3) | bibir batu kasar, palisade dan karung di celah gerbang, menara jaga kayu beratap ijuk dua tumpang, tenda | tembok tufa berundak di bibir kaldera, menara gerbang, cincin tengah, keep tufa beratap tumpang ijuk tiga tingkat | tiga undakan andesit dengan retakan bara, menara pusat beratap tumpang obsidian dengan sela bercahaya dan mahkota bara, pipa uap | cincin + satu menara tertinggi |
-| **Ladang Abu** | baris tanah abu dan tunas, gubuk kain | terasering tanah abu, **lumbung panggung beratap ijuk** | terasering + **rumah kaca kaca vulkanik**, saluran air hangat | baris datar bergaris + lumbung panggung kecil |
-| **Tambang Obsidian** | galian dangkal, kristal kecil, beliung | galian berundak, **rangka derek kayu** segitiga | galian dalam dengan kristal besar ungu-hitam bercahaya samar, derek logam | lubang/undakan + derek segitiga |
-| **Kilang Sulfur** | kolam belerang kuning, tungku kecil | kolam + **cerobong** batu, pipa | tungku bara besar, dua cerobong, tangki | cerobong tinggi tipis |
-| **Sumur Geotermal** | lubang semburan uap dengan pagar | **menara bor** rangka kayu/logam | turbin daur ulang + pipa bercahaya | rangka bor + gumpalan uap |
+| **Ladang Abu** | baris tanah abu dan tunas, lumbung panggung kecil, tenda kain | teras dua undak, **lumbung panggung beratap ijuk** | teras tiga undak, lumbung dua tumpang, **rumah kaca kaca vulkanik**, saluran air hangat bercahaya | baris datar bergaris + lumbung panggung kecil |
+| **Tambang Obsidian** | galian terbuka dangkal di sudut belakang (dua undakan), tumpukan kristal ungu, rel dan gerobak, beliung | **galian terbuka berundak** berbentuk L (tiga undakan), singkapan kristal kecil di undakan atas, gubuk sortir beratap ijuk, gerobak | galian dalam berdinding basal (empat undakan) dengan urat kristal bercahaya, singkapan kristal besar, ban berjalan dan corong, dua gerobak | galian berundak bersisi lurus + singkapan kristal ungu (rendah dan melebar, **tanpa menara**) |
+| **Kilang Sulfur** | kolam belerang kuning, tungku kecil, cerobong pendek | kolam + rumah tungku beratap ijuk + **cerobong** batu, pipa | alas andesit berundak, tanur bara besar, dua cerobong, tangki | cerobong tinggi tipis + kolam kuning |
+| **Sumur Geotermal** | lubang semburan uap, menara bor kayu kecil, pagar | **menara bor** kayu bertingkat, gubuk pompa | menara bor baja, turbin daur ulang + pipa bercahaya | rangka bor terbuka + gumpalan uap |
 | **Gudang** | tumpukan peti beratap kain | rumah batu persegi **beratap pelana curam tahan abu** (tepi lebar) | gudang besar batu andesit, dua atap, peti logam | balok besar beratap pelana |
 | **Pondok Penyintas** | gubuk panggung kecil berlentera | **rumah panggung** kayu dengan tangga dan lentera | beberapa rumah panggung tersambung jembatan kayu | rumah di atas tiang |
 | **Pasar Bara** | satu lapak kain dan tungku | beberapa **lapak beratap kain** miring, **tungku bara** di tengah | lapak + atap ijuk bersama, tungku bara besar | beberapa atap kain kecil miring |
@@ -93,17 +93,19 @@ Ringkasan `docs/ASSET_SPEC.md` §5 dan §6. Angka resmi tetap di sana dan di `to
 
 - Setiap bangunan punya **satu penanda bentuk** (kolom terakhir tabel §7) yang tidak dimiliki bangunan lain, dan penanda itu tetap ada di ketiga varian level.
 - **Uji siluet:** `npm run render:contact` (tools/render) membuat lembar kontak warna dan siluet hitam dari sprite terpasang. Di siluet yang diperkecil ke ukuran zoom terjauh, dua bangunan tidak boleh tertukar.
-- Hanya Markas yang boleh memiliki menara tertinggi di kota. Bangunan 2×2 tetap di bawah ±3 BU kecuali penandanya memang tinggi dan tipis (cerobong Kilang, rangka bor Sumur).
+- Hanya Markas yang boleh memiliki menara tertinggi di kota. Bangunan 2×2 tetap di bawah ±3 BU kecuali penandanya memang tinggi dan tipis (cerobong Kilang, rangka bor Sumur). Sprite lain selalu lebih rendah dari Markas lv7–10 (303 px).
+- **Bentuk cincin dan lubang bundar hanya untuk Markas** (keputusan tinjauan Aset-1, 2026-12-22). Bangunan lain memakai tepi lurus. Lingkaran batu + rangka katrol terbaca sebagai sumur air tradisional, jadi Tambang lama tertukar dengan Sumur Geotermal. Lubang uap kecil Sumur dan kolam Kilang boleh bundar karena hanya detail rendah di dalam plot, bukan bentuk utama.
+- Bangunan yang memang rendah dan melebar (Ladang, Tambang) **tidak diberi menara** untuk mengejar tinggi; tinggi di bawah target rencana diterima. Penandanya dibuat terbaca lewat warna dan massa (kristal ungu, baris tanaman).
 
 ## 9. Inventaris dan kebutuhan model
 
-Diperbarui setiap fase aset. **Status 2026-12-22 (Aset-0).**
+Diperbarui setiap fase aset. **Status 2026-12-22 (Aset-1).**
 
 ### 9.1 Sprite yang dibutuhkan v1.1
 
 | Kelompok | Jumlah | Status |
 |---|---|---|
-| Bangunan × 3 rentang level | 10 × 3 = 30 | Render final: Markas ×3 (Aset-0, menunggu tinjauan). Prototipe 11A-3 (diganti di Aset-1): Ladang Abu lv1–3 dan lv7–10. Placeholder: 25. |
+| Bangunan × 3 rentang level | 10 × 3 = 30 | Render final: Markas ×3 (Aset-0), Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal ×3 (Aset-1). Placeholder: 15 (Aset-2). |
 | Penanda plot (`empty`, `locked`, `buildable`, `hover`, `selected`, `construction` = perancah) × 2 ukuran | 12 | placeholder (perancah di Aset-2, sisanya di Aset-3) |
 | Reruntuhan bangunan versi mendatang | 1 file untuk 9 kunci | render 11A-3. `ember_market` dan `survivor_lodge` sudah menjadi bangunan; file reruntuhannya tidak terpakai (TODO) |
 | Alas plot + latar | 10 + 4 potongan | render 11A-3; tanah di dalam tembok diperbaiki di Aset-3 |
@@ -116,10 +118,10 @@ TERSEDIA = sudah ada di `NX_ASSETS_SRC`. KURANG = saran paket CC0 untuk **diundu
 | Bangunan | Tersedia | Kurang (saran) |
 |---|---|---|
 | Markas | primitif (cincin, menara, tumpang); Nature Kit `rock_largeA`; Survival Kit `fence-fortified`, `tent-canvas`, `campfire-pit`, `box-large` | — (selesai di Aset-0). Opsional: Kenney **Castle Kit** |
-| Ladang Abu | Nature Kit `crops_*`, `fence_*`; Survival Kit; primitif untuk lumbung panggung dan rumah kaca | — |
-| Tambang Obsidian | Nature Kit `cliff_steps*`, `cliff_blockSlope*`, `rock_*`; Survival Kit `tool-pickaxe`, `workbench`, `resource-stone`; primitif kristal | opsional: Kenney **Space Kit** (batu kristal), Kenney **Train Kit** (rel/gerobak tambang) |
-| Kilang Sulfur | MegaKit `Prop_Chimney*`; Survival Kit `barrel`, `metal-panel*`; primitif kolam dan cerobong | Kenney **City Kit (Industrial)** (cerobong, tangki, pipa) |
-| Sumur Geotermal | Survival Kit `structure-metal*`, `metal-panel*`; primitif uap | Kenney **City Kit (Industrial)**; opsional Kenney **Space Kit** (pipa, antena) |
+| Ladang Abu | Nature Kit `crops_*`, `fence_*`; Survival Kit; primitif untuk lumbung panggung dan rumah kaca | — (selesai di Aset-1) |
+| Tambang Obsidian | Survival Kit `tool-pickaxe`, `box-large*`, `workbench-grind`; primitif undakan, kristal, rel, gerobak | — (selesai di Aset-1, tanpa Space Kit dan Train Kit) |
+| Kilang Sulfur | City Kit (Industrial) `chimney-medium`, `detail-tank`; Survival Kit `barrel`, `tool-shovel`; primitif kolam, tungku, cerobong | — (selesai di Aset-1) |
+| Sumur Geotermal | City Kit (Industrial) `detail-tank`; Survival Kit `fence`, `barrel`, `bucket`; primitif menara bor, turbin, uap | — (selesai di Aset-1) |
 | Gudang | MegaKit dinding/atap/`Prop_Crate`; Survival Kit `box*`, `resource-*` | — |
 | Pondok Penyintas | MegaKit `Floor_WoodDark`, `Prop_Support`, `Stairs_Exterior_*`; primitif atap ijuk dan lentera | opsional: Kenney **Fantasy Town Kit** (lentera) |
 | Pasar Bara | Survival Kit `tent-canvas*`, `structure-canvas`, `box`, `barrel`, `campfire-*` | Kenney **Fantasy Town Kit** (lapak), Kenney **Food Kit** (barang dagangan) |
@@ -175,4 +177,29 @@ Markas lv1–3 / 4–6 / 7–10 (Fase Aset-0) adalah acuan untuk semua bangunan 
 - Bola atau mahkota di puncak atap harus menempel (z = puncak atap tingkat atas), jangan melayang.
 - Lebih banyak tufa terang di lv4–6 membuat sprite tetap terbaca di latar tanah gelap. Andesit gelap di lv7–10 perlu sela bara agar tidak tenggelam.
 - Pintu, gerbang, dan papan diletakkan di sisi selatan atau timur (§6).
+
+## 12. Bangunan produksi (Aset-1, disetujui 2026-12-22)
+
+Penanda siluet yang disetujui (lembar kontak bersama Markas, zoom terjauh):
+
+| Bangunan | Siluet | Tinggi lv1–3 / 4–6 / 7–10 (px file) |
+|---|---|---|
+| Markas (acuan) | kubah berundak bundar + menara tumpang | sampai 303 |
+| Ladang Abu | petak datar bergaris + lumbung panggung kecil | 96 / 129 / 163 |
+| Tambang Obsidian | blok galian berundak rendah + duri kristal yang membesar per level | 79 / 123 / 165 |
+| Kilang Sulfur | cerobong padat (satu, lalu dua) | 150 / 191 / 242 |
+| Sumur Geotermal | menara bor berkisi terbuka | 116 / 190 / 257 |
+
+**Opsi resep baru** (detail di `docs/ASSET_PIPELINE.md`):
+
+- `tilt: [x°, y°]` untuk `shape` (±80°): memiringkan primitif. +x memiringkan puncak ke selatan petak, +y ke timur. Dipakai untuk kaki menara bor, kaki derek, kristal miring, dan ban berjalan.
+- `z` untuk `model`: mengangkat model (BU), misalnya tanaman dan lumbung di atas teras.
+- Warna palet `glow_crystal` (ungu): urat dan sela kristal obsidian yang bercahaya.
+
+**Hal yang dipelajari:**
+
+- Lantai tipis (`floor`) yang lebih terang dari tanah dibaca uji bayangan sebagai bayangan ke arah yang salah. Ladang lv1–3 dibuat tanpa lantai.
+- Cerobong Kilang lv7–10 sempat lebih tinggi dari Markas (305 px). Cek tinggi di log render sebelum memasang.
+- Kristal kecil hilang di zoom terjauh. Tumpukan kristal dibuat besar dan ditaruh di tengah plot, bukan di tepi.
+- Bangunan produksi level rendah (Tambang dan Kilang lv1–3) hanya mengisi sebagian kecil plot; ditinjau lagi setelah tanah kota diperbaiki (Aset-3, `docs/TODO.md`).
 

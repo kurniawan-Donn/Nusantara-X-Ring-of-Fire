@@ -306,11 +306,12 @@ def group(objects, name):
     return root
 
 
-def place(root, objects, at_tile, rot_deg=0.0, fit=None, scale=None, height=None, sink=0.0, tilt=(0.0, 0.0)):
+def place(root, objects, at_tile, rot_deg=0.0, fit=None, scale=None, height=None, sink=0.0, tilt=(0.0, 0.0), lift=0.0):
     """Put a model with its footprint centre on the tile point `at_tile` (relative to the plot centre),
     standing on z = 0. `fit`: largest XY size in tiles; `height`: Z size in tiles; `scale`: factor;
     `tilt`: (x, y) rotation in degrees (fallen pieces); `sink`: share of the height pushed below the
-    ground (broken walls; the shadow catcher hides what is below z = 0)."""
+    ground (broken walls; the shadow catcher hides what is below z = 0); `lift`: BU above the ground
+    (models standing on terraces or plinths, Fase Aset-1)."""
     bpy.context.view_layer.update()
     box = world_bbox(objects)
     if box is None:
@@ -332,6 +333,7 @@ def place(root, objects, at_tile, rot_deg=0.0, fit=None, scale=None, height=None
     root.location = root.location + (target - centre)
     if sink:
         root.location.z -= sink * (hi.z - lo.z)
+    root.location.z += lift
     bpy.context.view_layer.update()
 
 
