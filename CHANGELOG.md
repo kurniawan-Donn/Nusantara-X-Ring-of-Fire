@@ -116,6 +116,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - Tambang Obsidian: galian terbuka berundak dengan tumpukan kristal ungu, rel, dan gerobak, makin dalam dan bercahaya di level tinggi;
   - Kilang Sulfur: kolam belerang kuning dengan tungku dan cerobong, lalu tanur bara dengan dua cerobong;
   - Sumur Geotermal: lubang uap dengan menara bor kayu, lalu menara bor baja dengan turbin.
+- Gambar baru untuk bangunan kota lainnya, juga tiga rentang level, sehingga semua bangunan kini punya gambar final:
+  - Gudang: tumpukan peti beratap ijuk, lalu rumah tufa beratap curam, lalu gudang andesit beratap ganda;
+  - Pondok Penyintas: rumah panggung dengan tangga dan lentera, lalu tiga rumah panggung yang tersambung jembatan;
+  - Pasar Bara: lapak beratap kain berwarna dan tungku bara, lalu pendopo beratap tumpang;
+  - Barak: tenda dan rak tombak, lalu barak memanjang dengan lapangan latihan dan menara jaga;
+  - Rumah Sakit Lapangan: tenda krem berlambang daun obat, lalu bangsal kayu dengan kolam air panas.
+- Perancah baru berupa rangka terbuka: bangunan yang sedang di-upgrade tetap terlihat di belakangnya.
 - Peta jalan versi diperbarui: militer baru, Tembok, dan Menara Pengintai di v1.3, riset v1.4, Kedutaan v1.5, Balai Pahlawan v1.6. Keterangan reruntuhan di kota mengikuti nomor versi baru.
 - Laporan intai kota kini mencatat kota yang diintai, sehingga peluang menang hanya memakai laporan untuk kota yang sama.
 - Membatalkan antrean bangun kini per antrean. Percepatan yang sudah dipakai tidak dikembalikan; sumber daya tetap kembali 50%.

@@ -1,0 +1,183 @@
+{
+ "name": "warehouse_lv1-3",
+ "key": "cityart.b.warehouse.1",
+ "note": "Gudang level 1\u20133 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.035,
+   "h": 0.55,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.7,
+      -0.6
+     ]
+    },
+    {
+     "at": [
+      0.4,
+      -0.6
+     ]
+    },
+    {
+     "at": [
+      0.4,
+      0.2
+     ]
+    },
+    {
+     "at": [
+      -0.7,
+      0.2
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "gable",
+   "size": [
+    1.3,
+    0.95
+   ],
+   "h": 0.02,
+   "roof": 0.38,
+   "overhang": 0.08,
+   "color": "wood_dark",
+   "roofColor": "ijuk_light",
+   "at": [
+    -0.15,
+    -0.2
+   ],
+   "z": 0.55
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/box-large.glb",
+   "scale": 1.15,
+   "default": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.45,
+      -0.35
+     ],
+     "rot": 10
+    },
+    {
+     "at": [
+      0.05,
+      -0.4
+     ],
+     "rot": 40
+    },
+    {
+     "at": [
+      -0.2,
+      0.05
+     ],
+     "rot": 70
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/box.glb",
+   "scale": 1.1,
+   "default": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.45,
+      -0.35
+     ],
+     "rot": 25
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/box.glb",
+   "at": [
+    -0.45,
+    -0.35
+   ],
+   "z": 0.33,
+   "rot": 25,
+   "scale": 1.1,
+   "default": "wood_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.1
+   ],
+   "h": 0.09,
+   "taper": 0.02,
+   "color": "cloth_dark",
+   "copies": [
+    {
+     "at": [
+      0.55,
+      0.35
+     ],
+     "rot": 10
+    },
+    {
+     "at": [
+      0.7,
+      0.2
+     ],
+     "rot": 60
+    },
+    {
+     "at": [
+      0.62,
+      0.27
+     ],
+     "rot": 35
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "at": [
+    0.6,
+    -0.55
+   ],
+   "scale": 1.1,
+   "default": "wood_dark"
+  },
+  {
+   "model": "kenney/Nature Kit/Models/GLTF format/fence_simpleLow.glb",
+   "materials": {
+    "*": "wood"
+   },
+   "copies": [
+    {
+     "at": [
+      -0.5,
+      0.97
+     ]
+    },
+    {
+     "at": [
+      0.97,
+      -0.5
+     ],
+     "rot": 90
+    }
+   ]
+  }
+ ]
+}

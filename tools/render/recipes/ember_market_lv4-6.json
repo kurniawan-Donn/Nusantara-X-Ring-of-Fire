@@ -1,0 +1,456 @@
+{
+ "name": "ember_market_lv4-6",
+ "key": "cityart.b.ember_market.4",
+ "note": "Pasar Bara level 4\u20136 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.44,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.85,
+      -0.31
+     ]
+    },
+    {
+     "at": [
+      -0.25,
+      -0.31
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.56,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.85,
+      -0.79
+     ]
+    },
+    {
+     "at": [
+      -0.25,
+      -0.79
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.68,
+    0.56
+   ],
+   "h": 0.02,
+   "color": "ember",
+   "at": [
+    -0.55,
+    -0.55
+   ],
+   "z": 0.5,
+   "tilt": [
+    12,
+    0
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    -0.55,
+    -0.55
+   ],
+   "rot": 90,
+   "height": 0.24,
+   "default": "wood"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.44,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.0,
+      -0.38
+     ]
+    },
+    {
+     "at": [
+      0.6,
+      -0.38
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.56,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.0,
+      -0.86
+     ]
+    },
+    {
+     "at": [
+      0.6,
+      -0.86
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.68,
+    0.56
+   ],
+   "h": 0.02,
+   "color": "sulfur",
+   "at": [
+    0.3,
+    -0.62
+   ],
+   "z": 0.5,
+   "tilt": [
+    12,
+    0
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    0.3,
+    -0.62
+   ],
+   "rot": 90,
+   "height": 0.24,
+   "default": "wood"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.44,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.38,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      -0.38,
+      0.6
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.56,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.86,
+      0.0
+     ]
+    },
+    {
+     "at": [
+      -0.86,
+      0.6
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.56,
+    0.68
+   ],
+   "h": 0.02,
+   "color": "leaf_med",
+   "at": [
+    -0.62,
+    0.3
+   ],
+   "z": 0.5,
+   "tilt": [
+    0,
+    12
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    -0.62,
+    0.3
+   ],
+   "rot": 0,
+   "height": 0.24,
+   "default": "wood"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.018,
+   "h": 0.396,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.816,
+      -0.12
+     ]
+    },
+    {
+     "at": [
+      0.816,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.018,
+   "h": 0.504,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.384,
+      -0.12
+     ]
+    },
+    {
+     "at": [
+      0.384,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.504,
+    0.612
+   ],
+   "h": 0.02,
+   "color": "cloth_dark",
+   "at": [
+    0.6,
+    0.15
+   ],
+   "z": 0.45,
+   "tilt": [
+    0,
+    12
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    0.6,
+    0.15
+   ],
+   "rot": 0,
+   "height": 0.216,
+   "default": "wood"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.08,
+    0.08
+   ],
+   "h": 0.06,
+   "color": "sulfur",
+   "taper": 0.015,
+   "at": [
+    -0.65,
+    -0.55
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.04,
+   "h": 0.03,
+   "seg": 5,
+   "tip": 0.06,
+   "color": "obsidian",
+   "at": [
+    -0.45,
+    -0.55
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.08,
+    0.08
+   ],
+   "h": 0.06,
+   "color": "sulfur",
+   "taper": 0.015,
+   "at": [
+    0.2,
+    -0.62
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.04,
+   "h": 0.03,
+   "seg": 5,
+   "tip": 0.06,
+   "color": "obsidian",
+   "at": [
+    0.4,
+    -0.62
+   ],
+   "z": 0.24
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.36,
+    0.36
+   ],
+   "h": 0.14,
+   "taper": 0.02,
+   "color": "basalt",
+   "at": [
+    -0.05,
+    0.05
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.24,
+    0.24
+   ],
+   "h": 0.02,
+   "color": "ember",
+   "at": [
+    -0.05,
+    0.05
+   ],
+   "z": 0.13
+  },
+  {
+   "shape": "sphere",
+   "r": 0.07,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.05,
+    0.05
+   ],
+   "z": 0.16
+  },
+  {
+   "shape": "sphere",
+   "r": 0.055,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    -0.02,
+    0.02
+   ],
+   "z": 0.247
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/banner-red.glb",
+   "at": [
+    0.75,
+    0.75
+   ],
+   "height": 0.62,
+   "default": "ember_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.1
+   ],
+   "h": 0.09,
+   "taper": 0.02,
+   "color": "cloth_dark",
+   "copies": [
+    {
+     "at": [
+      0.2,
+      0.7
+     ],
+     "rot": 15
+    },
+    {
+     "at": [
+      0.35,
+      0.8
+     ],
+     "rot": 60
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "at": [
+    -0.25,
+    0.75
+   ],
+   "scale": 1.0,
+   "default": "wood_dark"
+  }
+ ]
+}

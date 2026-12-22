@@ -38,7 +38,7 @@ Dokumen acuan lengkap ada di repository: `CLAUDE.md`, `docs/GDD.md`, `docs/TODO.
 
 | Versi | Fokus | Isi utama (rancangan awal) |
 |---|---|---|
-| **v1.1** (berjalan) | Kota lebih dalam | 11A–11E selesai (plot kota, item dan percepatan, Penyintas, bantuan keputusan, Pasar Bara, quest/misi harian/Pencapaian); berikutnya **produksi aset kota** (Aset-0 dan Aset-1 selesai 2026-12-22; Aset-2 dan Aset-3), lalu persiapan rilis v1.1.0 (11F) |
+| **v1.1** (berjalan) | Kota lebih dalam | 11A–11E selesai (plot kota, item dan percepatan, Penyintas, bantuan keputusan, Pasar Bara, quest/misi harian/Pencapaian); berikutnya **produksi aset kota** (Aset-0, Aset-1, dan Aset-2 selesai 2026-12-22; berikutnya Aset-3), lalu persiapan rilis v1.1.0 (11F) |
 | v1.2 | Peta dunia | Perluasan dan visual peta dunia, kapasitas zona migrasi (wajib sebelum online) |
 | v1.3 | Militer baru + pertahanan | Kavaleri, Pemanah, Tombak; barak terpisah per jenis; varian pasukan per faksi; Menara Pengintai; Tembok |
 | v1.4 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan |
@@ -78,7 +78,7 @@ Dokumen acuan lengkap ada di repository: `CLAUDE.md`, `docs/GDD.md`, `docs/TODO.
 
 1. **Aset-0:** panduan gaya (`docs/ART_GUIDE.md`), inventaris model, templat prompt ikon 2D, dan Markas Kaldera (3 varian level) sebagai acuan gaya. **Selesai 2026-12-22** (gerbang menghadap selatan; meru dan punden berundak sebagai ciri yang diulang, ART_GUIDE §11).
 2. **Aset-1:** Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (selesai 2026-12-22).
-3. **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan, perancah.
+3. **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan, perancah (selesai 2026-12-22).
 4. **Aset-3:** tanah kota dan ikon 2D.
 
 Pasukan (v1.3) dan peta dunia (v1.2) tidak termasuk. **11F (termasuk pengukuran FPS kota dan peta) dikerjakan setelah aset selesai**, lalu rilis v1.1.0.

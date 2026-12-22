@@ -80,9 +80,9 @@ Ringkasan `docs/ASSET_SPEC.md` §5 dan §6. Angka resmi tetap di sana dan di `to
 | **Tambang Obsidian** | galian terbuka dangkal di sudut belakang (dua undakan), tumpukan kristal ungu, rel dan gerobak, beliung | **galian terbuka berundak** berbentuk L (tiga undakan), singkapan kristal kecil di undakan atas, gubuk sortir beratap ijuk, gerobak | galian dalam berdinding basal (empat undakan) dengan urat kristal bercahaya, singkapan kristal besar, ban berjalan dan corong, dua gerobak | galian berundak bersisi lurus + singkapan kristal ungu (rendah dan melebar, **tanpa menara**) |
 | **Kilang Sulfur** | kolam belerang kuning, tungku kecil, cerobong pendek | kolam + rumah tungku beratap ijuk + **cerobong** batu, pipa | alas andesit berundak, tanur bara besar, dua cerobong, tangki | cerobong tinggi tipis + kolam kuning |
 | **Sumur Geotermal** | lubang semburan uap, menara bor kayu kecil, pagar | **menara bor** kayu bertingkat, gubuk pompa | menara bor baja, turbin daur ulang + pipa bercahaya | rangka bor terbuka + gumpalan uap |
-| **Gudang** | tumpukan peti beratap kain | rumah batu persegi **beratap pelana curam tahan abu** (tepi lebar) | gudang besar batu andesit, dua atap, peti logam | balok besar beratap pelana |
-| **Pondok Penyintas** | gubuk panggung kecil berlentera | **rumah panggung** kayu dengan tangga dan lentera | beberapa rumah panggung tersambung jembatan kayu | rumah di atas tiang |
-| **Pasar Bara** | satu lapak kain dan tungku | beberapa **lapak beratap kain** miring, **tungku bara** di tengah | lapak + atap ijuk bersama, tungku bara besar | beberapa atap kain kecil miring |
+| **Gudang** | tumpukan peti di bawah atap pelana ijuk di atas tiang | rumah tufa persegi **beratap pelana curam tahan abu** (tepi lebar), gerobak | gudang besar batu andesit, dua atap sejajar, peti logam, pintu bercahaya | balok besar beratap pelana |
+| **Pondok Penyintas** | satu rumah panggung kecil berlentera dengan tangga | **rumah panggung** kayu besar dengan beranda, tangga, jemuran | tiga rumah panggung tersambung jembatan kayu, atap rumah tengah paling curam dan tinggi | rumah di atas tiang |
+| **Pasar Bara** | satu lapak kain dan tungku | beberapa **lapak beratap kain** miring, **tungku bara** di tengah | tiga lapak + pendopo beratap tumpang ijuk dua tingkat di alas berundak, tungku bara besar | beberapa atap kain kecil miring berwarna |
 | **Barak** | lapangan tanah dengan tenda | **lapangan latihan**, **rak tombak**, barak memanjang beratap ijuk | barak batu, menara jaga kecil | lapangan kosong + bangunan memanjang |
 | **Rumah Sakit Lapangan** | tenda perawatan kain krem | **tenda perawatan** memanjang, tandu, peti obat | bangsal kayu beratap ijuk + tenda, kolam air panas penyembuh | tenda kubah/memanjang krem |
 | **Perancah** (penanda `construction`) | tiang kayu, papan, tali | sama untuk 2×2 dan 3×3 | — | rangka kotak terbuka di depan bangunan |
@@ -95,19 +95,20 @@ Ringkasan `docs/ASSET_SPEC.md` §5 dan §6. Angka resmi tetap di sana dan di `to
 - **Uji siluet:** `npm run render:contact` (tools/render) membuat lembar kontak warna dan siluet hitam dari sprite terpasang. Di siluet yang diperkecil ke ukuran zoom terjauh, dua bangunan tidak boleh tertukar.
 - Hanya Markas yang boleh memiliki menara tertinggi di kota. Bangunan 2×2 tetap di bawah ±3 BU kecuali penandanya memang tinggi dan tipis (cerobong Kilang, rangka bor Sumur). Sprite lain selalu lebih rendah dari Markas lv7–10 (303 px).
 - **Bentuk cincin dan lubang bundar hanya untuk Markas** (keputusan tinjauan Aset-1, 2026-12-22). Bangunan lain memakai tepi lurus. Lingkaran batu + rangka katrol terbaca sebagai sumur air tradisional, jadi Tambang lama tertukar dengan Sumur Geotermal. Lubang uap kecil Sumur dan kolam Kilang boleh bundar karena hanya detail rendah di dalam plot, bukan bentuk utama.
+- **Varian level lebih tinggi tidak boleh lebih pendek dari varian sebelumnya** (keputusan tinjauan Aset-2, 2026-12-22). Naik level harus selalu terlihat maju, walaupun massanya sudah bertambah ke samping. Dikunci oleh `apps/client/test/cityAssets.test.ts`, bersama aturan bahwa tidak ada bangunan yang lebih tinggi dari Markas lv7–10.
 - Bangunan yang memang rendah dan melebar (Ladang, Tambang) **tidak diberi menara** untuk mengejar tinggi; tinggi di bawah target rencana diterima. Penandanya dibuat terbaca lewat warna dan massa (kristal ungu, baris tanaman).
 
 ## 9. Inventaris dan kebutuhan model
 
-Diperbarui setiap fase aset. **Status 2026-12-22 (Aset-1).**
+Diperbarui setiap fase aset. **Status 2026-12-22 (Aset-2).**
 
 ### 9.1 Sprite yang dibutuhkan v1.1
 
 | Kelompok | Jumlah | Status |
 |---|---|---|
-| Bangunan × 3 rentang level | 10 × 3 = 30 | Render final: Markas ×3 (Aset-0), Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal ×3 (Aset-1). Placeholder: 15 (Aset-2). |
-| Penanda plot (`empty`, `locked`, `buildable`, `hover`, `selected`, `construction` = perancah) × 2 ukuran | 12 | placeholder (perancah di Aset-2, sisanya di Aset-3) |
-| Reruntuhan bangunan versi mendatang | 1 file untuk 9 kunci | render 11A-3. `ember_market` dan `survivor_lodge` sudah menjadi bangunan; file reruntuhannya tidak terpakai (TODO) |
+| Bangunan × 3 rentang level | 10 × 3 = 30 | **Render final semua (30):** Markas (Aset-0); Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (Aset-1); Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (Aset-2). |
+| Penanda plot (`empty`, `locked`, `buildable`, `hover`, `selected`, `construction` = perancah) × 2 ukuran | 12 | perancah: render final (Aset-2). Sisanya (10) sorotan datar dari script placeholder |
+| Reruntuhan bangunan versi mendatang | 1 gambar untuk 7 kunci | render 11A-3; file reruntuhan `ember_market` dan `survivor_lodge` dihapus di Aset-2 karena keduanya sudah menjadi bangunan |
 | Alas plot + latar | 10 + 4 potongan | render 11A-3; tanah di dalam tembok diperbaiki di Aset-3 |
 | Ikon 2D: status kota 4, item 11, HUD 3 | 18 | placeholder (Aset-3, `docs/ICON_PROMPTS.md`) |
 
@@ -122,12 +123,12 @@ TERSEDIA = sudah ada di `NX_ASSETS_SRC`. KURANG = saran paket CC0 untuk **diundu
 | Tambang Obsidian | Survival Kit `tool-pickaxe`, `box-large*`, `workbench-grind`; primitif undakan, kristal, rel, gerobak | — (selesai di Aset-1, tanpa Space Kit dan Train Kit) |
 | Kilang Sulfur | City Kit (Industrial) `chimney-medium`, `detail-tank`; Survival Kit `barrel`, `tool-shovel`; primitif kolam, tungku, cerobong | — (selesai di Aset-1) |
 | Sumur Geotermal | City Kit (Industrial) `detail-tank`; Survival Kit `fence`, `barrel`, `bucket`; primitif menara bor, turbin, uap | — (selesai di Aset-1) |
-| Gudang | MegaKit dinding/atap/`Prop_Crate`; Survival Kit `box*`, `resource-*` | — |
-| Pondok Penyintas | MegaKit `Floor_WoodDark`, `Prop_Support`, `Stairs_Exterior_*`; primitif atap ijuk dan lentera | opsional: Kenney **Fantasy Town Kit** (lentera) |
-| Pasar Bara | Survival Kit `tent-canvas*`, `structure-canvas`, `box`, `barrel`, `campfire-*` | Kenney **Fantasy Town Kit** (lapak), Kenney **Food Kit** (barang dagangan) |
-| Barak | Nature/Survival Kit `fence*`, `tent*`; MegaKit | Quaternius **Medieval Weapons Pack** (rak tombak) atau primitif |
-| Rumah Sakit | Survival Kit `tent-canvas`, `bedroll*`, `box`; Nature Kit `tent_detailed*`; primitif lambang daun/bara | — |
-| Perancah | MegaKit `Prop_Support`; Survival Kit `resource-planks`, `structure` | — |
+| Gudang | Survival Kit `box*`, `barrel`; Nature Kit `fence_simpleLow`; Fantasy Town Kit `cart`, `cart-high`; primitif | — (selesai di Aset-2) |
+| Pondok Penyintas | Fantasy Town Kit `stairs-wood`, `lantern`; Survival Kit `campfire-pit`, `bucket`; primitif rumah panggung | — (selesai di Aset-2) |
+| Pasar Bara | Fantasy Town Kit `stall`, `lantern`, `banner-red`; Survival Kit `box-large`, `barrel`; primitif atap kain, tungku, pendopo | — (selesai di Aset-2, tanpa Food Kit) |
+| Barak | Fantasy Town Kit `banner-red`; Nature Kit `fence_simpleLow`; Survival Kit `campfire-pit`; primitif tenda, rak tombak, sasaran, menara jaga | — (selesai di Aset-2, tanpa Weapons Pack) |
+| Rumah Sakit | Survival Kit `bedroll`, `box-large`, `barrel`, `bucket`; primitif tenda, lambang daun, kolam, bangsal | — (selesai di Aset-2) |
+| Perancah | Survival Kit `resource-planks`, `bucket`; primitif rangka | — (selesai di Aset-2) |
 
 Nama paket di kolom "Kurang" perlu dicek isinya saat mengunduh. Setelah paket masuk, `npm run render:assets -- inspect:<resep>` mencetak ukuran dan material modelnya. Layanan AI gambar-ke-3D (KONTEKS §5) tetap jadi cadangan untuk objek khas yang tidak ada di paket CC0, dengan syarat lisensinya jelas boleh dipakai komersial.
 
@@ -203,3 +204,30 @@ Penanda siluet yang disetujui (lembar kontak bersama Markas, zoom terjauh):
 - Kristal kecil hilang di zoom terjauh. Tumpukan kristal dibuat besar dan ditaruh di tengah plot, bukan di tepi.
 - Bangunan produksi level rendah (Tambang dan Kilang lv1–3) hanya mengisi sebagian kecil plot; ditinjau lagi setelah tanah kota diperbaiki (Aset-3, `docs/TODO.md`).
 
+## 13. Bangunan kota lain dan perancah (Aset-2, disetujui 2026-12-22)
+
+| Bangunan | Siluet | Tinggi lv1–3 / 4–6 / 7–10 (px file) |
+|---|---|---|
+| Gudang | balok pelana masif dengan tepi atap lebar; lv7–10 dua atap sejajar | 109 / 129 / 156 |
+| Pondok Penyintas | rumah pelana di atas tiang dengan tangga; lv7–10 tiga rumah, atap tengah curam | 110 / 147 / 160 |
+| Pasar Bara | beberapa atap kain datar miring yang terpisah; lv7–10 ditambah pendopo tumpang | 96 / 100 / 131 |
+| Barak | bangunan rendah memanjang di belakang lapangan kosong; lv7–10 menara jaga | 78 / 106 / 131 |
+| Rumah Sakit Lapangan | tenda prisma krem memanjang; lv7–10 bangsal dan tenda | 70 / 82 / 116 |
+| Perancah 2×2 / 3×3 | rangka terbuka di dua sisi depan | 100 / 147 |
+
+**Pasangan yang sempat berisiko tertukar, dan pembedanya:**
+
+| Pasangan | Pembeda yang harus dijaga |
+|---|---|
+| Pondok vs lumbung Ladang Abu (sama-sama bertiang) | Pondok: rumah memanjang beratap **pelana** `ijuk` gelap, tangga, beranda, lentera, tanpa tanaman. Lumbung: kecil, persegi, atap **limas/tumpang** `ijuk_light`, di tengah baris tanaman berpagar. |
+| Gudang vs Barak (sama-sama beratap pelana ijuk) | Gudang: masif, mengisi plot, peti dan gerobak di depan. Barak: rendah dan memanjang di sisi belakang, lapangan kosong, rak tombak, sasaran, panji; lv7–10 menara jaga. |
+| Pasar vs Rumah Sakit (sama-sama kain) | Pasar: atap kain **datar miring berwarna** (bara, belerang, hijau) di atas tiang. Rumah Sakit: tenda **prisma krem** sampai ke tanah dengan lambang daun obat. |
+| Gudang lv1–3 dan Barak lv1–3 vs tenda Rumah Sakit | Krem terang (`cloth`) sebagai bidang besar hanya untuk Rumah Sakit. Gudang lv1–3 dan tenda Barak memakai `ijuk_light`. |
+
+**Hal yang dipelajari:**
+
+- Perancah digambar di depan bangunan, jadi hanya sisi selatan dan timur yang diberi rangka, tanpa dinding dan atap. Diuji di atas Markas dan Pondok yang sedang di-upgrade: bangunannya tetap terlihat.
+- Rangka 3×3 harus ditarik ±0,3 BU ke dalam plot; kalau tidak, bayangannya menyentuh tepi kanvas.
+- Palang silang di sisi timur memakai arah `tilt` yang berlawanan dari sisi selatan supaya tetap di dalam petak rangkanya.
+- Lambang daun Rumah Sakit hanya terbaca di zoom dekat. Itu diterima: di zoom terjauh pembedanya warna tenda.
+- Model Fantasy Town Kit memakai satu material `colormap`, jadi satu model hanya bisa satu warna palet. Atap kain lapak dibuat dari primitif.

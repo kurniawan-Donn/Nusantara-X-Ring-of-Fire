@@ -1,0 +1,123 @@
+{
+ "name": "field_hospital_lv1-3",
+ "key": "cityart.b.field_hospital.1",
+ "note": "Rumah Sakit Lapangan level 1\u20133 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "gable",
+   "size": [
+    1.05,
+    0.7
+   ],
+   "h": 0.03,
+   "roof": 0.5,
+   "overhang": 0.0,
+   "color": "cloth",
+   "roofColor": "cloth",
+   "at": [
+    -0.15,
+    -0.2
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.012,
+    0.08
+   ],
+   "h": 0.192,
+   "taper": 0.019,
+   "color": "leaf_med",
+   "at": [
+    0.38,
+    -0.2
+   ],
+   "z": 0.05,
+   "tilt": [
+    -35,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.012,
+    0.08
+   ],
+   "h": 0.192,
+   "taper": 0.019,
+   "color": "leaf_med",
+   "at": [
+    0.38,
+    -0.2
+   ],
+   "z": 0.05,
+   "tilt": [
+    0,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.012,
+    0.08
+   ],
+   "h": 0.192,
+   "taper": 0.019,
+   "color": "leaf_med",
+   "at": [
+    0.38,
+    -0.2
+   ],
+   "z": 0.05,
+   "tilt": [
+    35,
+    0
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/bedroll.glb",
+   "at": [
+    0.5,
+    0.35
+   ],
+   "rot": 90,
+   "scale": 1.2,
+   "default": "cloth_dark"
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/box-large.glb",
+   "scale": 1.0,
+   "default": "wood",
+   "copies": [
+    {
+     "at": [
+      -0.6,
+      0.45
+     ],
+     "rot": 15
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/bucket.glb",
+   "at": [
+    0.65,
+    -0.55
+   ],
+   "scale": 1.2,
+   "default": "metal"
+  }
+ ]
+}

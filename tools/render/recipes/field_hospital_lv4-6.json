@@ -1,0 +1,264 @@
+{
+ "name": "field_hospital_lv4-6",
+ "key": "cityart.b.field_hospital.4",
+ "note": "Rumah Sakit Lapangan level 4\u20136 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "gable",
+   "size": [
+    1.6,
+    0.72
+   ],
+   "h": 0.03,
+   "roof": 0.5,
+   "overhang": 0.0,
+   "color": "cloth",
+   "roofColor": "cloth",
+   "at": [
+    -0.05,
+    -0.4
+   ],
+   "rot": 0
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.012,
+    0.1
+   ],
+   "h": 0.24,
+   "taper": 0.024,
+   "color": "leaf_med",
+   "at": [
+    0.755,
+    -0.4
+   ],
+   "z": 0.07,
+   "tilt": [
+    -35,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.012,
+    0.1
+   ],
+   "h": 0.24,
+   "taper": 0.024,
+   "color": "leaf_med",
+   "at": [
+    0.755,
+    -0.4
+   ],
+   "z": 0.07,
+   "tilt": [
+    0,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.012,
+    0.1
+   ],
+   "h": 0.24,
+   "taper": 0.024,
+   "color": "leaf_med",
+   "at": [
+    0.755,
+    -0.4
+   ],
+   "z": 0.07,
+   "tilt": [
+    35,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.16,
+    0.42
+   ],
+   "h": 0.03,
+   "color": "cloth",
+   "at": [
+    -0.35,
+    0.45
+   ],
+   "z": 0.06
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.5
+   ],
+   "h": 0.02,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      -0.43999999999999995,
+      0.45
+     ]
+    },
+    {
+     "at": [
+      -0.26,
+      0.45
+     ]
+    }
+   ],
+   "z": 0.05
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.012,
+   "h": 0.05,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.44,
+      0.25
+     ]
+    },
+    {
+     "at": [
+      -0.26,
+      0.25
+     ]
+    },
+    {
+     "at": [
+      -0.44,
+      0.65
+     ]
+    },
+    {
+     "at": [
+      -0.26,
+      0.65
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.16,
+    0.42
+   ],
+   "h": 0.03,
+   "color": "cloth",
+   "at": [
+    0.15,
+    0.45
+   ],
+   "z": 0.06
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.5
+   ],
+   "h": 0.02,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      0.06,
+      0.45
+     ]
+    },
+    {
+     "at": [
+      0.24,
+      0.45
+     ]
+    }
+   ],
+   "z": 0.05
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.012,
+   "h": 0.05,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.06,
+      0.25
+     ]
+    },
+    {
+     "at": [
+      0.24,
+      0.25
+     ]
+    },
+    {
+     "at": [
+      0.06,
+      0.65
+     ]
+    },
+    {
+     "at": [
+      0.24,
+      0.65
+     ]
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/box-large.glb",
+   "scale": 1.0,
+   "default": "wood",
+   "copies": [
+    {
+     "at": [
+      0.65,
+      0.4
+     ],
+     "rot": 15
+    },
+    {
+     "at": [
+      0.8,
+      0.15
+     ],
+     "rot": 50
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/barrel.glb",
+   "at": [
+    -0.75,
+    0.6
+   ],
+   "scale": 1.05,
+   "default": "wood_dark"
+  }
+ ]
+}

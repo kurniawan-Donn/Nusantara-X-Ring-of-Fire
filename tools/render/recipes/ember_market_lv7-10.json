@@ -1,0 +1,510 @@
+{
+ "name": "ember_market_lv7-10",
+ "key": "cityart.b.ember_market.7",
+ "note": "Pasar Bara level 7\u201310 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.06,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.7,
+    1.7
+   ],
+   "h": 0.08,
+   "color": "tuff_dark",
+   "z": 0.06
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.035,
+   "h": 0.55,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      -0.825,
+      -0.825
+     ]
+    },
+    {
+     "at": [
+      -0.075,
+      -0.825
+     ]
+    },
+    {
+     "at": [
+      -0.075,
+      -0.075
+     ]
+    },
+    {
+     "at": [
+      -0.825,
+      -0.075
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.55,
+   "h": 0.341,
+   "seg": 4,
+   "rot": 45,
+   "color": "ijuk",
+   "z": 0.69,
+   "at": [
+    -0.45,
+    -0.45
+   ],
+   "top": 0.231
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.231,
+   "h": 0.06,
+   "seg": 4,
+   "rot": 45,
+   "color": "wood_dark",
+   "z": 0.936,
+   "at": [
+    -0.45,
+    -0.45
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.402,
+   "h": 0.249,
+   "seg": 4,
+   "rot": 45,
+   "color": "ijuk",
+   "z": 0.996,
+   "at": [
+    -0.45,
+    -0.45
+   ],
+   "top": 0.048,
+   "tip": 0.06
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.44,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      0.12,
+      -0.36
+     ]
+    },
+    {
+     "at": [
+      0.72,
+      -0.36
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.56,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      0.12,
+      -0.84
+     ]
+    },
+    {
+     "at": [
+      0.72,
+      -0.84
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.68,
+    0.56
+   ],
+   "h": 0.02,
+   "color": "ember",
+   "at": [
+    0.42,
+    -0.6
+   ],
+   "z": 0.64,
+   "tilt": [
+    12,
+    0
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    0.42,
+    -0.6
+   ],
+   "rot": 90,
+   "height": 0.24,
+   "default": "wood",
+   "z": 0.14
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.44,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      -0.36,
+      0.12
+     ]
+    },
+    {
+     "at": [
+      -0.36,
+      0.72
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.56,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      -0.84,
+      0.12
+     ]
+    },
+    {
+     "at": [
+      -0.84,
+      0.72
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.56,
+    0.68
+   ],
+   "h": 0.02,
+   "color": "sulfur",
+   "at": [
+    -0.6,
+    0.42
+   ],
+   "z": 0.64,
+   "tilt": [
+    0,
+    12
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    -0.6,
+    0.42
+   ],
+   "rot": 0,
+   "height": 0.24,
+   "default": "wood",
+   "z": 0.14
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.018,
+   "h": 0.396,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      0.836,
+      -0.02
+     ]
+    },
+    {
+     "at": [
+      0.836,
+      0.52
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.018,
+   "h": 0.504,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.14,
+   "copies": [
+    {
+     "at": [
+      0.404,
+      -0.02
+     ]
+    },
+    {
+     "at": [
+      0.404,
+      0.52
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.504,
+    0.612
+   ],
+   "h": 0.02,
+   "color": "leaf_med",
+   "at": [
+    0.62,
+    0.25
+   ],
+   "z": 0.59,
+   "tilt": [
+    0,
+    12
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stall.glb",
+   "at": [
+    0.62,
+    0.25
+   ],
+   "rot": 0,
+   "height": 0.216,
+   "default": "wood",
+   "z": 0.14
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.08,
+    0.08
+   ],
+   "h": 0.06,
+   "color": "sulfur",
+   "taper": 0.015,
+   "at": [
+    0.32,
+    -0.6
+   ],
+   "z": 0.38
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.04,
+   "h": 0.03,
+   "seg": 5,
+   "tip": 0.06,
+   "color": "obsidian",
+   "at": [
+    0.52,
+    -0.6
+   ],
+   "z": 0.38
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.08,
+    0.08
+   ],
+   "h": 0.06,
+   "color": "sulfur",
+   "taper": 0.015,
+   "at": [
+    -0.7,
+    0.42
+   ],
+   "z": 0.38
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.04,
+   "h": 0.03,
+   "seg": 5,
+   "tip": 0.06,
+   "color": "obsidian",
+   "at": [
+    -0.5,
+    0.42
+   ],
+   "z": 0.38
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.45,
+    0.45
+   ],
+   "h": 0.175,
+   "taper": 0.025,
+   "color": "basalt",
+   "at": [
+    0.0,
+    0.1
+   ],
+   "z": 0.14
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.3,
+    0.3
+   ],
+   "h": 0.02,
+   "color": "glow_ember",
+   "emit": 1.8,
+   "at": [
+    0.0,
+    0.1
+   ],
+   "z": 0.303
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.2,
+    0.02
+   ],
+   "h": 0.062,
+   "color": "glow_ember",
+   "emit": 2.0,
+   "at": [
+    0.0,
+    0.326
+   ],
+   "z": 0.19
+  },
+  {
+   "shape": "sphere",
+   "r": 0.088,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    0.0,
+    0.1
+   ],
+   "z": 0.34
+  },
+  {
+   "shape": "sphere",
+   "r": 0.069,
+   "squash": 0.8,
+   "color": "steam",
+   "seg": 1,
+   "at": [
+    0.03,
+    0.07
+   ],
+   "z": 0.45
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/lantern.glb",
+   "copies": [
+    {
+     "at": [
+      0.25,
+      0.8
+     ]
+    },
+    {
+     "at": [
+      -0.8,
+      -0.05
+     ]
+    }
+   ],
+   "z": 0.14,
+   "height": 0.62,
+   "default": "wood_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.06,
+    0.06
+   ],
+   "h": 0.07,
+   "color": "glow_ember",
+   "emit": 1.5,
+   "z": 0.62,
+   "copies": [
+    {
+     "at": [
+      0.25,
+      0.83
+     ]
+    },
+    {
+     "at": [
+      -0.77,
+      -0.05
+     ]
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/banner-red.glb",
+   "at": [
+    0.8,
+    0.8
+   ],
+   "z": 0.14,
+   "height": 0.62,
+   "default": "ember_dark"
+  }
+ ]
+}

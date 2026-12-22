@@ -1,0 +1,158 @@
+RENCANA FASE ASET-2 — Bangunan kota lain dan perancah
+Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan, perancah (penanda construction)
+Disusun 2026-12-22 setelah Aset-1 (commit 3ecb699, CI sukses). Status: SELESAI, disetujui 2026-12-22
+(hanya Fantasy Town Kit yang dipakai; hasil akhir dan perubahan dari rencana ini: ART_GUIDE §13).
+
+==========================================================================
+0. Ringkas
+==========================================================================
+- 5 bangunan × 3 rentang level = 15 sprite (semua plot 2×2), ditambah perancah 2×2 dan 3×3 = 17 gambar.
+  Nama file dan kunci tetap (buildings/<kunci>_lv1-3|4-6|7-10@2x.png, cityart.b.<kunci>.1/4/7;
+  markers/construction_2x2|3x3@2x.png, cityart.marker.construction.2/3), jadi manifest dan kode game tidak
+  berubah. Pipeline sudah bisa merender kunci penanda lewat resep biasa (dicari di citySprites()).
+- Gaya mengikuti acuan Markas (ART_GUIDE §11) dan aturan Aset-1 (ART_GUIDE §8, §12):
+  * bentuk cincin dan lubang bundar hanya untuk Markas; bangunan lain bertepi lurus;
+  * atap meru paling banyak DUA tingkat (tiga hanya Markas);
+  * tidak ada sprite yang lebih tinggi dari Markas lv7–10 (303 px);
+  * bahan naik dari kayu/kain → tufa terang → andesit gelap + bara (bara hanya lv7–10, tidak di tepi siluet).
+- Rendering baru dimulai setelah kamu mengonfirmasi paket di §3 (atau memutuskan tanpa paket).
+
+==========================================================================
+1. Batas dan sasaran ukuran
+==========================================================================
+- 2×2: selebar plot ≤ 2,76 BU; bagian tipis di tengah ≤ 4,19 BU, tetap di bawah 303 px.
+- Sasaran tinggi (px di atas jangkar, file 2×), lebih rendah dari Kilang/Sumur karena tidak punya penanda tinggi:
+    lv1–3 ±80–120 · lv4–6 ±120–170 · lv7–10 ±150–210
+  Gudang boleh paling masif (lebar), tetapi tidak lebih tinggi dari Markas lv4–6 (±230 px).
+  Seperti Tambang, tinggi di bawah sasaran diterima kalau bentuknya memang rendah; tidak ada menara tambahan
+  hanya untuk mengejar tinggi.
+- Perancah: digambar DI DEPAN bangunan selama dibangun (level 0, hanya perancah) dan selama upgrade
+  (di atas bangunan lama, termasuk Markas 3×3). Jadi perancah harus TERBUKA (tiang dan papan, tanpa dinding)
+  supaya bangunan di belakangnya tetap terlihat. Tinggi ±1,2–1,6 BU (2×2) dan ±1,8–2,2 BU (3×3); placeholder
+  sekarang 161 / 227 px. Tinggi ini juga menentukan area klik plot saat dibangun.
+
+==========================================================================
+2. Arah visual per bangunan (penanda bentuk = harus terbaca di siluet, ART_GUIDE §7)
+==========================================================================
+Gudang — penanda: balok besar beratap pelana curam
+  lv1–3  : tumpukan peti dan karung di bawah atap kain pelana di atas tiang (Survival box*, resource-*,
+           structure-canvas), pagar rendah.
+  lv4–6  : rumah batu tufa persegi panjang beratap pelana curam tahan abu dengan tepi lebar (gable, ijuk),
+           pintu lebar di sisi selatan, peti di depan.
+  lv7–10 : gudang andesit besar, dua atap pelana sejajar (pelana kedua lebih rendah), alas berundak rendah,
+           peti logam, sela bara di pintu.
+
+Pondok Penyintas — penanda: rumah di atas tiang (rumah panggung) dengan tangga
+  lv1–3  : satu gubuk panggung kecil berlentera, tangga kayu ke pintu.
+  lv4–6  : rumah panggung kayu lebih besar, beranda, tangga, lentera, jemuran kain.
+  lv7–10 : dua–tiga rumah panggung tersambung jembatan kayu, atap pelana ijuk (satu boleh tumpang 2 tingkat),
+           lentera bara di beranda.
+  Risiko tertukar: lumbung panggung Ladang Abu juga bertiang. Bedanya dijaga: lumbung = kecil, persegi,
+  atap limas, di tengah ladang; Pondok = rumah memanjang beratap PELANA dengan tangga dan beranda, lebih besar.
+
+Pasar Bara — penanda: beberapa atap kain kecil miring
+  lv1–3  : satu lapak kain miring, tungku bara kecil persegi, karung dan peti.
+  lv4–6  : tiga–empat lapak beratap kain miring berwarna (cloth, sulfur, ember), tungku bara persegi
+           di tengah, barang dagangan (peti, tong, karung, kristal kecil).
+  lv7–10 : lapak + atap ijuk bersama (pendopo terbuka, tiang tanpa dinding) di alas berundak rendah,
+           tungku bara besar persegi dengan nyala di muka depan, lentera.
+
+Barak — penanda: lapangan kosong + bangunan memanjang
+  lv1–3  : lapangan tanah dengan dua tenda (Survival tent*/Nature tent_*), rak tombak kecil, api unggun.
+  lv4–6  : lapangan latihan berpagar, rak tombak (primitif: batang + ujung kerucut), sasaran latihan,
+           barak memanjang beratap ijuk di sisi belakang.
+  lv7–10 : barak batu memanjang, menara jaga kecil kayu/batu (lebih rendah dari Sumur dan jauh di bawah Markas,
+           atap limas satu tingkat), panji.
+
+Rumah Sakit Lapangan — penanda: tenda memanjang krem + lambang daun obat
+  lv1–3  : satu tenda perawatan kain krem, tandu, peti obat.
+  lv4–6  : tenda perawatan memanjang, dua tandu, peti obat, lambang daun obat (leaf_med, tiga helai)
+           di kain yang menghadap kamera.
+  lv7–10 : bangsal kayu beratap ijuk + tenda, kolam air panas penyembuh PERSEGI berbatu (bukan bundar),
+           uap tipis, lambang daun obat atau bara berbentuk hati. Tidak ada palang dalam warna apa pun.
+
+Perancah (construction) — penanda: rangka kotak terbuka di depan
+  2×2 dan 3×3: tiang kayu di sudut dan sepanjang dua sisi depan (selatan dan timur), dua lantai papan,
+  palang silang, tali, tumpukan papan dan ember di tanah. Tanpa dinding dan tanpa atap.
+  Satu gambar per ukuran (tidak per level).
+
+Rapikan (catatan tinjauan Aset-0): ruins/ember_market@2x.png dan ruins/survivor_lodge@2x.png tidak
+dipakai lagi (keduanya bangunan aktif, tidak ada di FUTURE_BUILDING_KEYS). Hapus kedua file dan entrinya
+di city-art.meta.json, dan hapus "cityart.ruin.ember_market" dari "also" di recipes/ruin.json.
+
+Lembar kontak tinjauan: Markas ×3, 12 bangunan produksi (Aset-1), 15 sprite baru, dan perancah 2×2/3×3.
+Cek di zoom terjauh: tidak ada dua bangunan yang tertukar, terutama Pondok vs Ladang (tiang),
+Gudang vs Barak (bangunan memanjang), Pasar vs Rumah Sakit (kain).
+
+==========================================================================
+3. Model: tersedia dan yang perlu diunduh
+==========================================================================
+Sudah ada di NX_ASSETS_SRC (dicek 2026-12-22):
+  - Kenney Survival Kit: box*, barrel*, resource-planks/-stone/-wood, structure, structure-canvas,
+    structure-floor, structure-roof, tent, tent-canvas*, bedroll*, campfire-*, fence*, signpost*,
+    workbench*, tool-hammer, bucket.
+  - Kenney Nature Kit: tent_detailed*/tent_small*, bridge_wood*, fence_*, campfire_*.
+  - Quaternius Medieval Village MegaKit: Floor_WoodDark*, Prop_Support, Prop_Crate, Stairs_Exterior_*,
+    dinding dan atap (dipakai hati-hati: gaya Eropa).
+  - Kenney City Kit (Industrial): tangki, pipa (untuk Gudang lv7–10 bila perlu).
+  - Primitif prosedural (shape): atap pelana (gable), atap tumpang, rumah panggung, lapak kain miring,
+    tungku persegi, rak tombak, perancah, kolam persegi, lambang daun.
+
+Semua bangunan BISA dibuat dengan yang sudah ada + primitif. Satu paket di bawah menghemat waktu untuk
+lapak dan lentera, yang paling sulit dibuat meyakinkan dari primitif.
+
+PAKET YANG DISARANKAN UNTUK DIUNDUH:
+  1. Kenney "Fantasy Town Kit" — https://kenney.nl/assets/fantasy-town-kit
+     Untuk: lapak pasar, lentera, gerobak, tangga dan pagar kayu → Pasar Bara (semua level), lentera Pondok,
+     detail Barak. DISARANKAN.
+  2. Kenney "Food Kit"         — https://kenney.nl/assets/food-kit
+     Untuk: barang dagangan di lapak Pasar. OPSIONAL dan TIDAK saya sarankan: di zoom 1,0 barang sekecil itu
+     hanya beberapa piksel, jadi peti/tong/karung + kristal primitif sudah cukup.
+
+TIDAK perlu: Quaternius Medieval Weapons Pack (rak tombak dibuat dari primitif), Castle Kit.
+
+CATATAN: halaman kenney.nl menolak pengambilan otomatis (HTTP 403), jadi saya TIDAK bisa memeriksa isi atau
+lisensinya. Nama paket, isi (terutama ada tidaknya model lapak), dan lisensi CC0 perlu dicek langsung di
+browser. Kalau tautan tidak cocok, cari nama paketnya di kenney.nl/assets.
+
+Daftar periksa per paket (ART_GUIDE §9.3):
+  [ ] lisensi CC0 tercantum di halaman paket; catat URL dan tanggal cek;
+  [ ] License.txt paket tersimpan di samping paket;
+  [ ] lokasi: C:\data\assets-src\kenney\<nama folder paket>\ (format GLB bila ada);
+  [ ] beri tahu saya nama foldernya; saya yang memeriksa isinya dengan inspect dan menambah baris
+      ASSET_CREDITS sebelum commit.
+
+==========================================================================
+4. Langkah (setelah konfirmasi unduhan)
+==========================================================================
+ 1. Inspect model baru, petakan material ke palet. Warna palet baru hanya kalau perlu (mis. kain lapak),
+    dengan alasan, di spec.ts.
+ 2. Resep: tools/render/recipes/{warehouse,survivor_lodge,ember_market,barracks,field_hospital}_lv1-3|4-6|7-10.json
+    dan construction_2x2.json / construction_3x3.json (17 berkas).
+ 3. Render ke tag aset2; cek log: tinggi, border alpha 0, halo ≤ 0,005, bayangan ke kanan bawah.
+ 4. Lembar kontak lengkap (§2) di build/render/screens/aset2/contact.png.
+ 5. Rapikan reruntuhan yang tidak terpakai (§2), pasang (--install-only --tag aset2),
+    npm test -w @nusantarax/client.
+ 6. Tangkapan layar di server uji kedua dengan salinan database (bukan dev.db, bukan akun dony), akun uji,
+    1280×800: kota dengan campuran level, zoom terjauh, 1,0, dan 1,5, sebelum dan sesudah; plus satu plot
+    yang sedang dibangun (perancah saja) dan satu bangunan yang sedang di-upgrade (perancah di depan
+    bangunan), termasuk Markas 3×3.
+ 7. Reprodusibilitas: render ulang dua sprite ke tag lain + npm run render:compare.
+ 8. BERHENTI untuk tinjauan (lembar kontak + tangkapan layar). Tidak commit sebelum ditinjau.
+ 9. Setelah disetujui: ASSET_CREDITS (paket + baris per sprite), CHANGELOG, ART_GUIDE (§7 sesuai hasil, §9 status,
+    §12/§13 penanda dan pelajaran), TODO, CLAUDE.md, typecheck + lint + test, commit dengan LFS, push atas
+    persetujuanmu.
+
+==========================================================================
+5. Risiko dan keputusan kecil
+==========================================================================
+- Perancah di depan bangunan tinggi (Markas lv7–10, Kilang) hanya menutup bagian bawah. Ini disengaja:
+  bangunannya tetap terbaca, dan perancah menandai "sedang dikerjakan". Kalau terlalu ramai di Markas 3×3,
+  perancah 3×3 dibuat lebih rendah.
+- Area klik plot saat dibangun = tinggi perancah. Kalau perancah baru jauh lebih rendah dari placeholder,
+  plot level 0 lebih sulit diklik; dicek di tangkapan layar.
+- Pondok vs lumbung Ladang dan Gudang vs Barak bisa tertukar (§2). Kalau lembar kontak menunjukkan itu,
+  penanda diperkuat sebelum tinjauan.
+- MegaKit bergaya Eropa: hanya potongan netral (lantai kayu, tiang, tangga) yang dipakai; dinding dan atap
+  bata tidak dipakai supaya tidak terlihat seperti desa abad pertengahan.
+- Anggaran ukuran: sprite Aset-1 31–60 KB; 17 gambar baru diperkirakan < 1 MB total.

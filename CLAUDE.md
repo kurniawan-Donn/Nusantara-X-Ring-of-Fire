@@ -601,6 +601,12 @@ Bangunan produksi (Fase Aset-1):
 - **Aturan siluet (wajib):** bentuk cincin dan lubang bundar hanya untuk Markas; tidak ada sprite yang lebih tinggi dari Markas lv7–10; Ladang dan Tambang sengaja rendah tanpa menara.
 - **Paket:** City Kit (Industrial) Kenney (Kilang lv4–10, Sumur lv7–10). LowPoly Farm Buildings tidak dipakai lagi. `cityGeometry.test.ts` membaca tinggi Ladang dari metadata, bukan angka tetap.
 
+Bangunan kota lain dan perancah (Fase Aset-2):
+- **Resep:** `{warehouse,survivor_lodge,ember_market,barracks,field_hospital}_lv{1-3,4-6,7-10}.json` dan `construction_{2x2,3x3}.json` (kunci `cityart.marker.construction.2/3`; penanda dirender seperti sprite biasa). Tabel siluet, tinggi, dan pasangan rawan tertukar di `docs/ART_GUIDE.md` §13. Paket baru: Kenney Fantasy Town Kit (satu material `colormap`, jadi satu warna palet per model).
+- **Aturan siluet (wajib):** varian level lebih tinggi tidak boleh lebih pendek dari varian sebelumnya, dan tidak ada bangunan yang lebih tinggi dari Markas lv7–10 (dikunci `cityAssets.test.ts`). Bidang besar krem terang hanya untuk Rumah Sakit; tidak ada palang dalam warna apa pun.
+- **Perancah** digambar di depan bangunan: rangka hanya di sisi selatan dan timur, tanpa dinding dan atap.
+- **Reruntuhan:** `ruin.json` berkunci utama `cityart.ruin.spear_barracks`. Bangunan masa depan yang menjadi `BuildingKey` harus dihapus dari `also`, `ruins/`, dan metadata.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -638,6 +644,6 @@ Bangunan produksi (Fase Aset-1):
   - [ ] Produksi aset kota (sebelum 11F)
     - [x] Fase Aset-0 — Arah visual (ART_GUIDE), prompt ikon, Markas Kaldera sebagai acuan gaya
     - [x] Fase Aset-1 — Bangunan produksi
-    - [ ] Fase Aset-2 — Bangunan lain dan perancah
+    - [x] Fase Aset-2 — Bangunan lain dan perancah
     - [ ] Fase Aset-3 — Tanah kota dan ikon 2D
   - [ ] Fase 11F — Persiapan rilis v1.1.0 (FPS, stabilitas)

@@ -1,0 +1,520 @@
+{
+ "name": "barracks_lv7-10",
+ "key": "cityart.b.barracks.7",
+ "note": "Barak level 7\u201310 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "basalt_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.6,
+    1.0
+   ],
+   "h": 0.012,
+   "color": "ash_soil_light",
+   "at": [
+    0.15,
+    0.42
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.85,
+    0.68
+   ],
+   "h": 0.08,
+   "color": "basalt_dark",
+   "at": [
+    0.05,
+    -0.62
+   ]
+  },
+  {
+   "shape": "gable",
+   "size": [
+    1.75,
+    0.6
+   ],
+   "h": 0.5,
+   "roof": 0.32,
+   "overhang": 0.08,
+   "color": "basalt",
+   "roofColor": "ijuk",
+   "at": [
+    0.05,
+    -0.62
+   ],
+   "z": 0.08
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.22,
+    0.02
+   ],
+   "h": 0.3,
+   "color": "wood_dark",
+   "copies": [
+    {
+     "at": [
+      -0.4,
+      -0.31
+     ]
+    },
+    {
+     "at": [
+      0.5,
+      -0.31
+     ]
+    }
+   ],
+   "z": 0.08
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.14,
+    0.02
+   ],
+   "h": 0.04,
+   "color": "glow_ember",
+   "emit": 1.4,
+   "copies": [
+    {
+     "at": [
+      -0.05,
+      -0.315
+     ]
+    }
+   ],
+   "z": 0.36
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.03,
+   "h": 0.95,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.87,
+      -0.03
+     ]
+    },
+    {
+     "at": [
+      -0.57,
+      -0.03
+     ]
+    },
+    {
+     "at": [
+      -0.57,
+      0.27
+     ]
+    },
+    {
+     "at": [
+      -0.87,
+      0.27
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.42,
+    0.42
+   ],
+   "h": 0.05,
+   "color": "wood",
+   "at": [
+    -0.72,
+    0.12
+   ],
+   "z": 0.95
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.42,
+    0.02
+   ],
+   "h": 0.12,
+   "color": "wood_dark",
+   "at": [
+    -0.72,
+    0.32
+   ],
+   "z": 1.0
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.3,
+   "h": 0.186,
+   "seg": 4,
+   "rot": 45,
+   "color": "ijuk",
+   "z": 1.2,
+   "at": [
+    -0.72,
+    0.12
+   ],
+   "top": 0.036,
+   "tip": 0.04
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.018,
+   "h": 0.32,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.16,
+      0.1
+     ]
+    },
+    {
+     "at": [
+      0.26,
+      0.1
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.42,
+    0.025
+   ],
+   "h": 0.025,
+   "color": "wood",
+   "at": [
+    0.05,
+    0.1
+   ],
+   "z": 0.27
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    -0.118,
+    0.14
+   ],
+   "tilt": [
+    -9,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    -0.034,
+    0.14
+   ],
+   "tilt": [
+    -9,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.05,
+    0.14
+   ],
+   "tilt": [
+    -9,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.134,
+    0.14
+   ],
+   "tilt": [
+    -9,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.218,
+    0.14
+   ],
+   "tilt": [
+    -9,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.018,
+   "h": 0.32,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.88,
+      -0.01
+     ]
+    },
+    {
+     "at": [
+      0.88,
+      0.41
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.025,
+    0.42
+   ],
+   "h": 0.025,
+   "color": "wood",
+   "at": [
+    0.88,
+    0.2
+   ],
+   "z": 0.27
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.92,
+    0.043
+   ],
+   "tilt": [
+    0,
+    -9
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.92,
+    0.148
+   ],
+   "tilt": [
+    0,
+    -9
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.92,
+    0.253
+   ],
+   "tilt": [
+    0,
+    -9
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.011,
+   "h": 0.5,
+   "top": 0.006,
+   "tip": 0.07,
+   "seg": 4,
+   "color": "wood_dark",
+   "at": [
+    0.92,
+    0.358
+   ],
+   "tilt": [
+    0,
+    -9
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.3,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.45,
+      0.58
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.13,
+   "h": 0.03,
+   "seg": 8,
+   "color": "ijuk_light",
+   "at": [
+    0.45,
+    0.6
+   ],
+   "z": 0.12,
+   "tilt": [
+    75,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.05,
+   "h": 0.034,
+   "seg": 8,
+   "color": "ember_dark",
+   "at": [
+    0.45,
+    0.605
+   ],
+   "z": 0.135,
+   "tilt": [
+    75,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.02,
+   "h": 0.3,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.2,
+      0.6
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.13,
+   "h": 0.03,
+   "seg": 8,
+   "color": "ijuk_light",
+   "at": [
+    -0.2,
+    0.62
+   ],
+   "z": 0.12,
+   "tilt": [
+    75,
+    0
+   ]
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.05,
+   "h": 0.034,
+   "seg": 8,
+   "color": "ember_dark",
+   "at": [
+    -0.2,
+    0.625
+   ],
+   "z": 0.135,
+   "tilt": [
+    75,
+    0
+   ]
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/banner-red.glb",
+   "copies": [
+    {
+     "at": [
+      0.95,
+      -0.25
+     ]
+    },
+    {
+     "at": [
+      -0.95,
+      -0.3
+     ],
+     "rot": 90
+    }
+   ],
+   "height": 0.7,
+   "default": "ember_dark"
+  }
+ ]
+}

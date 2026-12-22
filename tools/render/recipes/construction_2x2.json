@@ -1,0 +1,236 @@
+{
+ "name": "construction_2x2",
+ "key": "cityart.marker.construction.2",
+ "note": "Perancah 2\u00d72 (penanda construction, Fase Aset-2): open frame on the visible south and east edges only, drawn in front of the building.",
+ "items": [
+  {
+   "shape": "cylinder",
+   "r": 0.025,
+   "h": 1.25,
+   "seg": 5,
+   "color": "wood",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.92,
+      0.92
+     ]
+    },
+    {
+     "at": [
+      -0.307,
+      0.92
+     ]
+    },
+    {
+     "at": [
+      0.307,
+      0.92
+     ]
+    },
+    {
+     "at": [
+      0.92,
+      0.92
+     ]
+    },
+    {
+     "at": [
+      0.92,
+      -0.92
+     ]
+    },
+    {
+     "at": [
+      0.92,
+      -0.307
+     ]
+    },
+    {
+     "at": [
+      0.92,
+      0.307
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.94,
+    0.14
+   ],
+   "h": 0.025,
+   "color": "wood_dark",
+   "at": [
+    0,
+    0.87
+   ],
+   "z": 0.521
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.14,
+    1.94
+   ],
+   "h": 0.025,
+   "color": "wood_dark",
+   "at": [
+    0.87,
+    0
+   ],
+   "z": 0.521
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.94,
+    0.14
+   ],
+   "h": 0.025,
+   "color": "wood_dark",
+   "at": [
+    0,
+    0.87
+   ],
+   "z": 1.042
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.14,
+    1.94
+   ],
+   "h": 0.025,
+   "color": "wood_dark",
+   "at": [
+    0.87,
+    0
+   ],
+   "z": 1.042
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.805,
+   "color": "wood",
+   "at": [
+    -0.92,
+    0.95
+   ],
+   "tilt": [
+    0,
+    49.7
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.805,
+   "color": "wood",
+   "at": [
+    0.95,
+    -0.92
+   ],
+   "tilt": [
+    49.7,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.805,
+   "color": "wood",
+   "at": [
+    0.307,
+    0.95
+   ],
+   "tilt": [
+    0,
+    -49.7
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.805,
+   "color": "wood",
+   "at": [
+    0.95,
+    0.307
+   ],
+   "tilt": [
+    -49.7,
+    0
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.805,
+   "color": "wood",
+   "at": [
+    0.307,
+    0.95
+   ],
+   "tilt": [
+    0,
+    49.7
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.02
+   ],
+   "h": 0.805,
+   "color": "wood",
+   "at": [
+    0.95,
+    0.307
+   ],
+   "tilt": [
+    49.7,
+    0
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/resource-planks.glb",
+   "at": [
+    0.45,
+    0.45
+   ],
+   "rot": 30,
+   "scale": 1.1,
+   "default": "wood"
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/bucket.glb",
+   "at": [
+    0.65,
+    0.2
+   ],
+   "scale": 1.1,
+   "default": "metal"
+  }
+ ]
+}

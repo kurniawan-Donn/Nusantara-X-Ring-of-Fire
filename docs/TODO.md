@@ -91,12 +91,12 @@ Sebelum 11F dan rilis v1.1.0, aset kota diproduksi dulu. Setiap fase dimulai den
 
 1. [x] **Aset-0:** arah visual (`docs/ART_GUIDE.md`), inventaris model, templat prompt ikon 2D, dan **Markas Kaldera** lv1–3 / 4–6 / 7–10 sebagai acuan gaya.
 2. [x] **Aset-1:** bangunan produksi: Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (× 3 rentang level). Disetujui 2026-12-22; Tambang diubah dari lubang bundar + derek menjadi galian terbuka berundak setelah tinjauan pertama.
-3. [ ] **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (× 3 rentang level), dan perancah (penanda `construction`).
+3. [x] **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (× 3 rentang level), dan perancah (penanda `construction`). Disetujui 2026-12-22; atap tengah Pondok lv7–10 dinaikkan (141 → 160 px) supaya tidak lebih pendek dari lv4–6.
 4. [ ] **Aset-3:** tanah kota (tekstur di dalam tembok) dan ikon 2D (status kota, item, HUD).
 
 Catatan dari tinjauan Aset-0 (2026-12-22):
-- [ ] **Siluet Markas lv4–6 dan lv7–10 mirip** (cincin + menara tumpang). Tidak masalah karena keduanya varian bangunan yang sama, tetapi lembar kontak Aset-1 dan Aset-2 harus memastikan Markas tidak tertukar dengan bangunan lain (§8 ART_GUIDE).
-- [ ] **Reruntuhan `ember_market` dan `survivor_lodge` tidak terpakai:** kedua kunci kini bangunan aktif, jadi gambar reruntuhannya tidak pernah tampil. Rapikan di Aset-2.
+- [x] **Siluet Markas lv4–6 dan lv7–10 mirip** (cincin + menara tumpang). Tidak masalah karena keduanya varian bangunan yang sama, tetapi lembar kontak Aset-1 dan Aset-2 harus memastikan Markas tidak tertukar dengan bangunan lain (§8 ART_GUIDE).
+- [x] **Reruntuhan `ember_market` dan `survivor_lodge` tidak terpakai:** file dan metadatanya dihapus di Aset-2.
 
 Catatan dari tinjauan Aset-1 (2026-12-22):
 - [ ] **Aset-3: bangunan produksi level rendah mengisi sebagian kecil plot** (Tambang dan Kilang lv1–3). Setelah tanah kota diperbaiki, tinjau apakah perlu properti tambahan (tumpukan, pagar, jalan setapak) di sisa plot.
@@ -227,10 +227,10 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
 - [x] **11A-3 — prototipe alur aset** (2026-11-12): `tools/render` (Blender 5.3 tanpa layar + TypeScript), resep JSON, kalibrasi, metadata sprite otomatis, uji reprodusibilitas. Ladang Abu lv1–3 dan lv7–10, satu reruntuhan untuk semua bangunan versi mendatang, alas plot, dan latar kota terpasang lewat manifest tanpa mengubah kode game. Lihat `docs/ASSET_PIPELINE.md`.
 - [ ] **Aset kota yang dibutuhkan v1.1** (semua lewat `npm run render:assets`, batas tinggi di ASSET_SPEC §5):
   - ~~Markas Kaldera lv1–3 / 4–6 / 7–10~~ selesai di Aset-0 (2026-12-22);
-  - Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan × 3 rentang level (Aset-2);
+  - ~~Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan × 3 rentang level, dan perancah~~ selesai di Aset-2 (2026-12-22);
   - ~~Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal × 3 rentang level~~ selesai di Aset-1 (2026-12-22);
   - reruntuhan khas per bangunan versi mendatang (sekarang satu gambar untuk semua);
-  - penanda plot, perancah, dan ikon status (masih gambar script placeholder).
+  - penanda plot dan ikon status (masih gambar script placeholder).
 - [ ] **Tanah di dalam tembok (script latar):** tanah di dalam tembok masih berupa bidang warna rata per distrik. Perbaiki di `tools/render/blender/nx_ground.py` dengan:
   - variasi tekstur per distrik (abu berbutir, kerikil obsidian, lumut, retakan);
   - peralihan lembut antar distrik, bukan batas petak yang tajam;

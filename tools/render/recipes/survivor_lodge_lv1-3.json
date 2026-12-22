@@ -1,0 +1,164 @@
+{
+ "name": "survivor_lodge_lv1-3",
+ "key": "cityart.b.survivor_lodge.1",
+ "note": "Pondok Penyintas level 1\u20133 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.027,
+   "h": 0.342,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.585,
+      -0.485
+     ]
+    },
+    {
+     "at": [
+      0.185,
+      -0.485
+     ]
+    },
+    {
+     "at": [
+      0.185,
+      -0.015
+     ]
+    },
+    {
+     "at": [
+      -0.585,
+      -0.015
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.912,
+    0.732
+   ],
+   "h": 0.038,
+   "color": "wood",
+   "at": [
+    -0.2,
+    -0.174
+   ],
+   "z": 0.342
+  },
+  {
+   "shape": "gable",
+   "size": [
+    0.855,
+    0.522
+   ],
+   "h": 0.285,
+   "roof": 0.342,
+   "overhang": 0.076,
+   "color": "wood",
+   "roofColor": "ijuk",
+   "at": [
+    -0.2,
+    -0.25
+   ],
+   "z": 0.38,
+   "rot": 0
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.152,
+    0.02
+   ],
+   "h": 0.209,
+   "color": "wood_dark",
+   "at": [
+    -0.2,
+    0.021
+   ],
+   "z": 0.38
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stairs-wood.glb",
+   "at": [
+    0.037,
+    0.258
+   ],
+   "rot": 90,
+   "height": 0.38,
+   "default": "wood_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.048,
+    0.048
+   ],
+   "h": 0.067,
+   "color": "ember",
+   "at": [
+    -0.499,
+    0.102
+   ],
+   "z": 0.532
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/campfire-pit.glb",
+   "at": [
+    0.55,
+    0.45
+   ],
+   "scale": 1.0,
+   "default": "stone_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.13,
+    0.1
+   ],
+   "h": 0.09,
+   "taper": 0.02,
+   "color": "cloth_dark",
+   "copies": [
+    {
+     "at": [
+      -0.65,
+      0.55
+     ],
+     "rot": 15
+    },
+    {
+     "at": [
+      -0.5,
+      0.68
+     ],
+     "rot": 60
+    }
+   ]
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/bucket.glb",
+   "at": [
+    0.6,
+    -0.5
+   ],
+   "scale": 1.2,
+   "default": "metal"
+  }
+ ]
+}

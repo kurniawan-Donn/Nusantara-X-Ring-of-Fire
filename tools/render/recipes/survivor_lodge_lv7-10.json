@@ -1,0 +1,382 @@
+{
+ "name": "survivor_lodge_lv7-10",
+ "key": "cityart.b.survivor_lodge.7",
+ "note": "Pondok Penyintas level 7\u201310 (2\u00d72, Fase Aset-2, docs/ART_GUIDE.md \u00a77 and \u00a711). Generated; tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
+ "items": [
+  {
+   "shape": "box",
+   "size": [
+    1.9,
+    1.9
+   ],
+   "h": 0.02,
+   "color": "ash_soil_dark"
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.032,
+   "h": 0.414,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.816,
+      -0.735
+     ]
+    },
+    {
+     "at": [
+      0.116,
+      -0.735
+     ]
+    },
+    {
+     "at": [
+      0.116,
+      -0.165
+     ]
+    },
+    {
+     "at": [
+      -0.816,
+      -0.165
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    1.104,
+    0.885
+   ],
+   "h": 0.046,
+   "color": "wood",
+   "at": [
+    -0.35,
+    -0.358
+   ],
+   "z": 0.414
+  },
+  {
+   "shape": "gable",
+   "size": [
+    1.035,
+    0.632
+   ],
+   "h": 0.345,
+   "roof": 0.65,
+   "overhang": 0.092,
+   "color": "wood",
+   "roofColor": "ijuk",
+   "at": [
+    -0.35,
+    -0.45
+   ],
+   "z": 0.46,
+   "rot": 0
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.184,
+    0.02
+   ],
+   "h": 0.253,
+   "color": "wood_dark",
+   "at": [
+    -0.35,
+    -0.124
+   ],
+   "z": 0.46
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stairs-wood.glb",
+   "at": [
+    -0.062,
+    0.165
+   ],
+   "rot": 90,
+   "height": 0.46,
+   "default": "wood_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.057,
+    0.057
+   ],
+   "h": 0.081,
+   "color": "glow_ember",
+   "emit": 1.5,
+   "at": [
+    -0.712,
+    -0.023
+   ],
+   "z": 0.644
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.024,
+   "h": 0.306,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      0.31,
+      -0.794
+     ]
+    },
+    {
+     "at": [
+      0.73,
+      -0.794
+     ]
+    },
+    {
+     "at": [
+      0.73,
+      -0.106
+     ]
+    },
+    {
+     "at": [
+      0.31,
+      -0.106
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.655,
+    0.816
+   ],
+   "h": 0.034,
+   "color": "wood",
+   "at": [
+    0.588,
+    -0.45
+   ],
+   "z": 0.306
+  },
+  {
+   "shape": "gable",
+   "size": [
+    0.765,
+    0.468
+   ],
+   "h": 0.255,
+   "roof": 0.306,
+   "overhang": 0.068,
+   "color": "wood",
+   "roofColor": "ijuk",
+   "at": [
+    0.52,
+    -0.45
+   ],
+   "z": 0.34,
+   "rot": 90
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.136
+   ],
+   "h": 0.187,
+   "color": "wood_dark",
+   "at": [
+    0.764,
+    -0.45
+   ],
+   "z": 0.34
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.043,
+    0.043
+   ],
+   "h": 0.06,
+   "color": "glow_ember",
+   "emit": 1.5,
+   "at": [
+    0.835,
+    -0.718
+   ],
+   "z": 0.476
+  },
+  {
+   "shape": "cylinder",
+   "r": 0.024,
+   "h": 0.306,
+   "seg": 5,
+   "color": "wood_dark",
+   "z": 0.0,
+   "copies": [
+    {
+     "at": [
+      -0.66,
+      0.156
+     ]
+    },
+    {
+     "at": [
+      -0.24,
+      0.156
+     ]
+    },
+    {
+     "at": [
+      -0.24,
+      0.844
+     ]
+    },
+    {
+     "at": [
+      -0.66,
+      0.844
+     ]
+    }
+   ]
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.655,
+    0.816
+   ],
+   "h": 0.034,
+   "color": "wood",
+   "at": [
+    -0.382,
+    0.5
+   ],
+   "z": 0.306
+  },
+  {
+   "shape": "gable",
+   "size": [
+    0.765,
+    0.468
+   ],
+   "h": 0.255,
+   "roof": 0.306,
+   "overhang": 0.068,
+   "color": "wood",
+   "roofColor": "ijuk",
+   "at": [
+    -0.45,
+    0.5
+   ],
+   "z": 0.34,
+   "rot": 90
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.02,
+    0.136
+   ],
+   "h": 0.187,
+   "color": "wood_dark",
+   "at": [
+    -0.206,
+    0.5
+   ],
+   "z": 0.34
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/stairs-wood.glb",
+   "at": [
+    0.005,
+    0.5
+   ],
+   "rot": 0,
+   "height": 0.34,
+   "default": "wood_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.043,
+    0.043
+   ],
+   "h": 0.06,
+   "color": "glow_ember",
+   "emit": 1.5,
+   "at": [
+    -0.135,
+    0.232
+   ],
+   "z": 0.476
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.4,
+    0.12
+   ],
+   "h": 0.03,
+   "color": "wood_dark",
+   "at": [
+    0.2,
+    -0.35
+   ],
+   "z": 0.4
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.12,
+    0.35
+   ],
+   "h": 0.03,
+   "color": "wood_dark",
+   "at": [
+    -0.45,
+    0.05
+   ],
+   "z": 0.35
+  },
+  {
+   "model": "kenney/kenney_fantasy-town-kit_2.0/Models/GLB format/lantern.glb",
+   "at": [
+    0.65,
+    0.65
+   ],
+   "height": 0.7,
+   "default": "wood_dark"
+  },
+  {
+   "shape": "box",
+   "size": [
+    0.06,
+    0.06
+   ],
+   "h": 0.08,
+   "color": "glow_ember",
+   "emit": 1.5,
+   "at": [
+    0.65,
+    0.68
+   ],
+   "z": 0.5
+  },
+  {
+   "model": "kenney/kenney_survival-kit/Models/GLB format/campfire-pit.glb",
+   "at": [
+    0.4,
+    0.45
+   ],
+   "scale": 1.0,
+   "default": "stone_dark"
+  }
+ ]
+}

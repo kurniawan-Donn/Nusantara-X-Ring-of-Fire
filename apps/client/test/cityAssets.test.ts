@@ -85,6 +85,15 @@ describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
     }
   });
 
+  it('a higher level variant is never shorter than the one before it (ART_GUIDE.md §8), and nothing tops the final HQ', () => {
+    const top = Math.max(...cityAssets.buildings.hq.map((v) => v.sprite.height));
+    for (const key of BUILDING_KEYS) {
+      const heights = cityAssets.buildings[key].map((v) => v.sprite.height);
+      expect(heights, `${key}: heights per level band`).toEqual([...heights].sort((a, b) => a - b));
+      if (key !== 'hq') expect(Math.max(...heights), key).toBeLessThan(top);
+    }
+  });
+
   it('a rendered background matches the current city layout (re-render after moving plots or roads)', () => {
     const bg = (cityArtMeta as { background?: { layoutHash?: string; source?: string } }).background;
     if (bg?.layoutHash) expect(bg.layoutHash, `background ${bg.source}: plots or ground changed, run npm run render:assets -- background --install`).toBe(layoutHash());

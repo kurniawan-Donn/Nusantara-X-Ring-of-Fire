@@ -1,8 +1,8 @@
 {
   "name": "ruin",
   "note": "Reruntuhan 2×2 for every building of a later version (one art for all). Broken brick walls and a corner pillar sunk into a cracked floor, a fallen log, bricks, obsidian shards. Tile coordinates relative to the plot centre (x east / lower right, y south / lower left).",
-  "key": "cityart.ruin.survivor_lodge",
-  "also": ["cityart.ruin.ember_market", "cityart.ruin.spear_barracks", "cityart.ruin.cavalry_stable", "cityart.ruin.archery_range", "cityart.ruin.scout_tower", "cityart.ruin.research_center", "cityart.ruin.embassy", "cityart.ruin.hero_hall"],
+  "key": "cityart.ruin.spear_barracks",
+  "also": ["cityart.ruin.cavalry_stable", "cityart.ruin.archery_range", "cityart.ruin.scout_tower", "cityart.ruin.research_center", "cityart.ruin.embassy", "cityart.ruin.hero_hall"],
   "items": [
     { "model": "quaternius/medieval_village_megakitstandard/glTF/Floor_UnevenBrick.gltf", "at": [0, 0], "scale": 0.82, "default": "stone_dark" },
     {
