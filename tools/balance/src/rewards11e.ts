@@ -135,7 +135,7 @@ function baseOptions(profile: Profile): QueueSimOptions {
 }
 
 /** Scenario c of 11B-2 WITHOUT the flat 11E reserve (only the 11B sources). */
-function items11b() {
+export function items11b() {
   const c = scenarioCItems(CURRENT_SOURCES, scenarios11b2().buildPerDayS);
   const reserve = (BUILD_BUDGET_SHARE * (1 - SOURCES_11B_SHARE) * scenarios11b2().buildPerDayS) / 3600;
   return { ...c, perDay: { ...c.perDay, speed_build_1h: Math.max(0, (c.perDay.speed_build_1h ?? 0) - reserve) } };
@@ -184,6 +184,9 @@ function buildSideItems(stacks: readonly ItemStack[]) {
   }
   return out;
 }
+
+/** Build-side items per day from the daily milestones of a profile (every mission done). */
+export const dailyBuildItems = (c: RewardCandidate, profile: Profile) => buildSideItems(dailyItems(c, profile, 'all'));
 
 const reachedAt = (r: QueueSimResult, hq: number) => r.milestones.find((m) => m.hq === hq)?.reachedAtMs ?? NaN;
 

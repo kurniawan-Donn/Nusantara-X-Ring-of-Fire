@@ -87,6 +87,8 @@ export interface QueueSimOptions {
   bonuses?: FactionBonuses | null;
   withGather?: boolean;
   gatherRateMultiplier?: number;
+  /** Phase 11F: marches gathering all day by HQ level (default 1 march, the older sections). */
+  gatherMarches?: (hq: number) => number;
   /** 1 or 2 build slots (slot 2 from `secondQueueHq`). */
   queues: 1 | 2;
   secondQueueHq?: number;
@@ -683,7 +685,7 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     const lodgeFirst = sv !== undefined && svTotal >= (lodgeTrigger ?? Infinity) && lodgeLevel() < levelOf(buildings, 'hq') - (sv.lodgeBelowHq ?? 0);
     const stage = stageForHq(levelOf(buildings, 'hq'));
     const gather = options.withGather
-      ? { perHour: gatherCycle(stage.troops, stage.pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour, resources: stage.resources }
+      ? { perHour: gatherCycle(stage.troops, stage.pointLevel, undefined, options.gatherRateMultiplier ?? 1).perHour * (options.gatherMarches?.(levelOf(buildings, 'hq')) ?? 1), resources: stage.resources }
       : { perHour: 0, resources: [] as ResourceKey[] };
     let pending: Pick | null = null;
     let pendingNeed: ResourceAmounts | null = null;

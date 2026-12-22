@@ -1,6 +1,55 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-12 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-22 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+
+## Fase 11F: semua sistem v1.1 bersama
+
+Dua antrean, item percepatan, selesai gratis, stamina, Penyintas (Atur otomatis "paling kurang"), Pasar Bara, serta hadiah quest, Bab, dan misi harian menyala bersama. Gatherer memakai semua march sepanjang hari dan pendapatan raider sudah dikurangi korban, jadi keduanya sebanding (bagian lama memakai satu march kumpul dan hadiah kamp kotor). Pencapaian tidak dihitung.
+
+### Waktu ke Markas 5 / 6 / 8 / 10
+
+| Aktivitas | pemain rajin | pengikut saran | pengikut quest | Saran vs rajin | Quest vs saran |
+| --- | --- | --- | --- | --- | --- |
+| builder | 4 j 26 m / 7 j 35 m / 22 j 19 m / 78 j 59 m | 4 j 26 m / 7 j 42 m / 21 j 42 m / 77 j 44 m | 4 j 53 m / 7 j 43 m / 21 j 42 m / 77 j 41 m | +0,0% / +1,4% / −2,8% / −1,6% | +10,3% / +0,2% / +0,0% / −0,1% |
+| gatherer | 1 j 37 m / 3 j 37 m / 7 j 53 m / 46 j 57 m | 1 j 37 m / 3 j 37 m / 7 j 51 m / 45 j 43 m | 1 j 37 m / 3 j 37 m / 7 j 55 m / 45 j 42 m | +0,0% / +0,2% / −0,6% / −2,6% | +0,0% / +0,0% / +0,9% / −0,0% |
+| raider | 2 j 0 m / 3 j 6 m / 6 j 58 m / 48 j 29 m | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 55 m | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 59 m | +0,0% / +0,0% / −0,3% / −5,3% | +0,0% / +0,0% / +0,0% / +0,1% |
+
+Selisih positif = lebih lambat.
+
+### Porsi waktu tunggu per sumber daya (sampai Markas 10)
+
+| Aktivitas | Cara memilih | Pangan | Obsidian | Sulfur | Geotermal | Menunggu sumber daya | Tukar di Pasar |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| builder | pemain rajin | 63% | 28% | 9% | 0% | 54% | 89 |
+| builder | pengikut saran | 74% | 25% | 1% | 0% | 55% | 59 |
+| builder | pengikut quest | 69% | 29% | 1% | 0% | 55% | 76 |
+| gatherer | pemain rajin | 35% | 34% | 0% | 30% | 22% | 63 |
+| gatherer | pengikut saran | 23% | 46% | 0% | 31% | 21% | 35 |
+| gatherer | pengikut quest | 32% | 40% | 0% | 29% | 22% | 34 |
+| raider | pemain rajin | 54% | 44% | 0% | 3% | 27% | 41 |
+| raider | pengikut saran | 46% | 51% | 0% | 3% | 25% | 50 |
+| raider | pengikut quest | 53% | 44% | 0% | 3% | 25% | 54 |
+
+### Raider : gatherer
+
+Pendapatan luar kota per jam. Sasaran dalam nilai Pasar: 0,80–1,20.
+
+| Tahap | Rasio unit | Rasio nilai Pasar |
+| --- | --- | --- |
+| Lombok (Markas 5) | 1,32 | 1,38 |
+| Sumbawa (Markas 7) | 1,42 | 0,62 |
+| Kaldera Tambora (Markas 9) | 1,42 | 0,64 |
+
+Raider mengumpulkan lebih banyak unit, tetapi hampir tanpa Geotermal, sumber daya termahal di Pasar. Karena itu nilainya terlalu tinggi di Lombok dan terlalu rendah di Sumbawa dan Tambora. Anggapan: gatherer membagi waktu rata ke semua sumber daya di tahapnya.
+
+#### Kandidat perubahan hadiah kamp (belum diterapkan)
+
+| Kandidat | Nilai: Lombok (Markas 5) | Nilai: Sumbawa (Markas 7) | Nilai: Kaldera Tambora (Markas 9) | Raider (saran) ke Markas 5 / 6 / 8 / 10 |
+| --- | --- | --- | --- | --- |
+| Sekarang | 1,38 | 0,62 | 0,64 | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 55 m |
+| A: hanya campuran lv5–8 (Sulfur 20%, Geotermal 10%) | 1,38 | 0,86 | 0,86 | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m |
+| B: A + hadiah kamp di Lombok ×0,9 | 1,17 | 0,86 | 0,86 | 2 j 0 m / 3 j 11 m / 7 j 41 m / 46 j 56 m |
+| C: B dengan Sulfur 22%, Geotermal 12% | 1,17 | 0,94 | 0,94 | 2 j 0 m / 3 j 11 m / 7 j 41 m / 47 j 15 m |
 
 ## Fase 11E-3: anggaran hadiah quest, misi harian, dan Pencapaian
 
