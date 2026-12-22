@@ -623,6 +623,13 @@ Ikon 2D (Fase Aset-3, bagian 3b):
 - **Aturan (wajib, dijaga `iconAssets.test.ts`):** keempat jam pasir sama persis di luar benda tambahannya; `locked` dan `ruin` berbeda siluet di 14 px. Nilai ikon di ukuran tampil lewat lembar kontak, bukan saat diperbesar. Bentuk dan sudut kamera per ikon: `docs/ART_GUIDE.md` §15.
 - Bilah sumber daya HUD tetap memakai penanda warna 10 px (keputusan 2026-12-22).
 
+Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
+- **Mengejar ketertinggalan:** `skipQuietCycles` (`world/eruption.ts`) melompati siklus letusan yang seluruhnya lewat tanpa march tersentuh; `catchUpMarches` menerima `{ budgetMs, skipQuiet }`. Scheduler bekerja dalam transaksi pendek (`CATCH_UP_BUDGET_MS`), dan `index.ts` mengejar semuanya **sebelum** `app.listen`.
+  - **Aturan wajib:** efek letusan baru (pada march, kota, atau dunia) harus ikut dipertimbangkan di `untouchedByEruption`/`skipQuietCycles` dan mendapat kasus di `world/eruptionSkip.test.ts`, yang membandingkan seluruh isi database antara cara per kejadian dan cara lompat.
+- **Pemuatan gambar:** `game/loadStatus.ts` + `game/LoadingScreen.tsx`. Scene hanya boleh dimulai kalau registry `assetsReady` sudah diisi `BootScene`.
+- **Klik kota:** `plotUnderPoint` membaca alpha piksel (`SOLID_ALPHA` 208: badan gambar ≥ 240, bayangan < 192), lalu tapak plot.
+- **Build:** `vite.config.ts` membuang `NODE_ENV` yang terbawa dari `.env` server; tanpa itu `vite build` menghasilkan build dev.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi

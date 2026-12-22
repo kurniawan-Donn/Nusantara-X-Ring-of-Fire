@@ -113,14 +113,14 @@ Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, term
 ## 11F — Persiapan rilis v1.1.0 (setelah produksi aset kota)
 
 **Prioritas (ditemukan di Aset-3 bagian 3b, 2026-12-22):**
-- [ ] **PRIORITAS: server macet saat mengejar kejadian tertunda.** Server uji dengan salinan `dev.db` yang 10 hari tidak dijalankan (TIME_SCALE 10) memblokir proses: tick scheduler 61–91 detik berturut-turut, dan `GET /health` tidak menjawab selama itu (Blender juga sedang merender di mesin yang sama, jadi angkanya bukan ukuran bersih). Pecah catch-up menjadi potongan kecil yang memberi giliran ke request, dan ukur ulang dengan hanya server uji.
-- [ ] **PRIORITAS: kotak hijau saat memuat ulang halaman.** Beberapa detik pertama, latar, penanda, dan ikon kota tampil sebagai kotak hijau (tekstur belum ada), lalu normal; semua berkas berstatus 200. Scene kota mulai sebelum `BootScene` selesai memuat. Dugaan (belum dipastikan): efek pergantian tampilan di `PhaserGame.tsx` memanggil `scene.start` begitu `game.isBooted`. Terlihat di mode dev; cek juga di build produksi.
+- [x] **PRIORITAS: server macet saat mengejar kejadian tertunda.** Server uji dengan salinan `dev.db` yang 10 hari tidak dijalankan (TIME_SCALE 10) memblokir proses: tick scheduler 61–91 detik berturut-turut, dan `GET /health` tidak menjawab selama itu (Blender juga sedang merender di mesin yang sama, jadi angkanya bukan ukuran bersih). Pecah catch-up menjadi potongan kecil yang memberi giliran ke request, dan ukur ulang dengan hanya server uji.
+- [x] **PRIORITAS: kotak hijau saat memuat ulang halaman.** Beberapa detik pertama, latar, penanda, dan ikon kota tampil sebagai kotak hijau (tekstur belum ada), lalu normal; semua berkas berstatus 200. Scene kota mulai sebelum `BootScene` selesai memuat. Dugaan (belum dipastikan): efek pergantian tampilan di `PhaserGame.tsx` memanggil `scene.start` begitu `game.isBooted`. Terlihat di mode dev; cek juga di build produksi.
 - [ ] **PRIORITAS: test balance melewati batas 5 detik saat beberapa suite berjalan bersamaan.** Empat test (`market11d`, `quests11e`, `recommend11cui`, `rewards11e`) gagal karena batas waktu saat suite shared, bots, dan release berjalan paralel; 46/46 lulus saat dijalankan sendiri. Tangani bersama butir "Test server melewati batas 5 detik" di bawah.
 
 **Lainnya:**
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
-- [ ] **Klik Gudang di belakang Markas lv7–10:** bagian Gudang yang terlihat harus tetap membuka panel Gudang, di zoom terjauh, 1,0, dan 1,5 (catatan tinjauan 3a).
+- [x] **Klik Gudang di belakang Markas lv7–10:** bagian Gudang yang terlihat harus tetap membuka panel Gudang, di zoom terjauh, 1,0, dan 1,5 (catatan tinjauan 3a).
 - [ ] **WAJIB sebelum rilis v1.1.0: ukur FPS kota** (tertunda sejak 11C-2, lalu 11D dan 11E, keputusan 2026-12-03), termasuk dengan panel Pasar terbuka dan panel quest terbuka, panel browser terlihat.
 - [x] **Bot run 11E-1 (TIME_SCALE 60, 2026-12-12):** 20 bot baru, `--peaceful`, 60 menit, dunia bersih, HANYA server uji (port 3100), seed `11e3`.
   - Server: 0 error (log level 50: 0, respons 5xx: 0). Penolakan aturan di sisi bot: 25 (`nothing_to_attack` 18, `occupied` 5, `invalid_target` 2).
