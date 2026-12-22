@@ -144,6 +144,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Diperbaiki
+- Bangunan di belakang bangunan tinggi bisa diklik di bagian yang terlihat (misalnya Gudang di belakang Markas): klik kini mengikuti gambar, bukan kotak di sekitarnya.
 - Kota tidak lagi tampil sebagai kotak hijau saat halaman dimuat ulang: ada layar memuat dengan kemajuan, dan tombol "Coba lagi" kalau sebagian gambar gagal dimuat.
 - Build produksi tidak lagi memuat Panel Dev: sebelumnya ia ikut membaca mode development dari berkas pengaturan server.
 - Server tidak lagi macet beberapa menit setelah lama mati: siklus letusan yang tidak berakibat apa-apa dilompati, dan semua ketertinggalan dikejar sebelum server menerima pemain. Mati 30 hari di TIME_SCALE 10 kini siap dalam hitungan detik; hasil bagi pemain tetap sama.

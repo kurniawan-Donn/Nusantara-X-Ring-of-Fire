@@ -9,10 +9,10 @@ import {
   CITY_TILE,
   isVisible,
   labelMode,
-  plotAtPoint,
   plotCenter,
   plotDepth,
-  plotHitPolygon,
+  plotDiamond,
+  plotUnderPoint,
   spriteRect,
   type Point,
 } from '../cityGeometry';
@@ -44,7 +44,9 @@ interface PlotObjects {
   center: Point;
   /** World rect for culling (the plot's sprite canvas). */
   bounds: Rect;
-  polygon: Point[];
+  footprint: readonly Point[];
+  /** Building / ruin / scaffolding shown now: their visible pixels are the click area. */
+  art: SpriteAsset[];
   container: Phaser.GameObjects.Container;
   marker: Phaser.GameObjects.Image;
   highlight: Phaser.GameObjects.Image;
@@ -53,7 +55,7 @@ interface PlotObjects {
   overlay: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
   icon: Phaser.GameObjects.Image;
-  /** World px of the art above the plot centre (label position, click area). */
+  /** World px of the art above the plot centre (label position). */
   height: number;
   /** Fields that change what is drawn; equal signature = nothing to update. */
   signature: string;
@@ -245,7 +247,11 @@ export class CityScene extends Phaser.Scene {
 
   private hitTest(p: Phaser.Input.Pointer): PlotObjects | null {
     const world = this.cameras.main.getWorldPoint(p.x, p.y);
-    return plotAtPoint({ x: world.x, y: world.y }, [...this.plots.values()].filter((o) => o.onScreen));
+    return plotUnderPoint(
+      { x: world.x, y: world.y },
+      [...this.plots.values()].filter((o) => o.onScreen),
+      (key, x, y) => this.textures.getPixelAlpha(x, y, key) ?? 0,
+    );
   }
 
   private setHovered(plotId: string | null, p: Phaser.Input.Pointer | null): void {
@@ -333,7 +339,8 @@ export class CityScene extends Phaser.Scene {
       view,
       center,
       bounds: spriteRect(ASSETS.markers.empty[view.size], center),
-      polygon: plotHitPolygon(view, 0),
+      footprint: plotDiamond(view),
+      art: [],
       height: (view.size * CITY_TILE.h) / 2,
       container,
       marker,
@@ -366,9 +373,9 @@ export class CityScene extends Phaser.Scene {
     o.sprite.setVisible(art !== null);
     const scaffold = v.status === 'constructing' || v.upgrading;
     o.overlay.setVisible(scaffold);
-    // Label and clicks follow the tallest visible art (or the footprint).
+    // The label sits above the tallest visible art (or the footprint).
     o.height = Math.max((v.size * CITY_TILE.h) / 2, art ? artHeight(art) : 0, scaffold ? artHeight(ASSETS.markers.construction[v.size]) : 0);
-    o.polygon = plotHitPolygon(v, o.height);
+    o.art = [...(art ? [art] : []), ...(scaffold ? [markers.construction[v.size]] : [])];
     // Icon texture (shown by layoutLabel).
     if (v.icon) place(o.icon, ASSETS.icons[v.icon]);
     this.refreshHighlight(o);

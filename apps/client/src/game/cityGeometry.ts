@@ -48,25 +48,6 @@ export function backgroundRect(background: { resolution: number; size: { w: numb
 /** World px of the art above the plot centre: the sprite's `height` (file px) at its resolution. */
 export const artHeight = (asset: Pick<SpriteAsset, 'height' | 'resolution'>) => asset.height / asset.resolution;
 
-/**
- * Click area of a plot: its footprint plus, for art taller than the footprint, a column above it
- * up to `height` world px over the plot centre, as a hexagon.
- */
-export function plotHitPolygon(plot: Pick<PlotConfig, 'tileX' | 'tileY' | 'size'>, height: number): Point[] {
-  const [top, right, bottom, left] = plotDiamond(plot);
-  const rise = height - (plot.size * CITY_TILE.h) / 2;
-  if (rise <= 0) return [top, right, bottom, left];
-  const h = rise;
-  return [
-    { x: left.x, y: left.y - h },
-    { x: top.x, y: top.y - h },
-    { x: right.x, y: right.y - h },
-    right,
-    bottom,
-    left,
-  ];
-}
-
 export function pointInPolygon(p: Point, polygon: readonly Point[]): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -77,11 +58,39 @@ export function pointInPolygon(p: Point, polygon: readonly Point[]): boolean {
   return inside;
 }
 
-/** Front-most plot under a world point: plots in front (larger centre y) win. */
-export function plotAtPoint<T extends { polygon: readonly Point[]; center: Point }>(p: Point, plots: readonly T[]): T | null {
+/** Art pixels are ≥ 240; the baked shadow stays below 192 (docs/ASSET_SPEC.md): only the art itself is clicked. */
+export const SOLID_ALPHA = 208;
+
+/** File pixel of a sprite (anchored at `at`) under a world point, or null outside its canvas. */
+export function spritePixel(asset: Pick<SpriteAsset, 'canvas' | 'anchor' | 'resolution'>, at: Point, p: Point): Point | null {
+  const x = Math.floor((p.x - at.x) * asset.resolution + asset.anchor.x);
+  const y = Math.floor((p.y - at.y) * asset.resolution + asset.anchor.y);
+  return x >= 0 && y >= 0 && x < asset.canvas.w && y < asset.canvas.h ? { x, y } : null;
+}
+
+/**
+ * Plot under a world point (Phase 11F): first the front-most art whose visible pixel is there, then
+ * the footprint. So a building peeking out behind a taller one stays clickable, and the empty air
+ * around a tower does not catch clicks. `alphaAt` reads one pixel of a texture (0–255).
+ */
+export function plotUnderPoint<T extends { footprint: readonly Point[]; center: Point; art: readonly SpriteAsset[] }>(
+  p: Point,
+  plots: readonly T[],
+  alphaAt: (key: string, x: number, y: number) => number,
+): T | null {
+  const solid = plots.filter((plot) =>
+    plot.art.some((asset) => {
+      const px = spritePixel(asset, plot.center, p);
+      return px !== null && alphaAt(asset.key, px.x, px.y) >= SOLID_ALPHA;
+    }),
+  );
+  return frontMost(solid) ?? frontMost(plots.filter((plot) => pointInPolygon(p, plot.footprint)));
+}
+
+/** Plots in front (larger centre y) win. */
+function frontMost<T extends { center: Point }>(plots: readonly T[]): T | null {
   let best: T | null = null;
   for (const plot of plots) {
-    if (!pointInPolygon(p, plot.polygon)) continue;
     if (!best || plot.center.y > best.center.y || (plot.center.y === best.center.y && plot.center.x > best.center.x)) best = plot;
   }
   return best;
