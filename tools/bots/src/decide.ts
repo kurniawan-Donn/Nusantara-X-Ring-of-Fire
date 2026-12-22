@@ -10,6 +10,7 @@ import {
   type AutoSettingsRequest,
   armyPower,
   BUILDING_KEYS,
+  PRODUCTION_BUILDING_KEYS,
   campAttackStaminaCost,
   campGarrison,
   staminaAt,
@@ -126,6 +127,19 @@ export function nextChoiceNeedsWarehouse(city: CityState, amounts: ResourceAmoun
     if (waiting && !waiting.ok) return waiting.reason === 'warehouse_too_small';
   }
   return false;
+}
+
+/**
+ * A production type the city does not have yet, on an open plot and affordable (Phase 11F). The
+ * priority list alone always found another upgrade first, so gatherers never got a Geothermal Well.
+ */
+export function chooseMissingProduction(city: CityState, amounts: ResourceAmounts): BuildAction | null {
+  const input = { buildings: city.buildings, ...buildQueueInput(city), amounts };
+  for (const key of PRODUCTION_BUILDING_KEYS) {
+    if (city.buildings.some((b) => b.key === key)) continue;
+    for (const plot of plotsOfType(key)) if (checkBuild(input, plot.id).ok) return { kind: 'build', key, plotId: plot.id };
+  }
+  return null;
 }
 
 /** First possible action in the priority list, or null. */

@@ -61,6 +61,7 @@ import {
   chooseBuilderUpgrade,
   chooseLodgeUpgrade,
   chooseMarketUpgrade,
+  chooseMissingProduction,
   chooseTrade,
   msUntilFreeFinish,
   requestKey,
@@ -414,7 +415,7 @@ export class Bot {
   }
 
   private upgrade(city: CityState, amounts: ReturnType<typeof resourcesNow>, only?: readonly (typeof PRODUCTION_KEYS)[number][]) {
-    const action = chooseUpgrade(city, amounts, UPGRADE_PRIORITY[this.strategy], only);
+    const action = chooseMissingProduction(city, amounts) ?? chooseUpgrade(city, amounts, UPGRADE_PRIORITY[this.strategy], only);
     return action ? this.act(action.kind, () => this.client.call('POST', buildActionPath(action), null, {})) : Promise.resolve(null);
   }
 

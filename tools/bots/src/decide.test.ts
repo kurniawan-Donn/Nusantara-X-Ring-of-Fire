@@ -7,6 +7,7 @@ import {
   chooseBuilderUpgrade,
   chooseLodgeUpgrade,
   chooseMarketUpgrade,
+  chooseMissingProduction,
   chooseTrade,
   spendableAfterHqReserve,
   chooseFreeFinish,
@@ -391,6 +392,16 @@ describe('Ember Market (Phase 11D)', () => {
     const at = (hq: number, market: number) => city({ buildings: buildings({ hq, warehouse: hq, ember_market: market, ash_farm: 1 }) });
     expect(chooseMarketUpgrade(at(6, 3), rich)).toMatchObject({ key: 'ember_market' });
     expect(chooseMarketUpgrade(at(6, 4), rich)).toBeNull();
+  });
+});
+
+describe('missing production (Phase 11F)', () => {
+  it('builds the first instance of every open production type, then leaves it to the priorities', () => {
+    const all = { hq: 6, ash_farm: 6, obsidian_mine: 6, warehouse: 6, barracks: 6 } as const;
+    expect(chooseMissingProduction(city({ buildings: buildings(all) }), rich)).toMatchObject({ kind: 'build', key: 'sulfur_refinery' });
+    expect(chooseMissingProduction(city({ buildings: buildings({ ...all, sulfur_refinery: 1 }) }), rich)).toMatchObject({ kind: 'build', key: 'geothermal_well' });
+    expect(chooseMissingProduction(city({ buildings: buildings({ ...all, sulfur_refinery: 1, geothermal_well: 1 }) }), rich)).toBeNull();
+    expect(chooseMissingProduction(city({ buildings: buildings(all) }), poor)).toBeNull();
   });
 });
 
