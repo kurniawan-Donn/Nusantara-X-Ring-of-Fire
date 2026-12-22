@@ -463,8 +463,10 @@ function write(url: string, canvas: Canvas): void {
   writeFileSync(file, canvas.png());
 }
 
-const meta = JSON.parse(readFileSync(META_FILE, 'utf8')) as { sprites: Record<string, CityArtMetaEntry> };
+const meta = JSON.parse(readFileSync(META_FILE, 'utf8')) as { sprites: Record<string, CityArtMetaEntry>; icons?: Record<string, { source: string }> };
 const rendered = (key: string) => !FORCE && meta.sprites[key] !== undefined && meta.sprites[key].source !== 'placeholder';
+/** Final icons (`npm run render:icons`, Fase Aset-3) are recorded under `icons`. */
+const finalIcon = (key: string) => !FORCE && meta.icons?.[key] !== undefined;
 let count = 0;
 let kept = 0;
 for (const asset of citySprites()) {
@@ -486,15 +488,30 @@ for (const asset of citySprites()) {
   count++;
 }
 for (const [kind, asset] of Object.entries(cityAssets.icons)) {
+  if (finalIcon(asset.key)) {
+    kept++;
+    continue;
+  }
   write(asset.url, icon(kind as IconKind));
+  delete meta.icons?.[asset.key];
   count++;
 }
 for (const [kind, asset] of Object.entries(itemAssets.icons)) {
+  if (finalIcon(asset.key)) {
+    kept++;
+    continue;
+  }
   write(asset.url, itemIcon(kind as ItemIconKey));
+  delete meta.icons?.[asset.key];
   count++;
 }
 for (const [kind, asset] of Object.entries(hudAssets.icons)) {
+  if (finalIcon(asset.key)) {
+    kept++;
+    continue;
+  }
   write(asset.url, hudIcon(kind as HudIconKey));
+  delete meta.icons?.[asset.key];
   count++;
 }
 if (!FORCE && (meta as { background?: { source: string } }).background?.source !== undefined) kept += cityAssets.background.pieces.length;

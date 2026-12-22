@@ -92,9 +92,9 @@ Sebelum 11F dan rilis v1.1.0, aset kota diproduksi dulu. Setiap fase dimulai den
 1. [x] **Aset-0:** arah visual (`docs/ART_GUIDE.md`), inventaris model, templat prompt ikon 2D, dan **Markas Kaldera** lv1–3 / 4–6 / 7–10 sebagai acuan gaya.
 2. [x] **Aset-1:** bangunan produksi: Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (× 3 rentang level). Disetujui 2026-12-22; Tambang diubah dari lubang bundar + derek menjadi galian terbuka berundak setelah tinjauan pertama.
 3. [x] **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (× 3 rentang level), dan perancah (penanda `construction`). Disetujui 2026-12-22; atap tengah Pondok lv7–10 dinaikkan (141 → 160 px) supaya tidak lebih pendek dari lv4–6.
-4. [ ] **Aset-3:** dua bagian.
+4. [x] **Aset-3:** dua bagian.
    - [x] **3a, tanah kota:** tekstur per distrik, jalan, alas plot, properti tepi jalan, dan penghapusan sprite `ground/`. Disetujui 2026-12-22.
-   - [ ] **3b, ikon 2D** (status kota, item, HUD): dibuat dengan Blender dan SVG, bukan gambar AI (keputusan 2026-12-22), dikerjakan di sesi terpisah.
+   - [x] **3b, ikon 2D** (status kota, item, HUD): 18 ikon dari Blender dan SVG, bukan gambar AI. Disetujui 2026-12-22; Peti Bara, reruntuhan, dan misi diperbaiki setelah tinjauan. Bilah sumber daya HUD tetap memakai penanda 10 px.
 
 Catatan dari tinjauan Aset-0 (2026-12-22):
 - [x] **Siluet Markas lv4–6 dan lv7–10 mirip** (cincin + menara tumpang). Tidak masalah karena keduanya varian bangunan yang sama, tetapi lembar kontak Aset-1 dan Aset-2 harus memastikan Markas tidak tertukar dengan bangunan lain (§8 ART_GUIDE).
@@ -111,6 +111,13 @@ Catatan dari tinjauan Aset-3 bagian 3a (2026-12-22):
 Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, termasuk pengukuran FPS kota dan peta, dikerjakan setelah Aset-3 selesai**, supaya FPS diukur dengan aset final.
 
 ## 11F — Persiapan rilis v1.1.0 (setelah produksi aset kota)
+
+**Prioritas (ditemukan di Aset-3 bagian 3b, 2026-12-22):**
+- [ ] **PRIORITAS: server macet saat mengejar kejadian tertunda.** Server uji dengan salinan `dev.db` yang 10 hari tidak dijalankan (TIME_SCALE 10) memblokir proses: tick scheduler 61–91 detik berturut-turut, dan `GET /health` tidak menjawab selama itu (Blender juga sedang merender di mesin yang sama, jadi angkanya bukan ukuran bersih). Pecah catch-up menjadi potongan kecil yang memberi giliran ke request, dan ukur ulang dengan hanya server uji.
+- [ ] **PRIORITAS: kotak hijau saat memuat ulang halaman.** Beberapa detik pertama, latar, penanda, dan ikon kota tampil sebagai kotak hijau (tekstur belum ada), lalu normal; semua berkas berstatus 200. Scene kota mulai sebelum `BootScene` selesai memuat. Dugaan (belum dipastikan): efek pergantian tampilan di `PhaserGame.tsx` memanggil `scene.start` begitu `game.isBooted`. Terlihat di mode dev; cek juga di build produksi.
+- [ ] **PRIORITAS: test balance melewati batas 5 detik saat beberapa suite berjalan bersamaan.** Empat test (`market11d`, `quests11e`, `recommend11cui`, `rewards11e`) gagal karena batas waktu saat suite shared, bots, dan release berjalan paralel; 46/46 lulus saat dijalankan sendiri. Tangani bersama butir "Test server melewati batas 5 detik" di bawah.
+
+**Lainnya:**
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
 - [ ] **Klik Gudang di belakang Markas lv7–10:** bagian Gudang yang terlihat harus tetap membuka panel Gudang, di zoom terjauh, 1,0, dan 1,5 (catatan tinjauan 3a).
@@ -237,7 +244,8 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
   - ~~Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan × 3 rentang level, dan perancah~~ selesai di Aset-2 (2026-12-22);
   - ~~Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal × 3 rentang level~~ selesai di Aset-1 (2026-12-22);
   - reruntuhan khas per bangunan versi mendatang (sekarang satu gambar untuk semua);
-  - penanda plot dan ikon status (masih gambar script placeholder).
+  - penanda plot (masih gambar script placeholder);
+  - ~~ikon status, item, dan HUD~~ selesai di Aset-3 bagian 3b (2026-12-22).
 - [x] **Tanah di dalam tembok (script latar):** selesai di Aset-3 bagian 3a (2026-12-22). Sebelumnya berupa bidang warna rata per distrik. Diperbaiki di `tools/render/blender/nx_ground.py` dengan:
   - variasi tekstur per distrik (abu berbutir, kerikil obsidian, lumut, retakan);
   - peralihan lembut antar distrik, bukan batas petak yang tajam;

@@ -1,8 +1,7 @@
-import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, dirname, join } from 'node:path';
 import { cityAssets, citySprites } from '../../../apps/client/src/assets/manifest';
+import { blender, BUILD, fail, loadEnv, ROOT, TOOL } from './blender';
 import { backgroundPlotBox, boxError, calibrationColors, colorBox, spriteBox, spriteDiamondBox } from './calibrate';
 import { diffImages } from './compare';
 import { applyEdgeFog, seamStep } from './fog';
@@ -25,29 +24,11 @@ import { BLENDER_VERSION, buildRenderSpec, layoutHash } from './spec';
  * Env (process or tools/render/.env.local): BLENDER_PATH (blender.exe), NX_ASSETS_SRC (models).
  */
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const TOOL = resolve(HERE, '..');
-const ROOT = resolve(TOOL, '..', '..');
-const BUILD = join(ROOT, 'build', 'render');
 const PUBLIC = join(ROOT, 'apps', 'client', 'public');
 const META_FILE = join(ROOT, 'apps', 'client', 'src', 'assets', 'city-art.meta.json');
 const RECIPES = join(TOOL, 'recipes');
 /** Alpha at or below which a rendered sprite pixel is catcher noise. */
 const SHADOW_NOISE_ALPHA = 8;
-
-function loadEnv(): void {
-  const file = join(TOOL, '.env.local');
-  if (!existsSync(file)) return;
-  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const m = /^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(line);
-    if (m && process.env[m[1] as string] === undefined) process.env[m[1] as string] = (m[2] as string).replace(/^"(.*)"$/, '$1');
-  }
-}
-
-function fail(message: string): never {
-  console.error(`[render] ${message}`);
-  process.exit(1);
-}
 
 interface Recipe {
   name: string;
@@ -63,25 +44,6 @@ function recipeNames(): string[] {
     .filter((f) => f.endsWith('.json'))
     .map((f) => f.replace(/\.json$/, ''))
     .sort();
-}
-
-function blender(job: string, out: string, specFile: string, extra: string[] = []): void {
-  const exe = process.env.BLENDER_PATH;
-  if (!exe || !existsSync(exe)) fail('BLENDER_PATH is not set or does not exist (docs/ASSET_PIPELINE.md).');
-  rmSync(out, { recursive: true, force: true });
-  const args = ['-b', '--factory-startup', '-noaudio', '-P', join(TOOL, 'blender', 'render.py'), '--', '--spec', specFile, '--job', job, '--out', out, ...extra];
-  console.log(`[render] blender ${job} → ${out}`);
-  const started = Date.now();
-  const r = spawnSync(exe, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const log = `${r.stdout ?? ''}\n${r.stderr ?? ''}`;
-  mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, 'blender.log'), log);
-  for (const line of log.split(/\r?\n/)) if (line.startsWith('[nx]') && !line.includes('wrote')) console.log(`  ${line}`);
-  if (r.status !== 0 || /Traceback|Error:/.test(log.replace(/^.*\[nx\].*$/gm, ''))) {
-    console.error(log.split(/\r?\n/).slice(-40).join('\n'));
-    fail(`blender ${job} failed (log: ${join(out, 'blender.log')})`);
-  }
-  console.log(`[render] ${job} done in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 
 function calibrate(rawDir: string, specFile: string): boolean {

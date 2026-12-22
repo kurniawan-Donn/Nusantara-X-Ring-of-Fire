@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Buildable: ember plus with a stone rim and cut corners, equal arms, never red or white (no medical cross). -->
+  <g>
+    <polygon points="25,8 39,8 42,11 42,22 53,22 56,25 56,39 53,42 42,42 42,53 39,56 25,56 22,53 22,42 11,42 8,39 8,25 11,22 22,22 22,11" fill="#6c604f"/>
+    <polygon points="26,12 38,12 38,26 52,26 52,38 38,38 38,52 26,52 26,38 12,38 12,26 26,26" fill="#ff8a2e"/>
+  </g>
+</svg>

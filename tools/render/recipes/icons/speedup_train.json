@@ -1,0 +1,74 @@
+{
+  "name": "speedup_train",
+  "key": "itemart.speedup_train",
+  "layers": [
+    {
+      "use": "_hourglass"
+    },
+    {
+      "name": "spear",
+      "roll": 18,
+      "at": [
+        0.3,
+        0.4
+      ],
+      "scale": 0.8,
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            0.11,
+            0.11
+          ],
+          "h": 0.95,
+          "z": -0.62,
+          "color": "#8a6a48"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.07,
+          "h": 0.16,
+          "z": 0.3,
+          "seg": 4,
+          "color": "obsidian",
+          "top": 0.22
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.22,
+          "h": 0.36,
+          "z": 0.46,
+          "seg": 4,
+          "color": "obsidian",
+          "top": 0
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.1,
+          "h": 0.21,
+          "z": 0.27,
+          "seg": 4,
+          "color": "glow_crystal",
+          "top": 0.27,
+          "at": [
+            -0.2,
+            -0.2
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.27,
+          "h": 0.44,
+          "z": 0.48,
+          "seg": 4,
+          "color": "glow_crystal",
+          "top": 0,
+          "at": [
+            -0.2,
+            -0.2
+          ]
+        }
+      ]
+    }
+  ]
+}

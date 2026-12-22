@@ -1,0 +1,143 @@
+{
+  "name": "resource_food",
+  "key": "itemart.resource_food",
+  "frame": {
+    "width": 1.86,
+    "z": 0.55,
+    "elevation": 30
+  },
+  "layers": [
+    {
+      "name": "basket",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.44,
+          "h": 0.46,
+          "z": 0,
+          "seg": 10,
+          "color": "cloth",
+          "top": 0.62
+        },
+        {
+          "shape": "ring",
+          "r": [
+            0.5,
+            0.66
+          ],
+          "h": 0.1,
+          "z": 0.42,
+          "seg": 10,
+          "color": "#8a6a48"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.5,
+          "h": 0.08,
+          "z": 0.12,
+          "seg": 10,
+          "color": "#8a6a48",
+          "top": 0.525
+        },
+        {
+          "shape": "sphere",
+          "r": 0.54,
+          "z": 0.16,
+          "squash": 0.72,
+          "seg": 1,
+          "color": "#d8cbb0"
+        }
+      ]
+    },
+    {
+      "name": "root_left",
+      "roll": -26,
+      "at": [
+        -0.2,
+        0.72
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.02,
+          "h": 0.2,
+          "z": -0.24,
+          "seg": 7,
+          "color": "#8a5560",
+          "top": 0.17
+        },
+        {
+          "shape": "sphere",
+          "r": 0.22,
+          "z": -0.16,
+          "squash": 0.95,
+          "seg": 2,
+          "color": "#8a5560"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.03,
+          "h": 0.12,
+          "z": 0.22,
+          "seg": 4,
+          "color": "moss",
+          "top": 0.12
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.12,
+          "h": 0.22,
+          "z": 0.34,
+          "seg": 4,
+          "color": "moss",
+          "top": 0
+        }
+      ]
+    },
+    {
+      "name": "root_right",
+      "roll": 24,
+      "at": [
+        0.22,
+        0.68
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.02,
+          "h": 0.2,
+          "z": -0.24,
+          "seg": 7,
+          "color": "#8a5560",
+          "top": 0.17
+        },
+        {
+          "shape": "sphere",
+          "r": 0.22,
+          "z": -0.16,
+          "squash": 0.95,
+          "seg": 2,
+          "color": "#8a5560"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.03,
+          "h": 0.12,
+          "z": 0.22,
+          "seg": 4,
+          "color": "moss",
+          "top": 0.12
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.12,
+          "h": 0.22,
+          "z": 0.34,
+          "seg": 4,
+          "color": "moss",
+          "top": 0
+        }
+      ]
+    }
+  ]
+}

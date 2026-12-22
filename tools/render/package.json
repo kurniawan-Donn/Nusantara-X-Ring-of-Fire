@@ -7,6 +7,8 @@
   "exports": {
     "./png": "./src/png.ts",
     "./image": "./src/image.ts",
+    "./icon": "./src/icon.ts",
+    "./iconContact": "./src/iconContact.ts",
     "./measure": "./src/measure.ts",
     "./spec": "./src/spec.ts",
     "./shadowFit": "./src/shadowFit.ts",
@@ -16,6 +18,7 @@
     "render": "tsx src/main.ts",
     "compare": "tsx src/compareMain.ts",
     "contact": "tsx src/contactMain.ts",
+    "icons": "tsx src/iconsMain.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

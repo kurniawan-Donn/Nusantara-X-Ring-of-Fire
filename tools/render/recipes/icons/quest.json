@@ -1,0 +1,101 @@
+{
+  "name": "quest",
+  "key": "hudart.quest",
+  "frame": {
+    "width": 1.9,
+    "z": 0,
+    "elevation": 15
+  },
+  "layers": [
+    {
+      "name": "sheet",
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            1.0,
+            0.05
+          ],
+          "h": 1.08,
+          "z": -0.62,
+          "color": "#d8cbb0",
+          "rot": 45
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.66,
+            0.02
+          ],
+          "h": 0.09,
+          "z": -0.02,
+          "color": "#6b5038",
+          "at": [
+            0.02,
+            0.02
+          ],
+          "rot": 45
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.48,
+            0.02
+          ],
+          "h": 0.09,
+          "z": -0.27,
+          "color": "#6b5038",
+          "at": [
+            0.02,
+            0.02
+          ],
+          "rot": 45
+        }
+      ]
+    },
+    {
+      "name": "curl",
+      "roll": 90,
+      "at": [
+        0,
+        -0.62
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.13,
+          "h": 1.04,
+          "z": -0.52,
+          "seg": 8,
+          "color": "#c3b08c"
+        }
+      ]
+    },
+    {
+      "name": "roll",
+      "roll": 90,
+      "at": [
+        0,
+        0.5
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.25,
+          "h": 1.4,
+          "z": -0.7,
+          "seg": 8,
+          "color": "#d8cbb0"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.3,
+          "h": 0.3,
+          "z": -0.15,
+          "seg": 8,
+          "color": "ember"
+        }
+      ]
+    }
+  ]
+}

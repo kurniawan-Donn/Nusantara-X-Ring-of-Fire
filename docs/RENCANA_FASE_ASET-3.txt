@@ -3,6 +3,7 @@ Disusun 2026-12-22 setelah Aset-2. Status: DISETUJUI 2026-12-22 (K1 dan K2: ya),
 Bagian 3a selesai dan disetujui 2026-12-22.
 Bagian 3b di dokumen ini TIDAK berlaku lagi: ikon dibuat dengan Blender dan SVG, bukan gambar AI
 (keputusan 2026-12-22, rencana sendiri di docs/RENCANA_IKON_3B.txt, dikerjakan sesi lain).
+Bagian 3b selesai dan disetujui 2026-12-22.
 
 ==========================================================================
 0. Ringkas

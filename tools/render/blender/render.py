@@ -9,6 +9,7 @@ Jobs:
   calibrate-background  every plot as a flat, uniquely coloured diamond on the whole background
   sprite                a recipe: color.png (art + shadow) and shadow.png (shadow only)
   background            the whole city background (ground, roads, wall ring, plot pads), one render
+  icon                  a 2D icon: one transparent PNG per layer, back to front (nx_icons.py)
   webp / decode         PNG → WebP with Blender's encoder, and back (lossy error checks)
 
 Writes <out>/<job outputs> and <out>/info.json (Blender version, recipe, material mapping).
@@ -24,6 +25,7 @@ import bpy  # noqa: E402
 
 import nx  # noqa: E402
 import nx_ground  # noqa: E402
+import nx_icons  # noqa: E402
 import nx_shapes  # noqa: E402
 
 
@@ -177,6 +179,10 @@ def main():
         nx_ground.job_webp(out, args["inputs"], args["quality"])
     elif job == "decode":
         nx_ground.job_decode(out, args["inputs"])
+    elif job == "icon":
+        recipe = load_recipe(args["recipe"])
+        info["recipe"] = recipe["name"]
+        info["materials"] = nx_icons.job_icon(spec, out, recipe, args["src"], build_recipe)
     elif job in ("sprite", "inspect"):
         recipe = load_recipe(args["recipe"])
         info["recipe"] = recipe["name"]

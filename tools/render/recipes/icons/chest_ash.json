@@ -1,0 +1,136 @@
+{
+  "name": "chest_ash",
+  "key": "itemart.chest_ash",
+  "frame": {
+    "width": 1.72,
+    "z": 0.38,
+    "elevation": 25
+  },
+  "layers": [
+    {
+      "name": "chest",
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            1.0,
+            0.66
+          ],
+          "h": 0.42,
+          "z": 0,
+          "color": "#8a6a48"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.03,
+            0.69
+          ],
+          "h": 0.07,
+          "z": 0,
+          "color": "basalt"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.04,
+            0.7
+          ],
+          "h": 0.18,
+          "z": 0.44,
+          "color": "wood",
+          "taper": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.12,
+            0.71
+          ],
+          "h": 0.44,
+          "z": 0,
+          "color": "basalt",
+          "copies": [
+            {
+              "at": [
+                -0.3,
+                0
+              ]
+            },
+            {
+              "at": [
+                0.3,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.13,
+            0.72
+          ],
+          "h": 0.185,
+          "z": 0.44,
+          "color": "basalt",
+          "taper": 0.055,
+          "copies": [
+            {
+              "at": [
+                -0.3,
+                0
+              ]
+            },
+            {
+              "at": [
+                0.3,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.16,
+            0.05
+          ],
+          "h": 0.2,
+          "z": 0.34,
+          "color": "basalt",
+          "at": [
+            0,
+            0.35
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.94,
+            0.6
+          ],
+          "h": 0.08,
+          "z": 0.61,
+          "color": "#a89a86",
+          "taper": 0.08
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            0.36
+          ],
+          "h": 0.07,
+          "z": 0.69,
+          "color": "#a89a86",
+          "at": [
+            -0.06,
+            0.02
+          ],
+          "taper": 0.1
+        }
+      ]
+    }
+  ]
+}

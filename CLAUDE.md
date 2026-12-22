@@ -59,6 +59,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - `npm run bots` — jalankan bot penguji (mulai fase 8)
 - `npm run balance` — simulasi balancing → `docs/BALANCING_REPORT.md`; `npm run balance:botrun -- --minutes 30` untuk bagian uji bot (fase 10B-1)
 - `npm run render:assets -- [resep|background|calibrate] [--install|--install-only] [--preview]` — render aset kota dengan Blender (perlu `BLENDER_PATH` dan `NX_ASSETS_SRC`, lihat `docs/ASSET_PIPELINE.md`); `npm run render:compare -- <dirA> <dirB>` — uji reprodusibilitas
+- `npm run render:icons -- [nama…] [--tag x] [--preview] [--install|--install-only|--contact-only]` — render ikon 2D (Blender dan SVG) + lembar kontak (`docs/ASSET_PIPELINE.md` §5b)
 - `npm run release -- <patch|minor|major>` — naikkan versi, pindahkan `[Unreleased]` CHANGELOG, commit + tag (tanpa push); `npm run release:notes -- vX.Y.Z` — catatan rilis dari CHANGELOG
 - Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`. Alur rilis: `docs/RELEASE.md`.
 
@@ -615,6 +616,13 @@ Tanah kota (Fase Aset-3, bagian 3a):
 - **CLI latar:** `--preview` (setengah ukuran, ±2,5 menit) dan `--install-only --tag X` (tanpa render ulang; ditolak kalau `layoutHash` berbeda). Render penuh ±10 menit.
 - Ciri per distrik dan aturannya ada di `docs/ART_GUIDE.md` §14.
 
+Ikon 2D (Fase Aset-3, bagian 3b):
+- **Sumber:** satu per ikon, bernama sama dengan kunci manifest: resep `tools/render/recipes/icons/*.json` (Blender) atau `tools/render/icons/*.svg` (`locked`, `construction`, `buildable`, `ruin`, `survivor`). Nama berakhiran (`locked_blender`) = varian pembanding, tidak pernah dipasang. `docs/ICON_PROMPTS.md` dan `docs/PROMPT_IKON_ASET-3.md` (gambar AI) hanya arsip.
+- **Kode:** `tools/render/src/` `iconsMain.ts` (CLI), `iconSpec.ts` (angka, terpisah dari `spec.ts` supaya `layoutHash` tidak berubah), `iconRecipe.ts`, `icon.ts` (garis tepi, tumpuk, perkecil), `svgIcon.ts`, `iconContact.ts`; `blender/nx_icons.py`; pemanggil Blender bersama di `blender.ts`.
+- `city-art.meta.json` → `icons` mencatat sumber (ditulis `--install`, jangan diedit manual); `assets:placeholders` melewati ikon yang tercatat, kecuali dengan `--force`.
+- **Aturan (wajib, dijaga `iconAssets.test.ts`):** keempat jam pasir sama persis di luar benda tambahannya; `locked` dan `ruin` berbeda siluet di 14 px. Nilai ikon di ukuran tampil lewat lembar kontak, bukan saat diperbesar. Bentuk dan sudut kamera per ikon: `docs/ART_GUIDE.md` §15.
+- Bilah sumber daya HUD tetap memakai penanda warna 10 px (keputusan 2026-12-22).
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -649,11 +657,11 @@ Tanah kota (Fase Aset-3, bagian 3a):
     - [x] Fase 11E-1 — Mesin kemajuan, Bab 1–6, pelacak dan panel, migrasi kota lama (hadiah sementara)
     - [x] Fase 11E-2 — Misi harian (hadiah tonggak sementara sampai 11E-3)
     - [x] Fase 11E-3 — Pencapaian dan anggaran hadiah (kandidat B sedang)
-  - [ ] Produksi aset kota (sebelum 11F)
+  - [x] Produksi aset kota (sebelum 11F)
     - [x] Fase Aset-0 — Arah visual (ART_GUIDE), prompt ikon, Markas Kaldera sebagai acuan gaya
     - [x] Fase Aset-1 — Bangunan produksi
     - [x] Fase Aset-2 — Bangunan lain dan perancah
-    - [ ] Fase Aset-3 — Tanah kota dan ikon 2D
+    - [x] Fase Aset-3 — Tanah kota dan ikon 2D
       - [x] 3a — Tanah kota
-      - [ ] 3b — Ikon 2D (Blender dan SVG, sesi terpisah)
+      - [x] 3b — Ikon 2D (Blender dan SVG)
   - [ ] Fase 11F — Persiapan rilis v1.1.0 (FPS, stabilitas)

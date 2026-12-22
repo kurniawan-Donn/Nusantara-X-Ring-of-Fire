@@ -1,0 +1,9 @@
+{
+  "name": "speedup_any",
+  "key": "itemart.speedup_any",
+  "layers": [
+    {
+      "use": "_hourglass"
+    }
+  ]
+}

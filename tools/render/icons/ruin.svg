@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Ruin: a thick pillar on a wide foot, broken off at the top, and a fallen block with ground between them. No fluting. -->
+  <g>
+    <polygon points="7,57 7,47 11,47 11,8 18,8 22,18 31,22 31,47 35,47 35,57" fill="#c4b79d"/>
+    <polygon points="22,18 31,22 31,47 35,47 35,57 22,57" fill="#857863"/>
+  </g>
+  <g>
+    <polygon points="45,42 50,38 57.5,41 57.5,57 45,57" fill="#c4b79d"/>
+    <polygon points="45,50 57.5,48 57.5,57 45,57" fill="#857863"/>
+  </g>
+</svg>

@@ -1,0 +1,119 @@
+{
+  "name": "resource_obsidian",
+  "key": "itemart.resource_obsidian",
+  "frame": {
+    "width": 1.92,
+    "z": 0.35,
+    "elevation": 15
+  },
+  "layers": [
+    {
+      "name": "left",
+      "roll": -24,
+      "at": [
+        -0.16,
+        -0.16
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.2,
+          "h": 0.5,
+          "z": 0,
+          "seg": 6,
+          "color": "#6f5c98",
+          "top": 0.18400000000000002,
+          "rot": 12,
+          "tip": 0.30000000000000004
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.22400000000000003,
+          "h": 0.5,
+          "z": 0,
+          "seg": 6,
+          "color": "glow_crystal",
+          "top": 0.21000000000000002,
+          "at": [
+            -0.02,
+            -0.22
+          ],
+          "rot": 12,
+          "tip": 0.32000000000000006
+        }
+      ]
+    },
+    {
+      "name": "right",
+      "roll": 26,
+      "at": [
+        0.2,
+        -0.16
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.19,
+          "h": 0.42,
+          "z": 0,
+          "seg": 6,
+          "color": "#6f5c98",
+          "top": 0.1748,
+          "rot": 12,
+          "tip": 0.28500000000000003
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.21280000000000002,
+          "h": 0.42,
+          "z": 0,
+          "seg": 6,
+          "color": "glow_crystal",
+          "top": 0.1995,
+          "at": [
+            -0.02,
+            -0.22
+          ],
+          "rot": 12,
+          "tip": 0.30400000000000005
+        }
+      ]
+    },
+    {
+      "name": "mid",
+      "roll": 2,
+      "at": [
+        0,
+        -0.24
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.25,
+          "h": 0.8,
+          "z": 0,
+          "seg": 6,
+          "color": "#6f5c98",
+          "top": 0.23,
+          "rot": 12,
+          "tip": 0.375
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.28,
+          "h": 0.8,
+          "z": 0,
+          "seg": 6,
+          "color": "glow_crystal",
+          "top": 0.2625,
+          "at": [
+            -0.02,
+            -0.22
+          ],
+          "rot": 12,
+          "tip": 0.4
+        }
+      ]
+    }
+  ]
+}

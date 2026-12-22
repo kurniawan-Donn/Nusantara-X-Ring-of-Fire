@@ -1,0 +1,83 @@
+{
+  "name": "resource_geothermal",
+  "key": "itemart.resource_geothermal",
+  "frame": {
+    "width": 2.26,
+    "z": 0.58,
+    "elevation": 30
+  },
+  "layers": [
+    {
+      "name": "vent",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.78,
+          "h": 0.3,
+          "z": 0,
+          "seg": 7,
+          "color": "basalt",
+          "top": 0.56
+        },
+        {
+          "shape": "ring",
+          "r": [
+            0.4,
+            0.58
+          ],
+          "h": 0.1,
+          "z": 0.3,
+          "seg": 7,
+          "color": "tuff",
+          "taper": 0.04
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.42,
+          "h": 0.02,
+          "z": 0.33,
+          "seg": 7,
+          "color": "glow_ember",
+          "emit": 1
+        }
+      ]
+    },
+    {
+      "name": "steam",
+      "items": [
+        {
+          "shape": "sphere",
+          "r": 0.15,
+          "z": 0.38,
+          "squash": 1,
+          "seg": 2,
+          "color": "steam"
+        },
+        {
+          "shape": "sphere",
+          "r": 0.26,
+          "z": 0.5,
+          "squash": 1,
+          "seg": 2,
+          "color": "steam",
+          "at": [
+            -0.06,
+            0.06
+          ]
+        },
+        {
+          "shape": "sphere",
+          "r": 0.34,
+          "z": 0.78,
+          "squash": 1,
+          "seg": 2,
+          "color": "steam",
+          "at": [
+            0.09,
+            -0.09
+          ]
+        }
+      ]
+    }
+  ]
+}

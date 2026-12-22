@@ -1,0 +1,84 @@
+{
+  "name": "survivor_blender",
+  "key": "hudart.survivor",
+  "frame": {
+    "width": 2.08,
+    "z": 0.6,
+    "elevation": 15
+  },
+  "layers": [
+    {
+      "name": "body",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.62,
+          "h": 0.46,
+          "z": 0,
+          "seg": 8,
+          "color": "cloth_dark",
+          "top": 0.34
+        }
+      ]
+    },
+    {
+      "name": "hood",
+      "items": [
+        {
+          "shape": "sphere",
+          "r": 0.43,
+          "z": 0.36,
+          "squash": 1.0,
+          "seg": 2,
+          "color": "cloth"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.33,
+          "h": 0.3,
+          "z": 0.98,
+          "seg": 8,
+          "color": "cloth",
+          "top": 0
+        }
+      ]
+    },
+    {
+      "name": "face",
+      "items": [
+        {
+          "shape": "sphere",
+          "r": 0.21,
+          "z": 0.52,
+          "squash": 1.15,
+          "seg": 2,
+          "color": "#241d18",
+          "at": [
+            0.3,
+            0.3
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lantern",
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            0.24,
+            0.24
+          ],
+          "h": 0.27,
+          "z": 0.04,
+          "color": "glow_ember",
+          "at": [
+            0.5,
+            0.5
+          ],
+          "emit": 1
+        }
+      ]
+    }
+  ]
+}

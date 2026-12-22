@@ -1,0 +1,103 @@
+{
+  "name": "_hourglass",
+  "frame": {
+    "width": 1.81,
+    "z": 0.59,
+    "elevation": 15
+  },
+  "items": [
+    {
+      "shape": "cylinder",
+      "r": 0.5,
+      "h": 0.09,
+      "z": 0,
+      "seg": 8,
+      "color": "basalt"
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.5,
+      "h": 0.07,
+      "z": 0.09,
+      "seg": 8,
+      "color": "tuff"
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.5,
+      "h": 0.09,
+      "z": 1.02,
+      "seg": 8,
+      "color": "basalt"
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.5,
+      "h": 0.07,
+      "z": 1.11,
+      "seg": 8,
+      "color": "tuff"
+    },
+    {
+      "shape": "box",
+      "size": [
+        0.08,
+        0.08
+      ],
+      "h": 0.86,
+      "z": 0.16,
+      "color": "tuff",
+      "copies": [
+        {
+          "at": [
+            -0.3,
+            0.3
+          ]
+        },
+        {
+          "at": [
+            0.3,
+            -0.3
+          ]
+        }
+      ]
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.37,
+      "h": 0.2,
+      "z": 0.16,
+      "seg": 8,
+      "color": "glow_ember",
+      "top": 0.29
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.29,
+      "h": 0.23,
+      "z": 0.36,
+      "seg": 8,
+      "color": "cloth",
+      "top": 0.06
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.06,
+      "h": 0.29,
+      "z": 0.59,
+      "seg": 8,
+      "color": "ember",
+      "top": 0.29,
+      "emit": 1
+    },
+    {
+      "shape": "cylinder",
+      "r": 0.29,
+      "h": 0.14,
+      "z": 0.88,
+      "seg": 8,
+      "color": "cloth",
+      "top": 0.37
+    }
+  ]
+}

@@ -59,7 +59,10 @@ Plot 2×2 dan 3×3 memakai **kanvas dan jangkar yang sama**:
 |---|---|
 | Kanvas | **64×64 (2×)**, jangkar di tengah (32, 32) |
 | Ukuran di layar | 14 px (`cityAssets.label.iconSize`), tetap di semua zoom |
-| Jenis | `locked` (gembok), `construction` (palu), `buildable` (tanda tambah), `ruin` (tiang patah) |
+| Jenis | `locked` (gembok), `construction` (palu), `buildable` (tanda tambah), `ruin` (pilar patah dan balok) |
+
+- **Sumber:** SVG datar di `tools/render/icons/`, dijadikan PNG oleh `npm run render:icons`. Ikon item dan HUD memakai alur yang sama (`docs/ASSET_PIPELINE.md` §5b).
+- Setiap ikon punya tepat satu sumber, dicatat di bagian `icons` pada `city-art.meta.json`. Test: `apps/client/test/iconAssets.test.ts` (64×64, tanpa metadata, tepi 1 px bersih, ≤ 16 KB).
 
 Ikon dipakai di label dan lencana. **Jangan memakai emoji**, karena tampilannya berbeda antar sistem operasi di canvas.
 

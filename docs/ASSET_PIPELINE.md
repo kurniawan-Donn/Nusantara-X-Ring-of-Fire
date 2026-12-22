@@ -122,6 +122,20 @@ Bayangan tidak boleh terpotong tepi kanvas (dicek otomatis). Batas tinggi per be
 - **Setelah memindah plot, mengubah `CITY_GROUND`, atau mengubah properti, latar wajib dirender ulang.** Test aset gagal kalau `layoutHash` di metadata berbeda dari tata letak sekarang.
 - Perubahan di `nx_ground_tex.py`, `nx_ground.py`, atau palet **tidak** mengubah `layoutHash`, jadi render ulang latar harus diingat sendiri.
 
+## 5b. Ikon 2D (Fase Aset-3)
+
+```
+npm run render:icons -- [nama…] [--tag x] [--preview] [--install | --install-only | --contact-only]
+```
+
+- **Sumber:** resep `tools/render/recipes/icons/<nama>.json` (Blender) **atau** `tools/render/icons/<nama>.svg`, dengan nama sama seperti kunci manifest. Berkas berawalan `_` (`_hourglass`, `_hammer`) adalah lapisan bersama. Nama dengan akhiran (`locked_blender`) adalah varian pembanding dan tidak pernah dipasang.
+- **Resep:** `frame` = `width`, `z`, `elevation` (15–30°); `layers` dari belakang ke depan, masing-masing `items` (primitif §3) atau `use`, dengan `at` [kanan, atas], `roll`, dan `scale` di bidang layar. `_hourglass` membawa `frame` sendiri dan tidak boleh digeser.
+- **Proses:** tiap lapisan dirender 1024×1024 dengan cahaya khusus ikon, diberi garis tepi, ditumpuk, lalu diperkecil tepat 16× ke 64×64. Angkanya di `tools/render/src/iconSpec.ts`, terpisah dari `spec.ts`, jadi `layoutHash` latar tidak berubah.
+- **SVG** hanya boleh berisi `g`, `polygon`, `circle`, `rect` dengan `fill="#rrggbb"` dan viewBox 64×64; setiap `<g>` = satu lapisan.
+- **`--preview`** (256 px) untuk mencari bentuk; tidak bisa dipasang. Render penuh ±0,5–2 menit per ikon, tergantung jumlah lapisan.
+- **Lembar kontak** pada ukuran tampil: `build/render/contact/icons-<tag>.png`.
+- `--install` menulis PNG ke client dan mencatat sumbernya di `city-art.meta.json` (`icons`). `assets:placeholders` tidak menimpa ikon yang tercatat, kecuali dengan `--force`.
+
 ## 6. Reprodusibilitas
 
 Render ulang dengan input yang sama harus **identik secara visual**. Kriteria (`VISUAL_MATCH` di `tools/render/src/compare.ts`):

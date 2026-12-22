@@ -985,5 +985,61 @@
     "layoutHash": "8ed80809f7a4397a",
     "source": "background (Blender 5.3.0)",
     "bytes": 255992
+  },
+  "icons": {
+    "cityart.icon.buildable": {
+      "source": "tools/render/icons/buildable.svg"
+    },
+    "cityart.icon.construction": {
+      "source": "tools/render/icons/construction.svg"
+    },
+    "cityart.icon.locked": {
+      "source": "tools/render/icons/locked.svg"
+    },
+    "cityart.icon.ruin": {
+      "source": "tools/render/icons/ruin.svg"
+    },
+    "hudart.market": {
+      "source": "market (Blender 5.3.0, camera 15°)"
+    },
+    "hudart.quest": {
+      "source": "quest (Blender 5.3.0, camera 15°)"
+    },
+    "hudart.survivor": {
+      "source": "tools/render/icons/survivor.svg"
+    },
+    "itemart.chest_ash": {
+      "source": "chest_ash (Blender 5.3.0, camera 25°)"
+    },
+    "itemart.chest_ember": {
+      "source": "chest_ember (Blender 5.3.0, camera 25°)"
+    },
+    "itemart.resource_food": {
+      "source": "resource_food (Blender 5.3.0, camera 30°)"
+    },
+    "itemart.resource_geothermal": {
+      "source": "resource_geothermal (Blender 5.3.0, camera 30°)"
+    },
+    "itemart.resource_obsidian": {
+      "source": "resource_obsidian (Blender 5.3.0, camera 15°)"
+    },
+    "itemart.resource_sulfur": {
+      "source": "resource_sulfur (Blender 5.3.0, camera 15°)"
+    },
+    "itemart.speedup_any": {
+      "source": "speedup_any (Blender 5.3.0, camera 15°)"
+    },
+    "itemart.speedup_build": {
+      "source": "speedup_build (Blender 5.3.0, camera 15°)"
+    },
+    "itemart.speedup_heal": {
+      "source": "speedup_heal (Blender 5.3.0, camera 15°)"
+    },
+    "itemart.speedup_train": {
+      "source": "speedup_train (Blender 5.3.0, camera 15°)"
+    },
+    "itemart.stamina": {
+      "source": "stamina (Blender 5.3.0, camera 15°)"
+    }
   }
 }

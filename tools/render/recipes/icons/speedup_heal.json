@@ -1,0 +1,96 @@
+{
+  "name": "speedup_heal",
+  "key": "itemart.speedup_heal",
+  "layers": [
+    {
+      "use": "_hourglass"
+    },
+    {
+      "name": "leaf_left",
+      "roll": -32,
+      "at": [
+        0.24,
+        -0.04
+      ],
+      "scale": 0.76,
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.03,
+          "h": 0.24,
+          "z": 0,
+          "seg": 4,
+          "color": "leaf_med",
+          "top": 0.17
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.17,
+          "h": 0.4,
+          "z": 0.24,
+          "seg": 4,
+          "color": "leaf_med",
+          "top": 0
+        }
+      ]
+    },
+    {
+      "name": "leaf_right",
+      "roll": 54,
+      "at": [
+        0.26,
+        -0.04
+      ],
+      "scale": 0.76,
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.03,
+          "h": 0.24,
+          "z": 0,
+          "seg": 4,
+          "color": "leaf_med",
+          "top": 0.17
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.17,
+          "h": 0.4,
+          "z": 0.24,
+          "seg": 4,
+          "color": "leaf_med",
+          "top": 0
+        }
+      ]
+    },
+    {
+      "name": "leaf_mid",
+      "roll": 10,
+      "at": [
+        0.25,
+        -0.05
+      ],
+      "scale": 1.0,
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.03,
+          "h": 0.24,
+          "z": 0,
+          "seg": 4,
+          "color": "leaf_med",
+          "top": 0.17
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.17,
+          "h": 0.4,
+          "z": 0.24,
+          "seg": 4,
+          "color": "leaf_med",
+          "top": 0
+        }
+      ]
+    }
+  ]
+}

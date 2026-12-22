@@ -1,0 +1,73 @@
+{
+  "name": "stamina",
+  "key": "itemart.stamina",
+  "frame": {
+    "width": 1.74,
+    "z": 0.7,
+    "elevation": 15
+  },
+  "layers": [
+    {
+      "name": "leaf",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.06,
+          "h": 0.14,
+          "z": 1.08,
+          "seg": 4,
+          "color": "moss",
+          "top": 0.19
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.19,
+          "h": 0.24,
+          "z": 1.22,
+          "seg": 4,
+          "color": "moss",
+          "top": 0
+        }
+      ]
+    },
+    {
+      "name": "gourd",
+      "items": [
+        {
+          "shape": "sphere",
+          "r": 0.5,
+          "z": 0,
+          "squash": 0.86,
+          "seg": 3,
+          "color": "#94765a"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.512,
+          "h": 0.17,
+          "z": 0.345,
+          "seg": 24,
+          "color": "glow_ember",
+          "emit": 1
+        },
+        {
+          "shape": "sphere",
+          "r": 0.29,
+          "z": 0.68,
+          "squash": 0.85,
+          "seg": 2,
+          "color": "#94765a"
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.17,
+          "h": 0.12,
+          "z": 1.04,
+          "seg": 8,
+          "color": "ash_soil_light",
+          "top": 0.2
+        }
+      ]
+    }
+  ]
+}

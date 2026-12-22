@@ -54,6 +54,8 @@ Kredit tidak diwajibkan oleh CC0, tetapi tetap dicatat di sini sebagai pengharga
 | Markas Kaldera lv7–10 (Fase Aset-0) | `tools/render/recipes/hq_lv7-10.json` | Hanya primitif prosedural (undakan andesit, retakan bara, menara beratap tumpang obsidian, pipa dan uap). |
 | Latar kota (batu di luar tembok) | job `background` | Nature Kit: `rock_smallA–C`, `rock_smallFlatA–B`, `rock_largeB`, `stump_old`. Tanah, jalan, fondasi tembok, dan alas plot dibuat oleh script, bukan model atau tekstur dari luar. |
 | Latar kota (properti di dalam tembok, Fase Aset-3) | job `background`, `tools/render/src/props.ts` | **Fantasy Town Kit: `cart`, `lantern` (padam).** Survival Kit: `resource-planks`, `signpost`, `box`, `barrel`. Nature Kit: `log_stack`, `stump_old`, `plant_bush`, `stone_smallA`, `stone_smallD`, `grass_leafs`. |
+| Ikon 2D dari Blender (13: item dan HUD kecuali `survivor`, Fase Aset-3) | `tools/render/recipes/icons/*.json` | Hanya primitif prosedural. Tidak ada model atau gambar dari luar, dan tidak ada gambar AI. |
+| Ikon 2D dari SVG (5: `locked`, `construction`, `buildable`, `ruin`, `survivor`, Fase Aset-3) | `tools/render/icons/*.svg` | Digambar sendiri untuk proyek ini. |
 
 Semua warna diganti ke palet game oleh script (`RENDER.palette` di `tools/render/src/spec.ts`). Beberapa bentuk dipotong oleh script (dinding runtuh), dan tidak ada model yang diedit manual.
 

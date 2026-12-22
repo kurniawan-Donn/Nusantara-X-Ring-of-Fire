@@ -1,0 +1,84 @@
+{
+  "name": "locked_blender",
+  "key": "cityart.icon.locked",
+  "frame": {
+    "width": 1.88,
+    "z": 0.54,
+    "elevation": 15
+  },
+  "layers": [
+    {
+      "name": "shackle",
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            0.13,
+            0.13
+          ],
+          "h": 0.5,
+          "z": 0.5,
+          "color": "cloth",
+          "copies": [
+            {
+              "at": [
+                -0.2,
+                0.2
+              ]
+            },
+            {
+              "at": [
+                0.2,
+                -0.2
+              ]
+            }
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.7,
+            0.13
+          ],
+          "h": 0.14,
+          "z": 0.96,
+          "color": "cloth",
+          "rot": 45
+        }
+      ]
+    },
+    {
+      "name": "body",
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            0.96,
+            0.4
+          ],
+          "h": 0.64,
+          "z": 0,
+          "color": "tuff",
+          "rot": 45,
+          "taper": 0.02
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.16,
+            0.02
+          ],
+          "h": 0.32,
+          "z": 0.16,
+          "color": "ember",
+          "at": [
+            0.15,
+            0.15
+          ],
+          "rot": 45,
+          "emit": 1
+        }
+      ]
+    }
+  ]
+}

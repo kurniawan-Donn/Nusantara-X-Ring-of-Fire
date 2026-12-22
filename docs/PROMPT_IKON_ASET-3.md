@@ -1,5 +1,7 @@
 # Prompt ikon Aset-3 — siap salin
 
+> **TIDAK DIPAKAI (keputusan 2026-12-22):** ikon v1.1 dirender dengan Blender dan SVG lewat `npm run render:icons`, bukan layanan gambar AI. Lihat `docs/ART_GUIDE.md` §15 dan `docs/ASSET_PIPELINE.md` §5b. Isi, warna, dan larangan per ikon di sini tetap menjadi acuan bentuk.
+
 18 prompt lengkap untuk ikon 2D v1.1. Setiap blok berdiri sendiri: salin satu blok, tempel ke layanan gambar AI, simpan hasilnya dengan nama yang tertulis. Disusun 2026-12-22 dari templat `docs/ICON_PROMPTS.md`; kalau keduanya berbeda, **ikuti dokumen ini**.
 
 ## 1. Aturan menyimpan

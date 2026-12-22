@@ -1,5 +1,7 @@
 # Templat prompt ikon 2D (untuk Fase Aset-3)
 
+> **TIDAK DIPAKAI (keputusan 2026-12-22):** ikon v1.1 dirender dengan Blender dan SVG lewat `npm run render:icons`, bukan layanan gambar AI. Lihat `docs/ART_GUIDE.md` §15 dan `docs/ASSET_PIPELINE.md` §5b. Dokumen ini disimpan sebagai arsip.
+
 Semua ikon 2D (status kota, item, HUD) dibuat dengan **gambar AI** dari templat ini, supaya seragam. Dibuat di Aset-0 (2026-12-22) dan dipakai di Aset-3. Palet dan larangan mengikuti `docs/ART_GUIDE.md`; ukuran file mengikuti manifest (`apps/client/src/assets/manifest.ts`).
 
 ## 1. Spesifikasi file

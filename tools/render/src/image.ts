@@ -39,3 +39,16 @@ export function cutAlpha(img: Rgba, threshold: number): number {
   }
   return n;
 }
+
+/** Draws `src` over `dst` (same size, both straight alpha, `dst` may be transparent). */
+export function drawLayer(dst: Rgba, src: Rgba): void {
+  if (dst.width !== src.width || dst.height !== src.height) throw new Error('layers differ in size');
+  for (let i = 0; i < src.data.length; i += 4) {
+    const sa = (src.data[i + 3] as number) / 255;
+    if (sa === 0) continue;
+    const da = ((dst.data[i + 3] as number) / 255) * (1 - sa);
+    const a = sa + da;
+    for (let c = i; c < i + 3; c++) dst.data[c] = Math.round(((src.data[c] as number) * sa + (dst.data[c] as number) * da) / a);
+    dst.data[i + 3] = Math.round(a * 255);
+  }
+}

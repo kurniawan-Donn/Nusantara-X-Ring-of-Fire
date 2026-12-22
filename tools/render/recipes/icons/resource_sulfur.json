@@ -1,0 +1,114 @@
+{
+  "name": "resource_sulfur",
+  "key": "itemart.resource_sulfur",
+  "frame": {
+    "width": 2.02,
+    "z": 0.36,
+    "elevation": 15
+  },
+  "layers": [
+    {
+      "name": "rock",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.76,
+          "h": 0.2,
+          "z": 0,
+          "seg": 7,
+          "color": "basalt",
+          "top": 0.68
+        },
+        {
+          "shape": "cylinder",
+          "r": 0.68,
+          "h": 0.07,
+          "z": 0.2,
+          "seg": 7,
+          "color": "tuff",
+          "top": 0.58
+        }
+      ]
+    },
+    {
+      "name": "back",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.27,
+          "h": 0.46,
+          "z": 0.2,
+          "seg": 6,
+          "color": "sulfur",
+          "top": 0.24,
+          "at": [
+            -0.18,
+            -0.18
+          ],
+          "tip": 0.17
+        }
+      ]
+    },
+    {
+      "name": "left",
+      "roll": -14,
+      "at": [
+        -0.34,
+        -0.03
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.24,
+          "h": 0.26,
+          "z": 0.2,
+          "seg": 5,
+          "color": "sulfur",
+          "top": 0.21,
+          "tip": 0.14
+        }
+      ]
+    },
+    {
+      "name": "right",
+      "roll": 16,
+      "at": [
+        0.36,
+        -0.05
+      ],
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.25,
+          "h": 0.2,
+          "z": 0.2,
+          "seg": 5,
+          "color": "sulfur",
+          "top": 0.22,
+          "rot": 30,
+          "tip": 0.14
+        }
+      ]
+    },
+    {
+      "name": "front",
+      "items": [
+        {
+          "shape": "cylinder",
+          "r": 0.3,
+          "h": 0.22,
+          "z": 0.2,
+          "seg": 6,
+          "color": "sulfur",
+          "top": 0.25,
+          "at": [
+            0.25,
+            0.25
+          ],
+          "rot": 20,
+          "tip": 0.13
+        }
+      ]
+    }
+  ]
+}

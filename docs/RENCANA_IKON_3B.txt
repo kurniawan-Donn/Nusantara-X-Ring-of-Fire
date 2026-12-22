@@ -1,0 +1,299 @@
+RENCANA FASE ASET-3 BAGIAN 3b — 18 ikon 2D lewat Blender
+Disusun 2026-12-22. Status: SELESAI, disetujui 2026-12-22 (K1-K4: ya).
+Berbeda dari rencana di bawah: kamera 15° sebagai bawaan (25° kedua peti, 30° resource_food dan
+resource_geothermal), jam pasir dengan bibir dan tiang tufa, survivor dari SVG, semua bentuk dari primitif
+(tanpa model CC0), quest berupa lontar terbuka. Bilah sumber daya HUD tetap memakai penanda 10 px.
+Hasil akhir: docs/ART_GUIDE.md §15.
+Menggantikan §2, T1, dan risiko "gaya ikon dari AI" di docs/RENCANA_FASE_ASET-3.txt.
+T3 (perbandingan ikon resource_* di HUD) tetap berlaku.
+
+==========================================================================
+0. Ringkas
+==========================================================================
+- Ikon dirender dengan Blender memakai resep, primitif, dan palet yang sudah ada. Tidak ada layanan gambar AI,
+  unduhan paket, atau dependensi baru.
+- Usulan: 14 ikon (item 11, HUD 3) dari Blender, 4 ikon status kota dari SVG datar (§2.4).
+- Isi, warna, dan larangan tiap ikon tetap dari docs/PROMPT_IKON_ASET-3.md. Penyimpangan yang saya usulkan
+  dikumpulkan di §7.
+- Nama berkas, ukuran 64×64, manifest, dan kode game tidak berubah.
+- Titik berhenti:
+    1. rencana ini disetujui DAN kamu bilang 3a sudah di-commit;
+    2. speedup_any: lembar kontak pada ukuran tampil sebenarnya, lalu BERHENTI;
+    3. 17 ikon lain: lembar kontak dan tangkapan layar, lalu BERHENTI;
+    4. dokumen dan commit hanya setelah kamu setuju. Push dengan izin terpisah.
+
+==========================================================================
+1. Kamera, cahaya, garis tepi
+==========================================================================
+1.1 Kamera
+  Ortografik, 30° elevasi / 45° putar, sama dengan bangunan, supaya ikon dan kota terasa satu dunia.
+  Pengecualian: ikon status kota tampak depan (datar).
+
+1.2 Cahaya khusus ikon
+  Cahaya kota tidak cocok untuk ikon. Mataharinya datang dari petak −x, yaitu dari BELAKANG objek dilihat dari
+  kamera. Sisi yang terlihat hanya mendapat cahaya pengisi, jadi ikon kecil akan gelap.
+  Usulan:
+    - cahaya utama dari kiri depan atas (kira-kira petak (−0,3, +1), elevasi 45°);
+    - pengisi lemah dari kanan, ditambah cahaya langit;
+    - hasil: atas paling terang, kiri terang, kanan gelap = 3 nada datar per benda.
+  Kekuatan disetel di percobaan sampai sisi kiri mendekati warna palet aslinya.
+  Bara memakai emisi kekuatan 1,0 supaya warnanya tepat #ff8a2e / #e0702a. Kekuatan 1,5–2,5 seperti di bangunan
+  akan bergeser ke kuning.
+
+1.3 Latar dan bayangan
+  Latar transparan, tanpa shadow catcher, jadi tidak ada bayangan jatuh. Bayangan di dalam satu benda tetap ada.
+
+1.4 Lapisan (layer)
+  Satu ikon = beberapa lapisan dari belakang ke depan, misalnya jam pasir lalu palu. Tiap lapisan dirender sendiri
+  dengan kamera yang sama, diberi garis tepi, lalu ditumpuk di TypeScript. Keuntungannya:
+    - garis gelap memisahkan palu dari jam pasir, tidak hanya di tepi luar;
+    - lapisan jam pasir bisa dipakai ulang persis sama (§3.1).
+  Kekurangannya, lapisan tidak saling memberi bayangan. Untuk gaya semi-datar ini bisa diterima.
+
+1.5 Garis tepi
+  Dibuat setelah render, bukan dengan Freestyle: siluet lapisan dilebarkan sejauh N px dan diisi #15130f.
+  Fungsinya murni, tebalnya sama di semua ikon, dan bisa diuji.
+
+    Kelompok | tebal (% lebar ikon) | di file 64 px | di layar
+    item     | 3%                   | 1,9 px        | 0,6 px (item 24) sampai 1,1 px (item 40)
+    HUD      | 5%                   | 3,2 px        | 0,8 px (16) sampai 1,0 px (20)
+    kota     | 7% (prompt: 6%)      | 4,5 px        | 1,0 px (14)
+
+1.6 Ukuran render
+  Render 1024×1024 → garis tepi → tumpuk → perkecil tepat 16× ke 64×64 (rata-rata per blok, alpha premultiplied)
+  → normalisasi PNG yang sudah ada.
+  Waktu: resep bangunan 512 px butuh 50–60 detik untuk dua render. Waktu ikon belum diukur; saya catat di
+  percobaan speedup_any. Render ikon tidak dijalankan bersamaan dengan render 3a.
+
+==========================================================================
+2. Keterbacaan di ukuran tampil
+==========================================================================
+2.1 Ukuran yang sebenarnya (dibaca dari kode)
+
+  Tempat                                   | atribut     | yang terlihat
+  Hasil peti (inventori)                   | 24 px       | lingkaran 20 px
+  Pemilih percepatan                       | 28 px       | lingkaran 24 px
+  Kotak inventori                          | 32 px       | lingkaran 28 px
+  Detail item                              | 40 px       | lingkaran 36 px
+  Panel Pasar (resource_*)                 | 24 px       | 24 px, tidak dipotong
+  Ringkasan kota (survivor)                | 16 px       | 16 px
+  Pelacak misi (quest)                     | 18 px       | 18 px
+  Pondok, baris pekerja, Pasar             | 20 px       | 20 px
+  Status kota (Phaser, mipmap)             | 14 px       | 14 px, di atas tanah atau bangunan
+
+  Ikon item lebih kecil dari angkanya: bingkai 2 px di tiap sisi ikut dihitung dalam ukuran (box-sizing:
+  border-box). Item "24 px" hanya punya 20 px untuk gambar.
+
+2.2 Isi kanvas
+  Prompt meminta objek muat di lingkaran 85%. Di item 24 px itu tinggal 17 px. Usulan:
+    item 92% (dipotong bundar tepat di 100%, jadi masih ada sisa), HUD dan kota 94%.
+  Yang diukur adalah lingkaran, termasuk garis tepi, bukan kotak.
+
+2.3 Kontras: temuan yang memengaruhi warna
+  Rasio kontras warna palet terhadap latar (1,00 = tidak terlihat):
+
+    warna                | panel HUD #15130f | tanah Pusat #4a4238 (sebelum 3a)
+    garis tepi #15130f   | 1,00              | 1,88
+    basalt #4a4540       | 1,96              | 1,04
+    obsidian #5a4a7a     | 2,38              | 1,27
+    kayu #6b5038         | 2,50              | 1,33
+    tufa #8f826e         | 4,94              | 2,63
+    bara #e0702a         | 5,76              | 3,06
+    bara terang #ff8a2e  | 7,89              | 4,20
+    kain krem #b8ab92    | 8,20              | 4,36
+
+  Akibatnya:
+    - Di panel gelap, garis tepi tidak terlihat dari luar. Gunanya hanya memisahkan bagian di dalam ikon, jadi
+      siluet harus dibawa oleh sisi yang terang.
+    - Rangka basalt jam pasir tipis kontrasnya. Di speedup_any saya tampilkan dua versi: A rangka basalt sesuai
+      prompt, B rangka basalt dengan bibir atas tufa. Kamu memilih.
+    - Lengkung gembok dari basalt hampir hilang di atas tanah kota (1,04). Usulan: lengkungnya krem.
+    - Kristal obsidian perlu tepi terang (glow_crystal #a98be0, 6,59), sesuai "pale violet edge" di prompt.
+  Kontras tanah dihitung ulang setelah 3a, karena warnanya bisa berubah.
+
+2.4 Empat ikon status kota: Blender atau SVG datar
+
+    Hal                       | Blender                                | SVG datar
+    1 px layar                | = 4,6 px file; nada bayangan menyatu   | bidang rata, warna tetap penuh
+    Bentuk                    | perspektif memakan ruang               | tampak depan mengisi penuh
+    Mengatur per piksel       | tidak langsung, harus render ulang     | ubah titik koordinat, hasil dalam detik
+    Serasi dengan ikon lain   | paling serasi                          | serasi lewat palet dan garis tepi yang sama
+    Kerja tambahan            | tidak ada                              | pembaca SVG kecil (polygon, rect, circle)
+
+  REKOMENDASI: SVG datar untuk keempatnya. Di 14 px bayangan 3D tidak terbaca dan hanya menurunkan kontras.
+  Ikon ini juga berfungsi sebagai penanda, sama seperti sorotan plot yang memang datar.
+  Berkas SVG disimpan di repo sebagai sumber dan diubah menjadi PNG 64×64 oleh script yang sama, jadi game tetap
+  memuat PNG dengan nama yang sama.
+  Bukti: `locked` dan `construction` saya buat dalam KEDUA versi di tahap 17 ikon, berdampingan pada 14 px. Kalau
+  Blender ternyata lebih baik, keempatnya memakai Blender.
+
+2.5 Lembar kontak ikon
+  Satu PNG berisi tiap ikon pada ukuran tampil sebenarnya (1:1), dan di bawahnya gambar yang sama diperbesar 6×
+  tanpa penghalusan supaya bisa dinilai:
+    - item: 24, 28, 32, 40 px dengan bingkai bundar 2 px dan warna kelangkaan, di atas warna panel;
+    - HUD: 16, 18, 20 px di atas warna panel;
+    - kota: 14 px di atas lima warna distrik dan atap ijuk, dengan pengecilan mipmap seperti Phaser;
+    - placeholder lama di sebelahnya sebagai pembanding.
+  Lembar ini simulasi. Tampilan pastinya dicek lewat tangkapan layar game di tinjauan akhir.
+
+==========================================================================
+3. Bentuk tiap ikon
+==========================================================================
+Primitif yang dipakai: ring, cylinder, box, gable, sphere (nx_shapes.py). Tidak ada primitif baru.
+Model CC0 yang dipakai: hanya Nature Kit (crop_turnip, rock_tallA, rock_smallFlatA).
+Palu, peti, dan botol Survival Kit TIDAK dipakai: satu model hanya punya satu material (colormap), jadi kepala dan
+gagang palu, atau kayu dan pita besi peti, tidak bisa berbeda warna.
+
+3.1 Jam pasir bersama (_hourglass)
+  - Dua lempeng basalt tebal (atas dan bawah) dan dua tiang di kiri dan kanan layar, supaya tidak menutupi kaca.
+  - Dua tabung kaca dari kerucut terpotong. Dibuat opaque, karena pipeline tidak mendukung transparansi: bagian
+    kosong berwarna krem pucat, bagian pasir bara menyala.
+  - Kira-kira 35×47 px di file 64, atau 11×15 px di item 24.
+  Sama persis di keempat ikon:
+    - satu berkas resep dan satu hasil render, dipakai ulang;
+    - posisi dan skala TETAP, tidak dipusatkan ulang saat benda tambahan masuk;
+    - test membandingkan piksel: di luar area benda tambahan, keempat berkas harus identik.
+  Benda tambahan berada di depan kanan bawah dan menutup sebagian tiang kanan. Separuh kiri selalu utuh.
+
+3.2 Item
+
+  speedup_any         jam pasir saja
+  speedup_build       + palu: kepala box tufa, gagang cylinder kayu, miring ke jam pasir
+  speedup_train       + tombak pendek: gagang kayu, mata lebar dari kerucut segi empat, obsidian + tepi terang
+  speedup_heal        + tiga helai daun besar (kerucut ganda segi empat, leaf_med). Tiga helai menyebar seperti
+                      kipas dari satu tangkai, tidak bersilangan, supaya tidak membentuk palang
+  resource_food       keranjang: cylinder melebar ke atas + dua gelang kayu; gundukan butir krem (sphere pipih);
+                      dua umbi besar (crop_turnip, diwarnai ungu kecokelatan dan lumut)
+  resource_obsidian   tiga kristal segi enam (cylinder + tip), yang tengah tertinggi, satu sisi tepi terang
+  resource_sulfur     gumpalan 5–6 kristal pendek dan gemuk di atas batu basalt (rock_smallFlatA); rendah dan lebar
+  resource_geothermal lubang batu rendah (ring basalt bersisi kasar), isi bara, satu gumpalan uap dari 3 sphere
+  stamina             labu tanah liat: dua sphere + leher cylinder, sumbat daun, satu gelang bara lebar
+  chest_ash           peti box kayu, tutup box menyempit, dua pita besi, lapisan abu tebal di atas tutup
+  chest_ember         peti lebih tinggi, obsidian_glass + obsidian, retakan bara di tutup dan sela di bawahnya
+
+3.3 HUD
+
+  survivor            bahu (cylinder menyempit), tudung krem (sphere + kerucut pendek), wajah bidang gelap polos,
+                      satu lentera bara besar di dada
+  market              dua tiang, meja box, satu atap kain miring besar warna bara
+  quest               gulungan lontar: cylinder krem diputar diagonal, gelang bara lebar di tengah, satu ujung
+                      sedikit terbuka (box tipis)
+
+3.4 Status kota (SVG datar)
+
+  locked              badan gembok tufa, lengkung krem (§2.3), satu lubang kunci bara
+  construction        satu palu diagonal: kepala krem, gagang #8a6a48
+  buildable           tanda tambah tebal warna bara dengan bibir basalt; kedua lengan sama panjang, sudut dipotong
+                      miring, tidak merah dan tidak putih, supaya tidak terbaca sebagai palang medis
+  ruin                pilar krem dengan puncak patah miring, dua balok jatuh; tanpa alur ala Yunani
+
+3.5 Pasangan rawan yang diperiksa di lembar kontak
+  Empat jam pasir satu sama lain, Peti Abu dan Peti Bara, Obsidian dan Sulfur, Geotermal dan Ramuan stamina
+  (sama-sama bara), locked dan ruin (sama-sama balok pucat).
+
+==========================================================================
+4. Berkas dan alur kerja
+==========================================================================
+4.1 Hasil (18 berkas, semua sudah ada sebagai placeholder dan ditimpa)
+  Kanvas 64×64, PNG RGBA 8-bit, jangkar (32, 32), akhiran @2x.png.
+
+  apps/client/public/assets/items/        speedup_any, speedup_build, speedup_train, speedup_heal,
+                                          resource_food, resource_obsidian, resource_sulfur,
+                                          resource_geothermal, stamina, chest_ash, chest_ember
+  apps/client/public/assets/city/icons/   locked, construction, buildable, ruin
+  apps/client/public/assets/hud/          survivor, market, quest
+
+  city/icons masuk Git LFS (aturan yang sudah ada). items dan hud tetap Git biasa: berkasnya hanya beberapa KB.
+
+4.2 Berkas baru di tools/render
+  recipes/icons/*.json    resep ikon + _hourglass.json (subfolder, jadi `render:assets` tidak ikut memuatnya)
+  icons/*.svg             empat ikon status kota
+  blender/nx_icons.py     kamera, cahaya, dan render per lapisan; memakai nx.py dan nx_shapes.py apa adanya
+  src/iconSpec.ts         angka ikon (kamera, cahaya, tebal garis, isi kanvas). TERPISAH dari spec.ts, jadi
+                          layoutHash dan latar 3a tidak terpengaruh
+  src/icon.ts             fungsi murni: garis tepi, tumpuk lapisan, lingkaran isi, perkecil
+  src/svgIcon.ts          pembaca SVG kecil
+  src/iconContact.ts      lembar kontak ikon
+  src/iconsMain.ts        `npm run render:icons -- [nama…] [--tag x] [--install | --install-only]`
+
+4.3 Berkas lama yang harus diubah (SETELAH 3a di-commit)
+  tools/render/blender/render.py    tambah job `icon`
+  tools/render/src/main.ts          pindahkan pemanggil Blender ke modul bersama supaya bisa dipakai render:icons
+  tools/render/src/recipe.ts        validasi resep ikon (kunci itemart./hudart./cityart.icon., lapisan)
+  package.json, tools/render/package.json    script baru
+  apps/client/src/assets/city-art.meta.json  bagian baru `icons`: sumber per ikon, ditulis script
+  apps/client/scripts/make-city-placeholders.ts
+    Script ini sekarang SELALU menimpa ke-18 ikon. Tanpa perubahan, `assets:placeholders` akan menghapus ikon
+    final. Aturannya disamakan dengan sprite: hasil render dilewati, kecuali dengan --force.
+  Tidak ada yang berubah di manifest.ts, komponen React, CSS, scene Phaser, server, atau basis data.
+
+  Per 2026-12-22 malam, render.py, main.ts, spec.ts, dan nx_ground.py sedang diubah sesi 3a. Karena itu tidak ada
+  yang saya sentuh sebelum 3a di-commit, dan isinya saya baca ulang saat mulai.
+
+==========================================================================
+5. Langkah
+==========================================================================
+Tahap 1, speedup_any (setelah dua izin di §0)
+  1. Baca ulang tools/render hasil 3a; jalankan test tools/render sebagai titik awal.
+  2. iconSpec, icon.ts, nx_icons.py, lembar kontak, beserta test-nya.
+  3. Render speedup_any versi A dan B ke folder percobaan (build/render, di-ignore). TIDAK dipasang.
+  4. Kirim lembar kontak dan catat waktu render. BERHENTI.
+
+Tahap 2, 17 ikon lain (setelah gaya disetujui)
+  1. Tiga percepatan lain, lalu item, HUD, dan status kota (dua di antaranya dalam dua versi, §2.4).
+  2. Periksa §3.5 dan perbaiki, lalu pasang di folder kerja.
+  3. Render ulang semua ikon ke tag kedua dan bandingkan (render:compare).
+  4. Tangkapan layar game: inventori, pemilih percepatan, panel Pasar, HUD, kota di zoom terjauh, 1,0, dan 1,5.
+     Memakai server uji di port lain, SALINAN database, dan akun uji. Akun dony dan dev.db tidak disentuh.
+  5. Perbandingan resource_* di bilah sumber daya HUD, berdampingan: belah ketupat 10 px sekarang, ikon 16 px, dan
+     ikon 18 px. Ikon hanya disisipkan sementara di browser uji. TIDAK ADA kode yang diubah atau diterapkan.
+  6. BERHENTI untuk tinjauan akhir.
+
+Tahap 3, setelah disetujui: §6.2, semua test, lalu commit atas izinmu.
+
+==========================================================================
+6. Test, kredit, dokumen
+==========================================================================
+6.1 Test
+  tools/render:
+    - garis tepi: tebal dan warna tepat, piksel di dalam benda tidak berubah;
+    - tumpuk lapisan, perkecil 16×, dan pengukuran lingkaran isi;
+    - pembaca SVG: elemen yang tidak didukung ditolak dengan pesan jelas;
+    - semua resep ikon valid, dan setiap ikon di manifest punya tepat satu sumber (resep atau SVG).
+  apps/client (test aset baru untuk ke-18 ikon):
+    - 64×64, RGBA 8-bit, tanpa interlace dan tanpa metadata;
+    - tepi 1 px kosong, dan item muat di lingkaran potong;
+    - jam pasir identik di empat berkas (§3.1);
+    - sumber tercatat dan bukan placeholder; ukuran berkas ≤ 16 KB.
+  Lalu typecheck, lint, dan test semua workspace.
+
+6.2 Dokumen
+  docs/PROMPT_IKON_ASET-3.md   penanda di paling atas: "PROMPT GAMBAR AI TIDAK DIPAKAI. Ikon dirender dengan Blender
+                               dan SVG. Deskripsi objek, warna, dan larangan tetap acuan isi." Isinya tidak dihapus.
+  docs/ICON_PROMPTS.md         penanda yang sama, dengan rujukan ke ASSET_PIPELINE
+  docs/RENCANA_FASE_ASET-3.txt catatan bahwa §2 dan T1 diganti rencana ini
+  docs/ART_GUIDE.md            bagian baru gaya ikon (cahaya, garis tepi, isi, kontras); status ikon di §9.1
+  docs/ASSET_SPEC.md           §3 diperluas: item dan HUD, ukuran yang benar-benar terlihat
+  docs/ASSET_PIPELINE.md       perintah render:icons, resep berlapis, SVG
+  docs/ASSET_CREDITS.md        bagian "Ikon 2D": sumber tiap ikon dan model Nature Kit yang dipakai. TIDAK ada bagian
+                               kredit AI
+  CHANGELOG.md, CLAUDE.md, docs/TODO.md
+
+==========================================================================
+7. Keputusan yang saya minta
+==========================================================================
+  K1. Empat ikon status kota dari SVG datar, dengan pembanding Blender untuk dua di antaranya?   Usulan: YA (§2.4)
+  K2. Isi kanvas 92% (item) dan 94% (HUD, kota), bukan 85%?                                       Usulan: YA (§2.2)
+  K3. Lengkung gembok krem, bukan basalt, karena basalt hilang di atas tanah kota?                Usulan: YA (§2.3)
+  K4. Ubah make-city-placeholders.ts supaya tidak menimpa ikon final? Ini alat, bukan kode game.  Usulan: YA (§4.3)
+  Warna rangka jam pasir (A atau B) dipilih nanti dari lembar kontak speedup_any.
+
+==========================================================================
+8. Risiko
+==========================================================================
+- Item 24 px hanya 20 px gambar: palu, tombak, dan daun bisa sulit dibedakan. Penanganan: benda tambahan dibesarkan
+  dan warnanya dibedakan (tufa, ungu, hijau); jam pasirnya tetap.
+- Kaca opaque bisa terbaca sebagai benda padat. Dinilai di speedup_any sebelum ikon lain dibuat.
+- survivor di 16 px paling berisiko. Kalau tudung dan lentera tidak terbaca, lentera dibesarkan atau ikonnya
+  disederhanakan ke bentuk datar seperti ikon kota.
+- Tanah baru dari 3a bisa mengubah kontras ikon kota. Karena itu ikon kota dibuat paling akhir.

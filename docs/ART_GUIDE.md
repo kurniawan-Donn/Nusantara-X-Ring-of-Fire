@@ -110,7 +110,7 @@ Diperbarui setiap fase aset. **Status 2026-12-22 (Aset-2).**
 | Penanda plot (`empty`, `locked`, `buildable`, `hover`, `selected`, `construction` = perancah) × 2 ukuran | 12 | perancah: render final (Aset-2). Sisanya (10) sorotan datar dari script placeholder |
 | Reruntuhan bangunan versi mendatang | 1 gambar untuk 7 kunci | render 11A-3; file reruntuhan `ember_market` dan `survivor_lodge` dihapus di Aset-2 karena keduanya sudah menjadi bangunan |
 | Latar kota (tanah, jalan, alas plot, properti) | 4 potongan | render Aset-3, disetujui 2026-12-22 (§14) |
-| Ikon 2D: status kota 4, item 11, HUD 3 | 18 | placeholder (Aset-3, `docs/ICON_PROMPTS.md`) |
+| Ikon 2D: status kota 4, item 11, HUD 3 | 18 | render final (Aset-3, disetujui 2026-12-22, §15) |
 
 ### 9.2 Model per bangunan
 
@@ -253,3 +253,32 @@ Tanah adalah latar bagi bangunan: kontrasnya selalu lebih rendah daripada bangun
 - Batas antar distrik lembut dan berkelok; batas jalan tetap tegas supaya jalan terbaca di zoom terjauh.
 - Properti (gerobak, kayu, peti, tong, batu, semak) kecil, berwarna kayu, batu, atau lumut, dan tidak pernah di atas plot. Properti tidak boleh menyerupai bangunan atau penanda yang bisa diklik.
 - Setelah mengubah tanah, periksa atap ijuk gelap (Gudang, Pondok, Barak) di zoom terjauh: atapnya harus tetap terpisah dari tanah.
+
+## 15. Ikon 2D (Aset-3 bagian 3b, disetujui 2026-12-22)
+
+18 ikon 64×64: 13 dari Blender, 5 dari SVG datar. Cara membuat: `docs/ASSET_PIPELINE.md` §5b.
+
+| Ikon | Sumber | Kamera | Bentuk |
+|---|---|---|---|
+| `speedup_any`, `_build`, `_train`, `_heal` | Blender | 15° | jam pasir yang sama persis; palu, tombak, atau daun obat di kanan bawah |
+| `resource_food` | Blender | 30° | keranjang butir krem dengan dua umbi |
+| `resource_obsidian` | Blender | 15° | tiga kristal tinggi, tepi ungu terang |
+| `resource_sulfur` | Blender | 15° | gumpalan kristal rendah dan lebar di atas batu |
+| `resource_geothermal` | Blender | 30° | lubang batu berisi bara dan kepulan uap |
+| `stamina` | Blender | 15° | labu tanah liat dengan gelang bara dan sumbat daun |
+| `chest_ash` | Blender | 25° | peti kayu berpita besi, abu di atas tutup |
+| `chest_ember` | Blender | 25° | peti obsidian dengan retakan bara bergerigi dan bercabang |
+| `market` | Blender | 15° | meja dengan atap kain bergaris |
+| `quest` | Blender | 15° | lontar: gulungan atas bertali bara, lembar terbuka ke bawah |
+| `survivor` | SVG | datar | tudung krem, wajah gelap polos, satu lentera |
+| `locked`, `construction`, `buildable`, `ruin` | SVG | datar | gembok, palu, tanda tambah, pilar patah dan balok |
+
+**Aturan:**
+
+- **Nilai di ukuran tampil:** item 24–40 px (dipotong bundar, bingkai 2 px), HUD 16–20 px, status kota 14 px. Bentuk yang hanya terbaca saat diperbesar harus disederhanakan.
+- Kamera 15°, boleh sampai 30° kalau isinya terbaca dari atas. Kedua peti memakai sudut yang sama.
+- Keempat jam pasir harus sama persis di luar benda tambahannya (dijaga test). Palu di `construction` meniru palu `speedup_build`.
+- Garis tepi #15130f per lapisan: item 3%, HUD 5%, status kota 7% lebar ikon. Di panel gelap garis ini tidak terlihat, jadi siluet harus dibawa sisi yang terang.
+- Retakan bara tidak boleh berupa garis lurus yang bersilangan (terbaca sebagai pita kado).
+- `locked` dan `ruin` harus berbeda siluet di 14 px (dijaga test). `buildable` tidak merah dan tidak putih, supaya tidak terbaca sebagai palang medis.
+- **Bilah sumber daya HUD tetap memakai penanda warna 10 px** (keputusan 2026-12-22): di 16–18 px ikon `resource_*` kehilangan warna pembedanya.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Under construction: the hammer of recipes/icons/_hammer.json (same shape and colours), flat. -->
+  <g>
+    <polygon points="12,46 34,24 40,30 18,52" fill="#8a6a48"/>
+  </g>
+  <g>
+    <polygon points="22,20 32,10 54,32 44,42" fill="#b8ab92"/>
+    <polygon points="22,20 26,16 48,38 44,42" fill="#8f826e"/>
+  </g>
+</svg>

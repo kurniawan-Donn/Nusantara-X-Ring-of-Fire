@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Plot locked: a padlock. The gap in the shackle keeps its outline apart from the ruin at 14 px. -->
+  <g>
+    <polygon points="17,36 17,17 24,10 40,10 47,17 47,36 41,36 41,20 37,16 27,16 23,20 23,36" fill="#d8cbb0"/>
+  </g>
+  <g>
+    <polygon points="13,33 51,33 51,47 47,51 17,51 13,47" fill="#a08f78"/>
+    <polygon points="28,37 36,37 36,47 28,47" fill="#ff8a2e"/>
+  </g>
+</svg>
