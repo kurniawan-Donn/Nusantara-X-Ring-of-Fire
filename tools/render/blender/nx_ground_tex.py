@@ -148,6 +148,13 @@ def paint(tiles, size, seed, rgb, res=RES):
     relief = {}
     flat = np.ones_like(g.x)[..., None]
 
+    # Districts: road tiles count for no district, so the neighbours grow under the road.
+    wavy = g.warp(DISTRICT_WAVE, 200)
+    weights = {d: g.mask(kinds == d, DISTRICT_SOFT, wavy) + 1e-6 * (d == "center") for d in DISTRICTS}
+    # A little contrast on the weights keeps the middle of a district pure.
+    weights = {d: w**1.6 for d, w in weights.items()}
+    total = sum(weights.values())
+
     # Centre: packed earth with the remains of a tuff pavement.
     base = flat * col("ground_center")
     f1, f2, ident = g.cells(0.62, 100)
@@ -160,6 +167,9 @@ def paint(tiles, size, seed, rgb, res=RES):
     m1, d1, i1 = g.pebbles(0.16, 110, 0.42)
     m2, d2, i2 = g.pebbles(0.30, 114, 0.10)
     patch = 0.35 + 0.65 * step(0.4, 0.6, g.fbm(1.5, 118))
+    # Gravel ends before the ash colour does: hard specks in the fading rim read as noise (11F).
+    core = step(0.60, 0.95, weights["north"] / total)
+    m1, d1, m2, d2 = m1 * core, d1 * core, m2 * core, d2 * core
     ground["north"] = mix(base, tone(flat * col("stone_dark"), 0.55 + 0.5 * i1), 0.75 * m1 * patch)
     ground["north"] = mix(ground["north"], tone(flat * col("obsidian"), 0.55 + 0.4 * i2), 0.85 * m2)
     relief["north"] = np.maximum(d1 * 0.35 * patch, d2 * 0.4)
@@ -188,12 +198,6 @@ def paint(tiles, size, seed, rgb, res=RES):
     ground["west"] = mix(mix(base, flat * col("ash_soil_dark"), 0.55 * worn), tone(flat * col("stone"), 0.45 + 0.4 * i1), 0.6 * m1 * (1 - 0.6 * worn))
     relief["west"] = d1 * 0.3 * (1 - 0.6 * worn)
 
-    # Districts: road tiles count for no district, so the neighbours grow under the road.
-    wavy = g.warp(DISTRICT_WAVE, 200)
-    weights = {d: g.mask(kinds == d, DISTRICT_SOFT, wavy) + 1e-6 * (d == "center") for d in DISTRICTS}
-    # A little contrast on the weights keeps the middle of a district pure.
-    weights = {d: w**1.6 for d, w in weights.items()}
-    total = sum(weights.values())
     albedo = sum(ground[d] * (weights[d] / total)[..., None] for d in DISTRICTS)
     height = sum(relief[d] * (weights[d] / total) for d in DISTRICTS)
 
