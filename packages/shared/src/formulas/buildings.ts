@@ -73,6 +73,15 @@ export function levelOf(buildings: readonly BuildingRef[], key: BuildingKey): nu
  */
 export function upgradeCost(key: BuildingKey, level: number): ResourceAmounts {
   assertLevel(level);
+  const cacheKey = `${key}:${level}`;
+  let cost = costCache.get(cacheKey);
+  if (!cost) costCache.set(cacheKey, (cost = computeUpgradeCost(key, level)));
+  return { ...cost };
+}
+/** The config is constant, and suggestions ask for the same costs over and over (Phase 11F). */
+const costCache = new Map<string, ResourceAmounts>();
+
+function computeUpgradeCost(key: BuildingKey, level: number): ResourceAmounts {
   if (isProductionBuilding(key)) return { ...(PRODUCTION_TABLES[key][level - 1] as { cost: ResourceAmounts }).cost };
   const factor = ECONOMY.costGrowth ** (level - 1);
   const base = formulaBase(key).baseCost;

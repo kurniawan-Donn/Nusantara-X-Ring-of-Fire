@@ -18,6 +18,12 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
+/** Throw-away databases: no waiting for the disk (every commit would sync otherwise). Phase 11F. */
+export async function skipDiskSync(prisma: PrismaClient): Promise<void> {
+  await prisma.$queryRawUnsafe('PRAGMA journal_mode=MEMORY');
+  await prisma.$queryRawUnsafe('PRAGMA synchronous=OFF');
+}
+
 /** Template databases from the global setup (built once per run). */
 const templates = () => inject('nxTemplates');
 
@@ -33,6 +39,7 @@ export async function createTestContext(overrides: Partial<AppDeps> = {}, option
   copyFileSync(options.seededWorld ? templates().seeded : templates().migrated, file);
 
   const prisma = createPrisma(`file:${file}`);
+  await skipDiskSync(prisma);
   const app = await buildApp({ prisma, timeScale: 1, jwtSecret: TEST_JWT_SECRET, passwordHashOptions: TEST_PASSWORD_HASH_OPTIONS, ...overrides });
 
   return {

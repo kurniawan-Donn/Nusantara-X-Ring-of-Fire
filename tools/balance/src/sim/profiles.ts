@@ -112,8 +112,10 @@ export interface ProfileRow {
 
 const levelsOf = (zone: ZoneKey) => campLevelZones().filter((c) => c.zone === zone).map((c) => c.level);
 
+let pathCache: ReturnType<typeof standardPath> | null = null;
+
 export function profileRow(stage: ProfileStage, multiplier = 1): ProfileRow {
-  const path = standardPath().find((r) => r.hq === stage.hq);
+  const path = (pathCache ??= standardPath()).find((r) => r.hq === stage.hq);
   const production = path ? sum(path.v11.production) : 0;
   const gatherStage = stageForHq(stage.hq);
   const marches = maxMarches(stage.hq);

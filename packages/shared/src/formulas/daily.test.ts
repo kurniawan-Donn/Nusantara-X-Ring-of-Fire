@@ -14,24 +14,23 @@ describe('daily missions (11E-2)', () => {
     expect(days.size).toBeGreaterThan(1);
   });
 
-  it('a pure raider and a pure gatherer reach 115–120 points and keep 100 after skipping their smallest mission, every day, player and HQ (property)', () => {
+  // One test per HQ level: tens of thousands of checks in one test came near the 5 s limit (11F).
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('a pure raider and a pure gatherer reach 115–120 points and keep 100 after skipping their smallest mission, every day and player, HQ %i (property)', (hq) => {
     for (let p = 0; p < 20; p++) {
       for (let day = 0; day < 20; day++) {
-        for (let hq = 1; hq <= 10; hq++) {
-          const picks = selectDailyMissions(`player-${p}`, day, hq);
-          expect(picks).toHaveLength(7);
-          expect(new Set(picks.map((x) => x.id)).size).toBe(7);
-          for (const style of ['raider', 'gatherer'] as const) {
-            const mine = picks.filter((x) => x.style === 'shared' || x.style === style);
-            const reach = reachablePoints(picks, style);
-            expect(reach, `${style} p${p} d${day} hq${hq}`).toBeGreaterThanOrEqual(DAILY_PROFILE_POINTS.min);
-            expect(reach).toBeLessThanOrEqual(DAILY_PROFILE_POINTS.max);
-            expect(reach - Math.min(...mine.map((x) => x.points)), `${style} skips one`).toBeGreaterThanOrEqual(100);
-          }
-          const total = picks.reduce((s, x) => s + x.points, 0);
-          expect(total).toBeLessThanOrEqual(DAILY_MAX_TOTAL);
-          for (const x of picks) expect(hq).toBeGreaterThanOrEqual(DAILY_MISSIONS.find((d) => d.id === x.id)!.minHq ?? 1);
+        const picks = selectDailyMissions(`player-${p}`, day, hq);
+        expect(picks).toHaveLength(7);
+        expect(new Set(picks.map((x) => x.id)).size).toBe(7);
+        for (const style of ['raider', 'gatherer'] as const) {
+          const mine = picks.filter((x) => x.style === 'shared' || x.style === style);
+          const reach = reachablePoints(picks, style);
+          expect(reach, `${style} p${p} d${day} hq${hq}`).toBeGreaterThanOrEqual(DAILY_PROFILE_POINTS.min);
+          expect(reach).toBeLessThanOrEqual(DAILY_PROFILE_POINTS.max);
+          expect(reach - Math.min(...mine.map((x) => x.points)), `${style} skips one`).toBeGreaterThanOrEqual(100);
         }
+        const total = picks.reduce((s, x) => s + x.points, 0);
+        expect(total).toBeLessThanOrEqual(DAILY_MAX_TOTAL);
+        for (const x of picks) expect(hq).toBeGreaterThanOrEqual(DAILY_MISSIONS.find((d) => d.id === x.id)!.minHq ?? 1);
       }
     }
   });

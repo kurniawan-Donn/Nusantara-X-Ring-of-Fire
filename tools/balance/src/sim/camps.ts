@@ -47,7 +47,17 @@ export interface CampRow {
 }
 
 /** Smallest budget (±1%) with which `composition` beats the level's camp. */
+const winCache = new WeakMap<Composition, Map<number, { troops: UnitStack[]; budget: number }>>();
+/** Cached: the same few armies were searched thousands of times per report (Phase 11F). */
 export function minimumWin(level: number, composition: Composition): { troops: UnitStack[]; budget: number } {
+  let byLevel = winCache.get(composition);
+  if (!byLevel) winCache.set(composition, (byLevel = new Map()));
+  let win = byLevel.get(level);
+  if (!win) byLevel.set(level, (win = searchMinimumWin(level, composition)));
+  return win;
+}
+
+function searchMinimumWin(level: number, composition: Composition): { troops: UnitStack[]; budget: number } {
   const garrison = campGarrison(level);
   const wins = (budget: number) => resolveBattle(byBudget(composition, budget), garrison).winner === 'attacker';
   let hi = 1000;

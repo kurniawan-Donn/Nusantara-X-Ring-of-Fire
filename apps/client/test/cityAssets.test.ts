@@ -65,23 +65,22 @@ describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
     }
   });
 
-  it('every sprite has measured metadata that matches its file (height, box, border, halo)', () => {
-    for (const s of citySprites()) {
-      const meta = cityArtSprites[s.key];
-      expect(meta, `${s.key}: no entry in city-art.meta.json`).toBeDefined();
-      if (!meta) continue;
-      const img = decodePng(readFileSync(join(PUBLIC, s.url)));
-      const box = alphaBox(img) as Box;
-      expect(box, `${s.url} is empty`).not.toBeNull();
-      expect(s.height, s.url).toBe(meta.height);
-      expect(s.anchor.y - box.y0, `${s.url}: art top differs from the metadata (re-run the renderer or placeholder script)`).toBe(meta.height);
-      expect(box, s.url).toEqual(meta.box);
-      // Shadows and art never touch the canvas edge (nothing clipped).
-      expect(borderAlpha(img), `${s.url}: art or shadow touches the canvas edge`).toBe(0);
-      expect(haloShare(img).share, `${s.url}: light fringe (halo) around the art`).toBeLessThanOrEqual(0.005);
-      // Rendered shadows fall to the lower right of the anchor (tile +x, ASSET_SPEC.md §5).
-      if (meta.shadow) expect(meta.shadow.dx > 0 && meta.shadow.dy > -meta.shadow.dx, `${s.url}: shadow direction ${meta.shadow.dx},${meta.shadow.dy}`).toBe(true);
-    }
+  // One test per sprite: decoding every PNG in a single test ran into the 5 s limit on a busy machine (11F).
+  it.each(citySprites().map((s) => [s.key, s] as const))('%s has measured metadata that matches its file (height, box, border, halo)', (_key, s) => {
+    const meta = cityArtSprites[s.key];
+    expect(meta, `${s.key}: no entry in city-art.meta.json`).toBeDefined();
+    if (!meta) return;
+    const img = decodePng(readFileSync(join(PUBLIC, s.url)));
+    const box = alphaBox(img) as Box;
+    expect(box, `${s.url} is empty`).not.toBeNull();
+    expect(s.height, s.url).toBe(meta.height);
+    expect(s.anchor.y - box.y0, `${s.url}: art top differs from the metadata (re-run the renderer or placeholder script)`).toBe(meta.height);
+    expect(box, s.url).toEqual(meta.box);
+    // Shadows and art never touch the canvas edge (nothing clipped).
+    expect(borderAlpha(img), `${s.url}: art or shadow touches the canvas edge`).toBe(0);
+    expect(haloShare(img).share, `${s.url}: light fringe (halo) around the art`).toBeLessThanOrEqual(0.005);
+    // Rendered shadows fall to the lower right of the anchor (tile +x, ASSET_SPEC.md §5).
+    if (meta.shadow) expect(meta.shadow.dx > 0 && meta.shadow.dy > -meta.shadow.dx, `${s.url}: shadow direction ${meta.shadow.dx},${meta.shadow.dy}`).toBe(true);
   });
 
   it('a higher level variant is never shorter than the one before it (ART_GUIDE.md §8), and nothing tops the final HQ', () => {

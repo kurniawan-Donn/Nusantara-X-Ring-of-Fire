@@ -19,7 +19,7 @@ import { createPrisma } from '../db';
 import type { PrismaClient } from '../generated/prisma/client';
 import { MarchOutbox, type MarchContext } from '../march/common';
 import { catchUpMarches, hasDueMarches } from '../march/engine';
-import { createTestContext, registerPlayer, type TestContext } from '../test/context';
+import { createTestContext, registerPlayer, skipDiskSync, type TestContext } from '../test/context';
 import { createEruption } from './eruption';
 import { GARRISON_ENDS_AT } from './fortress';
 
@@ -115,6 +115,7 @@ async function dump(prisma: PrismaClient): Promise<Record<string, unknown[]>> {
 /** Catches the copy up like the scheduler (transaction by transaction), then settles every city. */
 async function catchUp(file: string, now: Date, timeScale: number, skipQuiet: boolean) {
   const prisma = createPrisma(`file:${file}`);
+  await skipDiskSync(prisma);
   const marchContext: MarchContext = { world, timeScale, rng: createRng(7) };
   let stage: string | undefined;
   try {

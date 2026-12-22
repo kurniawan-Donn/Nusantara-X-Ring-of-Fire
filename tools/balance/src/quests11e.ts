@@ -14,14 +14,14 @@ import { scenarios11b2 } from './speedup11b2';
 export const QUEST_HQS = [6, 8, 10] as const;
 export const QUEST_TOLERANCE = 0.02;
 
-const CASES = [
+export const QUEST_CASES = [
   { label: 'kota saja', withGather: false, survivors: false },
   { label: 'kota saja + Penyintas', withGather: false, survivors: true },
   { label: 'kota + kumpul', withGather: true, survivors: false },
   { label: 'kota + kumpul + Penyintas', withGather: true, survivors: true },
 ] as const;
 
-function options(c: (typeof CASES)[number]): QueueSimOptions {
+function options(c: (typeof QUEST_CASES)[number]): QueueSimOptions {
   return {
     queues: 2,
     withGather: c.withGather,
@@ -34,11 +34,13 @@ function options(c: (typeof CASES)[number]): QueueSimOptions {
 
 const reachedAt = (r: QueueSimResult, hq: number) => r.milestones.find((m) => m.hq === hq)?.reachedAtMs ?? NaN;
 
-let cache: { label: string; suggestions: QueueSimResult; quests: QueueSimResult }[] | null = null;
-export function questFollowerRows() {
-  cache ??= CASES.map((c) => ({ label: c.label, suggestions: simulateQueues({ ...options(c), picker: 'suggestions' }), quests: simulateQueues({ ...options(c), picker: 'quests' }) }));
-  return cache;
+const cache = new Map<string, { label: string; suggestions: QueueSimResult; quests: QueueSimResult }>();
+export function questFollowerRow(c: (typeof QUEST_CASES)[number]) {
+  let row = cache.get(c.label);
+  if (!row) cache.set(c.label, (row = { label: c.label, suggestions: simulateQueues({ ...options(c), picker: 'suggestions' }), quests: simulateQueues({ ...options(c), picker: 'quests' }) }));
+  return row;
 }
+export const questFollowerRows = () => QUEST_CASES.map(questFollowerRow);
 
 /** Quest follower ÷ suggestion follower − 1 (positive = slower). */
 export const questSlowdown = (row: ReturnType<typeof questFollowerRows>[number], hq: number) => reachedAt(row.quests, hq) / reachedAt(row.suggestions, hq) - 1;

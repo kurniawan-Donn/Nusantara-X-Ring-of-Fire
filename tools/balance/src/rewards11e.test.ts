@@ -27,14 +27,12 @@ describe('reward budget 11E-3', () => {
     expect(grants.map((g) => g.hq)).toEqual([...grants.map((g) => g.hq)].sort((a, b) => a - b));
   });
 
-  it('the chosen candidate B (config) progresses like the 11B-2 reference (flat 11E reserve) within the simulation noise (4%) to HQ 10; the temporary 11E-1/11E-2 numbers (≈ C) are faster', () => {
+  it.each(['builder', 'gatherer', 'raider'] as const)('the chosen candidate B (config) progresses like the 11B-2 reference within the simulation noise (4%) to HQ 10; the temporary numbers (≈ C) are faster: %s', (p) => {
     const b = CANDIDATES.find((c) => c.key === 'B')!;
     const cc = CANDIDATES.find((c) => c.key === 'C')!;
-    for (const p of ['builder', 'gatherer', 'raider'] as const) {
-      const ref = at(referenceRun(p), 10);
-      // The progression simulation is noisy near B (± ~3.5% between one-time × 0.9 / 1.0 / 1.1, see report).
-      expect(Math.abs(at(candidateRun(b, p), 10) / ref - 1)).toBeLessThanOrEqual(0.04);
-      expect(at(candidateRun(cc, p), 10) / ref - 1).toBeLessThan(-0.05);
-    }
+    const ref = at(referenceRun(p), 10);
+    // The progression simulation is noisy near B (± ~3.5% between one-time × 0.9 / 1.0 / 1.1, see report).
+    expect(Math.abs(at(candidateRun(b, p), 10) / ref - 1)).toBeLessThanOrEqual(0.04);
+    expect(at(candidateRun(cc, p), 10) / ref - 1).toBeLessThan(-0.05);
   });
 });

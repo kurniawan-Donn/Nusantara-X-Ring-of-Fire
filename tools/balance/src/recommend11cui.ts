@@ -58,15 +58,16 @@ export interface FollowerRow {
   follower: QueueSimResult;
 }
 
-let cache: FollowerRow[] | null = null;
-export function followerRows(): FollowerRow[] {
-  if (cache) return cache;
-  cache = CASES.map((c) => {
+const cache = new Map<FollowerCase, FollowerRow>();
+export function followerRow(c: FollowerCase): FollowerRow {
+  let row = cache.get(c);
+  if (!row) {
     const o = options(c);
-    return { c, diligent: simulateQueues(o), follower: simulateQueues({ ...o, picker: 'suggestions' }) };
-  });
-  return cache;
+    cache.set(c, (row = { c, diligent: simulateQueues(o), follower: simulateQueues({ ...o, picker: 'suggestions' }) }));
+  }
+  return row;
 }
+export const followerRows = (): FollowerRow[] => CASES.map(followerRow);
 
 const faster = (base: QueueSimResult, r: QueueSimResult, hq: number) => 1 - reachedAt(r, hq) / reachedAt(base, hq);
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1).replace('.', ',')}%`;

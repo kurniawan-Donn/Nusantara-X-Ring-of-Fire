@@ -5,8 +5,8 @@ import { CANDIDATES, meetsTargets, targetCheck } from './market11d';
 describe('Phase 11D Market candidates', () => {
   const byId = (id: string) => CANDIDATES.find((c) => c.id === id)!;
 
-  it('with the one-resource rule the Market stays a small share of income for every candidate', () => {
-    for (const c of CANDIDATES) expect(targetCheck(c, 'single').shareMax).toBeLessThan(0.05);
+  it.each(CANDIDATES)('with the one-resource rule the Market stays a small share of income: $label', (c) => {
+    expect(targetCheck(c, 'single').shareMax).toBeLessThan(0.05);
   });
 
   it('the recommended candidate (Sedang, bottleneck rule) meets the numeric targets of the brief', () => {
