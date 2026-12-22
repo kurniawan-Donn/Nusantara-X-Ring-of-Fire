@@ -52,7 +52,8 @@ Kredit tidak diwajibkan oleh CC0, tetapi tetap dicatat di sini sebagai pengharga
 | Markas Kaldera lv1–3 (Fase Aset-0) | `tools/render/recipes/hq_lv1-3.json` | Primitif prosedural (bibir batu, menara jaga, atap tumpang ijuk, karung, lentera). Nature Kit: `rock_largeA`. Survival Kit: `fence-fortified`, `tent-canvas`, `campfire-pit`, `box-large`. |
 | Markas Kaldera lv4–6 (Fase Aset-0) | `tools/render/recipes/hq_lv4-6.json` | Primitif prosedural (tembok berundak, menara gerbang, cincin tengah, keep, atap tumpang ijuk). Nature Kit: `rock_largeA`. |
 | Markas Kaldera lv7–10 (Fase Aset-0) | `tools/render/recipes/hq_lv7-10.json` | Hanya primitif prosedural (undakan andesit, retakan bara, menara beratap tumpang obsidian, pipa dan uap). |
-| Latar kota (batu di luar tembok) | job `background` | Nature Kit: `rock_smallA–C`, `rock_smallFlatA–B`, `rock_largeB`, `stump_old`. Tanah, jalan, fondasi tembok, dan alas plot dibuat oleh script, bukan model. |
+| Latar kota (batu di luar tembok) | job `background` | Nature Kit: `rock_smallA–C`, `rock_smallFlatA–B`, `rock_largeB`, `stump_old`. Tanah, jalan, fondasi tembok, dan alas plot dibuat oleh script, bukan model atau tekstur dari luar. |
+| Latar kota (properti di dalam tembok, Fase Aset-3) | job `background`, `tools/render/src/props.ts` | **Fantasy Town Kit: `cart`, `lantern` (padam).** Survival Kit: `resource-planks`, `signpost`, `box`, `barrel`. Nature Kit: `log_stack`, `stump_old`, `plant_bush`, `stone_smallA`, `stone_smallD`, `grass_leafs`. |
 
 Semua warna diganti ke palet game oleh script (`RENDER.palette` di `tools/render/src/spec.ts`). Beberapa bentuk dipotong oleh script (dinding runtuh), dan tidak ada model yang diedit manual.
 

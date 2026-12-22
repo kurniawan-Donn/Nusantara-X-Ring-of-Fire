@@ -58,7 +58,7 @@ Status: tahap development lokal (tanpa VPS). Pengujian dilakukan oleh satu orang
 - `npm run db:studio -w @nusantarax/server` — buka Prisma Studio
 - `npm run bots` — jalankan bot penguji (mulai fase 8)
 - `npm run balance` — simulasi balancing → `docs/BALANCING_REPORT.md`; `npm run balance:botrun -- --minutes 30` untuk bagian uji bot (fase 10B-1)
-- `npm run render:assets -- [resep|pads|background|calibrate] [--install]` — render aset kota dengan Blender (perlu `BLENDER_PATH` dan `NX_ASSETS_SRC`, lihat `docs/ASSET_PIPELINE.md`); `npm run render:compare -- <dirA> <dirB>` — uji reprodusibilitas
+- `npm run render:assets -- [resep|background|calibrate] [--install|--install-only] [--preview]` — render aset kota dengan Blender (perlu `BLENDER_PATH` dan `NX_ASSETS_SRC`, lihat `docs/ASSET_PIPELINE.md`); `npm run render:compare -- <dirA> <dirB>` — uji reprodusibilitas
 - `npm run release -- <patch|minor|major>` — naikkan versi, pindahkan `[Unreleased]` CHANGELOG, commit + tag (tanpa push); `npm run release:notes -- vX.Y.Z` — catatan rilis dari CHANGELOG
 - Panduan lengkap menjalankan, `.env`, Panel Dev, opsi bot, reset database, dan masalah umum: `docs/CARA_MENJALANKAN.md`. Alur rilis: `docs/RELEASE.md`.
 
@@ -341,7 +341,7 @@ Plot kota dan bangunan produksi ganda (Fase 11A-1):
 Tampilan kota baru (Fase 11A-2):
 - **Manifest kota** (`apps/client/src/assets/manifest.ts` → `cityAssets`, satu-satunya tempat path aset; test menolak path lain):
   - `background` (4 potongan 2048×1024 2×, `origin`);
-  - `ground[district][2|3]`, `buildings[key]` = `LevelVariant[]` (`LEVEL_BANDS` 1–3/4–6/7–10), `ruins[futureKey]`, `markers[kind][2|3]`, `icons[kind]`;
+  - `buildings[key]` = `LevelVariant[]` (`LEVEL_BANDS` 1–3/4–6/7–10), `ruins[futureKey]`, `markers[kind][2|3]`, `icons[kind]`;
   - `label`, `camera` (zoom 0,6–1,5, zoom default), `grid`, `progress`.
   - `SpriteAsset` = `{ key, url, footprint, canvas 512×512, anchor (256,384), height, resolution: 2 }`. `height` (px 2× dari jangkar ke puncak gambar) menentukan posisi label dan area klik. `buildingSprite(key, level)`, `citySprites()`, `cityImageAssets()`.
   - Kunci tekstur berawalan `cityart.` (bukan `city.`, yang merupakan namespace i18n).
@@ -349,7 +349,7 @@ Tampilan kota baru (Fase 11A-2):
 - **Mipmap per tekstur:** `game/textureMipmaps.ts` (`enableMipmaps`) dipanggil di `BootScene` hanya untuk `cityImageAssets()`. Config game tidak memakai `mipmapFilter` global, jadi tekstur peta dunia dan kabut tidak terpengaruh. Phaser hanya me-mipmap tekstur pangkat dua.
 - **Fungsi murni (diuji di `apps/client/test/`):** `game/cityCamera.ts` (`clampView`, `zoomAt`, `panBy`, `defaultZoom`, `centerOnFree`, `viewRect`, `isDrag`) dan `game/cityGeometry.ts` (`plotCenter`, `plotDiamond`, `spriteRect`, `backgroundRect`, `artHeight`, `plotHitPolygon`, `plotAtPoint`, `isVisible`, `labelMode`, `plotDepth`). Test aset (`cityAssets.test.ts`) memeriksa ukuran PNG, format, dan tinggi gambar.
 - **Scene** `game/scenes/CityScene.ts`:
-  - satu container per plot (alas, penanda, highlight, pulse, bangunan/reruntuhan, perancah) dengan depth menurut y jangkar;
+  - satu container per plot (penanda, highlight, pulse, bangunan/reruntuhan, perancah) dengan depth menurut y jangkar;
   - label Phaser `Text` (resolution = devicePixelRatio, `setScale(1/zoom)`, teks hanya di-set saat berubah) dan ikon sprite di depth 100;
   - culling per plot; bilah progres digambar ulang tiap 250 ms; kamera disimpan antar scene (`sessionView`).
 - **Bridge** `game/cityBridge.ts`: `CityViewModel { plots: CityPlotView[], selected, buildMode }`, `hover` (scene → React, untuk tooltip DOM), `focusPlot`, `focusHq` (React → scene). View model dibuat `city/plotViews.ts` (`plotViews`, `citySummary`). Scene memakai signature per plot, jadi hanya plot yang berubah yang digambar ulang.
@@ -357,13 +357,13 @@ Tampilan kota baru (Fase 11A-2):
 
 Alur aset Blender (Fase 11A-3):
 - **`tools/render`** (workspace `@nusantarax/render`):
-  - Python Blender di `blender/`: `render.py` (job: `sprite`, `pads`, `background`, `calibrate-*`, `inspect`, `webp`, `decode`), `nx.py` (scene, kamera, cahaya, material, impor, `place`, `cut_above`), `nx_ground.py` (latar, alas plot, WebP).
+  - Python Blender di `blender/`: `render.py` (job: `sprite`, `background`, `calibrate-*`, `inspect`, `webp`, `decode`), `nx.py` (scene, kamera, cahaya, material, impor, `place`, `cut_above`), `nx_ground.py` (latar, alas plot, WebP).
   - TypeScript di `src/`: `spec.ts` (`RENDER`: kamera, matahari **55°**, cahaya isi, Cycles, palet; `buildRenderSpec`, `layoutHash`), `main.ts` (CLI), `png.ts` (codec PNG murni, normalisasi tanpa metadata), `measure.ts` (`measureSprite`, `borderAlpha`, `haloShare`, `visibleShadow`), `calibrate.ts`, `compare.ts` (`VISUAL_MATCH`), `fog.ts` (kabut tepi latar, `seamStep`), `shadowFit.ts` (batas tinggi), `webp.ts`.
   - Resep JSON di `recipes/` (model dari `NX_ASSETS_SRC`, penempatan dalam petak relatif ke pusat plot, peta material ke palet, `also` untuk kunci lain yang memakai gambar yang sama).
   - `BLENDER_PATH`/`NX_ASSETS_SRC` di env atau `tools/render/.env.local` (di-ignore). Output kerja di `build/render` (di-ignore).
 - **Metadata sprite:** `apps/client/src/assets/city-art.meta.json` (tinggi di atas jangkar, kotak, bayangan, sumber, `background.format`/`layoutHash`) ditulis oleh pipeline dan `assets:placeholders`. **Jangan diedit manual.** Manifest membaca `height` dan format latar dari file ini.
 - **Aturan wajib:**
-  - Setelah mengubah plot atau `CITY_GROUND`, render ulang latar (`npm run render:assets -- pads background --install`). Test aset gagal kalau `layoutHash` berbeda.
+  - Setelah mengubah plot, `CITY_GROUND`, atau properti (`props.ts`), render ulang latar (`npm run render:assets -- background --install`). Test aset gagal kalau `layoutHash` berbeda.
   - Bayangan tidak boleh menyentuh 2 px tepi kanvas. Markas wajib bertingkat (batas tinggi di `docs/ASSET_SPEC.md` §5).
   - `assets:placeholders` tidak menimpa file hasil render, kecuali dengan `--force`.
 - **Shared:** `CITY_GROUND`, `cityGroundAt`, dan `validateCityGround` (`config/cityLayout.ts`): jalan, tembok, dan distrik per petak. Tidak ada plot di atas jalan. Kedutaan dipindah ke (20,5) Utara.
@@ -607,6 +607,14 @@ Bangunan kota lain dan perancah (Fase Aset-2):
 - **Perancah** digambar di depan bangunan: rangka hanya di sisi selatan dan timur, tanpa dinding dan atap.
 - **Reruntuhan:** `ruin.json` berkunci utama `cityart.ruin.spear_barracks`. Bangunan masa depan yang menjadi `BuildingKey` harus dihapus dari `also`, `ruins/`, dan metadata.
 
+Tanah kota (Fase Aset-3, bagian 3a):
+- **Tekstur:** `tools/render/blender/nx_ground_tex.py` (numpy murni, ber-seed, 96 px per petak) melukis warna dan tinggi tanah; `nx_ground.py` memasangnya di tanah dan alas plot. Perubahan di kedua file ini tidak mengubah `layoutHash`, jadi latar harus dirender ulang sendiri.
+- **Properti:** `tools/render/src/props.ts` (`PROP_KINDS`, `PROP_RULES`, `groundProps()`, diuji di `props.test.ts`), ikut dalam `layoutHash`. Properti dibakar ke latar, jadi selalu di belakang bangunan.
+- **Aturan (wajib):** tidak ada yang menyala di tanah (lentera padam); cahaya bara hanya untuk bangunan lv7–10.
+- **Sprite `ground/` dan job `pads` sudah dihapus:** alas plot hanya ada di latar. Manifest tidak punya `ground` lagi.
+- **CLI latar:** `--preview` (setengah ukuran, ±2,5 menit) dan `--install-only --tag X` (tanpa render ulang; ditolak kalau `layoutHash` berbeda). Render penuh ±10 menit.
+- Ciri per distrik dan aturannya ada di `docs/ART_GUIDE.md` §14.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -646,4 +654,6 @@ Bangunan kota lain dan perancah (Fase Aset-2):
     - [x] Fase Aset-1 — Bangunan produksi
     - [x] Fase Aset-2 — Bangunan lain dan perancah
     - [ ] Fase Aset-3 — Tanah kota dan ikon 2D
+      - [x] 3a — Tanah kota
+      - [ ] 3b — Ikon 2D (Blender dan SVG, sesi terpisah)
   - [ ] Fase 11F — Persiapan rilis v1.1.0 (FPS, stabilitas)

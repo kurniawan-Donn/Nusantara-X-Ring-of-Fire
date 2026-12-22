@@ -660,126 +660,6 @@
       },
       "source": "warehouse_lv7-10 (Blender 5.3.0, sun 55°)"
     },
-    "cityart.ground.center.2": {
-      "height": 64,
-      "box": {
-        "x0": 135,
-        "y0": 320,
-        "x1": 376,
-        "y1": 444
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.center.3": {
-      "height": 96,
-      "box": {
-        "x0": 71,
-        "y0": 288,
-        "x1": 440,
-        "y1": 476
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.east.2": {
-      "height": 64,
-      "box": {
-        "x0": 135,
-        "y0": 320,
-        "x1": 376,
-        "y1": 444
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.east.3": {
-      "height": 96,
-      "box": {
-        "x0": 71,
-        "y0": 288,
-        "x1": 440,
-        "y1": 476
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.north.2": {
-      "height": 64,
-      "box": {
-        "x0": 135,
-        "y0": 320,
-        "x1": 376,
-        "y1": 444
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.north.3": {
-      "height": 96,
-      "box": {
-        "x0": 71,
-        "y0": 288,
-        "x1": 440,
-        "y1": 476
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.south.2": {
-      "height": 64,
-      "box": {
-        "x0": 135,
-        "y0": 320,
-        "x1": 376,
-        "y1": 444
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.south.3": {
-      "height": 96,
-      "box": {
-        "x0": 71,
-        "y0": 288,
-        "x1": 440,
-        "y1": 476
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.west.2": {
-      "height": 64,
-      "box": {
-        "x0": 135,
-        "y0": 320,
-        "x1": 376,
-        "y1": 444
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
-    "cityart.ground.west.3": {
-      "height": 96,
-      "box": {
-        "x0": 71,
-        "y0": 288,
-        "x1": 440,
-        "y1": 476
-      },
-      "borderAlpha": 0,
-      "halo": 0,
-      "source": "pads (Blender 5.3.0)"
-    },
     "cityart.marker.buildable.2": {
       "height": 59,
       "box": {
@@ -1102,8 +982,8 @@
   "background": {
     "format": "webp",
     "quality": 90,
-    "layoutHash": "0e9f22d1a8a50d65",
+    "layoutHash": "8ed80809f7a4397a",
     "source": "background (Blender 5.3.0)",
-    "bytes": 163578
+    "bytes": 255992
   }
 }

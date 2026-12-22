@@ -9,7 +9,6 @@ Jobs:
   calibrate-background  every plot as a flat, uniquely coloured diamond on the whole background
   sprite                a recipe: color.png (art + shadow) and shadow.png (shadow only)
   background            the whole city background (ground, roads, wall ring, plot pads), one render
-  pads                  ground pad sprites per district and size (the background's pads alone)
   webp / decode         PNG → WebP with Blender's encoder, and back (lossy error checks)
 
 Writes <out>/<job outputs> and <out>/info.json (Blender version, recipe, material mapping).
@@ -173,9 +172,7 @@ def main():
     elif job == "calibrate-background":
         job_calibrate_background(spec, out)
     elif job == "background":
-        nx_ground.job_background(spec, out, args["src"])
-    elif job == "pads":
-        nx_ground.job_pads(spec, out)
+        nx_ground.job_background(spec, out, args["src"], args.get("preview") == "1")
     elif job == "webp":
         nx_ground.job_webp(out, args["inputs"], args["quality"])
     elif job == "decode":

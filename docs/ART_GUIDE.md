@@ -109,7 +109,7 @@ Diperbarui setiap fase aset. **Status 2026-12-22 (Aset-2).**
 | Bangunan × 3 rentang level | 10 × 3 = 30 | **Render final semua (30):** Markas (Aset-0); Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (Aset-1); Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (Aset-2). |
 | Penanda plot (`empty`, `locked`, `buildable`, `hover`, `selected`, `construction` = perancah) × 2 ukuran | 12 | perancah: render final (Aset-2). Sisanya (10) sorotan datar dari script placeholder |
 | Reruntuhan bangunan versi mendatang | 1 gambar untuk 7 kunci | render 11A-3; file reruntuhan `ember_market` dan `survivor_lodge` dihapus di Aset-2 karena keduanya sudah menjadi bangunan |
-| Alas plot + latar | 10 + 4 potongan | render 11A-3; tanah di dalam tembok diperbaiki di Aset-3 |
+| Latar kota (tanah, jalan, alas plot, properti) | 4 potongan | render Aset-3, disetujui 2026-12-22 (§14) |
 | Ikon 2D: status kota 4, item 11, HUD 3 | 18 | placeholder (Aset-3, `docs/ICON_PROMPTS.md`) |
 
 ### 9.2 Model per bangunan
@@ -202,7 +202,7 @@ Penanda siluet yang disetujui (lembar kontak bersama Markas, zoom terjauh):
 - Lantai tipis (`floor`) yang lebih terang dari tanah dibaca uji bayangan sebagai bayangan ke arah yang salah. Ladang lv1–3 dibuat tanpa lantai.
 - Cerobong Kilang lv7–10 sempat lebih tinggi dari Markas (305 px). Cek tinggi di log render sebelum memasang.
 - Kristal kecil hilang di zoom terjauh. Tumpukan kristal dibuat besar dan ditaruh di tengah plot, bukan di tepi.
-- Bangunan produksi level rendah (Tambang dan Kilang lv1–3) hanya mengisi sebagian kecil plot; ditinjau lagi setelah tanah kota diperbaiki (Aset-3, `docs/TODO.md`).
+- Bangunan produksi level rendah (Tambang dan Kilang lv1–3) hanya mengisi sebagian kecil plot. Setelah tanah kota diperbaiki (Aset-3), plotnya tidak lagi terlihat kosong, jadi tidak ditambah properti.
 
 ## 13. Bangunan kota lain dan perancah (Aset-2, disetujui 2026-12-22)
 
@@ -231,3 +231,25 @@ Penanda siluet yang disetujui (lembar kontak bersama Markas, zoom terjauh):
 - Palang silang di sisi timur memakai arah `tilt` yang berlawanan dari sisi selatan supaya tetap di dalam petak rangkanya.
 - Lambang daun Rumah Sakit hanya terbaca di zoom dekat. Itu diterima: di zoom terjauh pembedanya warna tenda.
 - Model Fantasy Town Kit memakai satu material `colormap`, jadi satu model hanya bisa satu warna palet. Atap kain lapak dibuat dari primitif.
+
+## 14. Tanah kota (Aset-3, disetujui 2026-12-22)
+
+Tanah adalah latar bagi bangunan: kontrasnya selalu lebih rendah daripada bangunan, dan tidak ada yang menyala.
+
+| Bagian | Ciri |
+|---|---|
+| Pusat | tanah padat dengan sisa lempeng tufa |
+| Utara | abu dan kerikil gelap, serpihan obsidian ungu kecil |
+| Timur | tanah merah dengan retakan kering, tanpa bara |
+| Selatan | bercak lumut tidak beraturan di tanah abu |
+| Barat | tanah terinjak dengan kerikil lepas |
+| Jalan utama | lempeng batu tidak rata, sebagian tertimbun abu, sedikit lebih terang dari distrik; bekas roda di jalan gerbang barat |
+| Jalan lingkar | tanah padat dengan dua bekas roda |
+| Alas plot | bingkai batu; isinya tekstur distrik yang ditenangkan dan sedikit lebih terang |
+
+**Aturan:**
+
+- **Cahaya bara hanya untuk bangunan lv7–10.** Lentera di tepi jalan padam, dan retakan di Timur tidak menyala.
+- Batas antar distrik lembut dan berkelok; batas jalan tetap tegas supaya jalan terbaca di zoom terjauh.
+- Properti (gerobak, kayu, peti, tong, batu, semak) kecil, berwarna kayu, batu, atau lumut, dan tidak pernah di atas plot. Properti tidak boleh menyerupai bangunan atau penanda yang bisa diklik.
+- Setelah mengubah tanah, periksa atap ijuk gelap (Gudang, Pondok, Barak) di zoom terjauh: atapnya harus tetap terpisah dari tanah.

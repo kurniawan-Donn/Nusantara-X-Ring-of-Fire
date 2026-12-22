@@ -258,15 +258,6 @@ function ruin(asset: SpriteAsset): Canvas {
   return c;
 }
 
-function ground(asset: SpriteAsset, district: District): Canvas {
-  const c = new Canvas(asset.canvas.w, asset.canvas.h);
-  const d = diamond(asset, 0.03);
-  c.fill(d, DISTRICT_COLORS[district], 0.92);
-  c.outline(d, 2, shade(DISTRICT_COLORS[district], 0.6), 0.9);
-  c.fill(diamond(asset, 0.18), shade(DISTRICT_COLORS[district], 1.08), 0.5);
-  return c;
-}
-
 function marker(asset: SpriteAsset, kind: MarkerKind): Canvas {
   const c = new Canvas(asset.canvas.w, asset.canvas.h);
   const d = diamond(asset, 0.06);
@@ -483,8 +474,7 @@ for (const asset of citySprites()) {
   }
   const [, kind, a, b] = asset.key.split('.');
   let canvas: Canvas;
-  if (kind === 'ground') canvas = ground(asset, a as District);
-  else if (kind === 'b') {
+  if (kind === 'b') {
     const key = a as keyof typeof BUILDING_COLORS;
     const tier = cityAssets.buildings[key].findIndex((v) => v.sprite.key === asset.key);
     canvas = building(asset, BUILDING_COLORS[key], tier);

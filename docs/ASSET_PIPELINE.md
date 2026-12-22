@@ -26,9 +26,11 @@ Tidak ada file `.blend` template. Scene dibangun ulang oleh script dari `--facto
 
 | Perintah | Isi |
 |---|---|
-| `npm run render:assets` | Semua: setiap resep di `tools/render/recipes/`, alas plot (`pads`), dan latar (`background`). Hasil ke `build/render/out/default/` (tidak terpasang). |
+| `npm run render:assets` | Semua: setiap resep di `tools/render/recipes/`, dan latar (`background`). Hasil ke `build/render/out/default/` (tidak terpasang). |
 | `npm run render:assets -- ruin ash_farm_lv1-3 --install` | Render resep tertentu lalu **pasang** ke client dan metadata. |
-| `npm run render:assets -- pads background --install` | Alas plot dan latar (latar ±6 menit di CPU). |
+| `npm run render:assets -- background --install` | Latar kota: tanah, jalan, alas plot, dan properti (±10 menit di CPU). |
+| `npm run render:assets -- background --preview --tag coba` | Pratinjau latar: setengah ukuran, sedikit sampel (±2,5 menit), hanya untuk dilihat. |
+| `npm run render:assets -- background --install-only --tag coba` | Pasang latar yang sudah dirender di folder `coba`. Ditolak kalau `layoutHash`-nya berbeda dari tata letak sekarang. |
 | `npm run render:assets -- calibrate` | Render kalibrasi: belah ketupat 2×2/3×3 di sprite dan semua plot di latar harus jatuh di posisi game (toleransi ±1 px). Jalankan setelah mengubah kamera atau proyeksi. |
 | `npm run render:assets -- inspect:<resep>` | Daftar ukuran dan nama material setiap model di resep, tanpa render. Dipakai saat menulis resep baru. |
 | `npm run render:assets -- <resep> --tag coba --sun-elevation 45` | Render percobaan ke folder `coba` dengan sudut matahari lain (perbandingan). |
@@ -98,19 +100,27 @@ Bangunan yang belum punya varian level baru cukup memakai resep untuk rentangnya
 
 Bayangan tidak boleh terpotong tepi kanvas (dicek otomatis). Batas tinggi per bentuk ada di `docs/ASSET_SPEC.md` §5, dan dihitung oleh `tools/render/src/shadowFit.ts`.
 
-## 5. Latar dan alas plot
+## 5. Latar, tanah, dan alas plot
 
 - **`background`** merender seluruh latar 4096×2048 **sekali**. Isinya:
-  - tanah per distrik, jalan, dan fondasi tembok dari `CITY_GROUND` (`packages/shared/src/config/cityLayout.ts`);
+  - tanah dan jalan di dalam tembok menurut `CITY_GROUND` (`packages/shared/src/config/cityLayout.ts`), dilukis `tools/render/blender/nx_ground_tex.py`;
+  - fondasi tembok;
   - alas di setiap plot yang terlihat;
+  - properti kecil (`tools/render/src/props.ts`);
   - batu di luar tembok, ditempatkan dengan PRNG ber-seed.
 - Setelah render, TypeScript menambahkan **kabut abu di tepi** (`tools/render/src/fog.ts`), memotongnya menjadi 4 potongan sesuai manifest, menulis PNG, lalu mengubahnya ke **WebP q90** dengan encoder Blender.
 - Laporan ukuran dan galat ada di `build/render/out/<tag>/background/report.json`:
   - ukuran PNG, WebP lossy, dan WebP lossless;
   - galat WebP per potongan;
   - lompatan di setiap sambungan dibandingkan dengan sekitarnya.
-- **`pads`** merender alas plot yang sama (material dan cahaya sama) sendirian di kanvas transparan, sebagai sprite `ground/<distrik>_<n>x<n>`.
-- **Setelah memindah plot atau mengubah `CITY_GROUND`, latar wajib dirender ulang.** Test aset gagal kalau `layoutHash` di metadata berbeda dari tata letak sekarang.
+- **Tekstur tanah (Aset-3)** dibuat dengan numpy di dalam Blender, tanpa file gambar dari luar: satu gambar warna dan satu gambar tinggi, 96 px per petak, ber-seed.
+  - Setiap distrik punya butiran sendiri. Batas distrik lebar dan berkelok (`DISTRICT_SOFT`, `DISTRICT_WAVE`), batas jalan sempit (`ROAD_SOFT`, `ROAD_WAVE`) supaya jalan tetap terbaca.
+  - Alas plot memakai tekstur yang sama, dicampur 60% warna distrik dan sedikit lebih terang.
+- **Properti** ditempatkan `groundProps()` dengan PRNG ber-seed (`PROP_RULES.seed`): jumlah per distrik, jarak ke plot dan jalan, tinggi maksimum 0,7 BU. Aturannya diuji di `tools/render/test/props.test.ts`; Blender berhenti kalau model lebih lebar dari `radius` yang tercatat.
+  - Properti selalu di belakang sprite bangunan, karena ikut dibakar ke latar.
+  - Tidak ada properti yang menyala. Lentera sengaja padam.
+- **Setelah memindah plot, mengubah `CITY_GROUND`, atau mengubah properti, latar wajib dirender ulang.** Test aset gagal kalau `layoutHash` di metadata berbeda dari tata letak sekarang.
+- Perubahan di `nx_ground_tex.py`, `nx_ground.py`, atau palet **tidak** mengubah `layoutHash`, jadi render ulang latar harus diingat sendiri.
 
 ## 6. Reprodusibilitas
 
@@ -159,6 +169,8 @@ Untuk mendukung kriteria ini:
 - Model sumber dan file `.blend` tidak masuk repo (lihat `docs/ASSET_CREDITS.md`).
 
 ## 9. Hasil prototipe Fase 11A-3 (2026-11-12)
+
+Pembaruan Aset-3 (2026-12-22): sprite alas plot (10 file) dihapus, latar WebP q90 menjadi 250 KB (4 potongan 57–67 KB), dan render latar menjadi ±10 menit. Dua render penuh identik byte demi byte, kalibrasi ≤ 1 px, galat WebP rata-rata ≤ 0,59/255 (maksimum 25), dan lompatan di sambungan ≤ 2,52/255 (sekitarnya ≤ 1,77). Angka di bawah adalah keadaan 11A-3.
 
 **Waktu render** (CPU, Blender 5.3.0):
 - sprite: ±50–60 detik per resep;

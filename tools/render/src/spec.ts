@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { CITY_LAYOUT, CITY_PLOTS, cityGroundAt, DISTRICTS, type GroundKind } from '@nusantarax/shared';
+import { groundProps, type GroundProp } from './props';
 
 /**
  * Render specification (Phase 11A-3): the numbers of docs/ASSET_SPEC.md §1, §5 and §6 as data.
@@ -105,18 +106,20 @@ export interface RenderSpec {
     /** Ground kind of every tile in [-margin, size + margin), row by row (y), then x. */
     ground: { margin: number; tiles: GroundKind[][] };
     districts: readonly string[];
+    /** Small props along the roads, baked into the background (Fase Aset-3, props.ts). */
+    props: GroundProp[];
   };
 }
 
 /** Tiles of ground drawn outside the 24×24 grid (the background reaches past it). */
 const GROUND_MARGIN = 14;
 
-/** Hash of everything in the layout and ground that the background depends on. */
+/** Hash of everything in the layout, ground and props that the background depends on. */
 export function layoutHash(): string {
   const tiles: string[] = [];
   for (let y = 0; y < CITY_LAYOUT.size; y++) for (let x = 0; x < CITY_LAYOUT.size; x++) tiles.push(cityGroundAt(x, y));
   const plots = CITY_PLOTS.map((p) => `${p.id}:${p.tileX},${p.tileY},${p.size},${p.district},${p.hidden ? 1 : 0}`);
-  return createHash('sha256').update(JSON.stringify({ size: CITY_LAYOUT.size, tiles, plots })).digest('hex').slice(0, 16);
+  return createHash('sha256').update(JSON.stringify({ size: CITY_LAYOUT.size, tiles, plots, props: groundProps() })).digest('hex').slice(0, 16);
 }
 
 export function buildRenderSpec(options: { sunElevation?: number } = {}): RenderSpec {
@@ -143,6 +146,7 @@ export function buildRenderSpec(options: { sunElevation?: number } = {}): Render
       plots: CITY_PLOTS.map((p) => ({ id: p.id, type: p.buildingType, x: p.tileX, y: p.tileY, size: p.size, district: p.district, hidden: p.hidden === true })),
       ground: { margin: GROUND_MARGIN, tiles },
       districts: DISTRICTS,
+      props: groundProps(),
     },
   };
 }

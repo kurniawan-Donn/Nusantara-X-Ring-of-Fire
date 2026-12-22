@@ -92,21 +92,28 @@ Sebelum 11F dan rilis v1.1.0, aset kota diproduksi dulu. Setiap fase dimulai den
 1. [x] **Aset-0:** arah visual (`docs/ART_GUIDE.md`), inventaris model, templat prompt ikon 2D, dan **Markas Kaldera** lv1–3 / 4–6 / 7–10 sebagai acuan gaya.
 2. [x] **Aset-1:** bangunan produksi: Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal (× 3 rentang level). Disetujui 2026-12-22; Tambang diubah dari lubang bundar + derek menjadi galian terbuka berundak setelah tinjauan pertama.
 3. [x] **Aset-2:** Gudang, Pondok Penyintas, Pasar Bara, Barak, Rumah Sakit Lapangan (× 3 rentang level), dan perancah (penanda `construction`). Disetujui 2026-12-22; atap tengah Pondok lv7–10 dinaikkan (141 → 160 px) supaya tidak lebih pendek dari lv4–6.
-4. [ ] **Aset-3:** tanah kota (tekstur di dalam tembok) dan ikon 2D (status kota, item, HUD).
+4. [ ] **Aset-3:** dua bagian.
+   - [x] **3a, tanah kota:** tekstur per distrik, jalan, alas plot, properti tepi jalan, dan penghapusan sprite `ground/`. Disetujui 2026-12-22.
+   - [ ] **3b, ikon 2D** (status kota, item, HUD): dibuat dengan Blender dan SVG, bukan gambar AI (keputusan 2026-12-22), dikerjakan di sesi terpisah.
 
 Catatan dari tinjauan Aset-0 (2026-12-22):
 - [x] **Siluet Markas lv4–6 dan lv7–10 mirip** (cincin + menara tumpang). Tidak masalah karena keduanya varian bangunan yang sama, tetapi lembar kontak Aset-1 dan Aset-2 harus memastikan Markas tidak tertukar dengan bangunan lain (§8 ART_GUIDE).
 - [x] **Reruntuhan `ember_market` dan `survivor_lodge` tidak terpakai:** file dan metadatanya dihapus di Aset-2.
 
 Catatan dari tinjauan Aset-1 (2026-12-22):
-- [ ] **Aset-3: bangunan produksi level rendah mengisi sebagian kecil plot** (Tambang dan Kilang lv1–3). Setelah tanah kota diperbaiki, tinjau apakah perlu properti tambahan (tumpukan, pagar, jalan setapak) di sisa plot.
-- [ ] **Train Kit (rel tambang) masih opsi** kalau Tambang lv7–10 terlihat kurang ramai setelah Aset-3; rel dan gerobak sekarang dari primitif.
+- [x] **Aset-3: bangunan produksi level rendah mengisi sebagian kecil plot** (Tambang dan Kilang lv1–3). Ditinjau di 3a dengan kota level 2: plotnya tidak lagi terlihat kosong, jadi tidak perlu properti tambahan.
+- [x] **Train Kit (rel tambang):** tidak diperlukan (ditinjau di 3a); rel dan gerobak tetap dari primitif.
+
+Catatan dari tinjauan Aset-3 bagian 3a (2026-12-22):
+- [ ] **Bintik di tepi distrik Utara:** cek di zoom 1,0. Kalau terlihat kasar, turunkan kontras kerikil dan serpihannya (`tools/render/blender/nx_ground_tex.py`, bagian "North"), lalu render ulang latar.
+- [ ] **Gudang hampir tertutup Markas lv7–10:** pastikan bagian Gudang yang terlihat tetap bisa diklik. Dicek di 11F.
 
 Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, termasuk pengukuran FPS kota dan peta, dikerjakan setelah Aset-3 selesai**, supaya FPS diukur dengan aset final.
 
 ## 11F — Persiapan rilis v1.1.0 (setelah produksi aset kota)
 
 - [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
+- [ ] **Klik Gudang di belakang Markas lv7–10:** bagian Gudang yang terlihat harus tetap membuka panel Gudang, di zoom terjauh, 1,0, dan 1,5 (catatan tinjauan 3a).
 - [ ] **WAJIB sebelum rilis v1.1.0: ukur FPS kota** (tertunda sejak 11C-2, lalu 11D dan 11E, keputusan 2026-12-03), termasuk dengan panel Pasar terbuka dan panel quest terbuka, panel browser terlihat.
 - [x] **Bot run 11E-1 (TIME_SCALE 60, 2026-12-12):** 20 bot baru, `--peaceful`, 60 menit, dunia bersih, HANYA server uji (port 3100), seed `11e3`.
   - Server: 0 error (log level 50: 0, respons 5xx: 0). Penolakan aturan di sisi bot: 25 (`nothing_to_attack` 18, `occupied` 5, `invalid_target` 2).
@@ -231,14 +238,14 @@ Grafis pengganti placeholder. Semua lewat `apps/client/src/assets/manifest.ts`, 
   - ~~Ladang Abu, Tambang Obsidian, Kilang Sulfur, Sumur Geotermal × 3 rentang level~~ selesai di Aset-1 (2026-12-22);
   - reruntuhan khas per bangunan versi mendatang (sekarang satu gambar untuk semua);
   - penanda plot dan ikon status (masih gambar script placeholder).
-- [ ] **Tanah di dalam tembok (script latar):** tanah di dalam tembok masih berupa bidang warna rata per distrik. Perbaiki di `tools/render/blender/nx_ground.py` dengan:
+- [x] **Tanah di dalam tembok (script latar):** selesai di Aset-3 bagian 3a (2026-12-22). Sebelumnya berupa bidang warna rata per distrik. Diperbaiki di `tools/render/blender/nx_ground.py` dengan:
   - variasi tekstur per distrik (abu berbutir, kerikil obsidian, lumut, retakan);
   - peralihan lembut antar distrik, bukan batas petak yang tajam;
   - properti kecil di tepi jalan (batu, tiang, gerobak, semak kering) yang ditempatkan dengan PRNG ber-seed.
   - Area di luar tembok (tanah tandus berbatu) sudah bagus dan bisa jadi acuan gaya.
   - Jaga agar alas plot tetap sejajar (kalibrasi) dan jalan tetap terbaca.
 - [x] **Arahan desain Ladang Abu final** (selesai di Aset-1: lumbung panggung, teras, rumah kaca vulkanik): bentuk yang sesuai lore Nusantara Baru, misalnya lumbung panggung beratap ijuk, terasering tanah abu, atau rumah kaca dari kaca vulkanik. Hindari lumbung dan silo bergaya Barat seperti prototipe 11A-3 (model Quaternius Farm Buildings).
-- [ ] **Hapus sprite `ground/` dari scene kota:** alas plot sudah dibakar ke latar (11A-3), jadi sprite `ground/` hanya menumpuk gambar yang sama. Penghapusannya perubahan kode (`CityScene`), jadi ditunda.
+- [x] **Hapus sprite `ground/` dari scene kota:** selesai di Aset-3 bagian 3a (2026-12-22); tangkapan layar sebelum dan sesudahnya sama.
 - [ ] **Cadangan kanvas 1024 untuk Markas:** kalau Markas final bertingkat di kanvas 512 terasa kurang megah, pakai kanvas 1024×1024 khusus plot 3×3 (ASSET_SPEC §5).
 - [x] **Cara menyimpan aset final** (diputuskan 2026-11-12, Fase 11A-3): Git LFS untuk `apps/client/public/assets/city/**` plus normalisasi lossless dan anggaran ukuran, latar sebagai WebP q90, CI dengan cache LFS, model sumber di luar repo. Detail di `docs/ASSET_PIPELINE.md` §8. Catatan lama: agar riwayat git tidak membengkak, misalnya **Git LFS** untuk `apps/client/public/assets/**` (PNG final bisa beberapa MB per versi) dan file sumber **`.blend` di luar repository utama** (repo aset terpisah atau penyimpanan cloud), dengan script render yang menulis langsung ke folder `public/assets`. Placeholder sekarang ±0,7 MB, masih aman di git biasa. Perhatikan juga CI: `actions/checkout` perlu `lfs: true` kalau LFS dipakai.
 - [ ] **Atlas tekstur kota:** 63 tekstur 512×512 dengan mipmap ≈ 60 MB memori GPU. Kalau aset final bertambah, kemas ke atlas 2048×2048 (padding antar frame agar mipmap tidak bocor).

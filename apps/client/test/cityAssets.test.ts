@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_KEYS, DISTRICTS, FUTURE_BUILDING_KEYS } from '@nusantarax/shared';
+import { BUILDING_KEYS, FUTURE_BUILDING_KEYS } from '@nusantarax/shared';
 import { decodePng, pngInfo } from '@nusantarax/render/png';
 import { alphaBox, borderAlpha, haloShare, type Box } from '@nusantarax/render/measure';
 import { layoutHash } from '@nusantarax/render/spec';
@@ -34,9 +34,8 @@ describe('city assets (Phase 11A-2, docs/ASSET_SPEC.md)', () => {
     }
   });
 
-  it('ruins for every future building, ground for every district, markers and icons for every kind', () => {
+  it('ruins for every future building, markers and icons for every kind', () => {
     for (const key of FUTURE_BUILDING_KEYS) expect(cityAssets.ruins[key]).toBeDefined();
-    for (const d of DISTRICTS) expect(cityAssets.ground[d][2].footprint + cityAssets.ground[d][3].footprint).toBe(5);
     for (const m of MARKER_KINDS) expect(cityAssets.markers[m][3].footprint).toBe(3);
     for (const i of ICON_KINDS) expect(cityAssets.icons[i]).toBeDefined();
   });

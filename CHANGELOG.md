@@ -110,6 +110,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Alat render aset kota untuk pengembang: `npm run render:assets` (Blender), `npm run render:compare`, panduan di `docs/ASSET_PIPELINE.md`, dan kredit model CC0 di `docs/ASSET_CREDITS.md`.
 
 ### Diubah
+- Tanah kota di dalam tembok kini bertekstur: setiap distrik punya ciri sendiri (lempeng batu, kerikil obsidian, tanah retak, lumut, tanah terinjak) dengan batas yang lembut, jalan batu dengan bekas roda, dan benda kecil di tepi jalan seperti gerobak, kayu, peti, dan lentera padam.
 - Gambar baru Markas Kaldera untuk tiga rentang level: kamp darurat dengan menara jaga (lv1–3), benteng tufa dengan menara beratap tumpang ijuk (lv4–6), dan benteng andesit berundak dengan sela bara dan atap kaca obsidian (lv7–10). Gerbang menghadap jalan selatan.
 - Gambar baru bangunan produksi untuk tiga rentang level, menggantikan balok placeholder dan prototipe Ladang Abu lama:
   - Ladang Abu: baris tanaman dengan lumbung panggung beratap ijuk, lalu teras berundak dan rumah kaca kaca vulkanik;

@@ -1,9 +1,7 @@
 import {
   BUILDING_KEYS,
-  DISTRICTS,
   FUTURE_BUILDING_KEYS,
   type BuildingKey,
-  type District,
   type FutureBuildingKey,
   type ResourceKey,
   type TerrainKey,
@@ -122,7 +120,7 @@ const BACKGROUND = { w: 4096, h: 2048, pieceW: 2048, pieceH: 1024 } as const;
 const BACKGROUND_FORMAT: 'png' | 'webp' = (cityArtMeta as { background?: { format?: string } }).background?.format === 'webp' ? 'webp' : 'png';
 
 export const cityAssets = {
-  /** 4096×2048 (2×) in four 2048×1024 pieces; the top corner of tile (0,0) is at `origin` (file px). */
+  /** Ground, roads and the pad under every plot: 4096×2048 (2×) in four 2048×1024 pieces; the top corner of tile (0,0) is at `origin` (file px). */
   background: {
     resolution: 2 as const,
     size: { w: BACKGROUND.w, h: BACKGROUND.h },
@@ -140,10 +138,6 @@ export const cityAssets = {
       ),
     ),
   },
-  /** Ground pad under each plot, per district. */
-  ground: Object.fromEntries(
-    DISTRICTS.map((d) => [d, { 2: sprite(`ground.${d}.2`, `ground/${d}_2x2`, 2), 3: sprite(`ground.${d}.3`, `ground/${d}_3x3`, 3) }]),
-  ) as Record<District, Record<2 | 3, SpriteAsset>>,
   buildings: Object.fromEntries(
     BUILDING_KEYS.map((k) => [
       k,
@@ -218,7 +212,6 @@ export function buildingSprite(key: BuildingKey, level: number): SpriteAsset {
 /** Every city plot sprite as a list (loading, tests, the placeholder script). */
 export function citySprites(): SpriteAsset[] {
   return [
-    ...Object.values(cityAssets.ground).flatMap((g) => [g[2], g[3]]),
     ...Object.values(cityAssets.buildings).flatMap((v) => v.map((x) => x.sprite)),
     ...Object.values(cityAssets.ruins),
     ...Object.values(cityAssets.markers).flatMap((m) => [m[2], m[3]]),

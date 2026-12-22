@@ -1,0 +1,138 @@
+RENCANA FASE ASET-3 — Tanah kota dan ikon 2D
+Disusun 2026-12-22 setelah Aset-2. Status: DISETUJUI 2026-12-22 (K1 dan K2: ya), dengan tambahan §4b.
+Bagian 3a selesai dan disetujui 2026-12-22.
+Bagian 3b di dokumen ini TIDAK berlaku lagi: ikon dibuat dengan Blender dan SVG, bukan gambar AI
+(keputusan 2026-12-22, rencana sendiri di docs/RENCANA_IKON_3B.txt, dikerjakan sesi lain).
+
+==========================================================================
+0. Ringkas
+==========================================================================
+Dua bagian yang tidak saling menunggu, masing-masing dengan titik tinjauan sendiri:
+  3a. Tanah di dalam tembok: tekstur per distrik, peralihan lembut, jalan, properti tepi jalan.
+      Bisa mulai begitu rencana disetujui. TIDAK perlu mengunduh paket apa pun.
+  3b. 18 ikon 2D: kamu membuat gambarnya dari docs/PROMPT_IKON_ASET-3.md, saya memproses dan memasang.
+Tidak ada perubahan plot, angka game, server, atau basis data. Manifest tidak berubah nama atau ukuran.
+Setelah Aset-3 selesai: 11F (FPS dan stabilitas), lalu rilis v1.1.0.
+
+==========================================================================
+1. Bagian 3a — Tanah di dalam tembok
+==========================================================================
+Keadaan sekarang (tools/render/blender/nx_ground.py): tiap petak diberi warna rata per distrik dengan satu
+noise halus, jadi batas distrik berupa garis lurus tajam di tepi petak.
+
+1.1 Tekstur per distrik (prosedural, tanpa gambar tekstur dari luar)
+  Pusat   : tanah padat dengan sisa lempeng batu tufa yang retak.
+  Utara   : abu gelap berkerikil, serpih obsidian ungu kecil.
+  Timur   : tanah merah kecokelatan dengan pola retakan kering. Tanpa bara menyala, supaya tidak
+            tertukar dengan cahaya bangunan lv7–10.
+  Selatan : abu subur dengan bercak lumut tidak beraturan.
+  Barat   : tanah lapang terinjak, kerikil, bekas roda di dekat jalan gerbang.
+  Warna dasar tiap distrik tetap dari palet (ground_*), jadi distrik tetap dikenali. Kontras tekstur dijaga
+  rendah: bangunan, label, dan penanda plot harus tetap lebih menonjol daripada tanahnya.
+
+1.2 Peralihan antar distrik
+  - Petak per distrik diganti satu permukaan dengan bobot distrik per titik: ± 0,75 petak di kiri-kanan
+    batas, tepinya digoyang noise ber-seed supaya tidak lurus.
+  - Jalan memakai peralihan jauh lebih sempit (± 0,15 petak), supaya tetap terbaca di zoom terjauh.
+  - Fondasi tembok dan alas plot TETAP bertepi tajam dan tidak bergeser.
+
+1.3 Jalan
+  Jalan lingkar: tanah padat dengan dua jalur roda. Jalan raya: lempeng batu tidak rata, sedikit lebih terang.
+  Tepinya diberi batu kecil dan kerikil yang jarang.
+
+1.4 Properti kecil di tepi jalan
+  - Isi: batu, kerikil, semak kering, tunggul, tumpukan kayu, peti, tong, gerobak, tiang penunjuk, lentera.
+    Model dari paket yang sudah ada (Nature Kit, Survival Kit, Fantasy Town Kit), warna dari palet.
+  - Jumlah awal ± 60–90, lebih banyak di dekat jalan gerbang dan sesuai distrik.
+  - Penempatan: fungsi murni TypeScript ber-seed (tools/render/src/props.ts) yang diuji, lalu dikirim ke
+    Blender lewat render-spec.json. Aturan yang dikunci test:
+      * tidak di dalam plot (termasuk plot cadangan yang tersembunyi) dan tidak di jalur roda jalan;
+      * PENTING: properti ikut dibakar ke latar, jadi selalu tampil DI BELAKANG sprite bangunan. Gambar
+        properti (dasar sampai puncak) tidak boleh mengenai area plot mana pun, supaya tidak terpotong
+        bangunan di belakangnya. Akibatnya properti di depan plot harus rendah;
+      * paling tinggi 0,7 petak, supaya tidak disangka bangunan yang bisa diklik;
+      * seed yang sama selalu menghasilkan penempatan yang sama.
+  - Pengaturan properti masuk layoutHash, jadi test gagal kalau latar lupa dirender ulang.
+
+1.5 Alas plot (ground/, 10 file)
+  Dirender ulang bersama latar, karena alas memakai bahan distrik yang sama.
+  Usulan: sekalian hapus sprite ground/ dari CityScene (catatan TODO lama). Alasnya sudah ada di latar, jadi
+  sprite itu menggambar hal yang sama dua kali. Hemat 10 tekstur sebelum FPS diukur di 11F. Lihat §4.
+
+1.6 Ukuran dan waktu
+  Latar tetap 4096×2048 dalam 4 potongan WebP q90. Sekarang ± 41 KB per potongan; tekstur akan menaikkannya.
+  Sasaran ≤ 1 MB per potongan (batas test 4 MB). Percobaan dirender di setengah ukuran, ukuran penuh hanya
+  untuk hasil tinjauan.
+
+1.7 Langkah
+  1. props.ts + test, lalu perluas render-spec.json.
+  2. Bahan per distrik dan bobot peralihan di nx_ground.py; percobaan setengah ukuran.
+  3. Properti; percobaan setengah ukuran.
+  4. Render penuh `pads background`, kalibrasi (selisih plot ≤ 1 px seperti sekarang), pasang.
+  5. Test client, tangkapan layar di server uji (salinan database, akun uji), 1280×800: zoom terjauh, 1,0, 1,5,
+     Mode bangun, kota baru lv1 dan kota lv8, sebelum dan sesudah.
+  6. Reprodusibilitas: latar dirender dua kali + render:compare.
+  7. BERHENTI untuk tinjauan. Di sini juga dinilai catatan Aset-1: apakah plot produksi level rendah
+     (Tambang dan Kilang lv1–3) masih terasa kosong, dan apakah Train Kit perlu.
+
+==========================================================================
+2. Bagian 3b — Ikon 2D
+==========================================================================
+18 ikon: item 11, status kota 4, HUD 3. Daftar, prompt lengkap, dan aturan menyimpan:
+  docs/PROMPT_IKON_ASET-3.md
+
+2.1 Yang kamu kerjakan
+  1. Cek syarat layanan AI: hak pakai komersial harus jelas. Catat di SUMBER.txt.
+  2. Buat gambar satu per satu, mulai dari speedup_any sebagai acuan gaya.
+  3. Simpan sebagai PNG 1024×1024 di C:\data\assets-src\ikon-ai\{items,city,hud}\<nama>.png.
+     Boleh dicicil: file yang belum ada tetap memakai placeholder.
+
+2.2 Yang saya kerjakan
+  1. Script `npm run render:icons` (TypeScript di tools/render, tanpa dependensi baru): baca PNG → buang latar
+     magenta bila perlu → potong ke objek → pusatkan → perkecil ke 64×64 → normalisasi → pasang.
+     File dengan nama salah, terlalu kecil, atau tanpa transparansi ditolak dengan pesan yang jelas.
+  2. Lembar kontak ikon pada ukuran tampil sebenarnya (14, 16, 20, 24, 32, 40 px) di atas latar HUD dan tanah
+     kota, termasuk item di dalam bingkai bundar.
+  3. Periksa pasangan rawan: empat jam pasir, Peti Abu vs Peti Bara, Obsidian vs Sulfur,
+     `buildable` (tidak boleh terbaca sebagai palang medis).
+  4. BERHENTI untuk tinjauan: lembar kontak + tangkapan layar inventori, HUD, dan kota.
+  5. Kredit: bagian "Ikon 2D (AI)" di ASSET_CREDITS (layanan, tanggal, syarat, file).
+
+2.3 Temuan yang mengubah templat lama (ICON_PROMPTS.md)
+  - Ikon item dipotong BUNDAR oleh CSS (.item-icon, border-radius 50%), jadi objek yang mengisi 80% kotak akan
+    hilang sudutnya. Prompt baru meminta objek muat di dalam lingkaran.
+  - Ikon HUD tampil 16–20 px, bukan 24 px, jadi garis tepinya ditebalkan.
+  - Setelah ikon disetujui, ICON_PROMPTS.md diperbarui dengan prompt final.
+
+==========================================================================
+3. Risiko
+==========================================================================
+- Tanah terlalu ramai sehingga bangunan gelap beratap ijuk (Gudang, Pondok, Barak) tenggelam. Dicek di zoom
+  terjauh; kalau terjadi, kontras tekstur diturunkan, bukan bangunannya diubah.
+- WebP bisa menghaluskan butiran halus. Dibandingkan dengan PNG asli sebelum dipasang.
+- Gaya ikon dari AI bisa berbeda-beda. Diatasi dengan gambar acuan dan kandidat _a/_b/_c.
+- Sepuluh sorotan plot (empty, locked, buildable, hover, selected) TIDAK termasuk: bentuknya penanda UI datar
+  dan sudah terbaca. Hanya dicek ulang di atas tanah baru.
+
+==========================================================================
+4. Keputusan yang saya minta
+==========================================================================
+  K1. Hapus sprite ground/ dari CityScene di fase ini?
+      Usulan: YA, setelah tangkapan layar sebelum/sesudah terbukti sama.
+  K2. Tinjauan terpisah untuk 3a dan 3b?
+      Usulan: YA, supaya tanah tidak menunggu ikon.
+
+==========================================================================
+4b. Tambahan saat persetujuan (2026-12-22)
+==========================================================================
+  T1. render:icons mengenali latar magenta (#ff00ff) DAN hijau (#00ff00), dan membersihkan sisa warna latar di
+      tepi objek. Hijau dipakai untuk speedup_train, resource_obsidian, chest_ember (benda ungu).
+  T2. Lentera di tepi jalan padam. Cahaya bara tetap khas bangunan lv7-10.
+  T3. Tinjauan 3b juga menampilkan ikon resource_* di bilah sumber daya HUD (pengganti belah ketupat berwarna)
+      sebagai perbandingan. TIDAK diterapkan sebelum dipilih pemilik.
+
+==========================================================================
+5. Setelah kedua bagian disetujui
+==========================================================================
+ART_GUIDE, ASSET_SPEC, ASSET_PIPELINE, ASSET_CREDITS, CHANGELOG, CLAUDE.md, TODO; typecheck, lint, test;
+commit dengan LFS. Push hanya atas persetujuanmu.

@@ -8,8 +8,10 @@ import os
 import random
 
 import bpy
+import numpy as np
 
 import nx
+import nx_ground_tex
 
 # Plot pad: a low stone rim and an inner pad of the district's ground (tiles / BU).
 PAD = {"border": 0.06, "inner": 0.16, "rimHeight": 0.05}
@@ -62,10 +64,73 @@ def add_box(name, x0, y0, x1, y1, z0, z1, material):
     return obj
 
 
-def pad_materials(spec):
+def painted_ground(spec):
+    """The painted ground (nx_ground_tex) as two packed images: linear albedo and height (BU)."""
+    size = spec["layout"]["size"]
+    margin = spec["layout"]["ground"]["margin"]
+    tiles = [row[margin : margin + size] for row in spec["layout"]["ground"]["tiles"][margin : margin + size]]
+    albedo, height = nx_ground_tex.paint(tiles, size, spec["cycles"]["seed"], lambda name: nx.palette_rgb(spec, name))
+    images = []
+    for name, rgb in (("nx_ground_albedo", albedo), ("nx_ground_height", np.repeat(height[..., None] * 10 + 0.5, 3, 2))):
+        h, w = rgb.shape[:2]
+        img = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True, is_data=True)
+        # Blender images start at the bottom row (south); the painted rows start in the north.
+        rgba = np.ones((h, w, 4), dtype=np.float32)
+        rgba[..., :3] = rgb[::-1]
+        img.pixels.foreach_set(rgba.ravel())
+        img.update()
+        images.append(img)
+    return images
+
+
+def painted_material(spec, images, name, flat=None, bump=1.0):
+    """Material showing the painted ground at its world position. `flat` (palette colour, share,
+    brightness) calms it down, for the plot pads."""
+    size = spec["layout"]["size"]
+    mat = bpy.data.materials.new(name)
+    if hasattr(mat, "use_nodes"):
+        mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = 0.95
+    for n in ("Specular IOR Level", "Specular"):
+        if n in bsdf.inputs:
+            bsdf.inputs[n].default_value = 0.1
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (1 / size, 1 / size, 1.0)
+    mapping.inputs["Location"].default_value = (0.0, 1.0, 0.0)
+    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+    texs = []
+    for img in images:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        tex.extension = "EXTEND"
+        nt.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
+        texs.append(tex)
+    color = texs[0].outputs["Color"]
+    if flat:
+        name_, share, bright = flat
+        blend = nt.nodes.new("ShaderNodeMixRGB")
+        blend.inputs["Fac"].default_value = share
+        blend.inputs["Color2"].default_value = (*(min(1.0, c * bright) for c in nx.palette_rgb(spec, name_)), 1.0)
+        nt.links.new(color, blend.inputs["Color1"])
+        color = blend.outputs["Color"]
+    nt.links.new(color, bsdf.inputs["Base Color"])
+    if bump:
+        b = nt.nodes.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value = bump
+        b.inputs["Distance"].default_value = 0.1  # the height image stores BU × 10
+        nt.links.new(texs[1].outputs["Color"], b.inputs["Height"])
+        nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def pad_materials(spec, images):
     mats = {"rim": ground_material(spec, "stone_dark", "nx_pad_rim", 0.06, 6.0)}
     for d in spec["layout"]["districts"]:
-        mats[d] = ground_material(spec, spec["districtColor"][d], f"nx_pad_{d}", 0.12, 4.0)
+        # Levelled and swept: the district's ground, calmer and a little lighter.
+        mats[d] = painted_material(spec, images, f"nx_pad_{d}", (spec["districtColor"][d], 0.6, 1.12), 0.5)
     return mats
 
 
@@ -78,50 +143,22 @@ def add_pad(x, y, size, district, mats):
     add_box(f"pad_{x}_{y}", x + i, y + i, x + size - i, y + size - i, 0.0, h + 0.004, mats[district])
 
 
-def ground_color(spec, kind):
-    if kind in spec["districtColor"]:
-        return spec["districtColor"][kind]
-    return {"outside": "outside", "wall": "wall", "ring_road": "road", "avenue": "avenue"}[kind]
-
-
-def job_background(spec, out, src):
+def job_background(spec, out, src, preview=False):
     """The whole background (4096×2048 at 2×) in ONE render: ground per district, roads, the wall
     foundation ring (Tembok v1.3), a pad on every visible plot, rocks outside the wall. No buildings.
     Fogged at the edges and cut into pieces by tools/render (main.ts)."""
     scene = nx.reset_scene()
     bg = spec["camera"]["background"]
-    nx.setup_render(spec, scene, bg["width"], bg["height"], samples=spec["cycles"]["backgroundSamples"], transparent=False)
+    nx.setup_render(spec, scene, bg["width"], bg["height"], samples=16 if preview else spec["cycles"]["backgroundSamples"], transparent=False)
+    if preview:
+        scene.render.resolution_percentage = 50
     size = spec["layout"]["size"]
     nx.add_camera(spec, scene, nx.tile_to_world(size / 2, size / 2), bg["orthoScale"])
     nx.add_lights(spec, scene)
-    mats = {}
-
-    def mat(kind):
-        if kind not in mats:
-            mats[kind] = ground_material(spec, ground_color(spec, kind), f"nx_ground_{kind}")
-        return mats[kind]
-
     # Barren ash outside the city: one large slab under the whole frame.
-    add_box("outside", -60, -60, size + 60, size + 60, -0.05, 0.0, mat("outside"))
-    margin = spec["layout"]["ground"]["margin"]
-    by_kind = {}
-    for row_i, row in enumerate(spec["layout"]["ground"]["tiles"]):
-        for col_i, kind in enumerate(row):
-            if kind != "outside":
-                by_kind.setdefault(kind, []).append((col_i - margin, row_i - margin))
-    for kind, cells in sorted(by_kind.items()):
-        mesh = bpy.data.meshes.new(f"ground_{kind}")
-        verts = []
-        faces = []
-        for x, y in cells:
-            n = len(verts)
-            verts += [(x, -y, 0.001), (x + 1, -y, 0.001), (x + 1, -y - 1, 0.001), (x, -y - 1, 0.001)]
-            faces.append((n, n + 3, n + 2, n + 1))
-        mesh.from_pydata(verts, [], faces)
-        mesh.update()
-        obj = bpy.data.objects.new(f"ground_{kind}", mesh)
-        obj.data.materials.append(mat(kind))
-        scene.collection.objects.link(obj)
+    add_box("outside", -60, -60, size + 60, size + 60, -0.05, 0.0, ground_material(spec, "outside", "nx_ground_outside"))
+    images = painted_ground(spec)
+    nx.add_plane("city_ground", nx.tile_rect_corners(0, 0, size, size), painted_material(spec, images, "nx_painted"), z=0.001)
     # Wall foundation (Tembok v1.3): a low dark curb over the wall ring.
     curb = ground_material(spec, "wall", "nx_wall_curb", 0.1, 5.0)
     h = 0.14
@@ -129,11 +166,12 @@ def job_background(spec, out, src):
     add_box("wall_s", 0, size - 1, size, size, 0.0, h, curb)
     add_box("wall_w", 0, 1, 1, size - 1, 0.0, h, curb)
     add_box("wall_e", size - 1, 1, size, size - 1, 0.0, h, curb)
-    pads = pad_materials(spec)
+    pads = pad_materials(spec, images)
     for p in spec["layout"]["plots"]:
         if not p["hidden"]:
             add_pad(p["x"], p["y"], p["size"], p["district"], pads)
     scatter_rocks(spec, scene, src, size)
+    add_props(spec, src)
     nx.render_to(scene, os.path.join(out, "background.png"))
 
 
@@ -173,19 +211,20 @@ def scatter_rocks(spec, scene, src, size):
     nx.log(f"background: {placed} rocks outside the wall")
 
 
-def job_pads(spec, out):
-    """Ground pad sprites (ground/<district>_<n>x<n>): the background's pad alone, same material and light."""
-    for d in spec["layout"]["districts"]:
-        for size in (2, 3):
-            scene = nx.reset_scene()
-            nx._MATERIALS.clear()
-            cam = spec["camera"]["sprite"]
-            nx.setup_render(spec, scene, cam["size"], cam["size"])
-            nx.add_camera(spec, scene, nx.tile_to_world(0, 0), cam["orthoScale"], cam["shiftY"])
-            nx.add_lights(spec, scene)
-            half = size / 2
-            add_pad(-half, -half, size, d, pad_materials(spec))
-            nx.render_to(scene, os.path.join(out, f"{d}_{size}x{size}.png"))
+def add_props(spec, src):
+    """Small props along the roads, placed by tools/render/src/props.ts. The test there relies on the
+    radius per kind, so a model larger than it says stops the render."""
+    for n, p in enumerate(spec["layout"]["props"]):
+        imported = nx.import_model(os.path.join(src, "kenney", *p["model"].split("/")))
+        root = nx.group(imported, f"prop_{n}")
+        nx.recolor(spec, imported, {}, p["color"])
+        nx.place(root, imported, (p["x"], p["y"]), p["rot"], height=p["height"])
+        # Mesh vertices, not bound boxes: a turned box says more than the model covers.
+        cx, cy = p["x"], -p["y"]
+        far = max((((o.matrix_world @ v.co).x - cx) ** 2 + ((o.matrix_world @ v.co).y - cy) ** 2) ** 0.5 for o in imported if o.type == "MESH" for v in o.data.vertices)
+        if far > p["radius"] + 0.02:
+            raise SystemExit(f"Error: prop {p['kind']} reaches {far:.2f} BU, props.ts says {p['radius']}")
+    nx.log(f"background: {len(spec['layout']['props'])} props along the roads")
 
 
 def _standard_view(scene):

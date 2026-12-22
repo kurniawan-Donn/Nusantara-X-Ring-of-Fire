@@ -46,7 +46,6 @@ interface PlotObjects {
   bounds: Rect;
   polygon: Point[];
   container: Phaser.GameObjects.Container;
-  ground: Phaser.GameObjects.Image;
   marker: Phaser.GameObjects.Image;
   highlight: Phaser.GameObjects.Image;
   pulse: Phaser.GameObjects.Image;
@@ -62,7 +61,7 @@ interface PlotObjects {
 }
 
 /**
- * City view (Phase 11A-2): 24×24 background, one container per plot (ground pad, status marker,
+ * City view (Phase 11A-2): 24×24 background (plot pads included), one container per plot (status marker,
  * hover/selected ring, building or ruin, scaffolding) sorted back to front by the anchor's y, and
  * labels on top. Labels are Phaser texts rendered at devicePixelRatio and scaled by 1 / zoom, so
  * they keep their screen size; they are re-rendered only when their text changes. Drag pans,
@@ -311,13 +310,12 @@ export class CityScene extends Phaser.Scene {
     const center = plotCenter(view);
     // Every image is placed with its asset's anchor on the container origin (the plot centre).
     const image = (asset: SpriteAsset) => place(this.add.image(0, 0, asset.key), asset);
-    const ground = image(ASSETS.ground[view.district][view.size]);
     const marker = image(ASSETS.markers.empty[view.size]).setVisible(false);
     const highlight = image(ASSETS.markers.hover[view.size]).setVisible(false);
     const pulse = image(ASSETS.markers.selected[view.size]).setVisible(false);
     const sprite = image(ASSETS.markers.empty[view.size]).setVisible(false);
     const overlay = image(ASSETS.markers.construction[view.size]).setVisible(false);
-    const container = this.add.container(center.x, center.y, [ground, marker, highlight, pulse, sprite, overlay]).setDepth(plotDepth(center, DEPTH.plots));
+    const container = this.add.container(center.x, center.y, [marker, highlight, pulse, sprite, overlay]).setDepth(plotDepth(center, DEPTH.plots));
     const label = this.add
       .text(center.x, center.y, '', {
         fontFamily: LABEL.fontFamily,
@@ -338,7 +336,6 @@ export class CityScene extends Phaser.Scene {
       polygon: plotHitPolygon(view, 0),
       height: (view.size * CITY_TILE.h) / 2,
       container,
-      ground,
       marker,
       highlight,
       pulse,

@@ -28,7 +28,7 @@ Dokumen acuan untuk semua gambar kota (Fase 11A-2) dan untuk script render Blend
 | Mipmap | Semua tekstur kota memakai mipmap trilinear dan wrap `CLAMP_TO_EDGE`, diaktifkan per tekstur di `BootScene`. Phaser 4 hanya membuat mipmap untuk tekstur yang **lebar dan tingginya pangkat dua**, jadi semua kanvas berukuran pangkat dua. |
 | Koordinat Blender | Kolom petak (x) = +X Blender, baris petak (y) = −Y Blender, atas = +Z. Titik petak (x, y) = Blender (x, −y, 0). Diverifikasi render kalibrasi dengan selisih ±1 px. |
 
-## 2. Sprite plot (bangunan, reruntuhan, penanda, alas tanah)
+## 2. Sprite plot (bangunan, reruntuhan, penanda)
 
 Plot 2×2 dan 3×3 memakai **kanvas dan jangkar yang sama**:
 
@@ -45,16 +45,13 @@ Plot 2×2 dan 3×3 memakai **kanvas dan jangkar yang sama**:
 - **`height`** = jarak dari jangkar ke puncak gambar yang terlihat (alpha > 6 %), dalam px 2×. Label diletakkan tepat di atasnya dan area klik naik setinggi itu. Angka ini **diukur otomatis** dari file dan disimpan di `city-art.meta.json`, jadi tidak ada angka tinggi yang diisi manual.
 - **Varian level:** setiap bangunan punya satu gambar per rentang level (`LEVEL_BANDS`: 1–3, 4–6, 7–10). Rentang lain bisa ditambah di manifest, asal tetap menutup level 1–10 tanpa celah.
 - **Reruntuhan** (bangunan versi mendatang) memakai kanvas dan jangkar plot 2×2.
-- **Penanda plot** (`markers/`) digambar di atas alas, di bawah bangunan:
+- **Penanda plot** (`markers/`) digambar di atas latar, di bawah bangunan:
   - `empty`: kosong, siap dibangun;
   - `locked`: terkunci Markas;
   - `buildable`: sorotan mode bangun;
   - `hover`, `selected`: cincin;
   - `construction`: perancah, digambar **di depan** bangunan.
-- **Alas tanah** (`ground/`): satu per distrik (`center`, `north`, `east`, `south`, `west`) dan per ukuran.
-  - Alas yang sama juga **dibakar ke latar** di setiap plot yang terlihat.
-  - Sprite `ground/` dirender dengan material dan kamera yang sama, jadi tumpukan sprite di atas latar tidak menimbulkan perbedaan yang terlihat.
-  - Rencana menghapus sprite `ground/` dari scene dicatat di TODO.
+- **Alas tanah** bukan sprite. Alas setiap plot yang terlihat **dibakar ke latar** (§4). Sprite `ground/` dihapus di Aset-3 karena hanya menumpuk gambar yang sama.
 
 ## 3. Ikon status
 
@@ -75,7 +72,7 @@ Ikon dipakai di label dan lencana. **Jangan memakai emoji**, karena tampilannya 
 | Format | Latar opaque, jadi hasil render disimpan sebagai **WebP q90** (`@2x.webp`; dicatat di `background.format` metadata). Placeholder tetap PNG. |
 | Titik asal | Pojok atas petak (0,0) di **(1024, 128) (1×) / (2048, 256) (2×)** dari pojok kiri atas latar |
 | Dunia kota | x −1024…1024, y −128…896 (px 1×). Grid 24×24 ada di x ±768 dan y 0…768. Kamera dibatasi tepi latar. |
-| Isi | Diambil dari `CITY_GROUND` (`packages/shared/src/config/cityLayout.ts`): tanah per distrik, fondasi Tembok rendah (cincin petak 0 dan 23), jalan keliling (1 dan 22), jalan utara-selatan (kolom 10–13), jalan gerbang barat (baris 10–12), alas di setiap plot yang terlihat, dan tanah tandus berbatu di luar tembok. Tidak ada bangunan, dan tidak ada plot di atas jalan (`validateCityGround`). |
+| Isi | Diambil dari `CITY_GROUND` (`packages/shared/src/config/cityLayout.ts`): tanah per distrik, fondasi Tembok rendah (cincin petak 0 dan 23), jalan keliling (1 dan 22), jalan utara-selatan (kolom 10–13), jalan gerbang barat (baris 10–12), alas di setiap plot yang terlihat, properti kecil di tepi jalan (`tools/render/src/props.ts`, tinggi ≤ 0,7 BU, tidak menyala), dan tanah tandus berbatu di luar tembok. Tidak ada bangunan, dan tidak ada plot di atas jalan (`validateCityGround`). |
 | Tepi | **Kabut abu yang disengaja**: 420 px terluar (2×) memudar ke warna kanvas `#15130f` dengan garis kabut bergelombang (`tools/render/src/fog.ts`). |
 | Zoom minimum | Dinamis (`minZoomFor` di `game/cityCamera.ts`): area yang terlihat tidak pernah lebih lebar atau lebih tinggi dari latar (2048×1024 px 1×). Di layar kecil batasnya tetap 0,6; di 1280×800 menjadi 0,78. **Latar tidak diperbesar.** |
 
@@ -165,7 +162,6 @@ Garis grid **tidak** digambar di latar. Garis grid digambar scene dan hanya munc
 | Bangunan | `buildings/<kunci>_lv<min>-<max>@2x.png` (misalnya `ash_farm_lv7-10@2x.png`) |
 | Reruntuhan | `ruins/<kunci>@2x.png` |
 | Penanda | `markers/<jenis>_<2x2\|3x3>@2x.png` |
-| Alas tanah | `ground/<distrik>_<2x2\|3x3>@2x.png` |
 | Ikon | `icons/<jenis>@2x.png` |
 | Latar | `background/bg_<kolom>_<baris>@2x.webp` (placeholder: `.png`) |
 

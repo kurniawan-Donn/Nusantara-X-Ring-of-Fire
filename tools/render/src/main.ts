@@ -13,9 +13,11 @@ import { validateRecipe } from './recipe';
 import { BLENDER_VERSION, buildRenderSpec, layoutHash } from './spec';
 
 /**
- * npm run render:assets -- [jobs…] [--sun-elevation 45] [--install] [--tag name]
+ * npm run render:assets -- [jobs…] [--sun-elevation 45] [--install] [--tag name] [--preview]
  *
- * jobs: `calibrate`, `inspect:<recipe>`, or recipe names from tools/render/recipes (default: all
+ * `--preview` renders the background at half size with few samples, to look at only.
+ *
+ * jobs: `calibrate`, `background`, `inspect:<recipe>`, or recipe names from tools/render/recipes (default: all
  * recipes). Raw Blender output goes to build/render/raw/<tag>/<job>, normalized files to
  * build/render/out/<tag>/; `--install` also copies sprites into apps/client/public/assets/city and
  * writes their metadata to apps/client/src/assets/city-art.meta.json.
@@ -177,39 +179,20 @@ function writeMeta(update: (meta: ReturnType<typeof readMeta>) => void): void {
   writeFileSync(META_FILE, `${JSON.stringify(all, null, 2)}\n`);
 }
 
-/** Ground pad sprites (ground/<district>_<n>x<n>): the background's pads alone. */
-function renderPads(rawRoot: string, outRoot: string, specFile: string, install: boolean): void {
-  const raw = join(rawRoot, 'pads');
-  blender('pads', raw, specFile);
-  const info = JSON.parse(readFileSync(join(raw, 'info.json'), 'utf8')) as { blender: string };
-  for (const asset of citySprites().filter((s) => s.key.startsWith('cityart.ground.'))) {
-    const [, , district, n] = asset.key.split('.');
-    const img = decodePng(readFileSync(join(raw, `${district}_${n}x${n}.png`)));
-    cutAlpha(img, SHADOW_NOISE_ALPHA);
-    const meta = { ...measureSprite(img, asset.anchor), source: `pads (Blender ${info.blender})` };
-    const rel = asset.url.replace(/^\/assets\/city\//, '');
-    const out = join(outRoot, rel);
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, encodePng(img));
-    writeFileSync(`${out}.meta.json`, `${JSON.stringify(meta, null, 2)}\n`);
-    if (install) {
-      copyFileSync(out, join(PUBLIC, asset.url));
-      writeMeta((all) => (all.sprites[asset.key] = meta));
-    }
-  }
-  console.log(`[render] pads: ${citySprites().filter((s) => s.key.startsWith('cityart.ground.')).length} ground sprites${install ? ' installed' : ''}`);
-}
-
 /**
  * Background: one render of the whole 4096×2048, edge fog, cut into the manifest's pieces (PNG,
  * normalized), then WebP pieces made from those PNGs. Reports sizes of PNG / WebP lossy / WebP
  * lossless and the seam steps before and after the lossy encoding.
  */
-function renderBackground(rawRoot: string, outRoot: string, specFile: string, install: boolean): void {
+function renderBackground(rawRoot: string, outRoot: string, specFile: string, install: boolean, preview: boolean): void {
   const src = process.env.NX_ASSETS_SRC;
   if (!src || !existsSync(src)) fail('NX_ASSETS_SRC is not set or does not exist.');
   const raw = join(rawRoot, 'background');
-  blender('background', raw, specFile, ['--src', src]);
+  blender('background', raw, specFile, ['--src', src, '--preview', preview ? '1' : '0']);
+  if (preview) {
+    console.log(`[render] preview (half size, few samples): ${join(raw, 'background.png')}`);
+    return;
+  }
   const info = JSON.parse(readFileSync(join(raw, 'info.json'), 'utf8')) as { blender: string };
   const whole = decodePng(readFileSync(join(raw, 'background.png')));
   const { size } = cityAssets.background;
@@ -235,6 +218,8 @@ function renderBackground(rawRoot: string, outRoot: string, specFile: string, in
   const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
   const total = (files: string[]) => files.reduce((s, f) => s + bytes(f), 0);
   const report = {
+    blender: info.blender,
+    layoutHash: layoutHash(),
     png: total(pngs),
     webp: total(webps),
     webpLossless: total(pieces.map((p) => join(dir, 'webp-lossless', `${p.name}.webp`))),
@@ -264,18 +249,25 @@ function renderBackground(rawRoot: string, outRoot: string, specFile: string, in
   console.log(`[render] background: PNG ${kb(report.png)}, WebP q${report.quality} ${kb(report.webp)}, WebP lossless ${kb(report.webpLossless)}`);
   for (const [k, v] of Object.entries(report.pieces)) console.log(`  ${k}: PNG ${kb(v.png)}, WebP ${kb(v.webp)}, error mean ${v.meanError} max ${v.maxError}`);
   for (const [k, v] of Object.entries(report.seams)) console.log(`  seam ${k}: step PNG ${v.png}, WebP ${v.webp} (next to it ${v.around})`);
-  if (install) {
-    for (const p of pieces) {
-      const target = join(PUBLIC, cityAssets.background.pieces.find((q) => q === p.piece)!.url.replace(/\.(png|webp)$/, '.webp'));
-      copyFileSync(join(dir, 'webp', `${p.name}.webp`), target);
-      const oldPng = target.replace(/\.webp$/, '.png');
-      if (existsSync(oldPng)) rmSync(oldPng);
-    }
-    writeMeta((all) => {
-      all.background = { format: 'webp', quality: BACKGROUND_WEBP_QUALITY, layoutHash: layoutHash(), source: `background (Blender ${info.blender})`, bytes: report.webp };
-    });
-    console.log('[render] background installed (WebP)');
+  if (install) installBackground(outRoot);
+}
+
+/** Copies the background of `out/<tag>` into the client; refuses art of another layout. */
+function installBackground(outRoot: string): void {
+  const dir = join(outRoot, 'background');
+  if (!existsSync(join(dir, 'report.json'))) fail(`no finished background in ${outRoot}`);
+  const report = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as { blender: string; layoutHash: string; webp: number };
+  if (report.layoutHash !== layoutHash()) fail(`the background in ${outRoot} was rendered for another city layout; render it again`);
+  for (const p of cityAssets.background.pieces) {
+    const target = join(PUBLIC, p.url.replace(/\.(png|webp)$/, '.webp'));
+    copyFileSync(join(dir, 'webp', basename(target)), target);
+    const oldPng = target.replace(/\.webp$/, '.png');
+    if (existsSync(oldPng)) rmSync(oldPng);
   }
+  writeMeta((all) => {
+    all.background = { format: 'webp', quality: BACKGROUND_WEBP_QUALITY, layoutHash: report.layoutHash, source: `background (Blender ${report.blender})`, bytes: report.webp };
+  });
+  console.log(`[render] background installed (WebP) from ${outRoot}`);
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -302,12 +294,12 @@ function main(): void {
   writeFileSync(specFile, JSON.stringify(spec));
   const rawRoot = join(BUILD, 'raw', tag);
   const outRoot = join(BUILD, 'out', tag);
-  const todo = jobs.length ? jobs : [...recipeNames(), 'pads', 'background'];
+  const todo = jobs.length ? jobs : [...recipeNames(), 'background'];
   let ok = true;
   for (const job of todo) {
     if (job === 'calibrate') ok = calibrate(rawRoot, specFile) && ok;
-    else if (job === 'background') renderBackground(rawRoot, outRoot, specFile, install);
-    else if (job === 'pads') renderPads(rawRoot, outRoot, specFile, install);
+    else if (job === 'background' && installOnly) installBackground(outRoot);
+    else if (job === 'background') renderBackground(rawRoot, outRoot, specFile, install, argv.includes('--preview'));
     else if (job.startsWith('inspect:')) {
       const name = job.slice('inspect:'.length);
       checkRecipe(name, JSON.parse(readFileSync(join(RECIPES, `${name}.json`), 'utf8')) as Recipe);
