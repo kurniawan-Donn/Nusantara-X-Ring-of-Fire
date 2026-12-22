@@ -1,0 +1,221 @@
+RENCANA FASE 11F — Penutup dan rilis v1.1.0
+=====================================================================
+Status: DISETUJUI 2026-12-22 (titik 1), K1–K6 seperti usulan. Saat ditulis: belum ada kode yang diubah dan belum ada server yang
+dijalankan.
+Dasar: brief 11F + perubahan (Chrome dan sesi bermain dikerjakan Claude), CLAUDE.md, KONTEKS_PROYEK,
+TODO § 11F, BALANCING_REPORT, RELEASE, CHANGELOG, dan pembacaan kode terkait.
+
+Titik berhenti: (1) rencana ini; (2) setelah bagian A; (3) hasil ukur B, C, D dan usulan angka;
+(4) laporan bermain G + ringkasan rilis, sebelum `npm run release`.
+Urutan: A → [2] → B, C, D → [3] → angka yang disetujui → G → E → [4] → F.
+(E sesudah G supaya GDD, CHANGELOG, dan TODO memuat perbaikan dari sesi bermain.)
+
+
+0. KEADAAN AWAL DAN TEMUAN DARI KODE
+---------------------------------------------------------------------
+Git: main = origin/main = 674b0aa, bersih. Satu tag: v1.0.0.
+"Terukur" = angka yang sudah ada; "dugaan" = dari membaca kode, dibuktikan dulu sebelum diperbaiki.
+
+T1. Server macet: jumlah kejadian letusan menumpuk (hitungan dari kode + angka tick lama).
+    Satu siklus letusan per jam game berisi 14 kejadian (peringatan, mulai, 10 tick korban, akhir,
+    Material hilang). Di TIME_SCALE 10:
+      mati 10 hari = 2.400 siklus = ±33.600 kejadian;  mati 30 hari = 7.200 siklus = ±100.800.
+    `catchUpMarches` memprosesnya satu per satu, paling banyak 10.000 per tick, dalam SATU transaksi.
+    Tick 61–91 detik yang tercatat = ±6–9 ms per kejadian. Tanpa perbaikan, 30 hari perlu ±11 tick
+    seperti itu, jadi kira-kira 11–15 menit (perkiraan, dan Blender sedang merender saat diukur).
+    Hampir semua kejadian itu tidak berakibat apa-apa: dev.db hanya punya 1 march. (Dibaca read-only.)
+    Yang juga diperiksa: batas waktu transaksi bawaan Prisma 5 detik. Transaksi 60 detik bisa saja
+    dibatalkan lalu diulang; log uji akan memastikan.
+T2. Kotak hijau: efek pergantian tampilan di `PhaserGame.tsx` juga jalan saat pertama dipasang. Kalau
+    game sudah boot, ia memulai scene Kota sementara `BootScene` masih mengunduh (dugaan kuat).
+    Kode ini sama di build produksi.
+T3. Gudang: area klik Markas adalah segi enam selebar tapak 3×3 setinggi gambar (lv7–10: 151 px dunia).
+    Bentuk meru jauh lebih ramping, jadi piksel kosong di sampingnya tetap menangkap klik Gudang.
+T4. Bot gatherer: Sumur Geotermal ada di urutan TERAKHIR `UPGRADE_PRIORITY.gatherer`, dan pilihan pertama
+    yang terjangkau selalu menang. Upgrade yang lebih depan terus memakai slot dan sumber daya (dugaan).
+    Geotermal dibutuhkan bangunan produksi mulai lv5, jadi ini juga bisa menahan kemajuannya.
+T5. Rasio raider : gatherer SUDAH di luar sasaran 0,8–1,2 menurut laporan 11D (nilai Pasar Sedang):
+    1,38 (Lombok) / 0,62 (Sumbawa) / 0,64 (Kaldera). Menurut unit: 1,32 / 1,42 / 1,42. Kedua ukuran
+    berlawanan arah, jadi ukurannya perlu ditetapkan (K4), dan usulan angka di titik 3 kemungkinan ada.
+T6. Cookie sesi tidak dipisahkan menurut port. Login akun uji di localhost:<port lain> AKAN menimpa sesi
+    dony di localhost:5173. Solusi: server uji dibuka lewat http://127.0.0.1:<port>, yang cookienya
+    terpisah dari localhost (lihat bagian Chrome).
+T7. `tickPhases` hanya punya march (termasuk kabut dan letusan), respawn, dan kota. Evaluasi quest berjalan
+    di luar tick. Jadi pengukuran per fase butuh pemecahan metrik lebih dulu.
+
+
+ATURAN KESELAMATAN
+---------------------------------------------------------------------
+- dev.db asli tidak dipakai server sama sekali selama 11F, juga sesudah A1. Yang dibaca: salinan
+  (dibuat lewat backup SQLite, read-only terhadap aslinya). Kalau ternyata perlu dev.db asli: cadangan
+  dulu, lalu minta izin.
+- Semua server uji: port 3100/5180, `DATABASE_URL` eksplisit ke scratchpad. Sebelum start, jalur database
+  dicetak dan dicek bukan dev.db.
+- Akun dony tidak pernah login, diubah, atau dijadikan target. dev.db salinan memuat dony, jadi hanya
+  dipakai untuk uji start (A1), tidak untuk bermain.
+- Pengukuran (B, D4) hanya dengan server uji berjalan: tanpa Blender, test, atau build bersamaan.
+- Commit lokal per butir (K6). Tidak ada push, tag, atau rilis tanpa persetujuan.
+
+
+A. PERBAIKAN PRIORITAS  → titik berhenti 2
+---------------------------------------------------------------------
+A1. Server macet saat start
+  Reproduksi: salinan dev.db; `Eruption` dan waktu tersimpan digeser mundur supaya seolah mati 10 dan
+  30 hari. Skrip kecil mengukur: jumlah kejadian, waktu per jenis kejadian, waktu sampai /health menjawab.
+  Perbaikan, berurutan; langkah berikutnya hanya kalau pengukuran masih memerlukannya:
+    a. Lompati siklus yang tidak berakibat. Siklus yang sudah lewat SELURUHNYA, tanpa march yang jatuh
+       tempo atau berada di area selama siklus itu, tidak diproses per kejadian. Jadwal berikutnya
+       dihitung dengan rumus yang sama (termasuk pembulatannya). Material siklus itu muncul lalu hilang,
+       jadi tidak perlu dibuat. Yang TETAP disimpan: jendela letusan yang masih dibaca kota di dalam
+       radius (produksi −50%) dan pengumpul di radius (jeda kumpul).
+    b. Siklus yang berakibat (misalnya garnisun di Kaldera Tambora) tetap lewat jalur lama yang tepat.
+    c. Bagi pekerjaan: satu transaksi per potongan kecil, lalu beri giliran ke proses lain.
+    d. Saat start, kejar dulu sampai selesai SEBELUM server menerima permintaan, dengan log kemajuan.
+       Jadi tidak ada pemain yang melihat dunia setengah jadi.
+  Sasaran: siap ≤ 30 detik setelah mati 30 hari di TIME_SCALE 10. Diuji juga dengan kasus berat: 20 kota,
+  garnisun di Tambora, march dan antrean tertunda.
+  Test (Vitest): cara lama dan baru dijalankan dari keadaan yang sama, lalu seluruh isi dunia dibandingkan.
+    Kasus: tanpa march; kota di dalam radius; pengumpul di radius; garnisun di Tambora; march pulang di
+    tengah periode; TIME_SCALE 1, 10, dan 60.
+    Satu perkecualian yang diharapkan: posisi Material yang masih hidup dipilih acak, jadi yang
+    dibandingkan jumlah, level, dan isinya.
+A2. Kotak hijau
+  - Pergantian scene menunggu `BootScene` selesai; selama itu hanya scene tujuan yang dicatat.
+  - Layar memuat: latar gelap, nama game, dan bilah kemajuan; teks lewat i18n id/en. Kalau berkas gagal
+    dimuat: pesan dan tombol coba lagi, bukan kotak hijau.
+  - Uji: build dev dan produksi, jaringan dilambatkan, pindah Kota ↔ Peta saat masih memuat.
+A3. Klik Gudang
+  - Klik ditentukan oleh piksel gambar yang terlihat (alpha, tanpa bayangan), dari bangunan terdepan ke
+    belakang; kalau tidak kena gambar apa pun, pakai belah ketupat tapak. Berlaku untuk semua bangunan,
+    juga hover.
+  - Test: fungsi murni dengan alpha asli PNG: titik Gudang yang terlihat → Gudang, titik di badan Markas →
+    Markas, ketiga varian Markas × ketiga varian Gudang. Uji klik di game pada zoom terjauh, 1,0, dan 1,5.
+A4. Bintik tepi distrik Utara
+  - Tangkapan layar zoom 1,0 dulu. Kalau kasar: turunkan kontras di `nx_ground_tex.py`, pratinjau
+    (±2,5 menit), lalu render penuh (±10 menit). `layoutHash` tidak berubah. Kalau tidak kasar, dibiarkan.
+
+
+B. PERFORMA
+---------------------------------------------------------------------
+B1. Tick scheduler
+  - Pecah metrik (hanya build dev): march, kabut, letusan, notifikasi, respawn, kota, dan quest. Quest
+    dicatat terpisah karena berjalan di luar tick, tetapi berebut proses yang sama.
+  - Tick > 200 ms dicatat lengkap dengan rincian fasenya, supaya puncak bisa dijelaskan.
+  - Ukur awal: 20 bot, TIME_SCALE 60, dunia bersih, 45 menit (puncak 588 ms muncul pada run 45 menit).
+  - Perbaiki fase yang terbukti lambat, lalu ukur ulang. Bukti akhir = uji 2 jam di D4.
+  - Sasaran: tick TERLAMA < 200 ms. Laporkan juga p50, p95, p99, dan jumlah tick lambat.
+B2. FPS kota di Chrome (cara kerja di bagian CHROME)
+  - Kota penuh lv10 dengan aset final. Tiga kondisi: tanpa panel, panel Pasar, panel quest.
+  - Tiap kondisi 3 putaran × 10 detik geser dan zoom; dicatat rata-rata, 1% terendah, dan frame terlama.
+  - Utama: build produksi (yang dirilis). Tambahan: build dev, karena angka ±60 FPS 11B-2 diukur di dev.
+  - Satu putaran peta dunia untuk butir TODO yang tertunda.
+B3. Muat pertama
+  - Build produksi, cache kosong: ukuran unduhan (terkompresi dan tidak), jumlah permintaan, waktu sampai
+    kota tampil; di jaringan lokal dan simulasi 10 Mbps.
+  - Perkiraan sekarang: gambar 2,0 MB + JS 2,4 MB (dist 26 November) sebelum kompresi. Diukur dan
+    dilaporkan; pengecilan hanya diusulkan.
+
+
+C. STABILITAS TEST
+---------------------------------------------------------------------
+- Ukur waktu tiap test, sendiri dan bersamaan, untuk melihat mana yang berat sendiri dan mana yang hanya
+  kekurangan CPU.
+- Dugaan yang diuji: (a) test balance menjalankan simulasi yang sama berulang dan memang hampir 5 detik;
+  (b) tiap suite memakai semua inti (8), jadi beberapa suite sekaligus berebut; (c) test server menunggu
+  tulis disk; (d) metadata sprite mendekode semua PNG dalam satu test.
+- Arah perbaikan: simulasi bersama dihitung sekali di persiapan, database test tanpa sinkron disk, sprite
+  dipecah per bangunan, pekerja dibatasi. Batas waktu tidak dinaikkan sebagai pengganti perbaikan.
+- Bukti: `npm test` penuh lulus 5 kali berturut-turut, DAN 5 kali saat semua suite berjalan bersamaan
+  (kondisi yang dulu gagal). Satu kegagalan = hitungan mulai dari nol.
+
+
+D. BALANCING AKHIR  → titik berhenti 3
+---------------------------------------------------------------------
+D1. Simulasi gabungan: semua sistem v1.1 menyala bersama (dua antrean, percepatan, selesai gratis, stamina,
+  Penyintas, Pasar, hadiah quest/harian/Pencapaian kandidat B).
+  Profil: builder, gatherer, raider, pengikut saran, pengikut quest.
+  Hasil: waktu ke Markas 5/6/8/10, rasio raider : gatherer, porsi tunggu per sumber daya. Masuk ke
+  BALANCING_REPORT sebagai bagian "Fase 11F".
+D2. Celah pengikut
+  - Pengikut saran ke Markas 6 (kota + kumpul + Penyintas: −5,1%) dan pengikut quest ke Markas 8 (kota saja:
+    +2,0%). Telusuri langkah demi langkah di mana jalurnya berpisah, dengan dan tanpa hadiah quest.
+  - Perbaikan urutan saran dianggap perubahan angka/aturan: diusulkan di titik 3. Kalau tidak bisa,
+    dijelaskan alasannya dan batas toleransinya ditetapkan.
+D3. Bot gatherer: buktikan T4 dengan test (Markas 4+, plot Sumur kosong), lalu plot produksi baru
+  didahulukan. Ini perilaku bot, bukan angka game: commit `fix:`.
+D4. Uji bot: 20 bot, TIME_SCALE 60, 2 jam nyata, dunia bersih, hanya server uji.
+  - Syarat: 0 error server. Laporkan sebaran Markas per profil dan pemakaian TIAP fitur v1.1 (antrean kedua,
+    percepatan, selesai gratis, Penyintas, atur ulang, stamina, Pasar, quest, harian, Pencapaian, Sumur).
+  - Fitur yang tidak dipakai bot disebut apa adanya dan diuji di G.
+  - Sesudah A, B1, C, dan D3 selesai, supaya satu run membuktikan semuanya.
+Perubahan angka hanya diusulkan; diterapkan setelah disetujui, dengan commit `balance:` tersendiri dan
+laporan dibuat ulang.
+
+
+CHROME (B2, B3, G)
+---------------------------------------------------------------------
+- Saya minta Anda membuka Chrome dan menyambungkan ekstensi, lalu menunggu "Chrome siap". Idealnya dua kali:
+  untuk B2/B3 dan untuk G.
+- Tab baru ke http://127.0.0.1:5180 (bukan localhost, T6). Sebelum login saya cek halaman menampilkan layar
+  masuk. Kalau ternyata sudah ada sesi, saya berhenti dan memberi tahu Anda.
+- Sebelum mengukur: `document.visibilityState` = visible, jendela tidak tertutup, dan frame kosong mendekati
+  laju layar. Kalau tidak, hasil disebut TIDAK SAH, bukan dilaporkan sebagai angka.
+- Selama mengukur, jendela Chrome perlu tetap terlihat dan komputer tidak dipakai kerja berat.
+
+
+G. SESI BERMAIN (setelah angka titik 3 diterapkan)
+---------------------------------------------------------------------
+- Dunia bersih, TIME_SCALE 10, 12 bot --peaceful, akun baru didaftarkan lewat layar daftar. Build produksi,
+  jadi Panel Dev memang tidak ada.
+- Keputusan hanya dari yang terlihat di layar; semua lewat klik. Skrip hanya untuk membaca jam dan
+  mengambil gambar. Catatan jujur: saya sudah membaca kodenya, jadi "bingung seperti pemain baru" hanya bisa
+  saya perkirakan. Laporan akan menandai hal itu.
+- Alur: Markas 1 → minimal 6, ikuti Bab 1–3 dan kartu saran. Daftar periksa setiap fitur di brief, dengan
+  waktu dan gambar. Simulasi: Markas 6 pada 4–8 jam game = 24–48 menit nyata; bermain asli akan lebih lama.
+- Fitur yang belum terbuka di Markas 6 diteruskan bermain sampai terbuka, atau ditulis "tidak teruji".
+- Ulang 10 menit pertama dalam EN dengan akun kedua. Periksa lebar 1280 dan 1000 px (dokumen kita menyebut
+  minimum 1280, jadi masalah di 1000 px dilaporkan sebagai usulan, kecuali tombol tidak bisa dipakai).
+- Hasil: docs/LAPORAN_BERMAIN_11F.md, gambar kecil di docs/laporan-11f/. Bug jelas: `fix:` + test bila bisa,
+  lalu dicoba ulang di game. Desain dan angka: usulan saja.
+
+
+E. DOKUMEN
+---------------------------------------------------------------------
+GDD, CLAUDE.md, CARA_MENJALANKAN, KONTEKS_PROYEK (v1.1 selesai, roadmap v1.2–v1.7), TODO (sisa v1.2+ dan
+"Sebelum online"), CHANGELOG [Unreleased] ditulis ulang untuk pemain per sistem: Kota, Item dan percepatan,
+Penyintas, Pasar Bara, Quest, Peta dan pertempuran, Tampilan, Perbaikan.
+Detail teknis yang dibuang dari CHANGELOG sudah ada di CLAUDE.md; dicek satu per satu dulu.
+Data lama: cek migrasi v1.0.0 → sekarang pada salinan database, karena rilis minor menjanjikan data lama
+tetap jalan.
+
+
+F. RILIS (setelah titik 4 disetujui)
+---------------------------------------------------------------------
+1. Dorong commit 11F ke main, tunggu CI hijau (minta izin push di titik 4).
+2. `npm run release -- minor` → commit dan tag v1.1.0 lokal. Tunjukkan ringkasan.
+3. Setelah disetujui: push main dan tag. Laporkan CI, workflow rilis, dan tautan Release.
+Kalau CI rilis gagal: ikuti RELEASE.md; tag yang sudah di-push tidak dipindahkan.
+
+
+KEPUTUSAN (jawab "setuju semua" atau sebut yang diubah)
+---------------------------------------------------------------------
+K1. Server mengejar ketertinggalan SEBELUM menerima permintaan (usulan), bukan sambil melayani pemain.
+    Akibat: client menampilkan "menyambung ulang" paling lama ±30 detik.
+K2. Klik bangunan berdasarkan piksel gambar yang terlihat, untuk SEMUA bangunan (usulan), bukan hanya Markas.
+K3. FPS utama diukur di build produksi, dan di dev sebagai pembanding 11B-2 (usulan).
+K4. Rasio raider : gatherer 0,8–1,2 dihitung dari NILAI Pasar pendapatan luar kota, per tahap (usulan),
+    karena sumber daya bisa ditukar. Rasio unit tetap dilaporkan. Sekarang 1,38 / 0,62 / 0,64.
+K5. Bukti C: 5× `npm test` berurutan DAN 5× semua suite bersamaan (usulan; lebih ketat dari brief).
+K6. Commit lokal per butir tanpa menunggu tiap titik (`fix:`, `chore:`, `docs:`); push hanya setelah izin.
+
+
+RISIKO
+---------------------------------------------------------------------
+R1. Lompatan siklus (A1) mengubah hasil diam-diam. Mitigasi: jalur lama tetap ada, test perbandingan penuh.
+R2. Garnisun di Tambora selama 30 hari tidak bisa dilompati. Mitigasi: diukur sebagai kasus berat; kalau
+    masih > 30 detik, tick korban dihitung di memori dengan rumus yang sama.
+R3. Tick < 200 ms mungkin tidak tercapai untuk tick TERLAMA (SQLite satu proses). Kalau begitu, dilaporkan
+    dengan penyebabnya, bukan ambangnya yang dinaikkan.
+R4. Menyeimbangkan raider/gatherer menggeser laju keseluruhan. Karena itu D1 diulang untuk tiap usulan.
+R5. Bermain lewat ekstensi lebih lambat dari manusia; waktu Markas dibandingkan dengan simulasi dengan
+    catatan itu.

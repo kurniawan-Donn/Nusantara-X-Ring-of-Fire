@@ -3,6 +3,7 @@ import {
   applyEruptionLoss,
   ERUPTION,
   ERUPTION_PROCESSED,
+  eruptionLossTickCount,
   eruptionTimeline,
   gatherDurationMs,
   gatherEndsAt,
@@ -28,8 +29,9 @@ import {
   type EruptionView,
   type TimeWindow,
   type UnitStack,
+  type World,
 } from '@nusantarax/shared';
-import type { Eruption } from '../generated/prisma/client';
+import type { Eruption, March } from '../generated/prisma/client';
 import { catchUpCity, type Db } from '../city/engine';
 import { addWounded } from '../city/military';
 import { bonusesOf, createReport, startReturn, type MarchContext, type MarchOutbox } from '../march/common';
@@ -272,6 +274,12 @@ async function expireMaterial(db: Db, row: Eruption, at: Date, ctx: MarchContext
  * (and before `at`) are removed; everything else is kept. Returns the number removed.
  */
 export async function pruneEruptions(db: Db, at: Date): Promise<number> {
+  const removed = await db.eruption.deleteMany({ where: { stage: 'done', endsAt: { lt: await eruptionCutoff(db, at) } } });
+  return removed.count;
+}
+
+/** Finished cycles that ended before this instant are not read by any city or gatherer any more. */
+async function eruptionCutoff(db: Db, at: Date): Promise<Date> {
   const r = ERUPTION.radius;
   const box = { x: { gte: ERUPTION.center.x - r, lte: ERUPTION.center.x + r }, y: { gte: ERUPTION.center.y - r, lte: ERUPTION.center.y + r } };
   const [cities, gatherers] = await Promise.all([
@@ -288,8 +296,82 @@ export async function pruneEruptions(db: Db, at: Date): Promise<number> {
   for (const g of gatherers) {
     if (g.gatherStartedAt && withinEruptionRadius(g.targetX, g.targetY)) cutoff = Math.min(cutoff, g.gatherStartedAt.getTime());
   }
-  const removed = await db.eruption.deleteMany({ where: { stage: 'done', endsAt: { lt: new Date(cutoff) } } });
-  return removed.count;
+  return new Date(cutoff);
+}
+
+/**
+ * Whether a full eruption leaves this march exactly as it was, wherever it stands during it: no
+ * gathering inside the radius (its end time would move), nothing carried over from an earlier
+ * eruption, and too few combat units to lose even one over all loss ticks (the fraction is reset
+ * at the end), or a route / post outside the area.
+ */
+function untouchedByEruption(world: World, row: March): boolean {
+  if (row.eruptionPending !== 0 || row.eruptionLosses !== '[]') return false;
+  if (row.status === 'gathering' && withinEruptionRadius(row.targetX, row.targetY)) return false;
+  const m = parseMarch(row);
+  const standing = m.status === 'garrison' || m.status === 'gathering';
+  const inArea = standing ? isInEruptionArea(world, m.targetX, m.targetY) : m.path.some((p) => withinEruptionRadius(p.x, p.y));
+  if (!inArea) return true;
+  let pending = 0;
+  for (let tick = 0; tick < eruptionLossTickCount(); tick++) {
+    const r = applyEruptionLoss(m.troops, pending);
+    if (r.lost.length > 0) return false;
+    pending = r.pending;
+  }
+  return true;
+}
+
+/**
+ * Phase 11F: after a long downtime thousands of cycles are overdue (one per game hour, 14 events
+ * each) and nearly all of them change nothing. Cycles that lie completely between now and the next
+ * march event, with every march untouched by an eruption, are skipped in one step with the same
+ * result as processing each event: the schedule chains exactly as in `endEruption`, the Material
+ * would have come and gone, and the windows still read by a city or gatherer are stored as finished
+ * cycles. Returns the number of cycles skipped (0 = process the event normally).
+ */
+export async function skipQuietCycles(db: Db, row: Eruption, now: Date, ctx: MarchContext, out: MarchOutbox): Promise<number> {
+  if (row.stage !== 'scheduled' || row.materialEndsAt.getTime() > now.getTime()) return 0;
+  // Overlapping cycles (triggered from the dev panel) keep the exact path.
+  if ((await db.eruption.count({ where: { stage: { not: 'done' }, id: { not: row.id } } })) > 0) return 0;
+  const marches = await db.march.findMany();
+  let limit = now.getTime();
+  for (const m of marches) {
+    if (!untouchedByEruption(ctx.world, m)) return 0;
+    limit = Math.min(limit, m.endsAt.getTime());
+  }
+
+  const finished: EruptionTimes[] = [];
+  let cycle = timesOf(row);
+  while (cycle.materialEndsAt <= limit) {
+    const next = eruptionTimeline(nextEruptionStart(cycle.startsAt, ctx.timeScale), ctx.timeScale);
+    if (next.warningAt < cycle.materialEndsAt) break; // cycles would overlap: never with the current config
+    finished.push(cycle);
+    cycle = next;
+  }
+  const last = finished.at(-1);
+  if (!last) return 0;
+
+  const at = new Date(last.materialEndsAt);
+  const cutoff = (await eruptionCutoff(db, at)).getTime();
+  const kept = finished.filter((c) => c.endsAt >= cutoff);
+  await db.eruption.delete({ where: { id: row.id } });
+  for (let i = 0; i < kept.length; i += 500) {
+    await db.eruption.createMany({
+      data: kept.slice(i, i + 500).map((c) => ({
+        warningAt: new Date(c.warningAt),
+        startsAt: new Date(c.startsAt),
+        endsAt: new Date(c.endsAt),
+        materialEndsAt: new Date(c.materialEndsAt),
+        stage: 'done',
+        lossTicks: eruptionLossTickCount(),
+        nextDueAt: null,
+      })),
+    });
+  }
+  await createEruption(db, cycle);
+  await pruneEruptions(db, at);
+  out.eruption = { eruption: await readEruptionView(db, at), stage: 'idle' };
+  return finished.length;
 }
 
 /** Applies the next due event of one cycle and records its progress. */

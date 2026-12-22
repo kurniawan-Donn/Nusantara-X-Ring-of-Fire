@@ -45,7 +45,7 @@ import { addWounded } from '../city/military';
 import { clearShield } from '../city/shield';
 import { campGarrisonAt, respawnCamp } from '../world/camps';
 import { loadVisibleFog, revealArea } from '../world/fog';
-import { deliverable, flushEruptionReport, gatheredSoFar, gatheringEndsAt, nextDueEruption, processEruptionEvent } from '../world/eruption';
+import { deliverable, flushEruptionReport, gatheredSoFar, gatheringEndsAt, nextDueEruption, processEruptionEvent, skipQuietCycles } from '../world/eruption';
 import { cancelMarch, resolveAttack } from './battle';
 import { bonusesOf, coversCity, createReport, drainNode, MarchOutbox, roundTile, startReturn, type MarchContext } from './common';
 import { cargoColumns, cargoOf, isResourceKey, parseMarch, type MarchRecord } from './store';
@@ -278,12 +278,26 @@ export async function hasDueMarches(db: Db, now: Date): Promise<boolean> {
  * events must be applied first. Like catchUpCity, the result is exact however late it runs —
  * including after server downtime. Returns what happened to whom.
  */
-export async function catchUpMarches(db: Db, now: Date, ctx: MarchContext, out: MarchOutbox = new MarchOutbox()): Promise<MarchOutbox> {
+export async function catchUpMarches(
+  db: Db,
+  now: Date,
+  ctx: MarchContext,
+  out: MarchOutbox = new MarchOutbox(),
+  options: {
+    /** Stop after this many ms of work; the caller continues in a new transaction (scheduler). */
+    budgetMs?: number;
+    /** false = every eruption event one by one (the reference the tests compare with). */
+    skipQuiet?: boolean;
+  } = {},
+): Promise<MarchOutbox> {
+  const started = performance.now();
   for (let guard = 0; guard < 10_000; guard++) {
+    if (options.budgetMs !== undefined && guard > 0 && performance.now() - started >= options.budgetMs) break;
     const due = await db.march.findFirst({ where: { endsAt: { lte: now } }, orderBy: [{ endsAt: 'asc' }, { id: 'asc' }] });
     // Ring of Fire events interleave with march events in time order (an eruption event first on a tie).
     const eruption = await nextDueEruption(db, now);
     if (eruption?.nextDueAt && (!due || eruption.nextDueAt.getTime() <= due.endsAt.getTime())) {
+      if (options.skipQuiet !== false && (await skipQuietCycles(db, eruption, now, ctx, out)) > 0) continue;
       await processEruptionEvent(db, eruption, ctx, out);
       continue;
     }

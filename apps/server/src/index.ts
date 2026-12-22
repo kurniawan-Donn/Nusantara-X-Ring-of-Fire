@@ -42,7 +42,14 @@ await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log
 // Ring of Fire: schedule the first eruption if the database has no cycle yet (later ones chain on).
 await prisma.$transaction((tx) => ensureEruptionSchedule(tx, new Date(), config.timeScale));
 const io = attachSocket(app, prisma);
-// Completes upgrades that finished while the server was down, then keeps checking every second.
+// Phase 11F: everything that happened while the server was down is worked off BEFORE it accepts
+// requests, so nobody sees a half caught-up world.
+{
+  const started = performance.now();
+  const completed = await app.scheduler.runOnce();
+  app.log.info({ completed, ms: Math.round(performance.now() - started) }, 'caught up with the time the server was down');
+}
+// Then keeps checking every second.
 app.scheduler.start();
 
 if (config.timeScaleWarning) app.log.warn(config.timeScaleWarning);

@@ -8,6 +8,8 @@ import { SLOW_TICK_MS, serverMetrics } from '../metrics';
 import { catchUpCity, readCityState } from './engine';
 
 export const SCHEDULER_INTERVAL_MS = 1000;
+/** Work per march/eruption transaction before it commits and lets requests in. */
+export const CATCH_UP_BUDGET_MS = 500;
 
 export interface SchedulerOptions {
   prisma: PrismaClient;
@@ -56,18 +58,26 @@ export function createUpgradeScheduler(options: SchedulerOptions): UpgradeSchedu
 
       let phaseStart = performance.now();
       try {
-        const notices = await prisma.$transaction(async (tx) => {
-          const out = new MarchOutbox();
-          if (await hasDueMarches(tx, now)) {
-            const t0 = performance.now();
-            await catchUpMarches(tx, now, marchContext, out);
-            serverMetrics.catchUp.record(performance.now() - t0);
-          }
-          await revealMoving(tx, now, marchContext, out);
-          return buildNotices(tx, out, now, options.timeScale);
-        });
-        completed += notices.reduce((sum, n) => sum + n.completed.length, 0) + (notices.eruption ? 1 : 0);
-        sendNotices(notifier, notices);
+        // A long backlog is worked off in several short transactions, so requests get their turn
+        // in between and no transaction runs into Prisma's 5 s limit (Phase 11F).
+        for (let more = true; more; ) {
+          const { notices, left } = await prisma.$transaction(async (tx) => {
+            const out = new MarchOutbox();
+            let left = false;
+            if (await hasDueMarches(tx, now)) {
+              const t0 = performance.now();
+              await catchUpMarches(tx, now, marchContext, out, { budgetMs: CATCH_UP_BUDGET_MS });
+              serverMetrics.catchUp.record(performance.now() - t0);
+              left = await hasDueMarches(tx, now);
+            }
+            if (!left) await revealMoving(tx, now, marchContext, out);
+            return { notices: await buildNotices(tx, out, now, options.timeScale), left };
+          });
+          completed += notices.reduce((sum, n) => sum + n.completed.length, 0) + (notices.eruption ? 1 : 0);
+          sendNotices(notifier, notices);
+          more = left;
+          if (left) await new Promise((resolve) => setImmediate(resolve));
+        }
       } catch (error) {
         options.log.error({ err: error }, 'failed to process due march events');
       }
