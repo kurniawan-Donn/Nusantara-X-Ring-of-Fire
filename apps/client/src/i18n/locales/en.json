@@ -278,11 +278,11 @@
     },
     "barracks": {
       "name": "Barracks",
-      "description": "Trains troops (from Phase 3)."
+      "description": "Trains troops."
     },
     "field_hospital": {
       "name": "Field Hospital",
-      "description": "Treats wounded troops (from Phase 3)."
+      "description": "Treats wounded troops."
     },
     "survivor_lodge": {
       "name": "Survivor Lodge",
@@ -445,7 +445,7 @@
     "scout": {
       "name": "Ash Scout",
       "type": "Scout",
-      "description": "Does not fight and adds no power. Used for scouting (from Phase 5)."
+      "description": "Does not fight and adds no power. Used for scouting."
     }
   },
   "military": {
@@ -699,6 +699,11 @@
       "alliance": "Alliance"
     },
     "viewSwitch": "View",
+    "notFound": {
+      "camp": "No Ash Walker camp of lv{{level}} or higher in the revealed area yet. Send scouts to clear the fog.",
+      "resource": "No free resource point in the revealed area yet. Send scouts to clear the fog.",
+      "material": "No Eruption Material in sight yet. It appears around Tambora after an eruption."
+    },
     "goToMyCity": "Go to my city",
     "coords": "X {{x}} · Y {{y}}",
     "cursorHint": "Drag to explore, scroll to zoom, click a tile for info.",
@@ -820,7 +825,7 @@
       },
       "attackTitle": "Attack {{target}}",
       "lootCapacity": "Loot capacity",
-      "attackNote": "Wounded travel home with the march and enter the hospital on arrival.",
+      "attackNote": "Wounded travel home with the march and enter the hospital on arrival. Without a free bed they die.",
       "garrisonTitle": "Reinforce {{target}}",
       "garrisonRoom": "Garrison room left",
       "gatherBonus": "(+{{pct}}% territory bonus)",
@@ -883,7 +888,7 @@
       "scout": "Scout report",
       "battle": "Battle report",
       "attack_cancelled": "March called off",
-      "hospital_full": "Hospital full",
+      "hospital_full": "No hospital beds",
       "eruption_loss": "Eruption losses",
       "city_compensation": "City update compensation",
       "item_grant": "Items received"
@@ -923,7 +928,7 @@
       "wounded": "Wounded",
       "dead": "Killed",
       "remaining": "Remaining",
-      "noBed": "Died, hospital full",
+      "noBed": "Died, no free bed",
       "loot": "Plunder",
       "reward": "Camp reward",
       "none": "—",
@@ -943,7 +948,7 @@
       "garrison_full": "The fortress garrison was full when the troops arrived."
     },
     "hospitalFull": {
-      "text": "Wounded returning from this battle died because the hospital was full."
+      "text": "Wounded returning from this battle died because there was no free bed. Build or upgrade the Field Hospital."
     },
     "eruption": {
       "march": "Your {{kind}} march was in the Tambora eruption area. Lost troops became wounded and enter the hospital when it gets home.",
@@ -964,6 +969,10 @@
       "chest_open": "Chest contents.",
       "resource_pack": "Resource pack.",
       "speedup": "Speedup.",
+      "quest": "Quest reward.",
+      "daily": "Yesterday's daily mission reward you had not claimed.",
+      "achievement": "Achievement reward.",
+      "free_finish": "Finished for free.",
       "dev": "Items from the Dev Panel."
     },
     "survivors": {
@@ -1067,6 +1076,7 @@
     "closed": "The alliance is not accepting members."
   },
   "migration": {
+    "done": "Your city moved to {{zone}}. The newcomer shield is active.",
     "button": "Migrate",
     "title": "Migrate to Sumbawa",
     "explain": "Your city moves to a random tile in {{zone}} (once, free). You get a newcomer shield for {{shield}}. Queues keep running. Sumbawa is a war zone.",
@@ -1209,11 +1219,11 @@
     },
     "chest_ash": {
       "name": "Ash Walker Chest",
-      "desc": "Spoils from an Ash Walker camp. Holds two items: speedups or resource packs."
+      "desc": "Spoils from an Ash Walker camp. Holds {{count}} random speedup(s)."
     },
     "chest_ember": {
       "name": "Ember Chest",
-      "desc": "From Eruption Material. Holds three items, at least one rare."
+      "desc": "From Eruption Material. Holds {{count}} random items, at least one Uncommon."
     },
     "stamina_s": {
       "name": "Small Stamina Draught",
@@ -1269,6 +1279,7 @@
       "chest_open": "Chest contents: {{items}}",
       "resource_pack": "Resource pack: {{items}}",
       "speedup": "Speedup: {{items}}",
+      "free_finish": "Finished for free: {{items}}",
       "dev": "Items from the Dev Panel: {{items}}",
       "quest": "Quest reward: {{items}}",
       "daily": "Daily mission reward: {{items}}",
@@ -1459,6 +1470,7 @@
     "fee": "Fee",
     "result": "Received",
     "resultValue": "{{value}} {{resource}}",
+    "done": "Done: +{{value}} {{resource}}.",
     "trade": "Trade",
     "history": "Recent trades",
     "historyRow": "{{amount}} {{from}} → {{received}} {{to}} · {{ago}} ago",

@@ -7,6 +7,7 @@ import { useCity } from './CityContext';
 import { formatClock } from './hooks';
 import { useAction } from './panelParts';
 import { FormError } from '../ui/FormError';
+import { NoticeToast } from '../ui/NoticeToast';
 
 /**
  * Migration to Sumbawa (HQ lv6, once): shown while the city is still in Lombok. Explains what is
@@ -18,6 +19,8 @@ export function MigrationButton() {
   const auth = useAuth();
   const { busy, error, run } = useAction();
   const [open, setOpen] = useState(false);
+  const [movedAt, setMovedAt] = useState<number | null>(null);
+  if (movedAt !== null) return <NoticeToast className="toast-items" notice={{ text: t('migration.done', { zone: t(`zones.${MIGRATION.zone}`) }), id: movedAt }} />;
   if (!city || city.migrationUsed || !COMBAT.pvpSafeZones.includes(city.zone)) return null;
 
   const check = checkMigration({
@@ -48,6 +51,7 @@ export function MigrationButton() {
                 void run(async () => {
                   await api('POST', '/api/city/migrate', null);
                   setOpen(false);
+                  setMovedAt(Date.now());
                   await Promise.all([refresh(), auth.refresh()]);
                 })
               }

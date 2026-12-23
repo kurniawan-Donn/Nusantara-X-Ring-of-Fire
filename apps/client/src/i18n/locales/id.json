@@ -278,11 +278,11 @@
     },
     "barracks": {
       "name": "Barak",
-      "description": "Tempat melatih pasukan (mulai Fase 3)."
+      "description": "Tempat melatih pasukan."
     },
     "field_hospital": {
       "name": "Rumah Sakit Lapangan",
-      "description": "Merawat pasukan yang terluka (mulai Fase 3)."
+      "description": "Merawat pasukan yang terluka."
     },
     "survivor_lodge": {
       "name": "Pondok Penyintas",
@@ -445,7 +445,7 @@
     "scout": {
       "name": "Pengintai Abu",
       "type": "Pengintai",
-      "description": "Tidak ikut bertempur dan tidak menambah power. Dipakai untuk mengintai (mulai Fase 5)."
+      "description": "Tidak ikut bertempur dan tidak menambah power. Dipakai untuk mengintai."
     }
   },
   "military": {
@@ -699,6 +699,11 @@
       "alliance": "Aliansi"
     },
     "viewSwitch": "Tampilan",
+    "notFound": {
+      "camp": "Belum ada kamp Ash Walker lv{{level}} ke atas di daerah yang terungkap. Kirim Pengintai untuk membuka kabut.",
+      "resource": "Belum ada titik sumber daya kosong di daerah yang terungkap. Kirim Pengintai untuk membuka kabut.",
+      "material": "Belum ada Material Letusan yang terlihat. Material muncul di sekitar Tambora setelah letusan."
+    },
     "goToMyCity": "Ke kota saya",
     "coords": "X {{x}} · Y {{y}}",
     "cursorHint": "Geser untuk menjelajah, scroll untuk zoom, klik petak untuk info.",
@@ -820,7 +825,7 @@
       },
       "attackTitle": "Serang {{target}}",
       "lootCapacity": "Kapasitas jarahan",
-      "attackNote": "Pasukan terluka ikut pulang dan baru masuk Rumah Sakit saat tiba.",
+      "attackNote": "Pasukan terluka ikut pulang dan baru masuk Rumah Sakit saat tiba. Tanpa tempat tidur kosong, mereka gugur.",
       "garrisonTitle": "Perkuat garnisun {{target}}",
       "garrisonRoom": "Sisa kapasitas garnisun",
       "gatherBonus": "(+{{pct}}% bonus wilayah)",
@@ -883,7 +888,7 @@
       "scout": "Laporan intai",
       "battle": "Laporan pertempuran",
       "attack_cancelled": "March batal",
-      "hospital_full": "Rumah Sakit penuh",
+      "hospital_full": "Tidak ada tempat tidur",
       "eruption_loss": "Korban letusan",
       "city_compensation": "Kompensasi pembaruan kota",
       "item_grant": "Item diterima"
@@ -923,7 +928,7 @@
       "wounded": "Terluka",
       "dead": "Gugur",
       "remaining": "Sisa",
-      "noBed": "Gugur karena Rumah Sakit penuh",
+      "noBed": "Gugur, tidak ada tempat tidur",
       "loot": "Jarahan",
       "reward": "Hadiah kamp",
       "none": "—",
@@ -943,7 +948,7 @@
       "garrison_full": "Garnisun benteng sudah penuh saat pasukan tiba."
     },
     "hospitalFull": {
-      "text": "Pasukan terluka yang pulang dari pertempuran ini gugur karena Rumah Sakit penuh."
+      "text": "Pasukan terluka yang pulang dari pertempuran ini gugur karena tidak ada tempat tidur kosong. Bangun atau naikkan Rumah Sakit Lapangan."
     },
     "eruption": {
       "march": "March {{kind}} berada di area letusan Tambora. Pasukan yang hilang menjadi terluka dan masuk Rumah Sakit saat pulang.",
@@ -964,6 +969,10 @@
       "chest_open": "Isi peti.",
       "resource_pack": "Paket sumber daya.",
       "speedup": "Percepatan.",
+      "quest": "Hadiah misi.",
+      "daily": "Hadiah misi harian kemarin yang belum diklaim.",
+      "achievement": "Hadiah pencapaian.",
+      "free_finish": "Selesai gratis.",
       "dev": "Item dari Panel Dev."
     },
     "survivors": {
@@ -1067,6 +1076,7 @@
     "closed": "Aliansi tidak menerima anggota."
   },
   "migration": {
+    "done": "Kotamu sudah pindah ke {{zone}}. Perisai pendatang aktif.",
     "button": "Migrasi",
     "title": "Migrasi ke Sumbawa",
     "explain": "Kotamu pindah ke petak acak di {{zone}} (sekali saja, gratis). Kamu mendapat perisai pendatang {{shield}}. Antrean tetap berjalan. Sumbawa adalah zona perang.",
@@ -1209,11 +1219,11 @@
     },
     "chest_ash": {
       "name": "Peti Ash Walker",
-      "desc": "Rampasan dari kamp Ash Walker. Berisi dua item: percepatan atau paket sumber daya."
+      "desc": "Rampasan dari kamp Ash Walker. Isi: {{count}} percepatan acak."
     },
     "chest_ember": {
       "name": "Peti Bara Letusan",
-      "desc": "Dari Material Letusan. Berisi tiga item, minimal satu langka."
+      "desc": "Dari Material Letusan. Isi: {{count}} item acak, minimal satu Tidak umum."
     },
     "stamina_s": {
       "name": "Ramuan Stamina Kecil",
@@ -1269,6 +1279,7 @@
       "chest_open": "Isi peti: {{items}}",
       "resource_pack": "Paket sumber daya: {{items}}",
       "speedup": "Percepatan: {{items}}",
+      "free_finish": "Selesai gratis: {{items}}",
       "dev": "Item dari Panel Dev: {{items}}",
       "quest": "Hadiah misi: {{items}}",
       "daily": "Hadiah misi harian: {{items}}",
@@ -1459,6 +1470,7 @@
     "fee": "Biaya",
     "result": "Diterima",
     "resultValue": "{{value}} {{resource}}",
+    "done": "Berhasil: +{{value}} {{resource}}.",
     "trade": "Tukar",
     "history": "Tukar terakhir",
     "historyRow": "{{amount}} {{from}} → {{received}} {{to}} · {{ago}} lalu",

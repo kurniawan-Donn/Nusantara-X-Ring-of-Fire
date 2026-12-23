@@ -24,6 +24,7 @@ import { findOnMap } from '../quests/questView';
 import { socket } from '../net/socket';
 import { FormError } from '../ui/FormError';
 import { HudSlot } from '../ui/HudLayout';
+import { NoticeToast } from '../ui/NoticeToast';
 import { markerViews } from './markers';
 import { MiniMap } from './MiniMap';
 import { SendMarchPanel } from './SendMarchPanel';
@@ -46,6 +47,8 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
   const [sending, setSending] = useState<{ kind: MarchKind; target: TilePoint } | null>(null);
   const [hover, setHover] = useState<TilePoint | null>(null);
   const [camera, setCamera] = useState<CameraRect | null>(null);
+  /** A quest's "Pergi" found nothing of its kind in the revealed area. */
+  const [notFound, setNotFound] = useState<{ find: WorldFind; id: number } | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
@@ -69,8 +72,12 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
     if (!data) return;
     const apply = (find: WorldFind) => {
       const tile = findOnMap(data, find);
-      if (!tile) return;
+      if (!tile) {
+        setNotFound({ find, id: Date.now() });
+        return;
+      }
       worldBridge.requestFocus(tile);
+      setSending(null);
       setSelected(tile);
     };
     const pending = worldBridge.takePendingFind();
@@ -90,8 +97,13 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
   }, [load]);
 
   useEffect(() => {
+    // Another tile was clicked: leave the send panel, which would still show the old target.
+    const pickTile = (tile: TilePoint | null) => {
+      setSelected(tile);
+      setSending((current) => (current && tile && current.target.x === tile.x && current.target.y === tile.y ? current : null));
+    };
     const first = setTimeout(() => void load(), 0);
-    const offs = [worldBridge.select.on(setSelected), worldBridge.hover.on(setHover), worldBridge.camera.on(setCamera)];
+    const offs = [worldBridge.select.on(pickTile), worldBridge.hover.on(setHover), worldBridge.camera.on(setCamera)];
     // Fog opens immediately (only the touched chunks redraw); new objects come with the next refresh.
     const onFog = (event: WorldFogEvent) => {
       setFog((current) => {
@@ -224,8 +236,11 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
           .join(' · ')
       : '';
 
+  const notFoundText = notFound ? t(`world.notFound.${notFound.find.kind === 'camp' ? 'camp' : notFound.find.material ? 'material' : 'resource'}`, { level: notFound.find.kind === 'camp' ? notFound.find.minLevel : 0 }) : '';
+
   return (
     <>
+      <NoticeToast className="toast-quests" notice={notFound ? { text: notFoundText, id: notFound.id } : null} />
       <CityHud onOpen={onOpenInCity} onFocusMarch={(tile) => worldBridge.centerOnTile.emit(tile)} onGoHome={() => data?.myCity && worldBridge.centerOnTile.emit(data.myCity)} />
 
       <HudSlot name="leftBottom">

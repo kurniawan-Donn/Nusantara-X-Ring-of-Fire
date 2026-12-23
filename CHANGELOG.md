@@ -145,6 +145,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Diperbaiki
+- Tukar di Pasar Bara dan migrasi ke Sumbawa menampilkan konfirmasi berhasil; item yang sudah habis tidak lagi menampilkan peringatan kapasitas; angka lencana di tombol Misi dan Inventori yang aktif terbaca.
+- Tombol "Pergi" pada misi memberi tahu kalau belum ada kamp, titik sumber daya, atau Material yang terlihat; sebelumnya tidak terjadi apa-apa.
+- Panel kirim pasukan tertutup saat petak lain diklik, jadi tidak lagi menunjuk sasaran yang lama.
+- Teks yang keliru: "(mulai Fase 3)" dan "(mulai Fase 5)" di Barak, Rumah Sakit, dan Pengintai dihapus; isi Peti Ash Walker dan Peti Bara Letusan sesuai isinya; panel serang dan laporan menjelaskan bahwa pasukan terluka gugur kalau tidak ada tempat tidur di Rumah Sakit.
+- Laporan hadiah misi harian menampilkan teks yang benar (sebelumnya muncul kunci mentah `reports.itemGrant.daily`).
 - Peta dunia terbuka di kotamu setelah migrasi atau ganti akun, bukan di posisi kamera sebelumnya.
 - Pemberitahuan lama (bangunan selesai, tahap letusan, hadiah) tidak muncul lagi setiap kali berpindah antara Kota dan Peta.
 - Kabut yang dibuka march yang sedang bergerak disimpan sekali per pemain, bukan sekali per march, jadi server lebih ringan saat banyak march.

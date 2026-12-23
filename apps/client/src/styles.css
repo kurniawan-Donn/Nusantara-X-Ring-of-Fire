@@ -1808,6 +1808,16 @@ body {
   font-size: 13px;
 }
 
+/* On the open (accent) button the badge inverts, or it would disappear. */
+.button-primary .tab-badge {
+  color: var(--accent);
+  background: var(--accent-text);
+}
+
+.market-done {
+  color: var(--ok);
+}
+
 .hud-slot .view-switch .tab-badge {
   margin-left: 3px;
 }

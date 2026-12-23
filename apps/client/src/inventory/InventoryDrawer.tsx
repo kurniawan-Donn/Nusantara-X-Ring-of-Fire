@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ITEM_CATEGORIES, ITEMS, INVENTORY, type ItemCategory, type ItemId, type ItemStack, type ItemUseResult } from '@nusantarax/shared';
+import { ITEM_CATEGORIES, ITEMS, INVENTORY, LOOT_TABLES, type ItemCategory, type ItemId, type ItemStack, type ItemUseResult } from '@nusantarax/shared';
 import { itemAssets, itemIcon } from '../assets/manifest';
 import { ApiError } from '../api/client';
 import { useCity } from '../city/CityContext';
@@ -112,7 +112,7 @@ function ItemDetail({ itemId, quantity }: { itemId: ItemId; quantity: number }) 
           : t('inventory.effect.chest');
   // Resource packs above the warehouse: warn first (decided 2026-11-13).
   const over =
-    effect.kind === 'resource' && city ? city.resources[effect.resource] + effect.amount * n > city.capacity : false;
+    effect.kind === 'resource' && city ? city.resources[effect.resource] + effect.amount * n > city.capacity && quantity > 0 : false;
 
   const run = async () => {
     setBusy(true);
@@ -137,7 +137,7 @@ function ItemDetail({ itemId, quantity }: { itemId: ItemId; quantity: number }) 
       <p className="hud-muted small">
         {t(`inventory.rarity.${item.rarity}`)} · {t('inventory.owned', { n: quantity })}
       </p>
-      <p>{t(`items.${itemId}.desc`)}</p>
+      <p>{t(`items.${itemId}.desc`, { count: effect.kind === 'chest' ? LOOT_TABLES[effect.lootTableId].rolls : 0 })}</p>
       <p className="small">{effectText}</p>
       {effect.kind === 'speedup' ? (
         <p className="hud-muted small">{t('inventory.useOnQueue')}</p>
@@ -161,9 +161,11 @@ function ItemDetail({ itemId, quantity }: { itemId: ItemId; quantity: number }) 
             </label>
           )}
           {over && effect.kind === 'resource' && <p className="blocked-reason">{t('inventory.overCapacity', { resource: t(`resources.${effect.resource}`) })}</p>}
-          <button type="button" className="button button-primary" disabled={busy || quantity < 1} onClick={() => void run()}>
-            {t(effect.kind === 'chest' ? 'inventory.open' : 'inventory.use', { n })}
-          </button>
+          {quantity > 0 && (
+            <button type="button" className="button button-primary" disabled={busy} onClick={() => void run()}>
+              {t(effect.kind === 'chest' ? 'inventory.open' : 'inventory.use', { n })}
+            </button>
+          )}
         </>
       )}
       <FormError messageKey={error} />

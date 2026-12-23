@@ -24,6 +24,8 @@ export function MarketPanel({ city, amounts, serverNow, prefill }: { city: CityS
   const [to, setTo] = useState<ResourceKey>(prefill?.to ?? 'food');
   const [amount, setAmount] = useState(prefill?.amount ?? 0);
   const [key, setKey] = useState(newRequestKey);
+  /** What the last trade brought in (shown where the next result will be). */
+  const [received, setReceived] = useState<{ amount: number; to: ResourceKey } | null>(null);
   const num = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
   const dec = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 3 });
   const pct = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent', maximumFractionDigits: 0 });
@@ -87,7 +89,15 @@ export function MarketPanel({ city, amounts, serverNow, prefill }: { city: CityS
         <dt>{t('market.fee')}</dt>
         <dd>{pct.format(marketFee(level))}</dd>
         <dt>{t('market.result')}</dt>
-        <dd>{check?.ok ? t('market.resultValue', { value: num.format(check.received), resource: res(to) }) : '—'}</dd>
+        <dd role="status">
+          {check?.ok ? (
+            t('market.resultValue', { value: num.format(check.received), resource: res(to) })
+          ) : received && amount === 0 ? (
+            <span className="market-done">{t('market.done', { value: num.format(received.amount), resource: res(received.to) })}</span>
+          ) : (
+            '—'
+          )}
+        </dd>
       </dl>
       {blocked && (
         <p className="blocked-reason">
@@ -100,7 +110,9 @@ export function MarketPanel({ city, amounts, serverNow, prefill }: { city: CityS
         disabled={busy || !check?.ok}
         onClick={() =>
           void run(async () => {
+            setReceived(null);
             await marketTrade(from, to, amount, key);
+            if (check?.ok) setReceived({ amount: check.received, to });
             setKey(newRequestKey());
             setAmount(0);
           })
