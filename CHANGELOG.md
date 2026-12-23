@@ -7,6 +7,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ## [Unreleased]
 
 ### Balancing
+- Hadiah kamp Ash Walker level 5–8 kini berisi lebih banyak Sulfur dan Energi Geotermal (20% dan 10%), dengan jumlah total yang sama. Berburu di Sumbawa dan Tambora jadi lebih sepadan dengan mengumpulkan sumber daya.
 - Hadiah misi Bab, misi harian, dan Pencapaian ditetapkan (kandidat "sedang"): hadiah sekali dari misi Bab dan Pencapaian dibagi dua dari angka awal, dan tonggak harian 80 poin kini juga memberi Ramuan Stamina Kecil. Kemajuan ke Markas 10 tetap sesuai anggaran percepatan sejak 11B-2.
 
 ### Ditambahkan

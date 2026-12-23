@@ -630,7 +630,7 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
 - **Klik kota:** `plotUnderPoint` membaca alpha piksel (`SOLID_ALPHA` 208: badan gambar ≥ 240, bayangan < 192), lalu tapak plot.
 - **Metrik tick:** `serverMetrics.recordTick(ms, parts)` mencatat fase `wait | march | eruption | fog | commit | respawn | city`; tick > `SLOW_TICK_MS` dicatat di log beserta rinciannya. `revealMoving` menyimpan kabut sekali per pemain per tick.
 - **Test:** batas waktu tetap 5 detik. Pekerja per suite dibatasi di `vitest.config.ts` tiap workspace, `upgradeCost`/`minimumWin`/`standardPath` memakai cache, dan database test memakai `skipDiskSync()`. Test berat dipecah per kasus, bukan diberi batas waktu lebih panjang.
-- **Balance:** `tools/balance/src/final11f.ts` (semua sistem v1.1 bersama, bagian laporan "Fase 11F"). **Bot:** `chooseMissingProduction` membangun jenis produksi yang belum ada lebih dulu.
+- **Balance:** `tools/balance/src/final11f.ts` (semua sistem v1.1 bersama, bagian laporan "Fase 11F"). Hadiah kamp lv5–8 = kandidat A (`CAMPS.reward`, 2026-12-23: total tetap, Sulfur 20%, Geotermal 10%). **Bot:** `chooseMissingProduction` membangun jenis produksi yang belum ada lebih dulu.
 - **Build:** `vite.config.ts` membuang `NODE_ENV` yang terbawa dari `.env` server; tanpa itu `vite build` menghasilkan build dev.
 
 ## Status

@@ -142,6 +142,8 @@ export interface TargetCheck {
   hq10Max: number;
   foodMin: number;
   foodMax: number;
+  /** Food share of the wait per profile (the raider left the 50–65% band with the 11F camp mix). */
+  food: Record<SurvivorProfile, number>;
   shareMax: number;
   incomeRatio: [number, number];
   survivorRatio: number;
@@ -161,6 +163,7 @@ export function targetCheck(c: MarketCandidate, rule: MarketRule): TargetCheck {
     hq10Max: Math.max(...runs.map((x) => fasterThan(x.r, x.ref, 10))),
     foodMin: Math.min(...food),
     foodMax: Math.max(...food),
+    food: Object.fromEntries(runs.map((x) => [x.p, waitShares(x.r).food])) as Record<SurvivorProfile, number>,
     shareMax: Math.max(...runs.map((x) => marketShare(x.r))),
     incomeRatio: [Math.min(...incomeRatioRows(c.params.values).map((x) => x.ratio)), Math.max(...incomeRatioRows(c.params.values).map((x) => x.ratio))],
     survivorRatio: survivorsPerDay(raider) / survivorsPerDay(gatherer),
@@ -345,7 +348,7 @@ export function marketSection11d(): string {
     '- **Kumpul untuk dijual.** Dengan nilai (D) atau (A), satu jam kumpul Geotermal bernilai jauh lebih banyak dari Pangan. Yang membatasi adalah kuota harian (lv10 Sedang: 80.000 nilai per hari game ≈ 9.600 Geotermal). Kuota adalah pengaman utama terhadap "kumpul lalu jual".',
     '- **Pengikut saran** (kartu Pasar + kartu tukar `suggestTrade`): lihat bagian "Saran upgrade". Dengan Pasar, pengikut bisa sedikit lebih lambat dari pemain rajin (paling buruk kota + kumpul + Penyintas Markas 6 ≈ +5%); batasnya diterima 2026-11-26.',
     '',
-    `**Dipilih 2026-11-26: Sedang dengan aturan penghambat (sekarang di config; tukar selalu menutup penuh kekurangan sumber daya penghambat).** Satu-satunya kombinasi yang memenuhi sasaran angka: Markas 10 paling banyak ${signed(rec.hq10Max)} dari 11C (≤ 10%), Pangan ${pct(rec.foodMin)}–${pct(rec.foodMax)} waktu tunggu (50–65%), Pasar paling banyak ${pct(rec.shareMax)} pendapatan (≤ 15%), Penyintas raider : gatherer ${n2(rec.survivorRatio)}, manfaat Penyintas tersisa ≥ ${pct(rec.benefitKept)}. Konservatif hampir tidak terasa (Pangan builder tetap 83%); Longgar melewati batas Markas 10 dan porsi Pasar. Kalau aturan satu sumber daya dipertahankan, angka kandidat praktis tidak berpengaruh; pilih Konservatif agar perubahan ekonomi minimal.`,
+    `**Dipilih 2026-11-26: Sedang dengan aturan penghambat (sekarang di config; tukar selalu menutup penuh kekurangan sumber daya penghambat).** Saat dipilih, satu-satunya kombinasi yang memenuhi semua sasaran angka. Dengan angka sekarang: Markas 10 paling banyak ${signed(rec.hq10Max)} dari 11C (≤ 10%), Pangan builder ${pct(rec.food.builder)} dan gatherer ${pct(rec.food.gatherer)} waktu tunggu (50–65%), raider ${pct(rec.food.raider)} (di luar sasaran sejak campuran hadiah kamp 11F, 2026-12-23: raider lebih banyak menunggu Obsidian; simulasi lengkap ada di bagian "Fase 11F"), Pasar paling banyak ${pct(rec.shareMax)} pendapatan (≤ 15%), Penyintas raider : gatherer ${n2(rec.survivorRatio)}, manfaat Penyintas tersisa ≥ ${pct(rec.benefitKept)}. Konservatif hampir tidak terasa (Pangan builder tetap 83%); Longgar melewati batas Markas 10 dan porsi Pasar. Kalau aturan satu sumber daya dipertahankan, angka kandidat praktis tidak berpengaruh; pilih Konservatif agar perubahan ekonomi minimal.`,
     '',
   );
   return out.join('\n');

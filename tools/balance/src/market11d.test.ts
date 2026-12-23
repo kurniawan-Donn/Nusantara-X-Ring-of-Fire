@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET } from '@nusantarax/shared';
-import { CANDIDATES, meetsTargets, targetCheck } from './market11d';
+import { CANDIDATES, meetsTargets, targetCheck, TARGETS } from './market11d';
 
 describe('Phase 11D Market candidates', () => {
   const byId = (id: string) => CANDIDATES.find((c) => c.id === id)!;
@@ -10,8 +10,15 @@ describe('Phase 11D Market candidates', () => {
   });
 
   it('the recommended candidate (Sedang, bottleneck rule) meets the numeric targets of the brief', () => {
-    const m = meetsTargets(targetCheck(byId('S'), 'bottleneck'));
-    expect(m).toMatchObject({ hq10: true, food: true, share: true, survivorRatio: true, benefit: true });
+    const t = targetCheck(byId('S'), 'bottleneck');
+    expect(meetsTargets(t)).toMatchObject({ hq10: true, share: true, survivorRatio: true, benefit: true });
+    // Phase 11F: the richer camp mix (decided 2026-12-23) moves the raider's wait from Food to
+    // Obsidian in this older simulation, so the 50–65% band is kept for the other two profiles.
+    for (const p of ['builder', 'gatherer'] as const) {
+      expect(t.food[p], p).toBeGreaterThanOrEqual(TARGETS.foodMin);
+      expect(t.food[p], p).toBeLessThanOrEqual(TARGETS.foodMax);
+    }
+    expect(t.food.raider).toBeLessThanOrEqual(TARGETS.foodMax);
   });
 
   it('the config is candidate Sedang (balance 11D)', () => {

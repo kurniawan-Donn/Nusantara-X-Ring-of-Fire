@@ -522,7 +522,8 @@ Rumus ada di `packages/shared/src/formulas/combat.ts` (`resolveBattle`, `splitCa
   - Hadiah = dasar per level × pengali zona (`CAMPS.zoneRewardMultiplier`). Semua pengali saat ini 1,0: dengan stamina, sasaran raider ≤ 1,5× gatherer sudah membatasi sebelum batas zona tercapai.
   - Batas hadiah ÷ biaya korban per zona (`CAMPS.rewardRatioCap`): Lombok 4× (dicek dengan komposisi T1, keputusan C3), Sumbawa 5×, Tambora 6×. Dicek untuk setiap (level, zona).
   - Hadiah lv6 / lv7 / lv8 diratakan menjadi 35.000 / 42.400 / 46.600 (sebelumnya 47.600 / 70.000 / 88.000). Rasio terhadap korban 2,8–3,7×, tetap minimal 2×.
-  - Lv1–5 tidak berubah. Info kamp di peta menampilkan hadiah sesuai zonanya.
+  - **Campuran lv5–8 (Fase 11F, usulan A, diputuskan):** total tetap, isinya 20% Sulfur dan 10% Geotermal (sebelumnya 18–20% dan 3–5%). Pendapatan raider dalam nilai Pasar menjadi 0,86× gatherer di Sumbawa dan Tambora (sebelumnya 0,62–0,64×; sasaran 0,8–1,2×). Lombok 1,38× dibiarkan, karena raider di sana sudah lebih lambat ke Markas 5. Efek samping: di simulasi Pasar 11D porsi tunggu Pangan raider turun ke 23% (sasaran 50–65%); di simulasi lengkap 11F tetap 47–61%.
+  - Di 11B-1c, lv1–5 tidak berubah. Info kamp di peta menampilkan hadiah sesuai zonanya.
   - Peti Ash Walker berisi percepatan saja (paket sumber daya dihapus). Kalau paket sumber daya kembali ke peti, nilai harapannya ikut dihitung dalam batas rasio zona.
 - **Hadiah lv4–7 (Fase 11B-1b):** 18.260 / 29.750 / 47.600 / 70.000 (×1,02 / ×1,07 / ×1,12 / ×1,12); lv8 tetap 88.000. Ini kenaikan terbesar yang menjaga hadiah ≤ 4× biaya korban untuk semua komposisi. Hadiah terhadap biaya satu upgrade Markas di tahap pemain turun dari 1,6–2,5 menjadi 0,5–1,1, karena sasaran "mendekati rasio sebelum P5" tidak bisa dipenuhi bersamaan dengan batas 4× (`DESIGN-TODO`, lihat `docs/TODO.md`).
 - **Garnisun yang rusak tetap rusak**, lalu pulih penuh setelah 15 menit tanpa diserang.

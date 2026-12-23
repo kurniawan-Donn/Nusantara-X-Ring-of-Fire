@@ -58,16 +58,19 @@ export const CAMPS = {
    * Phase 11B-1c (variant B, decided 2026-11-13): lv6–8 flattened to 35,000 / 42,400 / 46,600
    * (same mix) so the net reward per stamina is about the same from lv4 to lv8 and a raider earns
    * 1.3–1.4× a gatherer; reward ÷ casualty cost stays ≥ 2× (2.8–3.7×).
+   * Phase 11F (candidate A, decided 2026-12-23): lv5–8 keep their totals but hold 20% Sulfur and 10%
+   * Geotermal (was 18–20% / 3–5%), so a raider in the war zone earns ≈0.86× a gatherer in Market value
+   * (was ≈0.63×).
    */
   reward: [
     { food: 800, obsidian: 600, sulfur: 200, geothermal: 0 },
     { food: 1520, obsidian: 1270, sulfur: 510, geothermal: 0 },
     { food: 2680, obsidian: 2140, sulfur: 1070, geothermal: 110 },
     { food: 8160, obsidian: 6630, sulfur: 3060, geothermal: 410 },
-    { food: 12840, obsidian: 10700, sulfur: 5350, geothermal: 860 },
-    { food: 14820, obsidian: 12350, sulfur: 6590, geothermal: 1240 },
-    { food: 17640, obsidian: 14920, sulfur: 8140, geothermal: 1700 },
-    { food: 19060, obsidian: 15890, sulfur: 9530, geothermal: 2120 },
+    { food: 11360, obsidian: 9460, sulfur: 5950, geothermal: 2980 },
+    { food: 13360, obsidian: 11140, sulfur: 7000, geothermal: 3500 },
+    { food: 16080, obsidian: 13600, sulfur: 8480, geothermal: 4240 },
+    { food: 17790, obsidian: 14830, sulfur: 9320, geothermal: 4660 },
   ] as readonly ResourceAmounts[],
   /**
    * Phase 11B-1c (9a, decided 2026-11-13): the reward of a camp = `reward` of its level (the base)

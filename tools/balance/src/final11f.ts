@@ -97,9 +97,18 @@ export function ratioRows(rewardOf: RewardOf = campReward): RatioRow[] {
   });
 }
 
+/** `CAMPS.reward` lv5–8 before Phase 11F (same totals, less Sulfur and Geotermal). */
+const REWARD_BEFORE_11F: Readonly<Record<number, ResourceAmounts>> = {
+  5: { food: 12840, obsidian: 10700, sulfur: 5350, geothermal: 860 },
+  6: { food: 14820, obsidian: 12350, sulfur: 6590, geothermal: 1240 },
+  7: { food: 17640, obsidian: 14920, sulfur: 8140, geothermal: 1700 },
+  8: { food: 19060, obsidian: 15890, sulfur: 9530, geothermal: 2120 },
+};
+
 /**
- * What-if camp rewards (NOT in the config): Lombok zones × a multiplier, and from level `mixFrom` a
- * richer mix (share of Sulfur and Geotermal) with the same number of units.
+ * Camp rewards compared in Phase 11F. A was chosen and IS the config now; the others stay as the
+ * record of that decision: Lombok zones × a multiplier, and from level `mix.from` another share of
+ * Sulfur and Geotermal with the same number of units.
  */
 export interface RewardCandidate {
   key: string;
@@ -108,15 +117,16 @@ export interface RewardCandidate {
   mix: { from: number; sulfur: number; geothermal: number } | null;
 }
 export const REWARD_CANDIDATES: readonly RewardCandidate[] = [
-  { key: 'now', label: 'Sekarang', lombok: 1, mix: null },
-  { key: 'A', label: 'A: hanya campuran lv5–8 (Sulfur 20%, Geotermal 10%)', lombok: 1, mix: { from: 5, sulfur: 0.2, geothermal: 0.1 } },
+  { key: 'before', label: 'Sebelum 11F', lombok: 1, mix: null },
+  { key: 'A', label: '**A (dipilih):** hanya campuran lv5–8 (Sulfur 20%, Geotermal 10%)', lombok: 1, mix: { from: 5, sulfur: 0.2, geothermal: 0.1 } },
   { key: 'B', label: 'B: A + hadiah kamp di Lombok ×0,9', lombok: 0.9, mix: { from: 5, sulfur: 0.2, geothermal: 0.1 } },
   { key: 'C', label: 'C: B dengan Sulfur 22%, Geotermal 12%', lombok: 0.9, mix: { from: 5, sulfur: 0.22, geothermal: 0.12 } },
 ];
 export const rewardOfCandidate =
   (c: RewardCandidate): RewardOf =>
   (level, zone) => {
-    const now = campReward(level, zone);
+    if (c.key === 'A') return campReward(level, zone);
+    const now = REWARD_BEFORE_11F[level] ?? campReward(level, zone);
     const total = sum(now);
     let r = now;
     if (c.mix && level >= c.mix.from) {
@@ -173,15 +183,15 @@ export function finalSection11f(): string {
       ratioRows().map((r) => [r.label, n2(r.units), n2(r.value)]),
     ),
     '',
-    'Raider mengumpulkan lebih banyak unit, tetapi hampir tanpa Geotermal, sumber daya termahal di Pasar. Karena itu nilainya terlalu tinggi di Lombok dan terlalu rendah di Sumbawa dan Tambora. Anggapan: gatherer membagi waktu rata ke semua sumber daya di tahapnya.',
+    'Sejak 11F hadiah kamp lv5–8 berisi 20% Sulfur dan 10% Geotermal, sumber daya termahal di Pasar, sehingga Sumbawa dan Tambora masuk sasaran. Lombok sengaja dibiarkan di atas sasaran: raider di sana sudah lebih lambat ke Markas 5 daripada gatherer, jadi memotong hadiahnya merugikan pemain awal. Anggapan: gatherer membagi waktu rata ke semua sumber daya di tahapnya.',
     '',
-    '#### Kandidat perubahan hadiah kamp (belum diterapkan)',
+    '#### Hadiah kamp: sebelum dan kandidat (A diterapkan 2026-12-23)',
     '',
     table(
       ['Kandidat', ...ratioRows().map((r) => `Nilai: ${r.label}`), 'Raider (saran) ke Markas 5 / 6 / 8 / 10'],
       REWARD_CANDIDATES.map((c) => {
         const rewardOf = rewardOfCandidate(c);
-        const run = c.key === 'now' ? finalRun('raider', 'suggestions') : simulateQueues(finalOptions('raider', 'suggestions', { rewardOf }));
+        const run = c.key === 'A' ? finalRun('raider', 'suggestions') : simulateQueues(finalOptions('raider', 'suggestions', { rewardOf }));
         return [c.label, ...ratioRows(rewardOf).map((r) => n2(r.value)), FINAL_HQS.map((h) => hm(reachedAt(run, h))).join(' / ')];
       }),
     ),

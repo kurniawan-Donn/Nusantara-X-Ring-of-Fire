@@ -1,6 +1,6 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-22 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-23 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
 
 ## Fase 11F: semua sistem v1.1 bersama
 
@@ -12,7 +12,7 @@ Dua antrean, item percepatan, selesai gratis, stamina, Penyintas (Atur otomatis 
 | --- | --- | --- | --- | --- | --- |
 | builder | 4 j 26 m / 7 j 35 m / 22 j 19 m / 78 j 59 m | 4 j 26 m / 7 j 42 m / 21 j 42 m / 77 j 44 m | 4 j 53 m / 7 j 43 m / 21 j 42 m / 77 j 41 m | +0,0% / +1,4% / −2,8% / −1,6% | +10,3% / +0,2% / +0,0% / −0,1% |
 | gatherer | 1 j 37 m / 3 j 37 m / 7 j 53 m / 46 j 57 m | 1 j 37 m / 3 j 37 m / 7 j 51 m / 45 j 43 m | 1 j 37 m / 3 j 37 m / 7 j 55 m / 45 j 42 m | +0,0% / +0,2% / −0,6% / −2,6% | +0,0% / +0,0% / +0,9% / −0,0% |
-| raider | 2 j 0 m / 3 j 6 m / 6 j 58 m / 48 j 29 m | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 55 m | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 59 m | +0,0% / +0,0% / −0,3% / −5,3% | +0,0% / +0,0% / +0,0% / +0,1% |
+| raider | 2 j 0 m / 3 j 6 m / 6 j 37 m / 48 j 26 m | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m | 2 j 0 m / 3 j 6 m / 6 j 37 m / 45 j 51 m | +0,0% / +0,0% / −0,1% / −5,4% | +0,0% / +0,0% / +0,1% / +0,1% |
 
 Selisih positif = lebih lambat.
 
@@ -26,9 +26,9 @@ Selisih positif = lebih lambat.
 | gatherer | pemain rajin | 35% | 34% | 0% | 30% | 22% | 63 |
 | gatherer | pengikut saran | 23% | 46% | 0% | 31% | 21% | 35 |
 | gatherer | pengikut quest | 32% | 40% | 0% | 29% | 22% | 34 |
-| raider | pemain rajin | 54% | 44% | 0% | 3% | 27% | 41 |
-| raider | pengikut saran | 46% | 51% | 0% | 3% | 25% | 50 |
-| raider | pengikut quest | 53% | 44% | 0% | 3% | 25% | 54 |
+| raider | pemain rajin | 61% | 39% | 0% | 0% | 27% | 56 |
+| raider | pengikut saran | 56% | 44% | 0% | 0% | 25% | 32 |
+| raider | pengikut quest | 47% | 53% | 0% | 0% | 25% | 41 |
 
 ### Raider : gatherer
 
@@ -37,17 +37,17 @@ Pendapatan luar kota per jam. Sasaran dalam nilai Pasar: 0,80–1,20.
 | Tahap | Rasio unit | Rasio nilai Pasar |
 | --- | --- | --- |
 | Lombok (Markas 5) | 1,32 | 1,38 |
-| Sumbawa (Markas 7) | 1,42 | 0,62 |
-| Kaldera Tambora (Markas 9) | 1,42 | 0,64 |
+| Sumbawa (Markas 7) | 1,42 | 0,86 |
+| Kaldera Tambora (Markas 9) | 1,42 | 0,86 |
 
-Raider mengumpulkan lebih banyak unit, tetapi hampir tanpa Geotermal, sumber daya termahal di Pasar. Karena itu nilainya terlalu tinggi di Lombok dan terlalu rendah di Sumbawa dan Tambora. Anggapan: gatherer membagi waktu rata ke semua sumber daya di tahapnya.
+Sejak 11F hadiah kamp lv5–8 berisi 20% Sulfur dan 10% Geotermal, sumber daya termahal di Pasar, sehingga Sumbawa dan Tambora masuk sasaran. Lombok sengaja dibiarkan di atas sasaran: raider di sana sudah lebih lambat ke Markas 5 daripada gatherer, jadi memotong hadiahnya merugikan pemain awal. Anggapan: gatherer membagi waktu rata ke semua sumber daya di tahapnya.
 
-#### Kandidat perubahan hadiah kamp (belum diterapkan)
+#### Hadiah kamp: sebelum dan kandidat (A diterapkan 2026-12-23)
 
 | Kandidat | Nilai: Lombok (Markas 5) | Nilai: Sumbawa (Markas 7) | Nilai: Kaldera Tambora (Markas 9) | Raider (saran) ke Markas 5 / 6 / 8 / 10 |
 | --- | --- | --- | --- | --- |
-| Sekarang | 1,38 | 0,62 | 0,64 | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 55 m |
-| A: hanya campuran lv5–8 (Sulfur 20%, Geotermal 10%) | 1,38 | 0,86 | 0,86 | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m |
+| Sebelum 11F | 1,38 | 0,62 | 0,64 | 2 j 0 m / 3 j 6 m / 6 j 57 m / 45 j 55 m |
+| **A (dipilih):** hanya campuran lv5–8 (Sulfur 20%, Geotermal 10%) | 1,38 | 0,86 | 0,86 | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m |
 | B: A + hadiah kamp di Lombok ×0,9 | 1,17 | 0,86 | 0,86 | 2 j 0 m / 3 j 11 m / 7 j 41 m / 46 j 56 m |
 | C: B dengan Sulfur 22%, Geotermal 12% | 1,17 | 0,94 | 0,94 | 2 j 0 m / 3 j 11 m / 7 j 41 m / 47 j 15 m |
 
@@ -195,12 +195,12 @@ Rencana yang disetujui (bagian 4) hanya menyarankan tukar kalau tujuan menunggu 
 
 | Kandidat | Aturan | builder (kota saja): Markas 10 vs 11C · porsi Pasar · tunggu Pangan | gatherer (kota + kumpul): Markas 10 vs 11C · porsi Pasar · tunggu Pangan | raider (kota + hadiah kamp): Markas 10 vs 11C · porsi Pasar · tunggu Pangan |
 | --- | --- | --- | --- | --- |
-| Konservatif | satu sumber daya (rencana) | +1,6% · Pasar 2% · Pangan 84% | −0,6% · Pasar 0% · Pangan 55% | −0,9% · Pasar 0% · Pangan 40% |
-| Konservatif | penghambat (dipilih) | +4,7% · Pasar 4% · Pangan 83% | −0,7% · Pasar 3% · Pangan 64% | +3,0% · Pasar 2% · Pangan 38% |
-| Sedang | satu sumber daya (rencana) | +1,3% · Pasar 2% · Pangan 86% | −0,6% · Pasar 0% · Pangan 55% | −0,9% · Pasar 0% · Pangan 40% |
-| Sedang | penghambat (dipilih) | +9,5% · Pasar 10% · Pangan 64% | +3,3% · Pasar 9% · Pangan 61% | +3,5% · Pasar 4% · Pangan 62% |
-| Longgar | satu sumber daya (rencana) | +1,5% · Pasar 2% · Pangan 92% | −0,7% · Pasar 0% · Pangan 54% | −0,9% · Pasar 0% · Pangan 40% |
-| Longgar | penghambat (dipilih) | +17,2% · Pasar 17% · Pangan 56% | +5,3% · Pasar 11% · Pangan 58% | +4,3% · Pasar 5% · Pangan 87% |
+| Konservatif | satu sumber daya (rencana) | +1,6% · Pasar 2% · Pangan 84% | −0,6% · Pasar 0% · Pangan 55% | −0,3% · Pasar 0% · Pangan 49% |
+| Konservatif | penghambat (dipilih) | +4,7% · Pasar 4% · Pangan 83% | −0,7% · Pasar 3% · Pangan 64% | −0,3% · Pasar 1% · Pangan 49% |
+| Sedang | satu sumber daya (rencana) | +1,3% · Pasar 2% · Pangan 86% | −0,6% · Pasar 0% · Pangan 55% | −0,3% · Pasar 0% · Pangan 49% |
+| Sedang | penghambat (dipilih) | +9,5% · Pasar 10% · Pangan 64% | +3,3% · Pasar 9% · Pangan 61% | +2,1% · Pasar 3% · Pangan 23% |
+| Longgar | satu sumber daya (rencana) | +1,5% · Pasar 2% · Pangan 92% | −0,7% · Pasar 0% · Pangan 54% | −0,3% · Pasar 0% · Pangan 49% |
+| Longgar | penghambat (dipilih) | +17,2% · Pasar 17% · Pangan 56% | +5,3% · Pasar 11% · Pangan 58% | +2,1% · Pasar 5% · Pangan 78% |
 
 Akibatnya: dengan aturan satu sumber daya, sasaran "Pangan 50–65% waktu tunggu" tidak tercapai oleh kandidat mana pun, karena Pasar hampir tidak dipakai. Tabel di bawah memakai aturan **penghambat**, yang dipilih 2026-11-26. `suggestTrade` (shared, dipakai kartu, panel, bot, dan simulasi pengikut) sudah diubah: tujuan boleh kurang lebih dari satu sumber daya, tukar menutup penuh kekurangan sumber daya penghambat (tunggu terlama menurut produksi per jam, `scarcestResource`), dan tetap tidak menjual biaya tujuan dan tujuan sesudahnya.
 
@@ -218,11 +218,11 @@ Akibatnya: dengan aturan satu sumber daya, sasaran "Pangan 50–65% waktu tunggu
 | gatherer (kota + kumpul) | Konservatif | 4,1 j | 61,7 j | −0,8% | −0,7% | 33 | 3% |
 | gatherer (kota + kumpul) | Sedang | 4,0 j | 59,2 j | +3,2% | +3,3% | 51 | 9% |
 | gatherer (kota + kumpul) | Longgar | 3,8 j | 58,0 j | +5,2% | +5,3% | 86 | 11% |
-| raider (kota + hadiah kamp) | acuan 11B-2 | 3,5 j | 61,6 j | — | — | — | — |
-| raider (kota + hadiah kamp) | acuan 11C | 2,4 j | 53,3 j | +13,4% | — | — | — |
-| raider (kota + hadiah kamp) | Konservatif | 2,3 j | 51,7 j | +16,0% | +3,0% | 20 | 2% |
-| raider (kota + hadiah kamp) | Sedang | 2,1 j | 51,5 j | +16,4% | +3,5% | 30 | 4% |
-| raider (kota + hadiah kamp) | Longgar | 2,1 j | 51,0 j | +17,1% | +4,3% | 32 | 5% |
+| raider (kota + hadiah kamp) | acuan 11B-2 | 3,5 j | 61,4 j | — | — | — | — |
+| raider (kota + hadiah kamp) | acuan 11C | 2,4 j | 53,6 j | +12,7% | — | — | — |
+| raider (kota + hadiah kamp) | Konservatif | 2,3 j | 53,8 j | +12,4% | −0,3% | 16 | 1% |
+| raider (kota + hadiah kamp) | Sedang | 2,1 j | 52,5 j | +14,5% | +2,1% | 28 | 3% |
+| raider (kota + hadiah kamp) | Longgar | 2,1 j | 52,5 j | +14,6% | +2,1% | 31 | 5% |
 
 ### Porsi waktu tunggu per sumber daya
 
@@ -238,10 +238,10 @@ Sumber daya penghambat = yang paling lama ditunggu untuk pilihan yang sedang dit
 | gatherer (kota + kumpul) | Konservatif | 64% | 34% | 2% | 0% |
 | gatherer (kota + kumpul) | Sedang | 61% | 38% | 2% | 0% |
 | gatherer (kota + kumpul) | Longgar | 58% | 26% | 1% | 15% |
-| raider (kota + hadiah kamp) | acuan 11C | 39% | 61% | 0% | 1% |
-| raider (kota + hadiah kamp) | Konservatif | 38% | 62% | 0% | 0% |
-| raider (kota + hadiah kamp) | Sedang | 62% | 38% | 0% | 0% |
-| raider (kota + hadiah kamp) | Longgar | 87% | 13% | 0% | 0% |
+| raider (kota + hadiah kamp) | acuan 11C | 19% | 81% | 0% | 0% |
+| raider (kota + hadiah kamp) | Konservatif | 49% | 51% | 0% | 0% |
+| raider (kota + hadiah kamp) | Sedang | 23% | 77% | 0% | 0% |
+| raider (kota + hadiah kamp) | Longgar | 78% | 22% | 0% | 0% |
 
 ### Raider : gatherer
 
@@ -250,15 +250,15 @@ Pendapatan dari luar kota per jam game (profil 11B-1c varian B = config sekarang
 | Tahap | Pendapatan luar: rasio unit (tanpa Pasar) | Rasio nilai Konservatif | Rasio nilai Sedang | Rasio nilai Longgar |
 | --- | --- | --- | --- | --- |
 | Lombok (Markas 5) | 1,32 | 1,44 | 1,38 | 1,36 |
-| Sumbawa (Markas 7) | 1,42 | 0,96 | 0,62 | 0,43 |
-| Kaldera Tambora (Markas 9) | 1,42 | 0,97 | 0,64 | 0,45 |
+| Sumbawa (Markas 7) | 1,42 | 1,10 | 0,86 | 0,72 |
+| Kaldera Tambora (Markas 9) | 1,42 | 1,10 | 0,86 | 0,72 |
 
 | Varian | Penyintas gatherer/hari | Penyintas raider/hari | Rasio |
 | --- | --- | --- | --- |
-| acuan 11C | 6,7 | 6,8 | 1,01 |
-| Konservatif | 6,6 | 7,0 | 1,05 |
-| Sedang | 6,9 | 7,0 | 1,02 |
-| Longgar | 6,6 | 7,1 | 1,07 |
+| acuan 11C | 6,7 | 6,7 | 1,01 |
+| Konservatif | 6,6 | 6,7 | 1,01 |
+| Sedang | 6,9 | 6,9 | 1,00 |
+| Longgar | 6,6 | 6,9 | 1,04 |
 
 ### Manfaat Penyintas dengan dan tanpa Pasar
 
@@ -268,7 +268,7 @@ Manfaat = produksi dengan pekerja ÷ tanpa pekerja − 1, rata-rata menurut wakt
 | --- | --- | --- | --- | --- |
 | builder (kota saja) | +6,0% · Markas 10 +7,2% | +6,1% (tersisa 101%) · Markas 10 +12,0% | +6,1% (tersisa 101%) · Markas 10 +14,8% | +6,1% (tersisa 102%) · Markas 10 +20,4% |
 | gatherer (kota + kumpul) | +7,8% · Markas 10 −0,1% | +7,8% (tersisa 100%) · Markas 10 −0,2% | +7,6% (tersisa 97%) · Markas 10 +4,1% | +7,6% (tersisa 96%) · Markas 10 +2,6% |
-| raider (kota + hadiah kamp) | +7,3% · Markas 10 +13,4% | +7,1% (tersisa 97%) · Markas 10 +15,9% | +6,8% (tersisa 93%) · Markas 10 +19,0% | +6,8% (tersisa 93%) · Markas 10 +13,2% |
+| raider (kota + hadiah kamp) | +7,3% · Markas 10 +12,7% | +7,5% (tersisa 102%) · Markas 10 +13,3% | +7,4% (tersisa 101%) · Markas 10 +18,2% | +7,0% (tersisa 95%) · Markas 10 +13,3% |
 
 ### Nilai kumpul dan berburu kamp per jam
 
@@ -277,20 +277,20 @@ Unit per jam game dan nilainya dengan nilai dasar tiap kandidat (satuan nilai Pa
 | Tahap | Kumpul unit/jam | Kumpul nilai/jam (K / S / L) | Kamp unit/jam | Kamp nilai/jam (K / S / L) |
 | --- | --- | --- | --- | --- |
 | Markas 4 | 3.048 | 2.530 / 3.292 / 4.958 | 12.000 | 10.893 / 13.563 / 20.122 |
-| Markas 6 | 4.225 | 5.872 / 12.188 / 28.970 | 24.706 | 23.251 / 31.155 / 51.094 |
-| Markas 8 | 4.225 | 5.872 / 12.188 / 28.970 | 24.706 | 23.251 / 31.155 / 51.094 |
-| Markas 10 | 4.225 | 5.872 / 12.188 / 28.970 | 26.779 | 25.437 / 34.737 / 58.297 |
+| Markas 6 | 4.225 | 5.872 / 12.188 / 28.970 | 24.706 | 26.657 / 43.167 / 86.360 |
+| Markas 8 | 4.225 | 5.872 / 12.188 / 28.970 | 24.706 | 26.657 / 43.167 / 86.360 |
+| Markas 10 | 4.225 | 5.872 / 12.188 / 28.970 | 26.779 | 28.879 / 46.772 / 93.586 |
 
 ### Sasaran brief
 
 | Kandidat | Aturan | Markas 10 ≤ 10% lebih cepat dari 11C (terbesar) | Pangan 50–65% tunggu (min–maks profil) | Pasar ≤ 15% pendapatan (terbesar) | Raider : gatherer pendapatan luar, nilai (info, lihat catatan) | Raider : gatherer Penyintas/hari 0,8–1,2 | Manfaat Penyintas tersisa ≥ 70% (terkecil) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Konservatif | satu | ✓ +1,6% | ✗ 40%–84% | ✓ 2% | 0,96–1,44 | ✓ 1,01 | ✓ 99% |
-| Konservatif | penghambat | ✓ +4,7% | ✗ 38%–83% | ✓ 4% | 0,96–1,44 | ✓ 1,05 | ✓ 97% |
-| Sedang | satu | ✓ +1,3% | ✗ 40%–86% | ✓ 2% | 0,62–1,38 | ✓ 1,01 | ✓ 99% |
-| Sedang | penghambat | ✓ +9,5% | ✓ 61%–64% | ✓ 10% | 0,62–1,38 | ✓ 1,02 | ✓ 93% |
-| Longgar | satu | ✓ +1,5% | ✗ 40%–92% | ✓ 2% | 0,43–1,36 | ✓ 1,01 | ✓ 99% |
-| Longgar | penghambat | ✗ +17,2% | ✗ 56%–87% | ✗ 17% | 0,43–1,36 | ✓ 1,07 | ✓ 93% |
+| Konservatif | satu | ✓ +1,6% | ✗ 49%–84% | ✓ 2% | 1,10–1,44 | ✓ 1,01 | ✓ 99% |
+| Konservatif | penghambat | ✓ +4,7% | ✗ 49%–83% | ✓ 4% | 1,10–1,44 | ✓ 1,01 | ✓ 100% |
+| Sedang | satu | ✓ +1,3% | ✗ 49%–86% | ✓ 2% | 0,86–1,38 | ✓ 1,01 | ✓ 99% |
+| Sedang | penghambat | ✓ +9,5% | ✗ 23%–64% | ✓ 10% | 0,86–1,38 | ✓ 1,00 | ✓ 97% |
+| Longgar | satu | ✓ +1,5% | ✗ 49%–92% | ✓ 2% | 0,72–1,36 | ✓ 1,01 | ✓ 99% |
+| Longgar | penghambat | ✗ +17,2% | ✗ 56%–78% | ✗ 17% | 0,72–1,36 | ✓ 1,04 | ✓ 95% |
 
 ### Catatan dan rekomendasi
 
@@ -299,7 +299,7 @@ Unit per jam game dan nilainya dengan nilai dasar tiap kandidat (satuan nilai Pa
 - **Kumpul untuk dijual.** Dengan nilai (D) atau (A), satu jam kumpul Geotermal bernilai jauh lebih banyak dari Pangan. Yang membatasi adalah kuota harian (lv10 Sedang: 80.000 nilai per hari game ≈ 9.600 Geotermal). Kuota adalah pengaman utama terhadap "kumpul lalu jual".
 - **Pengikut saran** (kartu Pasar + kartu tukar `suggestTrade`): lihat bagian "Saran upgrade". Dengan Pasar, pengikut bisa sedikit lebih lambat dari pemain rajin (paling buruk kota + kumpul + Penyintas Markas 6 ≈ +5%); batasnya diterima 2026-11-26.
 
-**Dipilih 2026-11-26: Sedang dengan aturan penghambat (sekarang di config; tukar selalu menutup penuh kekurangan sumber daya penghambat).** Satu-satunya kombinasi yang memenuhi sasaran angka: Markas 10 paling banyak +9,5% dari 11C (≤ 10%), Pangan 61%–64% waktu tunggu (50–65%), Pasar paling banyak 10% pendapatan (≤ 15%), Penyintas raider : gatherer 1,02, manfaat Penyintas tersisa ≥ 93%. Konservatif hampir tidak terasa (Pangan builder tetap 83%); Longgar melewati batas Markas 10 dan porsi Pasar. Kalau aturan satu sumber daya dipertahankan, angka kandidat praktis tidak berpengaruh; pilih Konservatif agar perubahan ekonomi minimal.
+**Dipilih 2026-11-26: Sedang dengan aturan penghambat (sekarang di config; tukar selalu menutup penuh kekurangan sumber daya penghambat).** Saat dipilih, satu-satunya kombinasi yang memenuhi semua sasaran angka. Dengan angka sekarang: Markas 10 paling banyak +9,5% dari 11C (≤ 10%), Pangan builder 64% dan gatherer 61% waktu tunggu (50–65%), raider 23% (di luar sasaran sejak campuran hadiah kamp 11F, 2026-12-23: raider lebih banyak menunggu Obsidian; simulasi lengkap ada di bagian "Fase 11F"), Pasar paling banyak 10% pendapatan (≤ 15%), Penyintas raider : gatherer 1,00, manfaat Penyintas tersisa ≥ 97%. Konservatif hampir tidak terasa (Pangan builder tetap 83%); Longgar melewati batas Markas 10 dan porsi Pasar. Kalau aturan satu sumber daya dipertahankan, angka kandidat praktis tidak berpengaruh; pilih Konservatif agar perubahan ekonomi minimal.
 
 
 ## Fase 11C-UI: Saran upgrade (pengikut saran vs pemain rajin)
