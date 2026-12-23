@@ -628,6 +628,9 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
   - **Aturan wajib:** efek letusan baru (pada march, kota, atau dunia) harus ikut dipertimbangkan di `untouchedByEruption`/`skipQuietCycles` dan mendapat kasus di `world/eruptionSkip.test.ts`, yang membandingkan seluruh isi database antara cara per kejadian dan cara lompat.
 - **Pemuatan gambar:** `game/loadStatus.ts` + `game/LoadingScreen.tsx`. Scene hanya boleh dimulai kalau registry `assetsReady` sudah diisi `BootScene`.
 - **Klik kota:** `plotUnderPoint` membaca alpha piksel (`SOLID_ALPHA` 208: badan gambar ≥ 240, bayangan < 192), lalu tapak plot.
+- **Metrik tick:** `serverMetrics.recordTick(ms, parts)` mencatat fase `wait | march | eruption | fog | commit | respawn | city`; tick > `SLOW_TICK_MS` dicatat di log beserta rinciannya. `revealMoving` menyimpan kabut sekali per pemain per tick.
+- **Test:** batas waktu tetap 5 detik. Pekerja per suite dibatasi di `vitest.config.ts` tiap workspace, `upgradeCost`/`minimumWin`/`standardPath` memakai cache, dan database test memakai `skipDiskSync()`. Test berat dipecah per kasus, bukan diberi batas waktu lebih panjang.
+- **Balance:** `tools/balance/src/final11f.ts` (semua sistem v1.1 bersama, bagian laporan "Fase 11F"). **Bot:** `chooseMissingProduction` membangun jenis produksi yang belum ada lebih dulu.
 - **Build:** `vite.config.ts` membuang `NODE_ENV` yang terbawa dari `.env` server; tanpa itu `vite build` menghasilkan build dev.
 
 ## Status
