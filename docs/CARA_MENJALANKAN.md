@@ -169,6 +169,8 @@ Opsi lain: `--keep a,b` untuk beberapa akun, `--db FILE` untuk berkas database l
 
 ### Pembaruan kota v1.1 (Fase 11A-1)
 
+Sebelum menjalankan v1.1 pertama kali pada dunia v1.0, hentikan server dan cadangkan `dev.db` (beserta `-wal` dan `-shm`). Semua migrasi v1.1 diterapkan otomatis.
+
 Saat `npm run dev` pertama kali setelah pembaruan, migrasi `city_plots` diterapkan ke `dev.db` dan server memindahkan semua kota lama ke tata letak plot 24×24 (log `cities moved onto the plot layout`). Untuk melihat hasilnya lebih dulu tanpa menyentuh `dev.db`, uji pada salinan (server harus mati agar salinan konsisten):
 
 ```bash
@@ -221,6 +223,8 @@ Saat start, server mengisi ulang benteng, titik sumber daya, dan kamp, serta men
   4. Kalau yang berbeda hanya baris akhir (isi SQL sama), samakan checksum di `dev.db`: `UPDATE _prisma_migrations SET checksum = '<sha256 LF>' WHERE migration_name = '<nama>';`. Jangan lakukan ini kalau isi SQL-nya memang berbeda; dalam kasus itu, buat migrasi baru.
 
 **`database is locked` saat membuat migrasi.** Dev server memegang database (mode WAL). Hentikan `npm run dev`, jalankan migrasi, lalu nyalakan lagi.
+
+**Server lama siap setelah beberapa hari mati.** Server mengejar semua kejadian yang tertunda sebelum menerima pemain, jadi `/health` baru menjawab setelah itu selesai. Biasanya hanya hitungan detik.
 
 **"Versi peta berbeda" di layar Peta.** Client dan server memakai versi generator peta yang berbeda (misalnya server lama masih berjalan). Mulai ulang `npm run dev` dan muat ulang halaman.
 

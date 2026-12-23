@@ -43,7 +43,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] `DESIGN-TODO`: distrik Pusat Riset, Kedutaan, dan Balai Pahlawan (ditetapkan di peta 11A-1).
 
 - [ ] **Fase 11C (Penyintas):** 11C-1 selesai 2026-11-17, angka final kandidat C 2026-11-18 (commit `balance:`; laporan "Fase 11C"), 11C-2 selesai 2026-11-18 (UI, "Atur ulang otomatis", bot). Hasil C bergantung pada prioritas "Paling kurang untuk Markas berikutnya": di simulasi builder/raider 5–9% lebih cepat ke Markas 10, gatherer ±0%. Amati di sesi bermain apakah bonusnya terasa dan apakah pemain mengganti prioritas ke Seimbang (yang kembali lebih lambat).
-- [ ] **FPS kota 11C-2: belum diukur, diukur ulang di 11F sebelum rilis v1.1.0.** Alasan dilewati (keputusan 2026-11-20): perubahan 11C-2 sebagian besar panel React, dan FPS kota stabil sekitar 60 sejak 11A-3.
+- [x] **FPS kota 11C-2: belum diukur, diukur ulang di 11F sebelum rilis v1.1.0.** Alasan dilewati (keputusan 2026-11-20): perubahan 11C-2 sebagian besar panel React, dan FPS kota stabil sekitar 60 sejak 11A-3. **Selesai (11F, 2026-12-23):** 60 FPS, lihat `docs/LAPORAN_BERMAIN_11F.md`.
 - [ ] **Pantau tick scheduler:** sempat 331 ms di uji bot TIME_SCALE 60 11C-2 (di atas ambang `SLOW_TICK_MS` 200 ms; 5 tick lambat dalam 60 menit; run pertama maks 380 ms). Uji bot 11C-UI: 8 tick lambat, maks 750 ms (server dev lain berjalan bersamaan di mesin yang sama). Pantau di uji bot berikutnya; kalau naik terus, ukur `tickPhases` (`GET /api/dev/metrics`).
 - [x] **Bot run 11C-2 (TIME_SCALE 60, 2026-11-18):** 20 bot baru tanpa `--boost`, `--peaceful`, 60 menit nyata, server kedua (port 3100) dengan salinan dev.db yang di-reset ke dunia bersih, seed `11c2`.
   - Server: 0 error, 5 tick lambat (maks 331 ms).
@@ -73,7 +73,7 @@ Catatan pekerjaan yang ditunda, dikelompokkan menurut kapan dikerjakan. Perbarui
 - [ ] **Sebelum online: pembersihan laporan.** Kemajuan quest dan Pencapaian seumur akun membaca `Report`; kalau laporan lama dihapus, simpan ringkasan per pemain lebih dulu.
 - [ ] **Pengikut saran dengan Pasar sedikit lebih lambat dari pemain rajin** (diterima 2026-11-26): paling buruk kota + kumpul + Penyintas Markas 6 ≈ +5%, kota + Penyintas Markas 6 +1,4%; Markas 10 ≤ 1%. Penyebab: kartu tukar menyisakan biaya tujuan DAN langkah sesudahnya (tambahan 3 brief 11D). Tukar sebagian memperbaikinya tetapi mendorong Sedang melewati sasaran. Amati di sesi bermain apakah kartu tukar terasa terlalu hati-hati.
 - [ ] **Amati "kumpul lalu jual"** (11D): Geotermal bernilai 8,3 Pangan, jadi kumpul Geotermal lalu dijual sangat menguntungkan; yang membatasi hanya kuota harian (lv10: 80.000 nilai ≈ 9.600 Geotermal per hari game).
-- [ ] **FPS kota 11D: belum diukur, diukur di 11F** (keputusan 2026-11-26), termasuk dengan panel Pasar terbuka.
+- [x] **FPS kota 11D: belum diukur, diukur di 11F** (keputusan 2026-11-26), termasuk dengan panel Pasar terbuka. **Selesai (11F, 2026-12-23):** 60 FPS, lihat `docs/LAPORAN_BERMAIN_11F.md`.
 - [ ] **Gambar reruntuhan Pasar** (`ruins/ember_market@2x.png`) tidak dipakai lagi sejak Pasar menjadi bangunan (11D). Gambar Pasar sendiri masih placeholder.
 
 ## Catatan sesi Markas 6 → 9 (2026-11-17, dipetakan di 11C-UI)
@@ -105,8 +105,8 @@ Catatan dari tinjauan Aset-1 (2026-12-22):
 - [x] **Train Kit (rel tambang):** tidak diperlukan (ditinjau di 3a); rel dan gerobak tetap dari primitif.
 
 Catatan dari tinjauan Aset-3 bagian 3a (2026-12-22):
-- [ ] **Bintik di tepi distrik Utara:** cek di zoom 1,0. Kalau terlihat kasar, turunkan kontras kerikil dan serpihannya (`tools/render/blender/nx_ground_tex.py`, bagian "North"), lalu render ulang latar.
-- [ ] **Gudang hampir tertutup Markas lv7–10:** pastikan bagian Gudang yang terlihat tetap bisa diklik. Dicek di 11F.
+- [x] **Bintik di tepi distrik Utara:** cek di zoom 1,0. Kalau terlihat kasar, turunkan kontras kerikil dan serpihannya (`tools/render/blender/nx_ground_tex.py`, bagian "North"), lalu render ulang latar. **Selesai (11F):** kerikil berhenti sebelum warna tanah memudar.
+- [x] **Gudang hampir tertutup Markas lv7–10:** pastikan bagian Gudang yang terlihat tetap bisa diklik. Dicek di 11F. **Selesai (11F):** klik mengikuti gambar.
 
 Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, termasuk pengukuran FPS kota dan peta, dikerjakan setelah Aset-3 selesai**, supaya FPS diukur dengan aset final.
 
@@ -120,15 +120,15 @@ Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, term
 
 **Lainnya:**
 
-- [ ] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome.
+- [x] Ukur ulang FPS kota (tertunda sejak 11C-2) dan peta dunia di Chrome. **Selesai (11F, 2026-12-23):** 60 FPS, lihat `docs/LAPORAN_BERMAIN_11F.md`.
 - [x] **Klik Gudang di belakang Markas lv7–10:** bagian Gudang yang terlihat harus tetap membuka panel Gudang, di zoom terjauh, 1,0, dan 1,5 (catatan tinjauan 3a).
-- [ ] **WAJIB sebelum rilis v1.1.0: ukur FPS kota** (tertunda sejak 11C-2, lalu 11D dan 11E, keputusan 2026-12-03), termasuk dengan panel Pasar terbuka dan panel quest terbuka, panel browser terlihat.
+- [x] **WAJIB sebelum rilis v1.1.0: ukur FPS kota** (tertunda sejak 11C-2, lalu 11D dan 11E, keputusan 2026-12-03), termasuk dengan panel Pasar terbuka dan panel quest terbuka, panel browser terlihat. **Selesai (11F, 2026-12-23):** 60 FPS, lihat `docs/LAPORAN_BERMAIN_11F.md`.
 - [x] **Bot run 11E-1 (TIME_SCALE 60, 2026-12-12):** 20 bot baru, `--peaceful`, 60 menit, dunia bersih, HANYA server uji (port 3100), seed `11e3`.
   - Server: 0 error (log level 50: 0, respons 5xx: 0). Penolakan aturan di sisi bot: 25 (`nothing_to_attack` 18, `occupied` 5, `invalid_target` 2).
   - Bab: semua 20 bot menyelesaikan Bab 1–3 (builder 8/8, gatherer 6/6, raider 6/6); 1 raider juga Bab 4. 381 klaim, 21 latihan untuk quest builder.
   - Tick terlama 211 ms (1 tick > 200 ms). Evaluasi quest: 13.467 kali, rata-rata 6 ms, maks 45 ms.
   - Run pertama (Kamis) menemukan builder/gatherer murni tertahan di Bab 2 → kamp dan kumpul Bab 2 serta Penyintas kamp/kumpul Bab 3 dijadikan opsional; builder melatih untuk quest wajib.
-- [ ] **Tick scheduler naik:** terlama 588 ms di uji bot 11E-1 (Kamis 2026-12-10, run terputus di menit 45, hanya server uji; 11 tick > 200 ms), naik dari 366 ms di 11C-UI. Selidiki di 11F (fase tick, evaluasi quest yang dijadwalkan, catch-up) bersama hasil uji bot 11E-1 yang lengkap.
+- [x] **Tick scheduler naik:** terlama 588 ms di uji bot 11E-1 (Kamis 2026-12-10, run terputus di menit 45, hanya server uji; 11 tick > 200 ms), naik dari 366 ms di 11C-UI. Selidiki di 11F (fase tick, evaluasi quest yang dijadwalkan, catch-up) bersama hasil uji bot 11E-1 yang lengkap. **Diselidiki (11F):** terlama 336 ms dalam uji 2 jam. Sasaran 200 ms tidak tercapai (2 dari 7.119 tick).
 - [x] **Test server melewati batas 5 detik saat berjalan paralel** (11D: satu test server, `city/layout.test.ts`; 11E-1: test chat aliansi `routes/alliance.test.ts`, 6,0 s). Keduanya lolos saat dijalankan sendiri (chat: 1,5 s). **Aset-0 (2026-12-22):** test client `cityAssets.test.ts` ("every sprite has measured metadata…") juga melewati 5 detik (5,3–6,7 s) saat Blender merender di latar; lolos saat diulang tanpa beban. Selidiki dan buat stabil (misalnya batasi paralelisme test server di `vitest.config` atau naikkan batas waktu hanya untuk test yang memang berat) supaya CI tidak gagal acak. **Selesai (11F bagian C):** test server terlama saat bersamaan 2,5 s (sebelumnya 6,0 s).
 - [x] **Uji bot 11F (TIME_SCALE 60, Rabu 2026-12-23, 16.58–18.58):** 20 bot baru, 2 jam penuh, dunia bersih, hanya server uji (port 3101), seed `11f`.
   - Server: 0 error (log level 50: 0, respons 5xx: 0) dari 45.052 request. Penolakan aturan: 30.
@@ -139,6 +139,16 @@ Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, term
 - [ ] **Tinjau ulang batas pengikut** bersama-sama: pengikut quest kota saja di Markas 8 tepat +2,0% dari pengikut saran (batas 2%, laporan "Fase 11E-1"), dan celah pengikut saran setelah Pasar (Markas 6 sampai ±5%, keputusan 2026-11-26).
 - [x] Ulangi pengukuran tick 11D tanpa beban lain (run 2026-11-26 tercampur uji browser dan build; jendela bersih: terlama 411 ms). **Selesai:** lihat uji 2 jam di bawah.
 - [x] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. **Uji pertama hanya dengan server uji (2026-11-20): 5 tick lambat, terlama 366 ms**, jadi bukan hanya akibat server kedua. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); ukur `tickPhases` (`GET /api/dev/metrics`) selama uji bot untuk mencari fase yang lambat. **Selesai:** lihat uji 2 jam di bawah.
+
+## Usulan dari sesi bermain 11F (belum diputuskan)
+
+Rincian, gambar, dan butir kecil ada di `docs/LAPORAN_BERMAIN_11F.md`. Yang penting:
+
+- [ ] **Rumah Sakit sebelum serangan pertama:** tanpa tempat tidur semua pasukan terluka gugur, dan tidak ada saran atau misi yang mengarah ke sana.
+- [ ] **Pelacak misi mendahulukan misi wajib** yang membuka Bab berikutnya.
+- [ ] **"Pergi" untuk kamp memilih kamp terlemah** yang terlihat, bukan yang terdekat.
+- [ ] **Label peluang menang:** "Sulit (menang di 100% skenario)" membingungkan.
+- [ ] **Belum teruji di sesi bermain:** march garnisun, Material Letusan, bergabung ke aliansi lain, Ramuan Stamina, Bab 3 selesai dan Bab 4–6, diserang pemain lain.
 
 ## v1.2 — Peta dunia
 

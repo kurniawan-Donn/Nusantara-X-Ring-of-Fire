@@ -691,7 +691,7 @@ Stamina membatasi seberapa sering pemain menyerang kamp Ash Walker. Angkanya ada
 
 ### Laporan
 - Laporan kumpul, intai, **pertempuran**, dan **serangan batal** tersedia di halaman **Laporan**, dengan penanda belum dibaca.
-- **Laporan "Rumah Sakit penuh" (Fase 7):** kalau terluka penyerang yang dibawa pulang tidak mendapat tempat tidur dan gugur, pemain mendapat laporan singkat. Isinya lokasi pertempuran dan unit yang gugur.
+- **Laporan "Tidak ada tempat tidur" (Fase 7, sebelumnya "Rumah Sakit penuh"):** kalau terluka penyerang yang dibawa pulang tidak mendapat tempat tidur dan gugur, pemain mendapat laporan singkat. Isinya lokasi pertempuran dan unit yang gugur.
 - **Laporan pertempuran** dibuat untuk kedua pihak (untuk kamp, hanya penyerang). Isinya:
   - peran (menyerang/bertahan), target, dan identitas kedua pihak dengan label [BOT]/[NPC];
   - pasukan awal, korban per ronde, terluka, gugur, gugur karena Rumah Sakit penuh, dan sisa;
@@ -771,7 +771,7 @@ Angka benteng ada di `config/fortress.ts` dan rumusnya di `formulas/fortress.ts`
 - Menang lewat kekuatan setelah 6 ronde **tidak** merebut benteng, tetapi kerusakannya tetap berlaku. Untuk merebut, mungkin perlu beberapa serangan.
 - Saat direbut:
   - Sisa pasukan penyerang menetap sebagai garnisun (march berstatus `garrison`).
-  - Terluka penyerang langsung masuk Rumah Sakit kotanya. Yang tidak dapat tempat tidur gugur dan dilaporkan lewat laporan "Rumah Sakit penuh" (`DESIGN-TODO`).
+  - Terluka penyerang langsung masuk Rumah Sakit kotanya. Yang tidak dapat tempat tidur gugur dan dilaporkan lewat laporan "Tidak ada tempat tidur" (`DESIGN-TODO`).
 - Persentase terluka penyerang: 70% melawan benteng NPC, 40% melawan benteng milik pemain.
 
 **March Garnisun**
@@ -1099,7 +1099,7 @@ Urutan versi (diperbarui di Fase 11C-UI, 2026-11-20; menggantikan urutan 11A-1):
 
 | Versi | Fokus | Isi utama |
 |---|---|---|
-| **v1.1** | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas + bantuan keputusan (11C, 11C-UI), Pasar Bara (11D), quest bertahap dan misi harian (11E), persiapan rilis v1.1.0 termasuk ukur ulang FPS kota (11F) |
+| **v1.1** (selesai) | Kota lebih dalam | Plot kota 24×24 dan bangunan produksi ganda (11A), antrean kedua dan item percepatan (11B), Penyintas dan Pondok Penyintas + bantuan keputusan (11C, 11C-UI), Pasar Bara (11D), quest bertahap dan misi harian (11E), aset kota final (Aset-0 sampai Aset-3), persiapan rilis v1.1.0 (11F) |
 | v1.2 | Peta dunia | Perluasan dan visual peta dunia (peta sesak, garis grid terlihat), kapasitas zona migrasi (wajib sebelum online) |
 | v1.3 | Militer baru + pertahanan | Kavaleri, Pemanah, Tombak dengan segitiga baru; barak terpisah per jenis (slot Penyintas per barak); varian pasukan per faksi; Menara Pengintai menggantikan unit Pengintai (peringatan serangan rinci); Tembok; tinjau ulang indikator peluang menang |
 | v1.4 | Riset | Pusat Riset dengan pohon ekonomi, militer, pertahanan (calon bonus selesai gratis) |

@@ -631,6 +631,10 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
 - **Metrik tick:** `serverMetrics.recordTick(ms, parts)` mencatat fase `wait | march | eruption | fog | commit | respawn | city`; tick > `SLOW_TICK_MS` dicatat di log beserta rinciannya. `revealMoving` menyimpan kabut sekali per pemain per tick.
 - **Test:** batas waktu tetap 5 detik. Pekerja per suite dibatasi di `vitest.config.ts` tiap workspace, `upgradeCost`/`minimumWin`/`standardPath` memakai cache, dan database test memakai `skipDiskSync()`. Test berat dipecah per kasus, bukan diberi batas waktu lebih panjang.
 - **Balance:** `tools/balance/src/final11f.ts` (semua sistem v1.1 bersama, bagian laporan "Fase 11F"). Hadiah kamp lv5–8 = kandidat A (`CAMPS.reward`, 2026-12-23: total tetap, Sulfur 20%, Geotermal 10%). **Bot:** `chooseMissingProduction` membangun jenis produksi yang belum ada lebih dulu.
+- **Sesi bermain dan FPS:** `docs/LAPORAN_BERMAIN_11F.md` (bug, usulan yang belum diputuskan, angka performa).
+- **Pemberitahuan (toast):** selalu lewat `useToastVisible(id, durasi)` (`ui/useToastVisible.ts`), dengan `id = Date.now()` saat pemberitahuan tiba. Status "sudah disembunyikan" di komponen saja tidak cukup, karena komponen dipasang ulang setiap pindah layar.
+- **Kamera peta** (`sessionCamera` di `WorldScene`) terikat pada posisi kota (`sessionCity`), jadi migrasi dan ganti akun kembali ke kota.
+- **Keluarga i18n baru** (nilai enum yang ditampilkan) wajib ditambahkan ke `FAMILIES` di `apps/client/test/i18n.test.ts`.
 - **Build:** `vite.config.ts` membuang `NODE_ENV` yang terbawa dari `.env` server; tanpa itu `vite build` menghasilkan build dev.
 
 ## Status
@@ -660,9 +664,9 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
   - [x] Fase 11B-2 — Percepatan, selesai gratis, antrean bangun kedua
   - [x] Fase 11C — Penyintas dan Pondok Penyintas
     - [x] Fase 11C-1 — Data, server, migrasi, simulasi, angka final (kandidat C)
-    - [x] Fase 11C-2 — UI, atur ulang otomatis, bot (FPS kota belum diukur, diukur ulang di 11F sebelum rilis v1.1.0)
+    - [x] Fase 11C-2 — UI, atur ulang otomatis, bot (FPS kota diukur di 11F)
     - [x] Fase 11C-UI — Bantuan keputusan (saran upgrade, peluang menang, info benteng, banner serangan, nomor versi)
-  - [x] Fase 11D — Pasar Bara (tukar NPC, hari game WIB, saran tukar, kandidat Sedang; FPS kota belum diukur, diukur di 11F)
+  - [x] Fase 11D — Pasar Bara (tukar NPC, hari game WIB, saran tukar, kandidat Sedang; FPS kota diukur di 11F)
   - [x] Fase 11E — Quest bertahap, misi harian, Pencapaian
     - [x] Fase 11E-1 — Mesin kemajuan, Bab 1–6, pelacak dan panel, migrasi kota lama (hadiah sementara)
     - [x] Fase 11E-2 — Misi harian (hadiah tonggak sementara sampai 11E-3)
@@ -674,4 +678,4 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
     - [x] Fase Aset-3 — Tanah kota dan ikon 2D
       - [x] 3a — Tanah kota
       - [x] 3b — Ikon 2D (Blender dan SVG)
-  - [ ] Fase 11F — Persiapan rilis v1.1.0 (FPS, stabilitas)
+  - [x] Fase 11F — Persiapan rilis v1.1.0 (stabilitas, FPS 60, sesi bermain; rilis menunggu persetujuan pengguna)
