@@ -145,6 +145,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Performa (pane browser aplikasi, kota penuh level 10): geser dan zoom kota rata-rata 60 FPS di 1280 px dan ±1000 px. Peta dunia tetap 60 FPS sebelum dan sesudah perubahan.
 
 ### Diperbaiki
+- Peta dunia terbuka di kotamu setelah migrasi atau ganti akun, bukan di posisi kamera sebelumnya.
 - Pemberitahuan lama (bangunan selesai, tahap letusan, hadiah) tidak muncul lagi setiap kali berpindah antara Kota dan Peta.
 - Kabut yang dibuka march yang sedang bergerak disimpan sekali per pemain, bukan sekali per march, jadi server lebih ringan saat banyak march.
 - Bot pengumpul dan penyerang membangun setiap jenis bangunan produksi yang belum mereka punya, termasuk Sumur Geotermal.

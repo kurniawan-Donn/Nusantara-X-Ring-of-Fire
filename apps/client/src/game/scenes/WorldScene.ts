@@ -22,8 +22,13 @@ import { markerLabelScale, markerSignature } from '../mapMarkers';
 
 export const WORLD_SCENE_KEY = 'World';
 
-/** Camera of the last map visit, kept for the browser session (City ⇄ Map switches). */
+/**
+ * Camera of the last map visit, kept for the browser session (City ⇄ Map switches). It belongs to one
+ * city position: another account, or a city that migrated, starts at its own city again.
+ */
 let sessionCamera: { scrollX: number; scrollY: number; zoom: number } | null = null;
+let sessionCity = '';
+const cityKey = (view: WorldViewModel) => (view.myCity ? `${view.myCity.x},${view.myCity.y}` : '');
 
 const style = assetManifest.placeholders.world;
 /** New chunk terrain textures baked per frame while the camera moves (each takes ~10 ms). */
@@ -236,7 +241,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawObjects(view);
     this.drawMarches(view);
     this.drawSelection(view.selected);
-    if (!this.cameraPlaced) this.placeCamera(view);
+    if (!this.cameraPlaced || cityKey(view) !== sessionCity) this.placeCamera(view);
     this.lastCamera = ''; // re-cull (new chunks may be needed)
   }
 
@@ -420,7 +425,7 @@ export class WorldScene extends Phaser.Scene {
   /** First view of this visit: last camera of the session, else the player's city at the default zoom. */
   private placeCamera(view: WorldViewModel): void {
     const camera = this.cameras.main;
-    if (sessionCamera) {
+    if (sessionCamera && cityKey(view) === sessionCity) {
       camera.setZoom(sessionCamera.zoom);
       camera.setScroll(sessionCamera.scrollX, sessionCamera.scrollY);
     } else if (view.myCity) {
@@ -430,6 +435,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.cameraPlaced = true;
+    sessionCity = cityKey(view);
     const focus = worldBridge.takePendingFocus();
     if (focus) this.centerOnTile(focus);
   }
