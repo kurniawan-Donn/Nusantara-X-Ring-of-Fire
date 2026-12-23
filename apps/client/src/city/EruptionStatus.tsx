@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CityState } from '@nusantarax/shared';
+import { useToastVisible } from '../ui/useToastVisible';
 import type { EruptionNotice } from './CityContext';
 import { eruptionNow, formatClock } from './hooks';
 
@@ -31,13 +31,8 @@ export function EruptionStatus({ city, serverNow, onFocus }: { city: CityState; 
 /** Global notice on every stage change pushed by the server. */
 export function EruptionToast({ notice }: { notice: EruptionNotice | null }) {
   const { t } = useTranslation();
-  const [hiddenId, setHiddenId] = useState<number | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setHiddenId(notice.id), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  if (!notice || hiddenId === notice.id) return null;
+  const visible = useToastVisible(notice?.id ?? null, TOAST_MS);
+  if (!notice || !visible) return null;
   return (
     <div className={`toast eruption-toast eruption-${notice.stage}`} role="alert">
       {t(`eruption.toast.${notice.stage}`)}

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CompletedItem } from '@nusantarax/shared';
+import { useToastVisible } from '../ui/useToastVisible';
 import { plotName } from './plots';
 import type { CompletedNotice } from './CityContext';
 
@@ -9,15 +9,8 @@ const TOAST_MS = 4000;
 /** Short notice when the server reports finished queue items. */
 export function CompletionToast({ notice }: { notice: CompletedNotice | null }) {
   const { t } = useTranslation();
-  const [hiddenId, setHiddenId] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setHiddenId(notice.id), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
-
-  if (!notice || hiddenId === notice.id) return null;
+  const visible = useToastVisible(notice?.id ?? null, TOAST_MS);
+  if (!notice || !visible) return null;
 
   const message = (item: CompletedItem): string => {
     const text = baseMessage(item);
