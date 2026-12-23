@@ -66,7 +66,7 @@ docs/             GDD, panduan menjalankan, TODO, laporan balancing, alur rilis
 
 ## Status proyek
 
-MVP selesai (Fase 0–10, rilis **v1.0.0**). Pengembangan masih lokal, tanpa server online, dan diuji oleh satu orang bersama bot. Pekerjaan berikutnya dan daftar wajib sebelum online ada di [`docs/TODO.md`](docs/TODO.md).
+MVP (Fase 0–10, **v1.0.0**) dan "Kota lebih dalam" (Fase 11, **v1.1.0**) sudah dirilis. Pengembangan masih lokal, tanpa server online, dan diuji oleh satu orang bersama bot. Pekerjaan berikutnya dan daftar wajib sebelum online ada di [`docs/TODO.md`](docs/TODO.md).
 
 ## Hak cipta
 

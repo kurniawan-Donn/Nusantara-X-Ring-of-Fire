@@ -654,7 +654,7 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
     - [x] Fase 10B-1 — Alat simulasi dan laporan balancing
     - [x] Fase 10B-2 — Menerapkan usulan balancing
 - [x] **v1.0.0** — rilis pertama (MVP), repository GitHub private, CI dan rilis otomatis
-- [ ] **v1.1** — Kota lebih dalam
+- [x] **v1.1** — Kota lebih dalam (rilis **v1.1.0**, 2026-12-23)
   - [x] Fase 11A-1 — Plot kota 24×24 dan bangunan produksi ganda (data, server, balancing)
   - [x] Fase 11A-2 — Tampilan kota baru (kamera, label, status plot, aset berbasis file)
   - [x] Fase 11A-3 — Prototipe alur aset Blender (render, metadata, latar, LFS)
@@ -678,4 +678,4 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
     - [x] Fase Aset-3 — Tanah kota dan ikon 2D
       - [x] 3a — Tanah kota
       - [x] 3b — Ikon 2D (Blender dan SVG)
-  - [x] Fase 11F — Persiapan rilis v1.1.0 (stabilitas, FPS 60, sesi bermain; rilis menunggu persetujuan pengguna)
+  - [x] Fase 11F — Persiapan rilis v1.1.0 (stabilitas, FPS 60, sesi bermain)
