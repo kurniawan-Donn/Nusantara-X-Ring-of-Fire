@@ -15,6 +15,7 @@ import { spawnSync, type StdioOptions } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bumpVersion, isBumpKind, isoDate, releaseChangelog, tagFor, unreleasedNotes } from './changelog';
+import { nestedNpmEnv } from './env';
 import { MAIN_BRANCH, ROOT } from './paths';
 
 const argv = process.argv.slice(2);
@@ -32,9 +33,10 @@ function run(command: string, args: string[], options: { capture?: boolean } = {
   // else (git, with messages containing spaces) runs without a shell so arguments stay intact.
   const shell = process.platform === 'win32' && command === 'npm';
   const stdio: StdioOptions = options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit';
+  const env = command === 'npm' ? nestedNpmEnv(process.env) : process.env;
   const result = shell
-    ? spawnSync([command, ...args].join(' '), { cwd: ROOT, encoding: 'utf8', shell: true, stdio })
-    : spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', stdio });
+    ? spawnSync([command, ...args].join(' '), { cwd: ROOT, encoding: 'utf8', shell: true, stdio, env })
+    : spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', stdio, env });
   if (result.status !== 0) fail(`${command} ${args.join(' ')} failed${options.capture ? `: ${result.stderr.trim()}` : ''}`);
   return options.capture ? result.stdout.trim() : '';
 }
