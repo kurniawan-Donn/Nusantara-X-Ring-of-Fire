@@ -88,6 +88,8 @@ export interface QuestReward {
 export interface QuestDef {
   id: string;
   required: boolean;
+  /** Shown by the tracker before every other running quest (v1.1.1: the Hospital, before the first camp attack). */
+  priority?: true;
   goal: QuestGoal;
   reward: QuestReward;
 }
@@ -128,6 +130,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: 'c2',
     hq: [3, 5],
     quests: [
+      // v1.1.1: without beds every wounded unit dies, and no suggestion card offers the Hospital.
+      { ...q('c2_hospital', true, { kind: 'building', key: 'field_hospital', level: 1 }, { items: items(['speed_heal_15m', 1]) }), priority: true },
       q('c2_camps_2', false, { kind: 'camps_defeated', count: 2 }, { items: items(['speed_train_15m', 1]) }),
       q('c2_gather_8k', false, { kind: 'gathered', amount: 8000 }, { items: items(['res_food_s', 1]) }),
       q('c2_train_100', true, { kind: 'units_trained', count: 100 }, { items: items(['speed_train_15m', 1]) }),

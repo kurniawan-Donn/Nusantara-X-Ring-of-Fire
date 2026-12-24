@@ -6,6 +6,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+### Ditambahkan
+- Misi wajib "Bangun Rumah Sakit Lapangan" di Bab 2, tampil sebelum misi kamp. Kalau Bab 2-mu sedang terbuka dan Rumah Sakit sudah ada, misinya langsung selesai dan hadiahnya bisa diklaim. Bab yang sudah selesai tidak berubah.
+
 ## [1.1.0] - 2026-12-23
 
 Versi 1.1 membuat kota lebih dalam: 30 plot bangunan dengan gambar baru, dua antrean bangun, Penyintas, Pasar Bara, dan misi yang menuntun dari Markas 1. **Kota lama dipindah otomatis ke tata letak baru saat server start.** Kalau produksinya turun, kota itu mendapat kompensasi sekali.

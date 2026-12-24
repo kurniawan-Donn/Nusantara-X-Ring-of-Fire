@@ -38,7 +38,7 @@ export interface GoalProgress {
 
 export const zoneTierOf = (zone: ZoneKey): ZoneTier => (isPvpSafeZone(zone) ? 'start' : 'war');
 
-const highest = (state: ProgressState, key: BuildingKey) => state.buildings.reduce((m, b) => (b.key === key ? Math.max(m, b.level) : m), 0);
+const highest = (state: Pick<ProgressState, 'buildings'>, key: BuildingKey) => state.buildings.reduce((m, b) => (b.key === key ? Math.max(m, b.level) : m), 0);
 
 /** Rows a count goal adds up, and how much each one adds. */
 function rowValue(goal: QuestGoal, row: ProgressRow): number {
@@ -156,14 +156,19 @@ export function questMatchesCard(quest: QuestDef, card: TrackerSuggestion): bool
 
 /**
  * The quest the HUD tracker highlights (decision K7, order checked with the "quest follower"
- * simulation so quests never pull the player off the suggestion order), among the active quests:
+ * simulation so quests never pull the player off the suggestion order), among the active quests.
+ * v1.1.1: a `priority` quest first, and optional quests only when no required one is running (they
+ * have their own line, `trackedOptional`). Then:
  * 1. the one the top allowed suggestion card advances; 2. a count (activity) quest — it runs beside
  * the build queue; 3. a building quest a suggestion card advances (it comes in the suggestion order);
- * 4. the first one. Required before optional at each step.
+ * 4. the first one.
  */
 export function trackedQuest(open: readonly QuestDef[], top: TrackerSuggestion | null, suggestions: readonly TrackerSuggestion[]): QuestDef | null {
   if (open.length === 0) return null;
-  const ordered = [...open.filter((x) => x.required), ...open.filter((x) => !x.required)];
+  const priority = open.find((x) => x.priority);
+  if (priority) return priority;
+  const required = open.filter((x) => x.required);
+  const ordered = required.length > 0 ? required : open;
   if (top) {
     const hit = ordered.find((quest) => questMatchesCard(quest, top));
     if (hit) return hit;
@@ -171,4 +176,15 @@ export function trackedQuest(open: readonly QuestDef[], top: TrackerSuggestion |
   const activity = ordered.find((quest) => !isStateGoal(quest.goal));
   if (activity) return activity;
   return ordered.find((quest) => suggestions.some((card) => questMatchesCard(quest, card))) ?? ordered[0]!;
+}
+
+/**
+ * The optional quest shown on the tracker's second, smaller line (v1.1.1): the first one that can be
+ * worked on now. Nothing while a `priority` quest is open (Hospital first, then camps).
+ */
+export function trackedOptional(open: readonly QuestDef[], buildings: ProgressState['buildings']): QuestDef | null {
+  if (open.some((x) => x.priority)) return null;
+  const possible = (goal: QuestGoal) =>
+    goal.kind === 'market_trades' ? highest({ buildings }, 'ember_market') > 0 : goal.kind === 'units_healed' ? highest({ buildings }, 'field_hospital') > 0 : true;
+  return open.find((x) => !x.required && possible(x.goal)) ?? null;
 }

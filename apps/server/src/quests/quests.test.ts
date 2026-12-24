@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CHAPTERS, lodgeCapacity, questsResponseSchema, type QuestsResponse } from '@nusantarax/shared';
 import { setBuilding } from '../test/buildings';
 import { createTestContext, registerPlayer, type TestContext } from '../test/context';
-import { evaluateQuests, migrateOldPlayer, syncQuests } from './engine';
+import { evaluateQuests, migrateOldPlayer, syncOpenChapters, syncQuests } from './engine';
 
 /** Phase 11E-1: chapter quests from stored data, claims, chapters, migration of old cities. */
 
@@ -120,9 +120,10 @@ describe('chapter quests (11E-1)', () => {
         await ctx.prisma.building.updateMany({ where: { cityId, plotId: 'ash_farm_1' }, data: { workers: 2 } });
       });
       expect(chapter(q, 'c1')).toBe('complete');
-      // Chapter 2: train 100 (after the chapter opened), HQ 4, Warehouse 3.
+      // Chapter 2: train 100 (after the chapter opened), Hospital, HQ 4, Warehouse 3.
       q = await step(async () => {
         await train(100);
+        await setBuilding(ctx.prisma, cityId, 'field_hospital', 1);
         await setBuilding(ctx.prisma, cityId, 'hq', 4);
         await setBuilding(ctx.prisma, cityId, 'warehouse', 3);
       });
@@ -256,6 +257,52 @@ describe('old cities (11E-1, decision K6)', () => {
     const done = await ctx.prisma.$transaction((tx) => evaluateQuests(tx, playerId, clock));
     expect(done.map((d) => d.id)).toContain('c1_ash_farm_2');
     expect(await ctx.prisma.$transaction((tx) => evaluateQuests(tx, playerId, clock))).toEqual([]);
+  });
+});
+
+describe('players in a running chapter when the quests change (v1.1.1)', () => {
+  /** The database as v1.1.0 left it: the Hospital quest does not exist yet. */
+  const asV110 = async (chapterId: string) => {
+    expect((await post('/api/dev/quests/open-chapter', { chapterId })).statusCode).toBe(200);
+    await ctx.prisma.questState.deleteMany({ where: { playerId, questId: 'c2_hospital' } });
+  };
+  const sync = () => ctx.prisma.$transaction((tx) => syncOpenChapters(tx, clock));
+
+  it('Chapter 2 open without a Hospital: the quest appears, running; twice changes nothing', async () => {
+    await asV110('c2');
+    expect(await sync()).toEqual({ added: 1, done: [] });
+    expect(status(await quests(), 'c2_hospital')).toBe('active');
+    expect(await sync()).toEqual({ added: 0, done: [] });
+  });
+
+  it('Chapter 2 open with a Hospital: the quest is done at once and its reward can be claimed', async () => {
+    await asV110('c2');
+    await setBuilding(ctx.prisma, cityId, 'field_hospital', 2);
+    expect(await sync()).toEqual({ added: 1, done: [{ kind: 'quest', id: 'c2_hospital' }] });
+    expect(status(await quests(), 'c2_hospital')).toBe('done');
+    const res = await claim('quest', 'c2_hospital');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().items).toEqual([{ itemId: 'speed_heal_15m', count: 1 }]);
+  });
+
+  it('Chapter 2 completed (reward claimed or not): stays complete, no new quest, rewards kept, later chapters stay open', async () => {
+    await asV110('c2');
+    await ctx.prisma.questState.updateMany({ where: { playerId, chapterId: 'c2' }, data: { completedAt: clock } });
+    await ctx.prisma.chapterState.updateMany({ where: { playerId, chapterId: 'c2' }, data: { completedAt: clock } });
+    await ctx.prisma.chapterState.create({ data: { playerId, chapterId: 'c3', openedAt: clock } });
+    for (const quest of CHAPTERS[2]!.quests) await ctx.prisma.questState.create({ data: { playerId, questId: quest.id, chapterId: 'c3', activatedAt: clock } });
+    await quests();
+    const before = await ctx.prisma.questState.findMany({ where: { playerId }, orderBy: { id: 'asc' } });
+    expect((await sync()).added).toBe(0);
+    expect(await ctx.prisma.questState.findMany({ where: { playerId }, orderBy: { id: 'asc' } })).toEqual(before);
+    const q = await quests();
+    expect(chapter(q, 'c2')).toBe('complete');
+    expect(chapter(q, 'c3')).toBe('open');
+    expect(status(q, 'c2_hospital')).toBeUndefined();
+    expect((await claim('chapter', 'c2')).statusCode).toBe(200);
+    expect((await claim('quest', 'c2_warehouse_3')).statusCode).toBe(200);
+    await sync();
+    expect(chapter(await quests(), 'c2')).toBe('claimed');
   });
 });
 

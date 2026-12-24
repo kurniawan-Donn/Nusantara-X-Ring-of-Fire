@@ -3,7 +3,7 @@ import { BUILDINGS } from '../config/buildings';
 import { plotById } from '../config/cityLayout';
 import { isItemId } from '../config/items';
 import { CHAPTERS, QUESTS, STYLE_NEUTRAL_GOAL_KINDS, isStateGoal, type QuestDef } from '../config/quests';
-import { chapterComplete, countGoalValue, goalProgress, migrationSkips, trackedQuest, zoneTierOf, type ProgressRow, type ProgressState } from './progress';
+import { chapterComplete, countGoalValue, goalProgress, migrationSkips, trackedOptional, trackedQuest, zoneTierOf, type ProgressRow, type ProgressState } from './progress';
 
 const state = (over: Partial<ProgressState> = {}): ProgressState => ({
   buildings: [
@@ -132,9 +132,24 @@ describe('trackedQuest (11E-1, decision K7)', () => {
   it('highlights the quest the top suggestion advances, then an activity, then a suggested building, then the first', () => {
     expect(trackedQuest(open, { plotId: 'obsidian_mine_2', key: 'obsidian_mine', toLevel: 1 }, [])?.id).toBe('c1_obsidian_mine_2');
     expect(trackedQuest(open, { plotId: 'warehouse', key: 'warehouse', toLevel: 2 }, [{ plotId: 'hq', key: 'hq', toLevel: 3 }])?.id).toBe('c1_hq_3');
-    const c2 = CHAPTERS[1]!.quests as readonly QuestDef[];
+    const c2 = CHAPTERS[1]!.quests.filter((x) => !x.priority) as readonly QuestDef[];
     expect(trackedQuest(c2, null, [{ plotId: 'hq', key: 'hq', toLevel: 4 }])?.id).toBe('c2_train_100');
     expect(trackedQuest(c2, { plotId: 'hq', key: 'hq', toLevel: 4 }, [])?.id).toBe('c2_hq_4');
     expect(trackedQuest([], null, [])).toBeNull();
+  });
+
+  it('v1.1.1: the Hospital comes before everything, camps only after it; optional quests never hide a required one', () => {
+    const c2 = CHAPTERS[1]!.quests as readonly QuestDef[];
+    const none: ProgressState['buildings'] = [];
+    expect(trackedQuest(c2, { plotId: 'hq', key: 'hq', toLevel: 4 }, [])?.id).toBe('c2_hospital');
+    expect(trackedOptional(c2, none)).toBeNull();
+    const after = c2.filter((x) => x.id !== 'c2_hospital');
+    expect(trackedOptional(after, none)?.id).toBe('c2_camps_2');
+    // Only a building quest left that nobody suggests: still before the camp and gathering quests.
+    expect(trackedQuest(after.filter((x) => !x.required || x.id === 'c2_warehouse_3'), null, [])?.id).toBe('c2_warehouse_3');
+    // Trades are offered once the Market stands.
+    const trade = CHAPTERS[2]!.quests.filter((x) => x.id === 'c3_trade_1') as readonly QuestDef[];
+    expect(trackedOptional(trade, none)).toBeNull();
+    expect(trackedOptional(trade, [{ key: 'ember_market', plotId: 'ember_market', level: 1 }])?.id).toBe('c3_trade_1');
   });
 });

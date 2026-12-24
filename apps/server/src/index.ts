@@ -7,7 +7,7 @@ import { syncCityLayout } from './city/layout';
 import { syncUpdateGifts } from './items/sync';
 import { syncSurvivors } from './survivors/sync';
 import { syncGameClock } from './market/clock';
-import { syncQuests } from './quests/engine';
+import { syncOpenChapters, syncQuests } from './quests/engine';
 import { syncWorld } from './world/sync';
 import { ensureEruptionSchedule } from './world/eruption';
 import { generateWorld } from '@nusantarax/shared';
@@ -36,6 +36,9 @@ await syncGameClock(prisma, new Date(), config.timeScale);
 {
   const migrated = await prisma.$transaction((tx) => syncQuests(tx, new Date()), { timeout: 120_000 });
   if (migrated.length > 0) app.log.info({ players: migrated.length }, 'quests: old cities migrated (no rewards for what was already done)');
+  // v1.1.1: quests added to a running chapter, and lowered targets, for players already in it.
+  const synced = await prisma.$transaction((tx) => syncOpenChapters(tx, new Date()), { timeout: 120_000 });
+  if (synced.added > 0 || synced.done.length > 0) app.log.info({ added: synced.added, done: synced.done.length }, 'quests: running chapters brought up to date');
 }
 // Keep dynamic world objects consistent with the static map (re-validates on a generator change).
 await syncWorld({ prisma, world: generateWorld(), rng: Math.random, log: app.log });

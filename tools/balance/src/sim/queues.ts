@@ -11,6 +11,7 @@ import {
   isStateGoal,
   questMatchesCard,
   trackedQuest,
+  type ChapterDef,
   type QuestDef,
   levelOf,
   PRODUCTION_BUILDING_KEYS,
@@ -121,6 +122,8 @@ export interface QueueSimOptions {
    * quest no card offers is built anyway (its "Pergi"). Count/activity quests are assumed done.
    */
   picker?: 'diligent' | 'suggestions' | 'quests';
+  /** What-if quest list for the 'quests' picker (default: the config's CHAPTERS). */
+  chapters?: readonly ChapterDef[];
   /** What-if suggestion scores for the follower (default: config/recommend.ts). */
   recommendScores?: Partial<Record<keyof typeof RECOMMEND.scores, number>>;
   /**
@@ -349,6 +352,7 @@ function addTowards(amounts: ResourceAmounts, extra: number, resources: readonly
 
 export function simulateQueues(options: QueueSimOptions): QueueSimResult {
   const bonuses = options.bonuses ?? null;
+  const chapters = options.chapters ?? CHAPTERS;
   const duration = options.durationMs ?? config(bonuses);
   const costOf: CostFn = options.cost ?? upgradeCost;
   let spent = 0;
@@ -482,11 +486,12 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       inAlliance: false,
     };
     const met = (q: QuestDef) => !isStateGoal(q.goal) || goalProgress(q.goal, state, [], 0).done;
-    const chapter = CHAPTERS.find((c) => c.quests.some((q) => q.required && !met(q)));
+    const chapter = chapters.find((c) => c.quests.some((q) => q.required && !met(q)));
     if (!chapter) return null;
     const card = (r: Recommendation) => ({ plotId: r.plotId, key: r.key, toLevel: r.toLevel });
-    const open = chapter.quests.filter((q) => !met(q) && (q.goal.kind === 'building' || q.goal.kind === 'building_count'));
-    const unoffered = open.filter((q) => !suggestions.some((r) => questMatchesCard(q, card(r))));
+    const open = chapter.quests.filter((q) => q.required && !met(q) && (q.goal.kind === 'building' || q.goal.kind === 'building_count'));
+    const priority = open.find((q) => q.priority);
+    const unoffered = priority ? [priority] : open.filter((q) => !suggestions.some((r) => questMatchesCard(q, card(r))));
     const tracked = trackedQuest(unoffered, null, []);
     if (!tracked) return null;
     const g = tracked.goal;
@@ -496,10 +501,19 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
     const own = buildings
       .filter((b) => b.key === g.key && (g.kind !== 'building' || !g.plotId || b.plotId === g.plotId) && b.level < target && !busy.has(b.plotId))
       .sort((a, b) => a.level - b.level)[0];
-    if (!own || g.key === 'hq' || own.level + 1 > hq) return null;
+    if (!own) {
+      // v1.1.1: a quest building that does not stand yet (the Hospital) is built on its open plot.
+      const plot = CITY_PLOTS.find((p) => p.buildingType === g.key && isPlotOpen(p, hq) && !busy.has(p.id) && !buildings.some((b) => b.plotId === p.id));
+      const first = costOf(g.key, 1);
+      return plot && RESOURCE_KEYS.every((r) => amounts[r] + EPS >= first[r]) ? { plotId: plot.id, key: g.key, toLevel: 1 } : null;
+    }
+    if (g.key === 'hq' || own.level + 1 > hq) return null;
     const cost = costOf(g.key, own.level + 1);
     return RESOURCE_KEYS.every((r) => amounts[r] + EPS >= cost[r]) ? { plotId: own.plotId, key: g.key, toLevel: own.level + 1 } : null;
   };
+  /** Whether a pick is the building of a priority quest that does not stand yet. */
+  const priorityOpen = (key: BuildingKey) =>
+    chapters.some((c) => c.quests.some((q) => q.priority && q.goal.kind === 'building' && q.goal.key === key && levelOf(buildings, key) < q.goal.level));
   /** Phase 11C-UI follower: the shared suggestions with the bot's HQ saving rule. */
   const suggestionPick = (
     busy: ReadonlySet<string>,
@@ -525,9 +539,10 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       income,
       hqSlot ? { hqRemainingMs: hqSlot.endsAt - t, durationMs: (r) => duration(r.key, r.toLevel) } : undefined,
     );
-    if (options.picker === 'quests' && (!chosen || chosen.wait)) {
+    if (options.picker === 'quests') {
       const quest = questIdlePick(suggestions, busy);
-      if (quest) return { pick: quest, wait: false };
+      // A priority quest (v1.1.1) is on the tracker first, so it goes before the cards.
+      if (quest && (!chosen || chosen.wait || priorityOpen(quest.key))) return { pick: quest, wait: false };
     }
     if (chosen) return { pick: toPick(suggestions[chosen.index]!), wait: chosen.wait };
     // Every allowed card waits longer than the limit: wait for the first one that can be paid at all.

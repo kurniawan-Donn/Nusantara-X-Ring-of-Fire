@@ -125,6 +125,31 @@ export async function syncQuests(db: Db, at: Date): Promise<MigrationSummary[]> 
 }
 
 /**
+ * Start-up (index.ts), after syncQuests: brings players in a running chapter onto the current quest
+ * config (v1.1.1). Quests added to an OPEN chapter get their row (active from now); chapters already
+ * completed are left alone, so nobody moves back or loses a reward. Then every player with an open
+ * chapter is re-evaluated, so a new state quest already met, or a lowered target already passed, is
+ * done (and claimable) at once. Safe to run again.
+ */
+export async function syncOpenChapters(db: Db, at: Date): Promise<{ added: number; done: NewlyDone }> {
+  const open = await db.chapterState.findMany({ where: { completedAt: null }, select: { playerId: true, chapterId: true } });
+  let added = 0;
+  const done: NewlyDone = [];
+  for (const { playerId, chapterId } of open) {
+    const chapter = chapterById(chapterId);
+    if (!chapter) continue;
+    const existing = new Set((await db.questState.findMany({ where: { playerId, chapterId }, select: { questId: true } })).map((q) => q.questId));
+    for (const quest of chapter.quests) {
+      if (existing.has(quest.id)) continue;
+      await db.questState.create({ data: { playerId, questId: quest.id, chapterId, activatedAt: at } });
+      added++;
+    }
+  }
+  for (const playerId of new Set(open.map((c) => c.playerId))) done.push(...(await evaluateQuests(db, playerId, at)));
+  return { added, done };
+}
+
+/**
  * Re-evaluates a player's quests from stored data: caches progress, marks quests done, completes
  * chapters whose required quests are done and opens the next one (its state quests may be done at
  * once). Never gives rewards. Returns what became done.
