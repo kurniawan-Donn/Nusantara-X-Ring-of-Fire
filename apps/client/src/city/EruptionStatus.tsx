@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { CityState } from '@nusantarax/shared';
+import { ERUPTION, scaleDuration, type CityState } from '@nusantarax/shared';
 import { useToastVisible } from '../ui/useToastVisible';
 import type { EruptionNotice } from './CityContext';
 import { eruptionNow, formatClock } from './hooks';
@@ -29,13 +29,14 @@ export function EruptionStatus({ city, serverNow, onFocus }: { city: CityState; 
 }
 
 /** Global notice on every stage change pushed by the server. */
-export function EruptionToast({ notice }: { notice: EruptionNotice | null }) {
+export function EruptionToast({ notice, timeScale }: { notice: EruptionNotice | null; timeScale: number }) {
   const { t } = useTranslation();
   const visible = useToastVisible(notice?.id ?? null, TOAST_MS);
   if (!notice || !visible) return null;
   return (
     <div className={`toast eruption-toast eruption-${notice.stage}`} role="alert">
-      {t(`eruption.toast.${notice.stage}`)}
+      {/* Real time, like the countdown in the HUD (v1.1.1). */}
+      {t(`eruption.toast.${notice.stage}`, { time: formatClock(scaleDuration(ERUPTION.warningMs, timeScale)) })}
     </div>
   );
 }

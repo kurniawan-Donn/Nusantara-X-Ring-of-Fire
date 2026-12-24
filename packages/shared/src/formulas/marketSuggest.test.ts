@@ -4,7 +4,7 @@ import { CITY_PLOTS, isPlotOpen } from '../config/cityLayout';
 import type { ResourceAmounts } from '../config/resources';
 import { upgradeCost, warehouseCapacity } from './buildings';
 import { marketDailyQuota, marketReceive } from './market';
-import { suggestTrade, type TradeContext } from './marketSuggest';
+import { suggestTrade, tradeAdvice, type TradeContext } from './marketSuggest';
 import { recommendUpgrades, type RecommendInstance } from './recommend';
 
 const amounts = (food: number, obsidian: number, sulfur: number, geothermal: number): ResourceAmounts => ({ food, obsidian, sulfur, geothermal });
@@ -33,6 +33,16 @@ const ctx = (over: Partial<TradeContext> = {}): TradeContext => ({
 });
 
 describe('suggestTrade (11D)', () => {
+  it('v1.1.1: says why there is no suggestion', () => {
+    expect(tradeAdvice(ctx()).trade).toEqual(suggestTrade(ctx()));
+    expect(tradeAdvice(ctx()).trade).not.toBeNull();
+    expect(tradeAdvice(ctx({ market: { level: 0, usedValue: 0 } }))).toEqual({ trade: null, reason: 'no_market' });
+    expect(tradeAdvice(ctx({ amounts: goal }))).toEqual({ trade: null, reason: 'affordable' });
+    expect(tradeAdvice(ctx({ amounts: amounts(0, 0, 0, 0) }))).toMatchObject({ trade: null, reason: 'no_surplus' });
+    expect(tradeAdvice(ctx({ market: { level: 3, usedValue: marketDailyQuota(3) } }))).toEqual({ trade: null, reason: 'quota', resource: 'food' });
+    expect(tradeAdvice(ctx({ capacity: 10 }))).toMatchObject({ trade: null, reason: 'warehouse' });
+  });
+
   it('fixture: the next HQ is the goal and waits on Food only', () => {
     const top = recommendUpgrades({ ...ctx(), limit: Infinity })[0]!;
     expect(top).toMatchObject({ key: 'hq', toLevel: 6, affordable: false });

@@ -258,10 +258,16 @@ function ReportBody({ report }: { report: Report }) {
     );
   }
 
+  const foundNothing = !data.city && !data.resourceNode && !data.fortress && !data.camp;
   return (
     <>
-      <p className="hud-muted small">{t('reports.scout.estimates')}</p>
+      {foundNothing ? <p>{t('reports.scout.nothing')}</p> : <p className="hud-muted small">{t('reports.scout.estimates')}</p>}
       <dl className="info-list">
+        <dt>{t('reports.scout.area')}</dt>
+        <dd>
+          {t('reports.scout.areaAround', { x: data.target.x, y: data.target.y, zone: t(`zones.${data.zone}`) })}
+          {data.revealed !== undefined && ` · ${data.revealed > 0 ? t('reports.scout.revealed', { value: fmt.format(data.revealed) }) : t('reports.scout.revealedNone')}`}
+        </dd>
         <dt>{t('world.terrain')}</dt>
         <dd>{t(`terrain.${data.terrain}`)}</dd>
       </dl>
@@ -317,7 +323,6 @@ function ReportBody({ report }: { report: Report }) {
           </p>
         </section>
       )}
-      {!data.city && !data.resourceNode && !data.fortress && !data.camp && <p className="hud-muted">{t('world.empty')}</p>}
     </>
   );
 }

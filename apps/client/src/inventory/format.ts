@@ -12,3 +12,6 @@ export function formatGameDuration(t: TFunction, seconds: number): string {
   if (hours > 0) return t('time.hours', { n: hours });
   return t('time.minutes', { n: minutes });
 }
+
+/** Corner label of a speedup icon: "15m", "1j" (whole hours or minutes, game time). */
+export const shortDuration = (t: TFunction, seconds: number): string => (seconds % 3600 === 0 ? t('time.shortHours', { n: seconds / 3600 }) : t('time.shortMinutes', { n: Math.round(seconds / 60) }));

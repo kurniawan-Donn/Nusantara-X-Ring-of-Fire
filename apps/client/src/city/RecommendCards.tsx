@@ -36,7 +36,7 @@ export function useHideSuggestions(): [boolean, (hidden: boolean) => void] {
 }
 
 /**
- * Suggestion cards in an empty build slot (Phase 11C-UI): "Ladang Abu #3 → lv5 · Pangan paling
+ * Suggestion cards in an empty build slot (Phase 11C-UI): "Ladang Abu #3 → Lv 5 · Pangan paling
  * kurang untuk Markas 8", with the shortfall when not affordable. A click moves the camera to the
  * plot and opens its panel.
  */
@@ -68,6 +68,9 @@ export function RecommendCards({ cards, onOpen }: { cards: readonly Recommendati
               </span>
               <span className="recommend-reason">{t(`recommend.reason.${r.reason}`, params)}</span>
               {missing && <span className="recommend-missing">{t('recommend.missing', { list: missing })}</span>}
+              <span className="recommend-go" aria-hidden="true">
+                ›
+              </span>
             </button>
           </li>
         );
@@ -77,7 +80,7 @@ export function RecommendCards({ cards, onOpen }: { cards: readonly Recommendati
 }
 
 /**
- * Trade card (Phase 11D): "Tukar 24.000 Obsidian → 9.600 Pangan · cukup untuk Ladang Abu #4 → lv7".
+ * Trade card (Phase 11D): "Tukar 24.000 Obsidian → 9.600 Pangan · cukup untuk Ladang Abu #4 → Lv 7".
  * A click opens the Ember Market panel filled in (suggestTrade, shared with the bots).
  */
 export function TradeCard({ trade, onOpen }: { trade: TradeSuggestion; onOpen: (target: PanelTarget) => void }) {
@@ -99,6 +102,9 @@ export function TradeCard({ trade, onOpen }: { trade: TradeSuggestion; onOpen: (
             {t('market.card', { amount: num.format(trade.amount), from: t(`resources.${trade.from}`), received: num.format(trade.received), to: t(`resources.${trade.to}`) })}
           </span>
           <span className="recommend-reason">{t('market.cardFor', { goal })}</span>
+          <span className="recommend-go" aria-hidden="true">
+            ›
+          </span>
         </button>
       </li>
     </ul>

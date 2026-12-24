@@ -13,6 +13,7 @@ import {
   BATTLE_PREVIEW_LABELS,
   SURVIVOR_BLOCK_REASONS,
   MARKET_BLOCK_REASONS,
+  NO_TRADE_REASONS,
   QUEST_BLOCK_REASONS,
   QUEST_GOAL_KINDS,
   CHAPTER_IDS,
@@ -37,6 +38,7 @@ import {
   UPGRADE_BLOCK_REASONS,
   ZONE_KEYS,
 } from '@nusantarax/shared';
+import { NO_MAX_REASONS } from '../src/market/marketView';
 import { BED_WARNINGS, WIN_SENTENCES } from '../src/world/attackAdvice';
 import en from '../src/i18n/locales/en.json';
 import id from '../src/i18n/locales/id.json';
@@ -104,6 +106,8 @@ const FAMILIES: [string, readonly string[], string?][] = [
   ['quests.chapter.', CHAPTER_IDS, '.title'],
   ['quests.chapter.', CHAPTER_IDS, '.lore'],
   ['recommend.reason.', RECOMMEND_REASONS],
+  ['market.noNext.', NO_TRADE_REASONS],
+  ['market.noMax.', NO_MAX_REASONS],
   ['battlePreview.label.', BATTLE_PREVIEW_LABELS],
   ['battlePreview.sentence.', WIN_SENTENCES],
   ['battlePreview.beds.', BED_WARNINGS],

@@ -40,17 +40,24 @@ export interface TradeSuggestion {
   goal: { plotId: string; key: Recommendation['key']; toLevel: number; action: Recommendation['action'] };
 }
 
+/** Why there is no suggestion (v1.1.1: shown under the disabled "Isi untuk kebutuhan berikutnya"). */
+export const NO_TRADE_REASONS = ['no_market', 'affordable', 'no_goal', 'no_surplus', 'quota', 'warehouse'] as const;
+export type NoTradeReason = (typeof NO_TRADE_REASONS)[number];
+/** `resource` = the bottleneck that would have to be bought. */
+export type TradeAdvice = { trade: TradeSuggestion } | { trade: null; reason: NoTradeReason; resource?: ResourceKey };
+
 const add = (a: ResourceAmounts, b: ResourceAmounts): ResourceAmounts => Object.fromEntries(RESOURCE_KEYS.map((r) => [r, a[r] + b[r]])) as ResourceAmounts;
 
-/** The goal: the card pickSuggestion waits for, or (nothing to start) the first allowed card. Null when a card can start now. */
-function tradeGoal(suggestions: readonly Recommendation[], hqBusy: boolean, perHour: ResourceAmounts, freeSlots: number): Recommendation | null {
+/** The goal: the card pickSuggestion waits for, or (nothing to start) the first allowed card. 'affordable' when a card can start now, null without any card. */
+function tradeGoal(suggestions: readonly Recommendation[], hqBusy: boolean, perHour: ResourceAmounts, freeSlots: number): Recommendation | 'affordable' | null {
   if (freeSlots <= 0) {
     // Every slot busy: nothing can start now; trade for the next card that the stock cannot pay.
     const waiting = suggestions.findIndex((r, i) => !r.affordable && cardAllowed(suggestions, i, hqBusy));
-    return waiting >= 0 ? suggestions[waiting]! : null;
+    if (waiting >= 0) return suggestions[waiting]!;
+    return suggestions.length > 0 ? 'affordable' : null;
   }
   const chosen = pickSuggestion(suggestions, hqBusy, perHour);
-  if (chosen && !chosen.wait) return null;
+  if (chosen && !chosen.wait) return 'affordable';
   if (chosen) return suggestions[chosen.index]!;
   const first = suggestions.findIndex((_, i) => cardAllowed(suggestions, i, hqBusy));
   return first >= 0 ? suggestions[first]! : null;
@@ -93,24 +100,36 @@ export function tradeAmountFor(i: TradeAmountInput, p: MarketParams = MARKET_PAR
   return check.ok ? { amount, received: check.received } : null;
 }
 
-export function suggestTrade(ctx: TradeContext, p: MarketParams = MARKET_PARAMS): TradeSuggestion | null {
-  if (ctx.market.level <= 0) return null;
+export const suggestTrade = (ctx: TradeContext, p: MarketParams = MARKET_PARAMS): TradeSuggestion | null => tradeAdvice(ctx, p).trade;
+
+/** The suggestion, or why there is none. */
+export function tradeAdvice(ctx: TradeContext, p: MarketParams = MARKET_PARAMS): TradeAdvice {
+  if (ctx.market.level <= 0) return { trade: null, reason: 'no_market' };
   const suggestions = recommendUpgrades({ ...ctx, limit: Infinity });
   const goal = tradeGoal(suggestions, ctx.hqBusy ?? false, ctx.perHour, ctx.freeSlots ?? 1);
-  if (!goal || !goal.missing) return null;
+  if (!goal) return { trade: null, reason: 'no_goal' };
+  if (goal === 'affordable' || !goal.missing) return { trade: null, reason: 'affordable' };
   const bottleneck = scarcestResource(goal.cost, ctx.amounts, ctx.perHour);
-  if (!bottleneck) return null;
+  if (!bottleneck) return { trade: null, reason: 'affordable' };
   const to = bottleneck.resource;
   const need = goal.missing[to];
-  if (need <= 0) return null;
+  if (need <= 0) return { trade: null, reason: 'affordable' };
   const keep = add(goal.cost, stepAfter(ctx, goal));
   const surplus = RESOURCE_KEYS.filter((r) => r !== to)
     .map((r) => ({ r, units: Math.floor(ctx.amounts[r]) - keep[r] }))
     .filter((s) => s.units > 0)
     .sort((a, b) => b.units * p.values[b.r] - a.units * p.values[a.r]);
+  // Without a fit: a surplus that was large enough but refused by quota or Warehouse says more than "no surplus".
+  let reason: NoTradeReason = 'no_surplus';
   for (const { r, units } of surplus) {
     const t = tradeAmountFor({ from: r, to, need, surplus: units, level: ctx.market.level, amounts: ctx.amounts, capacity: ctx.capacity, usedValue: ctx.market.usedValue }, p);
-    if (t) return { from: r, to, ...t, goal: { plotId: goal.plotId, key: goal.key, toLevel: goal.toLevel, action: goal.action } };
+    if (t) return { trade: { from: r, to, ...t, goal: { plotId: goal.plotId, key: goal.key, toLevel: goal.toLevel, action: goal.action } } };
+    const amount = amountForReceive(r, to, need, ctx.market.level, p);
+    if (reason === 'no_surplus' && Number.isFinite(amount) && amount <= units) {
+      const check = checkTrade({ level: ctx.market.level, amounts: ctx.amounts, capacity: ctx.capacity, usedValue: ctx.market.usedValue, from: r, to, amount }, p);
+      if (!check.ok && check.reason === 'quota_exceeded') reason = 'quota';
+      if (!check.ok && check.reason === 'warehouse_full') reason = 'warehouse';
+    }
   }
-  return null;
+  return { trade: null, reason, resource: to };
 }

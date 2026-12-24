@@ -94,12 +94,15 @@ function NoAlliance({ data, onChanged }: { data: MyAllianceResponse; onChanged: 
   const [name, setName] = useState('');
   const [tag, setTag] = useState('');
   const [query, setQuery] = useState('');
+  /** The query the results belong to (an empty one lists every alliance). */
+  const [searched, setSearched] = useState('');
   const [results, setResults] = useState<AllianceSearchResponse['alliances'] | null>(null);
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
 
   const search = useCallback(async (q: string) => {
     const response = await api('GET', `/api/alliances?q=${encodeURIComponent(q)}`, allianceSearchResponseSchema);
     setResults(response.alliances);
+    setSearched(q.trim());
   }, []);
   useEffect(() => {
     const first = setTimeout(() => void search('').catch(() => undefined), 0);
@@ -164,7 +167,7 @@ function NoAlliance({ data, onChanged }: { data: MyAllianceResponse; onChanged: 
         {results === null ? (
           <p className="hud-muted">{t('common.loading')}</p>
         ) : results.length === 0 ? (
-          <p className="hud-muted">{t('alliance.search.empty')}</p>
+          <p className="hud-muted">{t(searched === '' ? 'alliance.search.none' : 'alliance.search.empty')}</p>
         ) : (
           <ul className="alliance-list">
             {results.map((a) => (

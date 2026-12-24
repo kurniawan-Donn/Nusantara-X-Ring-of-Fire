@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useCity } from './CityContext';
 import { formatClock } from './hooks';
+import { formatGameDuration } from '../inventory/format';
 import { useAction } from './panelParts';
 import { FormError } from '../ui/FormError';
 import { NoticeToast } from '../ui/NoticeToast';
@@ -30,6 +31,7 @@ export function MigrationButton() {
     activeMarches: city.marches.length,
     incomingAttacks: city.incomingAttacks.length,
   });
+  // Real time (like every countdown), with the game time it stands for.
   const shield = formatClock(scaleDuration(SHIELD.newcomerMs, city.timeScale));
 
   return (
@@ -40,7 +42,7 @@ export function MigrationButton() {
       {open && (
         <div className="confirm-box migration-box" role="dialog" aria-label={t('migration.title')}>
           <h3>{t('migration.title')}</h3>
-          <p className="small">{t('migration.explain', { zone: t(`zones.${MIGRATION.zone}`), shield })}</p>
+          <p className="small">{t('migration.explain', { zone: t(`zones.${MIGRATION.zone}`), shield, game: formatGameDuration(t, SHIELD.newcomerMs / 1000) })}</p>
           {!check.ok && <p className="blocked-reason">{t(`migrationBlocked.${check.reason}`, { level: MIGRATION.hqLevel })}</p>}
           <div className="button-row">
             <button

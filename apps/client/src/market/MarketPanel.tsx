@@ -8,7 +8,7 @@ import { useAction } from '../city/panelParts';
 import { newRequestKey } from '../inventory/InventoryContext';
 import { formatGameDuration } from '../inventory/format';
 import { FormError } from '../ui/FormError';
-import { cityTradeSuggestion, maxTradable, msUntilQuotaReset, previewTrade, shownRate, type MarketPrefill } from './marketView';
+import { cityTradeAdvice, maxTradable, msUntilQuotaReset, noMaxReason, previewTrade, shownRate, type MarketPrefill } from './marketView';
 
 /**
  * Ember Market panel (Phase 11D): pick what to sell and what to receive, the amount (slider and
@@ -32,7 +32,9 @@ export function MarketPanel({ city, amounts, serverNow, prefill }: { city: CityS
   const level = levelOf(city.buildings, 'ember_market');
   const max = maxTradable(city, amounts, from, to);
   const check = amount > 0 ? previewTrade(city, amounts, from, to, amount) : null;
-  const suggestion = cityTradeSuggestion(city, amounts);
+  const advice = cityTradeAdvice(city, amounts);
+  const suggestion = advice.trade;
+  const noMax = noMaxReason(city, amounts, from, to);
   const quotaLeft = Math.max(0, city.market.quotaValue - city.market.usedValue);
   const resetMs = msUntilQuotaReset(city, serverNow);
   const res = (r: ResourceKey) => t(`resources.${r}`);
@@ -83,6 +85,13 @@ export function MarketPanel({ city, amounts, serverNow, prefill }: { city: CityS
           {t('market.fillNext')}
         </button>
       </div>
+      {/* v1.1.1: a disabled button always says why. */}
+      {noMax && <p className="blocked-reason small">{t(`market.noMax.${noMax}`, { from: res(from), to: res(to) })}</p>}
+      {!advice.trade && !(noMax === 'quota' && advice.reason === 'quota') && (
+        <p className="hud-muted small" data-testid="market-no-next">
+          {t(`market.noNext.${advice.reason}`, { resource: advice.resource ? res(advice.resource) : '' })}
+        </p>
+      )}
       <dl className="info-list">
         <dt>{t('market.rate')}</dt>
         <dd>{from === to ? '—' : t('market.rateValue', { from: res(from), rate: dec.format(shownRate(from, to, level)), to: res(to) })}</dd>
@@ -104,6 +113,7 @@ export function MarketPanel({ city, amounts, serverNow, prefill }: { city: CityS
           {t(`marketBlocked.${blocked.reason}`, { left: num.format(blocked.quotaLeft ?? quotaLeft), max: num.format(blocked.maxAmount ?? 0), resource: res(from) })}
         </p>
       )}
+      {!check && !noMax && <p className="hud-muted small">{t('market.pickAmount')}</p>}
       <button
         type="button"
         className="button button-primary"

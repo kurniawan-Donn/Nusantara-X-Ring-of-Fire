@@ -100,7 +100,7 @@
     "wounded": "{{value}} wounded",
     "inCity": "{{value}} in city",
     "outside": "{{value}} out",
-    "shield": "Shield: {{time}}",
+    "shield": "Shield: {{time}} left (real time)",
     "incoming": {
       "title": "Incoming attack!",
       "item": "{{name}} arrives in {{time}}",
@@ -345,7 +345,7 @@
     "queue": {
       "item": "{{name}} → Lv {{level}}",
       "finishing": "Finishing…",
-      "locked": "Build queue 2 locked: needs HQ level {{level}}",
+      "locked": "Build queue 2 locked: needs HQ Lv {{level}}",
       "emptySlot": "Build queue {{slot}} is empty"
     },
     "effect": {
@@ -396,7 +396,7 @@
     },
     "tooltip": {
       "ruin": "Ruins. Can be rebuilt in v{{version}}.",
-      "locked": "Needs HQ level {{level}}.",
+      "locked": "Needs HQ Lv {{level}}.",
       "empty": "Empty, ready to build.",
       "constructing": "Being built to Lv {{level}}."
     },
@@ -408,10 +408,10 @@
   },
   "upgradeBlocked": {
     "max_level": "Already at max level.",
-    "locked": "Requires HQ level {{level}}.",
-    "exceeds_hq": "Upgrade the HQ to level {{level}} first.",
+    "locked": "Requires HQ Lv {{level}}.",
+    "exceeds_hq": "Upgrade the HQ to Lv {{level}} first.",
     "insufficient_resources": "Not enough resources yet.",
-    "warehouse_too_small": "Warehouse too small: raise the Warehouse to level {{level}}.",
+    "warehouse_too_small": "Warehouse too small: raise the Warehouse to Lv {{level}}.",
     "plot_unavailable": "This plot cannot be built yet.",
     "plot_occupied": "This plot is already taken.",
     "not_found": "Building or plot not found.",
@@ -475,7 +475,7 @@
     "unit": "Unit",
     "healthy": "Healthy",
     "wounded": "Wounded",
-    "powerNote": "Power = Σ count × (Attack + Defense + HP/3), healthy combat troops only.",
+    "powerNote": "Power shows how strong your army is: more troops, and higher Attack, Defense and HP, make the number bigger. Scouts and wounded troops do not count.",
     "beds": "Beds: {{used}} / {{capacity}}",
     "bedsNote": "Troops under treatment keep their beds. When full, further wounded troops die.",
     "woundedList": "Wounded troops",
@@ -489,7 +489,7 @@
   "trainingBlocked": {
     "barracks_required": "Build the Barracks first.",
     "scout_tier": "Scouts are only available at T1.",
-    "tier_locked": "Requires Barracks level {{level}}.",
+    "tier_locked": "Requires Barracks Lv {{level}}.",
     "invalid_count": "Invalid amount.",
     "batch_limit": "At most {{limit}} units per batch.",
     "queue_busy": "The training queue is busy.",
@@ -700,7 +700,7 @@
     },
     "viewSwitch": "View",
     "notFound": {
-      "camp": "No Ash Walker camp of lv{{level}} or higher in the revealed area yet. Send scouts to clear the fog.",
+      "camp": "No Ash Walker camp of Lv {{level}} or higher in the revealed area yet. Send scouts to clear the fog.",
       "resource": "No free resource point in the revealed area yet. Send scouts to clear the fog.",
       "material": "No Eruption Material in sight yet. It appears around Tambora after an eruption."
     },
@@ -903,6 +903,11 @@
     "scout": {
       "estimates": "All numbers are estimates (±10%).",
       "noTroops": "No troops seen.",
+      "nothing": "No city, camp or resource point on this tile.",
+      "area": "Area",
+      "areaAround": "Around ({{x}}, {{y}}), {{zone}}",
+      "revealed": "{{value}} new tiles cleared of Ash Fog",
+      "revealedNone": "already clear before",
       "garrisonUnknown": "Garrison strength unknown.",
       "garrison": "Garrison",
       "camp": "Ash Walker camp Lv {{level}}"
@@ -1004,6 +1009,7 @@
       "placeholder": "Name or tag",
       "submit": "Search",
       "empty": "No matching alliance.",
+      "none": "There are no alliances yet. Create the first one!",
       "join": "Join",
       "request": "Ask to join",
       "cancelRequest": "Cancel request",
@@ -1079,7 +1085,7 @@
     "done": "Your city moved to {{zone}}. The newcomer shield is active.",
     "button": "Migrate",
     "title": "Migrate to Sumbawa",
-    "explain": "Your city moves to a random tile in {{zone}} (once, free). You get a newcomer shield for {{shield}}. Queues keep running. Sumbawa is a war zone.",
+    "explain": "Your city moves to a random tile in {{zone}} (once, free). You get a newcomer shield for {{shield}} of real time ({{game}} of game time). Queues keep running. Sumbawa is a war zone.",
     "confirm": "Migrate now"
   },
   "migrationBlocked": {
@@ -1105,7 +1111,7 @@
       "cityPenalty": "Your city produces −50%"
     },
     "toast": {
-      "warning": "Warning: the Tambora caldera erupts in 5 minutes. Leave the area around the peak!",
+      "warning": "Warning: the Tambora caldera erupts in {{time}}. Leave the area around the peak!",
       "eruption": "The eruption has begun! Marches in the Tambora area lose troops and gathering stops.",
       "aftermath": "The eruption is over. Eruption Material appeared around Tambora. Grab it before it vanishes!",
       "idle": "The Eruption Material is gone."
@@ -1121,7 +1127,7 @@
     "materialExpires": "Vanishes at {{time}}",
     "sendWarning": {
       "warning": "Careful: the route or target enters the Tambora eruption area, which erupts soon.",
-      "eruption": "Careful: Tambora is erupting. Troops in the area lose 2% per minute, and gathering stops."
+      "eruption": "Careful: Tambora is erupting. Troops in the area lose 2% per minute of game time, and gathering stops."
     }
   },
   "items": {
@@ -1194,11 +1200,11 @@
       "desc": "Adds 10,000 Food to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
     },
     "res_obsidian_s": {
-      "name": "Small Obsidian Crate",
+      "name": "Small Obsidian Pack",
       "desc": "Adds 2,000 Obsidian to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
     },
     "res_obsidian_m": {
-      "name": "Medium Obsidian Crate",
+      "name": "Medium Obsidian Pack",
       "desc": "Adds 10,000 Obsidian to the city. It may exceed the Warehouse, but the surplus is not protected and production stops until the amount falls again."
     },
     "res_sulfur_s": {
@@ -1290,7 +1296,9 @@
   "time": {
     "hoursMinutes": "{{hours}} h {{minutes}} min",
     "hours": "{{n}} h",
-    "minutes": "{{n}} min"
+    "minutes": "{{n}} min",
+    "shortHours": "{{n}}h",
+    "shortMinutes": "{{n}}m"
   },
   "itemBlocked": {
     "not_owned": "Not enough of this item.",
@@ -1422,7 +1430,7 @@
     "hide": "Hide suggestions",
     "show": "Show suggestions",
     "build": "Build {{name}}",
-    "upgrade": "{{name}} → lv{{level}}",
+    "upgrade": "{{name}} → Lv {{level}}",
     "missing": "Short {{list}}",
     "missingItem": "{{value}} {{resource}}",
     "reason": {
@@ -1435,8 +1443,8 @@
       "lodge_room": "Natural arrivals stopped: the Lodge needs room",
       "keep_up": "Behind HQ {{hqLevel}}",
       "market_open": "The Ember Market can be built",
-      "market_quota": "Today's trade quota is used up: raise it to lv{{level}}",
-      "market_behind": "The Ember Market lags behind the HQ: raise it to lv{{level}}"
+      "market_quota": "Today's trade quota is used up: raise it to Lv {{level}}",
+      "market_behind": "The Ember Market lags behind the HQ: raise it to Lv {{level}}"
     }
   },
   "battlePreview": {
@@ -1478,6 +1486,21 @@
     "amountSlider": "Slide the amount",
     "fillMax": "Fill the most that fits",
     "fillNext": "Fill for the next need",
+    "pickAmount": "Pick an amount first.",
+    "noMax": {
+      "same_resource": "Pick two different resources.",
+      "nothing_to_sell": "No {{from}} left to sell.",
+      "quota": "Today's trade quota is used up.",
+      "warehouse": "The Warehouse is full of {{to}}."
+    },
+    "noNext": {
+      "no_market": "Build the Ember Market first.",
+      "affordable": "No trade needed: you have enough for the next upgrade.",
+      "no_goal": "No upgrade is waiting for resources.",
+      "no_surplus": "{{resource}} is short, but no other resource has enough to spare to cover it.",
+      "quota": "{{resource}} is short, but what is left of today's quota does not cover it.",
+      "warehouse": "{{resource}} is short, but the result does not fit the Warehouse."
+    },
     "rate": "Rate",
     "rateValue": "1 {{from}} = {{rate}} {{to}}",
     "fee": "Fee",
@@ -1525,13 +1548,13 @@
     },
     "goal": {
       "build_instance": "Build {{name}} #{{instance}}",
-      "building": "Raise {{name}} to lv{{level}}",
-      "building_count": "{{count}} {{name}} at lv{{level}} or higher",
+      "building": "Raise {{name}} to Lv {{level}}",
+      "building_count": "{{count}} {{name}} at Lv {{level}} or higher",
       "workers": "{{count}} Survivors working",
       "alliance": "Join or found an alliance",
       "zone_tier": "Move the city to a war zone",
       "camps_defeated": "Defeat {{count}} Ash Walker camps",
-      "camps_defeated_level": "Defeat {{count}} Ash Walker camps of lv{{level}} or higher",
+      "camps_defeated_level": "Defeat {{count}} Ash Walker camps of Lv {{level}} or higher",
       "gathered": "Gather {{amount}} resources",
       "material_gathered": "Gather Eruption Material {{count}}×",
       "survivors_gained": "Gain {{count}} Survivors from camps or gathering",
@@ -1599,7 +1622,7 @@
       },
       "ash_hunter_high": {
         "title": "Peak Hunter",
-        "goal": "Defeat an Ash Walker camp of lv{{target}}"
+        "goal": "Defeat an Ash Walker camp of Lv {{target}}"
       },
       "rescuer": {
         "title": "Rescuer",

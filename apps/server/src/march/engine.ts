@@ -78,7 +78,7 @@ function newlySeen(m: MarchRecord, at: Date, ctx: MarchContext): { index: number
 }
 
 /** What a scout sees on the target tile (all numbers ±10%). */
-async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext): Promise<ReportDataInput> {
+async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext, revealed: number): Promise<ReportDataInput> {
   const target = { x: m.targetX, y: m.targetY };
   const cities = await db.city.findMany({
     where: { x: { gte: target.x - 1, lte: target.x }, y: { gte: target.y - 1, lte: target.y } },
@@ -126,6 +126,7 @@ async function scoutReport(db: Db, m: MarchRecord, at: Date, ctx: MarchContext):
     target,
     zone: zoneAt(ctx.world, target.x, target.y),
     terrain: terrainAt(ctx.world, target.x, target.y),
+    revealed,
     city: cityInfo,
     resourceNode: node && isResourceKey(node.resource) ? { resource: node.resource, level: node.level, amount: scoutEstimate(node.amount, ctx.rng) } : null,
     camp: camp ? { level: camp.level, garrison: estimate(campGarrisonAt(camp, at, ctx.timeScale)) } : null,
@@ -159,8 +160,9 @@ async function arriveAtTarget(db: Db, m: MarchRecord, at: Date, ctx: MarchContex
   const target = { x: m.targetX, y: m.targetY };
 
   if (m.kind === 'scout') {
-    out.reveal(m.playerId, await revealArea(db, m.playerId, circleTiles(target, MARCH.fogRevealRadius.scoutTarget, ctx.world), ctx.world));
-    await createReport(db, m.playerId, await scoutReport(db, m, at, ctx), at);
+    const opened = await revealArea(db, m.playerId, circleTiles(target, MARCH.fogRevealRadius.scoutTarget, ctx.world), ctx.world);
+    out.reveal(m.playerId, opened);
+    await createReport(db, m.playerId, await scoutReport(db, m, at, ctx, opened.length), at);
     await startReturn(db, m, at, home);
     out.complete(m.playerId, { kind: 'march', event: 'scouted', marchKind: 'scout', target });
     return;

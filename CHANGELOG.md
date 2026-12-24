@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - "Pergi" pada misi kamp memilih kamp dengan level terendah, lalu yang terdekat.
 - "Pergi" menutup panel Misi. Misi percepatan juga punya tombol "Pergi".
 - Panel Misi menjelaskan bahwa aksi sebelum Bab terbuka tidak dihitung.
+- Durasi percepatan tampil di sudut ikonnya, dan kartu saran tampak seperti tombol.
+- Tombol di Pasar Bara yang tidak bisa dipakai menampilkan alasannya.
+- "Terluka" di HUD membuka tab perawatan di Rumah Sakit.
+- Laporan intai menyebut daerah yang terbuka dan jumlah petak barunya.
+- "Peti Obsidian" berganti nama menjadi "Paket Obsidian", karena isinya langsung sumber daya. Penulisan level seragam: "Lv 4".
+
+### Diperbaiki
+- Perisai dan pemberitahuan letusan memakai waktu nyata, sama seperti hitung mundur di HUD.
+- Pencarian aliansi tidak lagi menulis "tidak ada yang cocok" saat memang belum ada aliansi.
+- Penjelasan Power tidak lagi berupa rumus.
 
 ### Balancing
 - Misi Bab 2 "Latih 100 pasukan" menjadi 50, dan misi Bab 3 "4 Penyintas bekerja" menjadi 3. Kalau kemajuanmu sudah melewati target baru, misinya langsung selesai.

@@ -7,12 +7,13 @@ import { useCity } from '../city/CityContext';
 import { Drawer } from '../ui/Drawer';
 import { FormError } from '../ui/FormError';
 import { newRequestKey, useInventory } from './InventoryContext';
-import { formatGameDuration } from './format';
+import { formatGameDuration, shortDuration } from './format';
 
-/** Item icon with a rarity frame. */
+/** Item icon with a rarity frame; speedups carry their duration in the corner (v1.1.1). */
 export function ItemIcon({ itemId, size = 32 }: { itemId: ItemId; size?: number }) {
+  const { t } = useTranslation();
   const item = ITEMS[itemId];
-  return (
+  const image = (
     <img
       className="item-icon"
       src={itemIcon(item.iconKey).url}
@@ -21,6 +22,13 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: ItemId; size?: number 
       alt=""
       style={{ borderColor: itemAssets.rarity[item.rarity] }}
     />
+  );
+  if (item.effect.kind !== 'speedup') return image;
+  return (
+    <span className="item-icon-wrap">
+      {image}
+      <span className="item-duration">{shortDuration(t, item.effect.seconds)}</span>
+    </span>
   );
 }
 

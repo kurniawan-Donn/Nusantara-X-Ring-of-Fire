@@ -61,7 +61,11 @@ export function CityHud({
             <EruptionStatus city={city} serverNow={serverNow} onFocus={onFocusMarch} />
             {!collapsed && (
               <>
-                <ArmySummary city={city} onOpen={() => onOpen({ plotId: firstPlot('barracks'), tab: 'troops' })} />
+                <ArmySummary
+                  city={city}
+                  onOpen={() => onOpen({ plotId: firstPlot('barracks'), tab: 'troops' })}
+                  onOpenWounded={() => onOpen({ plotId: firstPlot('field_hospital'), tab: 'heal' })}
+                />
                 <ShieldStatus city={city} serverNow={serverNow} />
                 <QueueList city={city} amounts={amounts} serverNow={serverNow} onOpen={onOpen} />
                 <MarchList city={city} serverNow={serverNow} onFocus={onFocusMarch} />
@@ -82,7 +86,7 @@ export function CityHud({
         </HudSlot>
       )}
       <CompletionToast notice={lastCompleted} />
-      <EruptionToast notice={lastEruption} />
+      <EruptionToast notice={lastEruption} timeScale={city?.timeScale ?? 1} />
     </>
   );
 }
@@ -161,8 +165,8 @@ function IncomingAttacks({ city, serverNow, onFocus, onGoHome }: { city: CitySta
 }
 
 
-/** Power (combat units only) and unit counts. */
-function ArmySummary({ city, onOpen }: { city: CityState; onOpen: () => void }) {
+/** Power (combat units only) and unit counts; the wounded lead to the Hospital's healing tab (v1.1.1). */
+function ArmySummary({ city, onOpen, onOpenWounded }: { city: CityState; onOpen: () => void; onOpenWounded: () => void }) {
   const { t, i18n } = useTranslation();
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 });
   // Troops on marches are not in city.troops; power counts every healthy unit the player owns.
@@ -172,15 +176,21 @@ function ArmySummary({ city, onOpen }: { city: CityState; onOpen: () => void }) 
   const scouts = [...city.troops, ...away].filter((row) => !UNITS[row.unitType].combat).reduce((sum, row) => sum + row.count, 0);
   const wounded = city.troops.reduce((sum, row) => sum + row.wounded, 0);
   return (
-    <button type="button" className="army-summary" onClick={onOpen}>
-      <span>
-        {t('hud.power')}: <strong data-testid="army-power">{fmt.format(armyPower([...city.troops, ...away]))}</strong>
-      </span>
-      <span className="hud-muted">{t('hud.inCity', { value: fmt.format(inCity) })}</span>
-      {out > 0 && <span className="hud-muted">{t('hud.outside', { value: fmt.format(out) })}</span>}
-      {scouts > 0 && <span className="hud-muted">{t('hud.scouts', { value: fmt.format(scouts) })}</span>}
-      {wounded > 0 && <span className="hud-muted">{t('hud.wounded', { value: fmt.format(wounded) })}</span>}
-    </button>
+    <div className="army-row">
+      <button type="button" className="army-summary" onClick={onOpen}>
+        <span>
+          {t('hud.power')}: <strong data-testid="army-power">{fmt.format(armyPower([...city.troops, ...away]))}</strong>
+        </span>
+        <span className="hud-muted">{t('hud.inCity', { value: fmt.format(inCity) })}</span>
+        {out > 0 && <span className="hud-muted">{t('hud.outside', { value: fmt.format(out) })}</span>}
+        {scouts > 0 && <span className="hud-muted">{t('hud.scouts', { value: fmt.format(scouts) })}</span>}
+      </button>
+      {wounded > 0 && (
+        <button type="button" className="army-summary army-wounded" onClick={onOpenWounded} data-testid="army-wounded">
+          {t('hud.wounded', { value: fmt.format(wounded) })}
+        </button>
+      )}
+    </div>
   );
 }
 

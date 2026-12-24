@@ -167,6 +167,8 @@ export const scoutReportSchema = z.object({
   target: tile,
   zone: z.enum(ZONE_KEYS),
   terrain: z.enum(TERRAIN_KEYS),
+  /** Tiles this scout cleared of fog (v1.1.1; older reports lack it). */
+  revealed: z.number().int().optional(),
   /** All numbers are estimates (±10%). */
   city: z
     .object({

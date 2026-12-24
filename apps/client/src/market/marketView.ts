@@ -5,11 +5,12 @@ import {
   marketFee,
   maxAmountFor,
   MARKET,
-  suggestTrade,
+  tradeAdvice,
   type CityState,
   type ResourceAmounts,
   type ResourceKey,
   type TradeCheck,
+  type TradeAdvice,
   type TradeSuggestion,
 } from '@nusantarax/shared';
 
@@ -22,8 +23,11 @@ export interface MarketPrefill {
 }
 
 /** The trade suggestion for this city now (queue card, "Isi untuk kebutuhan berikutnya", bots). */
-export function cityTradeSuggestion(city: CityState, amounts: ResourceAmounts): TradeSuggestion | null {
-  return suggestTrade({
+export const cityTradeSuggestion = (city: CityState, amounts: ResourceAmounts): TradeSuggestion | null => cityTradeAdvice(city, amounts).trade;
+
+/** The same, with the reason when there is none (v1.1.1: a disabled button says why). */
+export function cityTradeAdvice(city: CityState, amounts: ResourceAmounts): TradeAdvice {
+  return tradeAdvice({
     buildings: city.buildings,
     busyBuildingIds: city.queues.map((q) => q.buildingId),
     amounts,
@@ -55,6 +59,15 @@ export function maxTradable(city: CityState, amounts: ResourceAmounts, from: Res
   const byQuota = maxAmountFor(from, to, quotaLeft / MARKET.values[to], level);
   const byRoom = maxAmountFor(from, to, room, level);
   return Math.max(0, Math.min(Math.floor(amounts[from]), byQuota, byRoom));
+}
+
+export const NO_MAX_REASONS = ['same_resource', 'nothing_to_sell', 'quota', 'warehouse'] as const;
+/** Why nothing at all can be traded between two resources now (null = something can). */
+export function noMaxReason(city: CityState, amounts: ResourceAmounts, from: ResourceKey, to: ResourceKey): (typeof NO_MAX_REASONS)[number] | null {
+  if (maxTradable(city, amounts, from, to) > 0) return null;
+  if (from === to) return 'same_resource';
+  if (Math.floor(amounts[from]) < 1) return 'nothing_to_sell';
+  return city.capacity - Math.floor(amounts[to]) < 1 ? 'warehouse' : 'quota';
 }
 
 /** Real ms until today's quota resets (decision K3: countdowns are real time). */

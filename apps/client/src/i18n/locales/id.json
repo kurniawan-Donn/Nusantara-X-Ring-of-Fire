@@ -100,7 +100,7 @@
     "wounded": "{{value}} terluka",
     "inCity": "{{value}} di kota",
     "outside": "{{value}} di luar",
-    "shield": "Perisai: {{time}}",
+    "shield": "Perisai: sisa {{time}} (waktu nyata)",
     "incoming": {
       "title": "Serangan masuk!",
       "item": "{{name}} tiba dalam {{time}}",
@@ -345,7 +345,7 @@
     "queue": {
       "item": "{{name}} → Lv {{level}}",
       "finishing": "Menyelesaikan…",
-      "locked": "Antrean bangun 2 terkunci: butuh Markas level {{level}}",
+      "locked": "Antrean bangun 2 terkunci: butuh Markas Lv {{level}}",
       "emptySlot": "Antrean bangun {{slot}} kosong"
     },
     "effect": {
@@ -396,7 +396,7 @@
     },
     "tooltip": {
       "ruin": "Reruntuhan. Dapat dibangun kembali di v{{version}}.",
-      "locked": "Butuh Markas level {{level}}.",
+      "locked": "Butuh Markas Lv {{level}}.",
       "empty": "Kosong, siap dibangun.",
       "constructing": "Sedang dibangun ke Lv {{level}}."
     },
@@ -408,10 +408,10 @@
   },
   "upgradeBlocked": {
     "max_level": "Sudah level maksimal.",
-    "locked": "Butuh Markas level {{level}}.",
-    "exceeds_hq": "Upgrade Markas ke level {{level}} dulu.",
+    "locked": "Butuh Markas Lv {{level}}.",
+    "exceeds_hq": "Upgrade Markas ke Lv {{level}} dulu.",
     "insufficient_resources": "Sumber daya belum cukup.",
-    "warehouse_too_small": "Kapasitas Gudang kurang: naikkan Gudang ke level {{level}}.",
+    "warehouse_too_small": "Kapasitas Gudang kurang: naikkan Gudang ke Lv {{level}}.",
     "plot_unavailable": "Plot ini belum bisa dibangun.",
     "plot_occupied": "Plot ini sudah terisi.",
     "not_found": "Bangunan atau plot tidak ditemukan.",
@@ -475,7 +475,7 @@
     "unit": "Unit",
     "healthy": "Sehat",
     "wounded": "Terluka",
-    "powerNote": "Power = Σ jumlah × (Serangan + Pertahanan + HP/3), hanya pasukan tempur yang sehat.",
+    "powerNote": "Power menunjukkan kekuatan pasukanmu: makin banyak pasukan dan makin tinggi Serangan, Pertahanan, dan HP-nya, makin besar angkanya. Pengintai dan pasukan terluka tidak dihitung.",
     "beds": "Tempat tidur: {{used}} / {{capacity}}",
     "bedsNote": "Pasukan yang sedang dirawat tetap memakai tempat tidur. Jika penuh, pasukan terluka berikutnya gugur.",
     "woundedList": "Pasukan terluka",
@@ -489,7 +489,7 @@
   "trainingBlocked": {
     "barracks_required": "Bangun Barak terlebih dahulu.",
     "scout_tier": "Pengintai hanya tersedia di T1.",
-    "tier_locked": "Butuh Barak level {{level}}.",
+    "tier_locked": "Butuh Barak Lv {{level}}.",
     "invalid_count": "Jumlah tidak valid.",
     "batch_limit": "Maksimal {{limit}} unit per batch.",
     "queue_busy": "Antrean latihan sedang dipakai.",
@@ -700,7 +700,7 @@
     },
     "viewSwitch": "Tampilan",
     "notFound": {
-      "camp": "Belum ada kamp Ash Walker lv{{level}} ke atas di daerah yang terungkap. Kirim Pengintai untuk membuka kabut.",
+      "camp": "Belum ada kamp Ash Walker Lv {{level}} ke atas di daerah yang terungkap. Kirim Pengintai untuk membuka kabut.",
       "resource": "Belum ada titik sumber daya kosong di daerah yang terungkap. Kirim Pengintai untuk membuka kabut.",
       "material": "Belum ada Material Letusan yang terlihat. Material muncul di sekitar Tambora setelah letusan."
     },
@@ -903,6 +903,11 @@
     "scout": {
       "estimates": "Semua angka adalah perkiraan (±10%).",
       "noTroops": "Tidak terlihat pasukan.",
+      "nothing": "Tidak ada kota, kamp, atau titik sumber daya di petak ini.",
+      "area": "Daerah",
+      "areaAround": "Sekitar ({{x}}, {{y}}), {{zone}}",
+      "revealed": "{{value}} petak baru terbuka dari Kabut Abu",
+      "revealedNone": "sudah terbuka sebelumnya",
       "garrisonUnknown": "Kekuatan garnisun belum diketahui.",
       "garrison": "Garnisun",
       "camp": "Kamp Ash Walker Lv {{level}}"
@@ -1004,6 +1009,7 @@
       "placeholder": "Nama atau tag",
       "submit": "Cari",
       "empty": "Tidak ada aliansi yang cocok.",
+      "none": "Belum ada aliansi. Buat yang pertama!",
       "join": "Gabung",
       "request": "Minta gabung",
       "cancelRequest": "Batalkan permintaan",
@@ -1079,7 +1085,7 @@
     "done": "Kotamu sudah pindah ke {{zone}}. Perisai pendatang aktif.",
     "button": "Migrasi",
     "title": "Migrasi ke Sumbawa",
-    "explain": "Kotamu pindah ke petak acak di {{zone}} (sekali saja, gratis). Kamu mendapat perisai pendatang {{shield}}. Antrean tetap berjalan. Sumbawa adalah zona perang.",
+    "explain": "Kotamu pindah ke petak acak di {{zone}} (sekali saja, gratis). Kamu mendapat perisai pendatang selama {{shield}} waktu nyata ({{game}} waktu game). Antrean tetap berjalan. Sumbawa adalah zona perang.",
     "confirm": "Migrasi sekarang"
   },
   "migrationBlocked": {
@@ -1105,7 +1111,7 @@
       "cityPenalty": "Produksi kotamu −50%"
     },
     "toast": {
-      "warning": "Peringatan: Kaldera Tambora akan meletus dalam 5 menit. Tinggalkan area sekitar puncak!",
+      "warning": "Peringatan: Kaldera Tambora akan meletus dalam {{time}}. Tinggalkan area sekitar puncak!",
       "eruption": "Letusan dimulai! March di area Tambora kehilangan pasukan dan pengumpulan berhenti.",
       "aftermath": "Letusan berakhir. Material Letusan muncul di sekitar Tambora. Rebut sebelum hilang!",
       "idle": "Material Letusan sudah hilang."
@@ -1121,7 +1127,7 @@
     "materialExpires": "Hilang pukul {{time}}",
     "sendWarning": {
       "warning": "Awas: jalur atau tujuan masuk area letusan Tambora, yang akan segera meletus.",
-      "eruption": "Awas: Tambora sedang meletus. Pasukan di area kehilangan 2% per menit, dan pengumpulan berhenti."
+      "eruption": "Awas: Tambora sedang meletus. Pasukan di area kehilangan 2% per menit waktu game, dan pengumpulan berhenti."
     }
   },
   "items": {
@@ -1194,11 +1200,11 @@
       "desc": "Menambah 10.000 Pangan ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
     },
     "res_obsidian_s": {
-      "name": "Peti Obsidian Kecil",
+      "name": "Paket Obsidian Kecil",
       "desc": "Menambah 2.000 Obsidian ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
     },
     "res_obsidian_m": {
-      "name": "Peti Obsidian Sedang",
+      "name": "Paket Obsidian Sedang",
       "desc": "Menambah 10.000 Obsidian ke kota. Boleh melebihi kapasitas Gudang, tetapi kelebihannya tidak terlindung dan produksinya berhenti sampai jumlahnya turun."
     },
     "res_sulfur_s": {
@@ -1290,7 +1296,9 @@
   "time": {
     "hoursMinutes": "{{hours}} jam {{minutes}} menit",
     "hours": "{{n}} jam",
-    "minutes": "{{n}} menit"
+    "minutes": "{{n}} menit",
+    "shortHours": "{{n}}j",
+    "shortMinutes": "{{n}}m"
   },
   "itemBlocked": {
     "not_owned": "Item tidak cukup.",
@@ -1422,7 +1430,7 @@
     "hide": "Sembunyikan saran",
     "show": "Tampilkan saran",
     "build": "Bangun {{name}}",
-    "upgrade": "{{name}} → lv{{level}}",
+    "upgrade": "{{name}} → Lv {{level}}",
     "missing": "Kurang {{list}}",
     "missingItem": "{{value}} {{resource}}",
     "reason": {
@@ -1435,8 +1443,8 @@
       "lodge_room": "Kedatangan alami berhenti: Pondok perlu ruang",
       "keep_up": "Tertinggal dari Markas {{hqLevel}}",
       "market_open": "Pasar Bara sudah bisa dibangun",
-      "market_quota": "Kuota tukar hari ini habis: naikkan ke lv{{level}}",
-      "market_behind": "Pasar Bara tertinggal dari Markas: naikkan ke lv{{level}}"
+      "market_quota": "Kuota tukar hari ini habis: naikkan ke Lv {{level}}",
+      "market_behind": "Pasar Bara tertinggal dari Markas: naikkan ke Lv {{level}}"
     }
   },
   "battlePreview": {
@@ -1478,6 +1486,21 @@
     "amountSlider": "Geser jumlah",
     "fillMax": "Isi maksimum yang muat",
     "fillNext": "Isi untuk kebutuhan berikutnya",
+    "pickAmount": "Pilih jumlah dulu.",
+    "noMax": {
+      "same_resource": "Pilih dua sumber daya yang berbeda.",
+      "nothing_to_sell": "{{from}} habis: tidak ada yang bisa dijual.",
+      "quota": "Kuota tukar hari ini sudah habis.",
+      "warehouse": "Gudang penuh untuk {{to}}."
+    },
+    "noNext": {
+      "no_market": "Bangun Pasar Bara dulu.",
+      "affordable": "Belum perlu menukar: sumber dayamu cukup untuk upgrade berikutnya.",
+      "no_goal": "Tidak ada upgrade yang menunggu sumber daya.",
+      "no_surplus": "{{resource}} masih kurang, tetapi sumber daya lain tidak cukup berlebih untuk menutupnya.",
+      "quota": "{{resource}} masih kurang, tetapi sisa kuota hari ini tidak cukup untuk menutupnya.",
+      "warehouse": "{{resource}} masih kurang, tetapi hasilnya tidak muat di Gudang."
+    },
     "rate": "Kurs",
     "rateValue": "1 {{from}} = {{rate}} {{to}}",
     "fee": "Biaya",
@@ -1525,13 +1548,13 @@
     },
     "goal": {
       "build_instance": "Bangun {{name}} #{{instance}}",
-      "building": "Naikkan {{name}} ke lv{{level}}",
-      "building_count": "{{count}} {{name}} lv{{level}} atau lebih",
+      "building": "Naikkan {{name}} ke Lv {{level}}",
+      "building_count": "{{count}} {{name}} Lv {{level}} atau lebih",
       "workers": "{{count}} Penyintas bekerja",
       "alliance": "Bergabung atau membuat aliansi",
       "zone_tier": "Pindahkan kota ke zona perang",
       "camps_defeated": "Kalahkan {{count}} kamp Ash Walker",
-      "camps_defeated_level": "Kalahkan {{count}} kamp Ash Walker lv{{level}} atau lebih",
+      "camps_defeated_level": "Kalahkan {{count}} kamp Ash Walker Lv {{level}} atau lebih",
       "gathered": "Kumpulkan {{amount}} sumber daya",
       "material_gathered": "Kumpulkan Material Letusan {{count}}×",
       "survivors_gained": "Dapatkan {{count}} Penyintas dari kamp atau kumpul",
@@ -1599,7 +1622,7 @@
       },
       "ash_hunter_high": {
         "title": "Pemburu Puncak",
-        "goal": "Kalahkan kamp Ash Walker lv{{target}}"
+        "goal": "Kalahkan kamp Ash Walker Lv {{target}}"
       },
       "rescuer": {
         "title": "Penyelamat",

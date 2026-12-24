@@ -69,16 +69,16 @@ export function BattlePreview({ target, troops, serverNow, city, onOpenHospital 
   const age = result.scoutedAt ? Math.max(0, Math.round((serverNow - Date.parse(result.scoutedAt)) / 1000)) : 0;
   return (
     <>
-    <section className={`battle-preview battle-preview-${result.label}`} aria-live="polite">
-      <p className="battle-preview-label">
-        {t(`battlePreview.label.${result.label}`)}
-        {sentence && <>: {t(`battlePreview.sentence.${sentence.key}`, { share: pct.format(sentence.winShare), loss: pct.format(sentence.loss) })}</>}
-      </p>
-      {result.dead && result.wounded && <p className="hud-muted small">{t('battlePreview.losses', { dead: range(result.dead), wounded: range(result.wounded) })}</p>}
-      <p className="hud-muted small">{result.basis === 'config' ? t('battlePreview.basisCamp') : age < 60 ? t('battlePreview.basisScoutNow') : t('battlePreview.basisScout', { time: formatGameDuration(t, age) })}</p>
-      {result.stale && <p className="march-warning small">{t('battlePreview.stale')}</p>}
-    </section>
-    {bedAlert}
+      <section className={`battle-preview battle-preview-${result.label}`} aria-live="polite">
+        <p className="battle-preview-label">
+          {t(`battlePreview.label.${result.label}`)}
+          {sentence && <>: {t(`battlePreview.sentence.${sentence.key}`, { share: pct.format(sentence.winShare), loss: pct.format(sentence.loss) })}</>}
+        </p>
+        {result.dead && result.wounded && <p className="hud-muted small">{t('battlePreview.losses', { dead: range(result.dead), wounded: range(result.wounded) })}</p>}
+        <p className="hud-muted small">{result.basis === 'config' ? t('battlePreview.basisCamp') : age < 60 ? t('battlePreview.basisScoutNow') : t('battlePreview.basisScout', { time: formatGameDuration(t, age) })}</p>
+        {result.stale && <p className="march-warning small">{t('battlePreview.stale')}</p>}
+      </section>
+      {bedAlert}
     </>
   );
 }
