@@ -120,18 +120,18 @@ describe('chapter quests (11E-1)', () => {
         await ctx.prisma.building.updateMany({ where: { cityId, plotId: 'ash_farm_1' }, data: { workers: 2 } });
       });
       expect(chapter(q, 'c1')).toBe('complete');
-      // Chapter 2: train 100 (after the chapter opened), Hospital, HQ 4, Warehouse 3.
+      // Chapter 2: train 50 (after the chapter opened), Hospital, HQ 4, Warehouse 3.
       q = await step(async () => {
-        await train(100);
+        await train(50);
         await setBuilding(ctx.prisma, cityId, 'field_hospital', 1);
         await setBuilding(ctx.prisma, cityId, 'hq', 4);
         await setBuilding(ctx.prisma, cityId, 'warehouse', 3);
       });
       expect(chapter(q, 'c2')).toBe('complete');
-      // Chapter 3: Market, 4 workers, Lodge 4, HQ 6.
+      // Chapter 3: Market, 3 workers, Lodge 4, HQ 6.
       q = await step(async () => {
         await setBuilding(ctx.prisma, cityId, 'ember_market', 1);
-        await ctx.prisma.building.updateMany({ where: { cityId, plotId: 'ash_farm_2' }, data: { workers: 2 } });
+        await ctx.prisma.building.updateMany({ where: { cityId, plotId: 'ash_farm_2' }, data: { workers: 1 } });
         await setBuilding(ctx.prisma, cityId, 'survivor_lodge', 4);
         await setBuilding(ctx.prisma, cityId, 'hq', 6);
       });
@@ -303,6 +303,40 @@ describe('players in a running chapter when the quests change (v1.1.1)', () => {
     expect((await claim('quest', 'c2_warehouse_3')).statusCode).toBe(200);
     await sync();
     expect(chapter(await quests(), 'c2')).toBe('claimed');
+  });
+});
+
+describe('lowered quest targets (v1.1.1: 50 units trained, 3 workers)', () => {
+  it('a player already past the new target is done at start-up and can claim; one below it keeps going', async () => {
+    expect((await post('/api/dev/quests/open-chapter', { chapterId: 'c2' })).statusCode).toBe(200);
+    const train = (count: number) => {
+      advance(1000);
+      return ctx.prisma.activityLog.create({ data: { playerId, cityId, kind: 'training_completed', key: 'infantry', level: 1, count, at: clock } });
+    };
+    const sync = () => ctx.prisma.$transaction((tx) => syncOpenChapters(tx, clock));
+    await train(40);
+    expect((await sync()).done).toEqual([]);
+    expect((await quests()).quests.find((x) => x.id === 'c2_train_100')).toMatchObject({ status: 'active', value: 40, target: 50 });
+    // 60 of the old 100, as v1.1.0 stored it (running, progress 60).
+    await train(20);
+    await ctx.prisma.questState.updateMany({ where: { playerId, questId: 'c2_train_100' }, data: { progress: 60 } });
+    expect((await sync()).done).toEqual([{ kind: 'quest', id: 'c2_train_100' }]);
+    expect((await claim('quest', 'c2_train_100')).statusCode).toBe(200);
+  });
+
+  it('3 workers finish the Chapter 3 quest at start-up, and the chapter with it when it was the last one', async () => {
+    expect((await post('/api/dev/quests/open-chapter', { chapterId: 'c3' })).statusCode).toBe(200);
+    await ctx.prisma.questState.updateMany({ where: { playerId, chapterId: 'c3', questId: { not: 'c3_workers_4' } }, data: { completedAt: clock } });
+    await ctx.prisma.building.updateMany({ where: { cityId, plotId: 'ash_farm_1' }, data: { workers: 3 } });
+    const { done } = await ctx.prisma.$transaction((tx) => syncOpenChapters(tx, clock));
+    expect(done).toEqual([
+      { kind: 'quest', id: 'c3_workers_4' },
+      { kind: 'chapter', id: 'c3' },
+    ]);
+    const q = await quests();
+    expect(chapter(q, 'c3')).toBe('complete');
+    expect(chapter(q, 'c4')).toBe('open');
+    expect((await claim('quest', 'c3_workers_4')).statusCode).toBe(200);
   });
 });
 

@@ -1075,8 +1075,8 @@ Rencana: `docs/RENCANA_FASE_11E.txt`. Definisi di `config/quests.ts`, evaluator 
 **Bab, quest wajib dan opsional**
 - Setiap Bab berisi 4–6 quest yang aktif bersamaan. Bab berikutnya terbuka, dan hadiah Bab bisa diklaim, saat semua quest WAJIB selesai. Quest opsional (gaya bermain tertentu: zona perang, aliansi, hanya berburu, hanya mengumpulkan, Pasar) bisa diselesaikan dan diklaim kapan saja. Pemain yang tidak pernah migrasi dan tidak beraliansi tetap bisa menyelesaikan Bab 6.
 - Bab 1 "Keluar dari Bunker" (Markas 1–3): Ladang Abu #2, Tambang Obsidian #2, Pondok lv2, 2 Penyintas bekerja, Markas lv3.
-- Bab 2 "Tanah Abu Bernapas" (Markas 3–5): 2 kamp (opsional), kumpulkan 8.000 (opsional), latih 100 pasukan, Markas lv4, Gudang lv3.
-- Bab 3 "Tangan-Tangan Baru" (Markas 5–6): bangun Pasar Bara, tukar 1× (opsional), 4 Penyintas bekerja, 2 Penyintas dari kamp/kumpul (opsional), Pondok lv4, Markas lv6.
+- Bab 2 "Tanah Abu Bernapas" (Markas 3–5): bangun Rumah Sakit (v1.1.1, tampil paling dulu), 2 kamp (opsional), kumpulkan 8.000 (opsional), latih 50 pasukan (100 sebelum v1.1.1), Markas lv4, Gudang lv3.
+- Bab 3 "Tangan-Tangan Baru" (Markas 5–6): bangun Pasar Bara, tukar 1× (opsional), 3 Penyintas bekerja (4 sebelum v1.1.1), 2 Penyintas dari kamp/kumpul (opsional), Pondok lv4, Markas lv6.
 - Keputusan 2026-12-12: kamp dan kumpul di Bab 2 serta Penyintas dari kamp/kumpul di Bab 3 dijadikan opsional, karena bergantung gaya bermain (uji bot: builder dan gatherer murni tertahan di Bab 2). "Latih 100 pasukan" tetap wajib (semua gaya butuh pasukan).
 - Bab 4 "Seberang Selat" (Markas 6–7): pindah ke zona perang (opsional), kamp lv5+ (opsional), kumpulkan 30.000 (opsional), Rumah Sakit lv6, Markas lv7.
 - Bab 5 "Bara Bersatu" (Markas 7–8): aliansi (opsional), rawat 100 (opsional), percepatan 60 menit, Pasar lv5, Markas lv8.

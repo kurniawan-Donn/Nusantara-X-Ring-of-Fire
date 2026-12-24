@@ -134,7 +134,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
       { ...q('c2_hospital', true, { kind: 'building', key: 'field_hospital', level: 1 }, { items: items(['speed_heal_15m', 1]) }), priority: true },
       q('c2_camps_2', false, { kind: 'camps_defeated', count: 2 }, { items: items(['speed_train_15m', 1]) }),
       q('c2_gather_8k', false, { kind: 'gathered', amount: 8000 }, { items: items(['res_food_s', 1]) }),
-      q('c2_train_100', true, { kind: 'units_trained', count: 100 }, { items: items(['speed_train_15m', 1]) }),
+      // v1.1.1: 100 → 50 (competed with HQ 4 for resources). The id stays: it is stored with progress and claims.
+      q('c2_train_100', true, { kind: 'units_trained', count: 50 }, { items: items(['speed_train_15m', 1]) }),
       q('c2_hq_4', true, { kind: 'building', key: 'hq', level: 4 }, { items: items(['speed_build_5m', 1]) }),
       q('c2_warehouse_3', true, { kind: 'building', key: 'warehouse', level: 3 }, { items: items(['speed_build_5m', 1]) }),
     ],
@@ -146,7 +147,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     quests: [
       q('c3_market', true, { kind: 'building', key: 'ember_market', level: 1 }, { items: items(['speed_build_5m', 1]) }),
       q('c3_trade_1', false, { kind: 'market_trades', count: 1 }, { items: items(['res_obsidian_s', 1]) }),
-      q('c3_workers_4', true, { kind: 'workers', count: 4 }, { items: items(['speed_any_5m', 1]) }),
+      // v1.1.1: 4 → 3 (survivors arrive every 3 game hours, so it was a pure wait). The id stays.
+      q('c3_workers_4', true, { kind: 'workers', count: 3 }, { items: items(['speed_any_5m', 1]) }),
       q('c3_survivors_2', false, { kind: 'survivors_gained', count: 2 }, { items: items(['speed_any_5m', 1]) }),
       q('c3_lodge_4', true, { kind: 'building', key: 'survivor_lodge', level: 4 }, { items: items(['speed_build_5m', 1]) }),
       q('c3_hq_6', true, { kind: 'building', key: 'hq', level: 6 }, { items: items(['speed_build_15m', 2]) }),
