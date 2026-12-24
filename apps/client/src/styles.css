@@ -1965,8 +1965,9 @@ body {
 }
 .item-duration {
   position: absolute;
-  top: -4px;
-  left: -6px;
+  /* Inside the icon box: scrolling lists would cut anything that sticks out. */
+  top: -2px;
+  left: 0;
   padding: 0 3px;
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.82);

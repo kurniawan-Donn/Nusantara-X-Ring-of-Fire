@@ -1497,7 +1497,7 @@
       "no_market": "Build the Ember Market first.",
       "affordable": "No trade needed: you have enough for the next upgrade.",
       "no_goal": "No upgrade is waiting for resources.",
-      "no_surplus": "{{resource}} is short, but no other resource has enough to spare to cover it.",
+      "no_surplus": "{{resource}} is short, and the other resources are kept for this upgrade and the one after it. You can still trade by hand below.",
       "quota": "{{resource}} is short, but what is left of today's quota does not cover it.",
       "warehouse": "{{resource}} is short, but the result does not fit the Warehouse."
     },
