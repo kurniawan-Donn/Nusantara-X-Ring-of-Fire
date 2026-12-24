@@ -2377,6 +2377,15 @@ body {
   background: rgba(200, 160, 96, 0.08);
 }
 
+.quest-tracker-optional {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
 .quest-tracker-title {
   display: flex;
   align-items: center;

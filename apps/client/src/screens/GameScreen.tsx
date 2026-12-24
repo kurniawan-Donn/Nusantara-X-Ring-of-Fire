@@ -25,11 +25,11 @@ import { FactionSelectScreen } from './FactionSelectScreen';
 import { GameVersion } from '../ui/GameVersion';
 import { InventoryProvider, useInventory } from '../inventory/InventoryContext';
 import { InventoryDrawer, useItemList } from '../inventory/InventoryDrawer';
-import { SpeedupPickerProvider } from '../city/SpeedupPicker';
+import { SpeedupPickerProvider, useSpeedupPicker } from '../city/SpeedupPicker';
 import { QuestProvider, useQuests } from '../quests/QuestContext';
 import { QuestDrawer } from '../quests/QuestDrawer';
 import { QuestTracker } from '../quests/QuestTracker';
-import type { GoTarget } from '../quests/questView';
+import { speedupQueue, type GoTarget } from '../quests/questView';
 
 type Screen = GameView | 'reports' | 'alliance';
 
@@ -58,6 +58,7 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   const { city: cityState, refresh } = useCity();
   const inventory = useInventory();
   const quests = useQuests();
+  const speedupPicker = useSpeedupPicker();
   const itemList = useItemList();
   const [changingFaction, setChangingFaction] = useState(false);
   const [leftCollapsed, setLeftCollapsed] = useCollapsed('leftHud', isNarrowWindow());
@@ -112,6 +113,8 @@ function GameScreenInner({ me }: { me: MeResponse }) {
   };
   /** Phase 11E: where a quest's "Pergi" goes (a plot panel, the alliance, the migration button, the map). */
   const goTo = (target: GoTarget) => {
+    // v1.1.1: the quest panel gets out of the way of what "Pergi" opens.
+    quests.setOpen(false);
     if (target.kind === 'plot') {
       setCityPanel({ plotId: target.plotId, tab: target.tab });
       setCityKey((k) => k + 1);
@@ -119,6 +122,11 @@ function GameScreenInner({ me }: { me: MeResponse }) {
       setScene('city');
     } else if (target.kind === 'alliance') show('alliance');
     else if (target.kind === 'migrate') setLeftCollapsed(false);
+    else if (target.kind === 'speedup') {
+      const queue = cityState ? speedupQueue(cityState, inventory.items) : null;
+      if (queue) speedupPicker.open(queue);
+      else inventory.setOpen(true);
+    }
     else {
       worldBridge.requestFind(target.find);
       show('world');

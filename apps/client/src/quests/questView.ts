@@ -5,13 +5,17 @@ import {
   plotsOfType,
   questById,
   trackedQuest,
+  speedupStock,
+  trackedOptional,
   type BuildingKey,
+  type CityState,
   type QuestDef,
   type QuestGoal,
   type QuestsResponse,
   type QuestView,
   type Recommendation,
   type ResourceAmounts,
+  type SpeedupQueue,
   type WorldResponse,
 } from '@nusantarax/shared';
 import type { PanelTab } from '../city/panelTarget';
@@ -55,6 +59,20 @@ export function trackerEntry(view: QuestsResponse, recs: readonly Recommendation
   return hit ? { kind: 'quest', ...hit } : null;
 }
 
+/**
+ * The tracker's second, smaller line (v1.1.1): an optional quest to do beside the required one. Only
+ * under a running required quest — a reward to claim comes alone.
+ */
+export function optionalEntry(view: QuestsResponse, main: TrackerEntry | null, buildings: CityState['buildings']): { quest: QuestView; def: QuestDef } | null {
+  if (main?.kind !== 'quest' || !main.def.required) return null;
+  const open = openQuests(view);
+  const def = trackedOptional(
+    open.map((o) => o.def),
+    buildings,
+  );
+  return open.find((o) => o.def.id === def?.id) ?? null;
+}
+
 /** The chapter the panel opens on: the first one open and not complete, else the last one reached. */
 export function currentChapter(view: QuestsResponse): string {
   const open = view.chapters.find((c) => c.status === 'open');
@@ -70,6 +88,7 @@ export type GoTarget =
   | { kind: 'plot'; plotId: string; tab: PanelTab }
   | { kind: 'alliance' }
   | { kind: 'migrate' }
+  | { kind: 'speedup' }
   | { kind: 'map'; find: MapFind };
 
 /** The plot to look at for a building goal: the named plot, else the lowest instance (or the first empty plot) of the key. */
@@ -80,8 +99,8 @@ function plotFor(key: BuildingKey, buildings: readonly { key: string; plotId: st
   return empty?.id ?? plotsOfType(key)[0]?.id ?? key;
 }
 
-/** Where "Pergi" goes for a goal (null = nothing to show, e.g. speedups: use them on any queue). */
-export function goTarget(goal: QuestGoal, buildings: readonly { key: string; plotId: string; level: number }[]): GoTarget | null {
+/** Where "Pergi" goes for a goal. */
+export function goTarget(goal: QuestGoal, buildings: readonly { key: string; plotId: string; level: number }[]): GoTarget {
   switch (goal.kind) {
     case 'building':
       return { kind: 'plot', plotId: goal.plotId ?? plotFor(goal.key, buildings, goal.level), tab: 'building' };
@@ -109,12 +128,27 @@ export function goTarget(goal: QuestGoal, buildings: readonly { key: string; plo
       return { kind: 'plot', plotId: plotFor('field_hospital', buildings), tab: 'heal' };
     case 'upgrades_completed':
       return { kind: 'plot', plotId: 'hq', tab: 'building' };
-    default:
-      return null;
+    case 'speedup_minutes':
+      return { kind: 'speedup' };
   }
 }
 
-/** The nearest map object for a find (visible ones only: the server sends what this player has revealed). */
+/**
+ * Speedup quests (v1.1.1): the running queue whose picker opens — the first one with a matching item
+ * in stock. Null = open the inventory instead (nothing runs, or no item fits).
+ */
+export function speedupQueue(city: Pick<CityState, 'queues' | 'trainingQueue' | 'healingQueue'>, items: Parameters<typeof speedupStock>[0]): SpeedupQueue | null {
+  const running: SpeedupQueue[] = [...city.queues].sort((a, b) => a.slot - b.slot).map((q) => ({ kind: 'build', slot: q.slot }));
+  if (city.trainingQueue) running.push({ kind: 'train' });
+  if (city.healingQueue) running.push({ kind: 'heal' });
+  return running.find((q) => speedupStock(items, q.kind).length > 0) ?? null;
+}
+
+/**
+ * The map object for a find (visible ones only: the server sends what this player has revealed).
+ * Camps: the lowest level that counts, then the nearest (v1.1.1: a new player was sent to a lv3 camp
+ * next to a lv1 one). Resource points: the nearest.
+ */
 export function findOnMap(data: Pick<WorldResponse, 'myCity' | 'camps' | 'resourceNodes'>, find: MapFind): { x: number; y: number } | null {
   const origin = data.myCity ?? { x: 0, y: 0 };
   const candidates =
@@ -122,10 +156,13 @@ export function findOnMap(data: Pick<WorldResponse, 'myCity' | 'camps' | 'resour
       ? data.camps.filter((c) => c.level >= find.minLevel)
       : data.resourceNodes.filter((n) => (find.material ? n.material !== null : n.material === null) && !n.occupiedBy);
   let best: { x: number; y: number } | null = null;
+  let bestLevel = Infinity;
   let bestD = Infinity;
   for (const c of candidates) {
     const d = Math.hypot(c.x - origin.x, c.y - origin.y);
-    if (d < bestD) {
+    const level = find.kind === 'camp' ? c.level : 0;
+    if (level < bestLevel || (level === bestLevel && d < bestD)) {
+      bestLevel = level;
       bestD = d;
       best = { x: c.x, y: c.y };
     }

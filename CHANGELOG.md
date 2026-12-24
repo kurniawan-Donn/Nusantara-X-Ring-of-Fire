@@ -12,6 +12,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Diubah
 - Peluang menang dijelaskan dengan kalimat, misalnya "Sulit: pasti menang, tetapi sekitar 60% pasukan menjadi korban".
+- Pelacak misi selalu menampilkan misi wajib, dengan satu misi opsional di baris kecil di bawahnya.
+- "Pergi" pada misi kamp memilih kamp dengan level terendah, lalu yang terdekat.
+- "Pergi" menutup panel Misi. Misi percepatan juga punya tombol "Pergi".
+- Panel Misi menjelaskan bahwa aksi sebelum Bab terbuka tidak dihitung.
 
 ### Balancing
 - Misi Bab 2 "Latih 100 pasukan" menjadi 50, dan misi Bab 3 "4 Penyintas bekerja" menjadi 3. Kalau kemajuanmu sudah melewati target baru, misinya langsung selesai.

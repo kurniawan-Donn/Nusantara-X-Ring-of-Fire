@@ -1504,6 +1504,8 @@
     "chapters": "Chapters",
     "chapterHeading": "Chapter {{n}}: {{title}}",
     "optional": "Optional",
+    "optionalLine": "Optional: {{goal}}",
+    "countRule": "Only actions since this chapter opened count. Camps, gathering, training and trades before that do not. Building quests and working survivors look at your city as it is now.",
     "claimed": "Reward claimed",
     "migrated": "Done before quests existed (no reward)",
     "reward": "Reward: {{reward}}",

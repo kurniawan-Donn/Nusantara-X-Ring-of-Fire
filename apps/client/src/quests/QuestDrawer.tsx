@@ -67,6 +67,7 @@ export function QuestDrawer({ onGo }: { onGo: (target: GoTarget) => void }) {
           <section className="panel-section">
             <h3>{t('quests.chapterHeading', { n: CHAPTERS.indexOf(def) + 1, title: t(`quests.chapter.${def.id}.title`) })}</h3>
             <p className="quest-lore">{t(`quests.chapter.${def.id}.lore`)}</p>
+            <p className="hud-muted small">{t('quests.countRule')}</p>
             <ul className="quest-list">
               {quests.map((q) => {
                 const quest = questById(q.id);

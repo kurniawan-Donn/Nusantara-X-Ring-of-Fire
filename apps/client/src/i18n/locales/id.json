@@ -1504,6 +1504,8 @@
     "chapters": "Bab",
     "chapterHeading": "Bab {{n}}: {{title}}",
     "optional": "Opsional",
+    "optionalLine": "Opsional: {{goal}}",
+    "countRule": "Yang dihitung hanya aksi sejak Bab ini terbuka. Kamp, kumpul, latihan, dan tukar sebelum itu tidak ikut dihitung. Misi bangunan dan Penyintas bekerja melihat keadaan kotamu sekarang.",
     "claimed": "Hadiah sudah diambil",
     "migrated": "Selesai sebelum misi ada (tanpa hadiah)",
     "reward": "Hadiah: {{reward}}",
