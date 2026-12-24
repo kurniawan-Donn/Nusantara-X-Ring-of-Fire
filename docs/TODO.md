@@ -140,15 +140,17 @@ Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, term
 - [x] Ulangi pengukuran tick 11D tanpa beban lain (run 2026-11-26 tercampur uji browser dan build; jendela bersih: terlama 411 ms). **Selesai:** lihat uji 2 jam di bawah.
 - [x] Uji performa tick scheduler dengan HANYA server uji yang berjalan (server dev utama dimatikan): tick terlama 331 ms di 11C-2 dan 750 ms di 11C-UI, keduanya saat server dev utama juga berjalan. **Uji pertama hanya dengan server uji (2026-11-20): 5 tick lambat, terlama 366 ms**, jadi bukan hanya akibat server kedua. Sasaran: di bawah `SLOW_TICK_MS` (200 ms); ukur `tickPhases` (`GET /api/dev/metrics`) selama uji bot untuk mencari fase yang lambat. **Selesai:** lihat uji 2 jam di bawah.
 
-## Usulan dari sesi bermain 11F (belum diputuskan)
+## Usulan dari sesi bermain 11F (diterapkan di v1.1.1, 2026-12-24)
 
-Rincian, gambar, dan butir kecil ada di `docs/LAPORAN_BERMAIN_11F.md`. Yang penting:
+Rincian dan gambar ada di `docs/LAPORAN_BERMAIN_11F.md`. Usulan 1–20 sudah dikerjakan (nomor 19 hanya berupa penjelasan di panel Misi).
 
-- [ ] **Rumah Sakit sebelum serangan pertama:** tanpa tempat tidur semua pasukan terluka gugur, dan tidak ada saran atau misi yang mengarah ke sana.
-- [ ] **Pelacak misi mendahulukan misi wajib** yang membuka Bab berikutnya.
-- [ ] **"Pergi" untuk kamp memilih kamp terlemah** yang terlihat, bukan yang terdekat.
-- [ ] **Label peluang menang:** "Sulit (menang di 100% skenario)" membingungkan.
-- [ ] **Belum teruji di sesi bermain:** march garnisun, Material Letusan, bergabung ke aliansi lain, Ramuan Stamina, Bab 3 selesai dan Bab 4–6, diserang pemain lain.
+- [ ] **Keputusan: misi wajib "Rumah Sakit lv6" (Bab 4).** Pengikut quest lebih lambat dari pengikut saran di Markas 8: +6,1% (kota saja) dan +4,4% (kota + kumpul), melewati batas 2%. Penyebab utamanya misi lama ini, yang dulu tidak terlihat karena simulasi tidak bisa membangun Rumah Sakit.
+  - Usulan 1: turunkan ke lv3 (Markas 6/8/10: +1,6/+1,9/−1,5% kota saja; +1,4/+0,8/−0,5% kota + kumpul).
+  - Usulan 2: jadikan lv6 opsional (±+1,6/+0,8/−1,3%; ±+1,4/+0,1/−0,6%).
+  - Setelah diputuskan, hapus pengecualian sementara `KNOWN_HQ8` di `quests11e.test.ts` dan batas +1,5% pengikut quest di `final11f.test.ts`.
+- [ ] **Keputusan: tempo ke Markas 6.** Profil "campuran" mencapai Markas 6 dalam 2 j 20 m (1 j 40 m kalau stamina awal dihabiskan), di bawah batas 3 j 30 m. Pilihan (laporan balancing, bagian profil campuran): biaya Markas lv5 dan lv6 ×1,5 → 3 j 19 m, atau ×1,75 → 3 j 36 m, tetapi builder murni melambat dari 7 j 49 m ke 10 j 3 m / 10 j 38 m. T7 (paket awal di Markas 6) dan durasi ×2 hampir tidak berpengaruh.
+- [ ] **Penyintas ketiga menahan Bab 3:** di main ulang v1.1.1, "3 Penyintas bekerja" adalah misi wajib terakhir. Penyintas ketiga baru datang setelah 3 jam waktu game, dan 5 kemenangan kamp tidak memberi satu pun.
+- [ ] **Belum teruji di sesi bermain:** march garnisun, Material Letusan, bergabung ke aliansi lain, Ramuan Stamina, Bab 4–6, diserang pemain lain.
 
 ## v1.2 — Peta dunia
 

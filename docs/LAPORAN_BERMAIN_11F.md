@@ -146,3 +146,22 @@ Selama sekitar 10 menit, semua teks yang tampil dicatat otomatis dan disaring de
 |---|---|---|---|
 | Lokal | 2,0 s dan 1,6 s | ±77 | 2,5 MB |
 | Dibatasi 10 Mbps, jeda 20 ms | 3,1 s dan 3,1 s | ±76 | 2,5 MB |
+
+## Main ulang v1.1.1 (2026-12-24)
+
+Akun uji baru, TIME_SCALE 10, tanpa bot, Markas 1 sampai Bab 3 selesai di Chrome. Sebagian besar klik dijalankan skrip, jadi lebih cepat dari orang biasa. Waktu dihitung sejak faksi dipilih.
+
+| Kejadian | Waktu nyata | Waktu game | Sesi 11F (waktu game) |
+|---|---|---|---|
+| Rumah Sakit selesai | 0,7 menit | 7 m | – |
+| Bab 2 terbuka | 0,7 menit | 7 m | – |
+| Bab 3 terbuka | 2,9 menit | 29 m | – |
+| Serangan pertama (tiba di kamp) | 3,6 menit | 36 m | – |
+| Markas 5 | 7,9 menit | 1 j 19 m | 1 j 44 m |
+| Markas 6 | 12,6 menit | 2 j 6 m | 2 j 48 m |
+| Bab 3 selesai | 19,1 menit | 3 j 11 m | tidak tercapai |
+
+- **Serangan pertama:** 50 Penjaga Kaldera ke kamp Lv 1. 2 gugur, 6 terluka; keenamnya masuk Rumah Sakit dan pulih.
+- **Peringatan merah** diperiksa dengan alat dev: "Tempat tidur kurang: 5 kosong untuk sampai 29 pasukan terluka. Sisanya akan mati." dan "Belum ada Rumah Sakit: pasukan terluka akan mati." Dengan tempat tidur cukup, peringatan tidak muncul.
+- **Diperbaiki saat main ulang:** label durasi terpotong di panel Percepat, dan alasan saran tukar di Pasar yang menyebut tidak ada kelebihan padahal pemain masih bisa menukar sendiri.
+- **Yang terasa menunggu:** Geotermal menahan Markas 5 dan 6 (Markas 5: ±4 menit dengan kedua antrean bangun kosong), dan misi "3 Penyintas bekerja" menunggu Penyintas ketiga (±18 menit nyata sejak awal).

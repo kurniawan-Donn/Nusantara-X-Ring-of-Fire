@@ -637,6 +637,13 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
 - **Keluarga i18n baru** (nilai enum yang ditampilkan) wajib ditambahkan ke `FAMILIES` di `apps/client/test/i18n.test.ts`.
 - **Build:** `vite.config.ts` membuang `NODE_ENV` yang terbawa dari `.env` server; tanpa itu `vite build` menghasilkan build dev.
 
+Pengalaman pemain baru (v1.1.1):
+- **Quest baru di Bab yang sudah terbuka:** `syncOpenChapters` (saat start) menambahkannya ke Bab yang sedang terbuka saja; Bab yang sudah selesai tidak berubah. Cek salinan: `npm run db:check-chapters -w @nusantarax/server -- --db <salinan.db>`.
+- **Pelacak:** satu quest wajib + `optionalEntry` (satu opsional). "Pergi" kamp = level terendah, lalu terdekat (`findOnMap`).
+- **Panel serang:** `world/attackAdvice.ts` (murni) menentukan kalimat peluang dan peringatan tempat tidur (hanya kalau benar-benar kurang).
+- **Pasar:** alasan tidak ada saran = `tradeAdvice` / `NO_TRADE_REASONS` (shared).
+- **Balance:** profil campuran di `tools/balance/src/mixed111.ts` (Markas 5/6/8/10). Pengecualian test `KNOWN_HQ8` sementara, menunggu keputusan di `docs/TODO.md`.
+
 ## Status
 - [x] Fase 0 — Fondasi proyek
 - [x] Fase 1 — Akun, pemain, faksi
@@ -679,3 +686,4 @@ Penutup v1.1.0 (Fase 11F, rencana `docs/RENCANA_FASE_11F.txt`):
       - [x] 3a — Tanah kota
       - [x] 3b — Ikon 2D (Blender dan SVG)
   - [x] Fase 11F — Persiapan rilis v1.1.0 (stabilitas, FPS 60, sesi bermain)
+- [ ] **v1.1.1** — Pengalaman pemain baru (selesai dikerjakan 2026-12-24, menunggu rilis)

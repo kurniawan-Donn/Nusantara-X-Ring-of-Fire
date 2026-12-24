@@ -1016,6 +1016,7 @@ Bahasa: semua teks lewat `i18next`, file `locales/id.json` dan `locales/en.json`
 - Pertempuran deterministik, jadi "beberapa kali" berarti lima skenario dalam rentang perkiraan intai ±10% (semua rendah, tengah, tinggi, dua campuran). Kamp: satu skenario dari garnisun publik per level (kamp dianggap utuh).
 - Kota dan benteng: HANYA laporan intai terakhir milik pemain sendiri untuk target yang sama (kota yang sama lewat `cityId`; benteng yang sama lewat zona). Garnisun terkini tidak pernah dibaca. Tanpa laporan, atau petak kini ditempati kota lain: "tidak diketahui, intai dulu".
 - Label: Mustahil (kalah semua), Sulit (menang sebagian, atau korban > 50%), Sedang (20–50%), Mudah (< 20%). Korban = gugur + terluka dengan pembagian luka pertempuran sungguhan.
+- Label selalu diikuti kalimat ("pasti menang, tetapi sekitar 37% pasukan menjadi korban"). Peringatan merah hanya muncul kalau tempat tidur kosong lebih sedikit dari perkiraan terluka, atau belum ada Rumah Sakit (v1.1.1).
 - Usia data dalam waktu nyata ("intai 3 jam lalu"); lebih dari 2 jam waktu game diberi peringatan.
 - Beban: ≤ 5 pertempuran per permintaan, cache 30 detik, 20 permintaan per 10 detik per pemain (429 `preview_rate_limited`), client menunggu 300 ms.
 
@@ -1081,8 +1082,8 @@ Rencana: `docs/RENCANA_FASE_11E.txt`. Definisi di `config/quests.ts`, evaluator 
 - Bab 4 "Seberang Selat" (Markas 6–7): pindah ke zona perang (opsional), kamp lv5+ (opsional), kumpulkan 30.000 (opsional), Rumah Sakit lv6, Markas lv7.
 - Bab 5 "Bara Bersatu" (Markas 7–8): aliansi (opsional), rawat 100 (opsional), percepatan 60 menit, Pasar lv5, Markas lv8.
 - Bab 6 "Bayang Tambora" (Markas 8–10): kamp lv7 (opsional), Material Letusan (opsional), 3 Ladang Abu lv8, Pondok lv7, Markas lv10.
-- Selaras dengan saran upgrade: pelacak HUD menyorot (1) quest yang dimajukan kartu saran teratas, (2) quest aktivitas, (3) quest bangunan yang ada di kartu saran, (4) quest pertama. Simulasi "pengikut quest" paling lambat 2% dari "pengikut saran" ke Markas 6/8/10 (laporan balancing "Fase 11E-1"). Usulan awal "Gudang lv4" di Bab 2 membuat pengikut quest ±6% lebih lambat ke Markas 6, jadi diganti "Gudang lv3".
-- Tombol "Pergi": plot dan panel bangunan (tab latih/rawat), layar Aliansi, tombol Migrasi, atau peta dunia di kamp / titik sumber daya terdekat yang terlihat.
+- Pelacak HUD (v1.1.1): satu quest WAJIB, dan di bawahnya satu quest opsional di baris kecil. Quest wajib dipilih selaras dengan saran upgrade: (1) quest yang dimajukan kartu saran teratas, (2) quest aktivitas, (3) quest bangunan yang ada di kartu saran, (4) quest pertama. Simulasi "pengikut quest" paling lambat 2% dari "pengikut saran" ke Markas 6/8/10 (laporan balancing "Fase 11E-1"). Usulan awal "Gudang lv4" di Bab 2 membuat pengikut quest ±6% lebih lambat ke Markas 6, jadi diganti "Gudang lv3".
+- Tombol "Pergi": plot dan panel bangunan (tab latih/rawat), layar Aliansi, tombol Migrasi, panel Percepat, atau peta dunia di titik sumber daya terdekat yang terlihat. Untuk kamp: level terendah dulu, lalu yang terdekat (v1.1.1). "Pergi" menutup panel Misi.
 
 **Klaim**
 - Manual, lewat `grantItems`/`grantSurvivors` dengan kunci tetap `quest:{id}` dan `chapter:{id}` (klik ganda dan dua tab tidak bisa memberi dua kali).
