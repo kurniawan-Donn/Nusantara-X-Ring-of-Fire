@@ -142,6 +142,8 @@ export interface QueueSimOptions {
 export interface SurvivorSim {
   params: SurvivorParams;
   profile: SurvivorProfile;
+  /** Survivors per game day from the player's activity by HQ level, instead of the profile's own (v1.1.1: mixed player). */
+  activity?: (hq: number) => number;
   /** Strategy (b): keep this many idle as builders (0 = strategy a, all assigned). */
   reserveIdle: number;
   /** 'scarcest' = the resource with the longest wait for the next HQ upgrade, re-picked every hour. */
@@ -430,7 +432,8 @@ export function simulateQueues(options: QueueSimOptions): QueueSimResult {
       }
     }
     if (svTotal >= natural) natAcc = 0;
-    actFrac += (activityPerDay(sv.params, sv.profile, levelOf(buildings, 'hq')) * dt) / DAY;
+    const svHq = levelOf(buildings, 'hq');
+    actFrac += ((sv.activity ? sv.activity(svHq) : activityPerDay(sv.params, sv.profile, svHq)) * dt) / DAY;
     const whole = Math.floor(actFrac + 1e-9);
     if (whole > 0) {
       actFrac -= whole;

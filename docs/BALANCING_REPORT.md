@@ -1,6 +1,31 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-23 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-24 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+
+## v1.1.1: pemain campuran
+
+Mengumpulkan, berburu kamp, memakai percepatan, dan mengikuti misi sekaligus. March dan stamina dibagi, jadi pendapatan tidak dihitung dua kali: di Markas 5, 2,00 serangan per jam memakai rata-rata 0,22 march, dan 1,78 march sisanya mengumpulkan.
+
+| Pemain | Markas 5 | Markas 6 | Markas 8 | Markas 10 |
+| --- | --- | --- | --- | --- |
+| Campuran (stamina isi ulang saja) | 1 j 14 m | 2 j 20 m | 4 j 43 m | 38 j 25 m |
+| Campuran + bilah stamina awal habis sebelum Markas 6 | 30 m | 1 j 40 m | 4 j 1 m | 37 j 48 m |
+| Gatherer, pengikut misi | 1 j 39 m | 3 j 39 m | 8 j 13 m | 43 j 31 m |
+| Raider, pengikut misi | 2 j 1 m | 3 j 7 m | 7 j 0 m | 46 j 33 m |
+| Sesi bermain 11F | 1 j 44 m | 2 j 48 m | – | – |
+
+Batas bawah Markas 6 adalah 3 j 30 m (rencana 11E). Campuran 1 j 10 m di bawah batas; dengan bilah stamina awal 1 j 50 m di bawah batas. Angka ini adalah batas tercepat: simulasi tidak pernah menganggur, dan sejak awal sudah menyerang kamp lv3 dengan pasukan yang cukup. Pemain sungguhan lebih lambat, seperti terlihat di sesi 11F.
+
+### Usulan kalau tempo awal mau diperlambat (belum diterapkan)
+
+| Usulan | Markas 5 | Markas 6 | Markas 8 | Markas 10 | Markas 6 dengan bilah stamina awal | Markas 6 builder (pengikut misi) |
+| --- | --- | --- | --- | --- | --- | --- |
+| T7: paket awal baru diberikan di Markas 6 | 1 j 14 m | 2 j 20 m | 4 j 43 m | 38 j 51 m | 1 j 40 m | 7 j 49 m |
+| Biaya Markas lv5 dan lv6 ×1,5 | 1 j 29 m | 3 j 19 m | 5 j 41 m | 39 j 15 m | 1 j 58 m | 10 j 3 m |
+| Biaya Markas lv5 dan lv6 ×1,75 | 1 j 29 m | 3 j 36 m | 5 j 36 m | 39 j 44 m | 2 j 16 m | 10 j 38 m |
+| Durasi Markas lv5 dan lv6 ×2 | 1 j 17 m | 2 j 21 m | 4 j 45 m | 39 j 37 m | 1 j 40 m | 7 j 49 m |
+
+Builder sekarang mencapai Markas 6 dalam 7 j 49 m.
 
 ## Fase 11F: semua sistem v1.1 bersama
 
@@ -10,9 +35,9 @@ Dua antrean, item percepatan, selesai gratis, stamina, Penyintas (Atur otomatis 
 
 | Aktivitas | pemain rajin | pengikut saran | pengikut quest | Saran vs rajin | Quest vs saran |
 | --- | --- | --- | --- | --- | --- |
-| builder | 4 j 26 m / 7 j 35 m / 22 j 19 m / 78 j 59 m | 4 j 26 m / 7 j 42 m / 21 j 42 m / 77 j 44 m | 4 j 53 m / 7 j 43 m / 21 j 42 m / 77 j 41 m | +0,0% / +1,4% / −2,8% / −1,6% | +10,3% / +0,2% / +0,0% / −0,1% |
-| gatherer | 1 j 37 m / 3 j 37 m / 7 j 53 m / 46 j 57 m | 1 j 37 m / 3 j 37 m / 7 j 51 m / 45 j 43 m | 1 j 37 m / 3 j 37 m / 7 j 55 m / 45 j 42 m | +0,0% / +0,2% / −0,6% / −2,6% | +0,0% / +0,0% / +0,9% / −0,0% |
-| raider | 2 j 0 m / 3 j 6 m / 6 j 37 m / 48 j 26 m | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m | 2 j 0 m / 3 j 6 m / 6 j 37 m / 45 j 51 m | +0,0% / +0,0% / −0,1% / −5,4% | +0,0% / +0,0% / +0,1% / +0,1% |
+| builder | 4 j 26 m / 7 j 35 m / 22 j 19 m / 78 j 59 m | 4 j 26 m / 7 j 42 m / 21 j 42 m / 77 j 44 m | 5 j 0 m / 7 j 49 m / 23 j 9 m / 79 j 55 m | +0,0% / +1,4% / −2,8% / −1,6% | +12,7% / +1,6% / +6,7% / +2,8% |
+| gatherer | 1 j 37 m / 3 j 37 m / 7 j 53 m / 46 j 57 m | 1 j 37 m / 3 j 37 m / 7 j 51 m / 45 j 43 m | 1 j 39 m / 3 j 39 m / 8 j 13 m / 43 j 31 m | +0,0% / +0,2% / −0,6% / −2,6% | +2,0% / +0,9% / +4,7% / −4,8% |
+| raider | 2 j 0 m / 3 j 6 m / 6 j 37 m / 48 j 26 m | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m | 2 j 1 m / 3 j 7 m / 7 j 0 m / 46 j 33 m | +0,0% / +0,0% / −0,1% / −5,4% | +0,5% / +0,3% / +5,9% / +1,7% |
 
 Selisih positif = lebih lambat.
 
@@ -22,13 +47,13 @@ Selisih positif = lebih lambat.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | builder | pemain rajin | 63% | 28% | 9% | 0% | 54% | 89 |
 | builder | pengikut saran | 74% | 25% | 1% | 0% | 55% | 59 |
-| builder | pengikut quest | 69% | 29% | 1% | 0% | 55% | 76 |
+| builder | pengikut quest | 74% | 26% | 0% | 0% | 55% | 61 |
 | gatherer | pemain rajin | 35% | 34% | 0% | 30% | 22% | 63 |
 | gatherer | pengikut saran | 23% | 46% | 0% | 31% | 21% | 35 |
-| gatherer | pengikut quest | 32% | 40% | 0% | 29% | 22% | 34 |
+| gatherer | pengikut quest | 31% | 37% | 0% | 32% | 20% | 25 |
 | raider | pemain rajin | 61% | 39% | 0% | 0% | 27% | 56 |
 | raider | pengikut saran | 56% | 44% | 0% | 0% | 25% | 32 |
-| raider | pengikut quest | 47% | 53% | 0% | 0% | 25% | 41 |
+| raider | pengikut quest | 47% | 53% | 0% | 0% | 26% | 35 |
 
 ### Raider : gatherer
 
@@ -73,18 +98,18 @@ Tonggak 20/40/60/80/100: 2× speed_any_5m · 1× speed_build_15m · 1× speed_tr
 
 | Profil | Sampai | Hari game | Bangun: sekali + harian / anggaran kumulatif | Latih + rawat: sekali + harian / anggaran kumulatif | Harian ÷ anggaran harian (bangun / latih+rawat) |
 | --- | --- | --- | --- | --- | --- |
-| builder | Markas 5 | 0,2 | 38 m + 4 m = 42 m / 30 m (**139%**) | 17 m + 4 m = 21 m / 21 m (**100%**) | 14% / 17% |
-| builder | Markas 7 | 0,6 | 2 j 34 m + 12 m = 2 j 46 m / 1 j 28 m (**188%**) | 58 m + 11 m = 1 j 10 m / 1 j 19 m (**88%**) | 13% / 13% |
-| builder | Markas 9 | 1,9 | 4 j 11 m + 39 m = 4 j 51 m / 4 j 57 m (**98%**) | 2 j 6 m + 38 m = 2 j 45 m / 5 j 41 m (**48%**) | 13% / 10% |
-| builder | Markas 10 | 3,7 | 6 j 52 m + 1 j 15 m = 8 j 7 m / 9 j 25 m (**86%**) | 3 j 35 m + 1 j 14 m = 4 j 48 m / 11 j 19 m (**42%**) | 13% / 10% |
-| gatherer | Markas 5 | 0,1 | 38 m + 6 m = 44 m / 12 m (**366%**) | 17 m + 4 m = 21 m / 8 m (**254%**) | 52% / 48% |
-| gatherer | Markas 7 | 0,3 | 2 j 35 m + 21 m = 2 j 57 m / 45 m (**394%**) | 1 j 0 m + 17 m = 1 j 16 m / 41 m (**185%**) | 46% / 39% |
-| gatherer | Markas 9 | 1,2 | 4 j 20 m + 1 j 19 m = 5 j 39 m / 3 j 0 m (**188%**) | 2 j 15 m + 1 j 15 m = 3 j 30 m / 3 j 32 m (**99%**) | 43% / 34% |
-| gatherer | Markas 10 | 2,5 | 7 j 1 m + 2 j 46 m = 9 j 47 m / 6 j 24 m (**153%**) | 3 j 43 m + 2 j 42 m = 6 j 25 m / 7 j 48 m (**82%**) | 43% / 34% |
-| raider | Markas 5 | 0,2 | 38 m + 16 m = 53 m / 30 m (**177%**) | 32 m + 10 m = 42 m / 21 m (**201%**) | 52% / 48% |
-| raider | Markas 7 | 0,6 | 2 j 35 m + 43 m = 3 j 18 m / 1 j 28 m (**224%**) | 1 j 45 m + 33 m = 2 j 17 m / 1 j 19 m (**173%**) | 46% / 39% |
-| raider | Markas 9 | 1,9 | 4 j 16 m + 2 j 11 m = 6 j 28 m / 4 j 57 m (**131%**) | 4 j 11 m + 2 j 2 m = 6 j 13 m / 5 j 41 m (**109%**) | 43% / 34% |
-| raider | Markas 10 | 3,7 | 6 j 57 m + 4 j 5 m = 11 j 3 m / 9 j 25 m (**117%**) | 5 j 39 m + 3 j 57 m = 9 j 36 m / 11 j 19 m (**85%**) | 43% / 34% |
+| builder | Markas 5 | 0,2 | 38 m + 4 m = 42 m / 30 m (**139%**) | 25 m + 4 m = 29 m / 21 m (**135%**) | 14% / 17% |
+| builder | Markas 7 | 0,6 | 2 j 34 m + 12 m = 2 j 46 m / 1 j 28 m (**188%**) | 1 j 6 m + 11 m = 1 j 17 m / 1 j 19 m (**97%**) | 13% / 13% |
+| builder | Markas 9 | 1,9 | 4 j 11 m + 39 m = 4 j 51 m / 4 j 57 m (**98%**) | 2 j 14 m + 38 m = 2 j 52 m / 5 j 41 m (**50%**) | 13% / 10% |
+| builder | Markas 10 | 3,7 | 6 j 52 m + 1 j 15 m = 8 j 7 m / 9 j 25 m (**86%**) | 3 j 42 m + 1 j 14 m = 4 j 56 m / 11 j 19 m (**44%**) | 13% / 10% |
+| gatherer | Markas 5 | 0,1 | 38 m + 6 m = 44 m / 12 m (**366%**) | 25 m + 4 m = 29 m / 8 m (**344%**) | 52% / 48% |
+| gatherer | Markas 7 | 0,3 | 2 j 35 m + 21 m = 2 j 57 m / 45 m (**394%**) | 1 j 7 m + 17 m = 1 j 24 m / 41 m (**203%**) | 46% / 39% |
+| gatherer | Markas 9 | 1,2 | 4 j 20 m + 1 j 19 m = 5 j 39 m / 3 j 0 m (**188%**) | 2 j 22 m + 1 j 15 m = 3 j 37 m / 3 j 32 m (**103%**) | 43% / 34% |
+| gatherer | Markas 10 | 2,5 | 7 j 1 m + 2 j 46 m = 9 j 47 m / 6 j 24 m (**153%**) | 3 j 51 m + 2 j 42 m = 6 j 33 m / 7 j 48 m (**84%**) | 43% / 34% |
+| raider | Markas 5 | 0,2 | 38 m + 16 m = 53 m / 30 m (**177%**) | 40 m + 10 m = 50 m / 21 m (**236%**) | 52% / 48% |
+| raider | Markas 7 | 0,6 | 2 j 35 m + 43 m = 3 j 18 m / 1 j 28 m (**224%**) | 1 j 52 m + 33 m = 2 j 25 m / 1 j 19 m (**183%**) | 46% / 39% |
+| raider | Markas 9 | 1,9 | 4 j 16 m + 2 j 11 m = 6 j 28 m / 4 j 57 m (**131%**) | 4 j 19 m + 2 j 2 m = 6 j 20 m / 5 j 41 m (**111%**) | 43% / 34% |
+| raider | Markas 10 | 3,7 | 6 j 57 m + 4 j 5 m = 11 j 3 m / 9 j 25 m (**117%**) | 5 j 47 m + 3 j 57 m = 9 j 44 m / 11 j 19 m (**86%**) | 43% / 34% |
 
 Melewatkan satu misi terkecil tiap hari: sampai Markas 10 sisi bangun gatherer 153%, raider 117% (tonggak tetap sama, jadi hampir tidak berubah).
 
@@ -98,18 +123,18 @@ Tonggak 20/40/60/80/100: 2× speed_any_5m · 1× speed_build_15m + 1× res_food_
 
 | Profil | Sampai | Hari game | Bangun: sekali + harian / anggaran kumulatif | Latih + rawat: sekali + harian / anggaran kumulatif | Harian ÷ anggaran harian (bangun / latih+rawat) |
 | --- | --- | --- | --- | --- | --- |
-| builder | Markas 5 | 0,2 | 1 j 15 m + 4 m = 1 j 19 m / 30 m (**263%**) | 35 m + 4 m = 38 m / 21 m (**182%**) | 14% / 17% |
-| builder | Markas 7 | 0,6 | 5 j 8 m + 12 m = 5 j 20 m / 1 j 28 m (**362%**) | 1 j 57 m + 11 m = 2 j 8 m / 1 j 19 m (**162%**) | 13% / 13% |
-| builder | Markas 9 | 1,9 | 8 j 23 m + 39 m = 9 j 2 m / 4 j 57 m (**183%**) | 4 j 12 m + 38 m = 4 j 51 m / 5 j 41 m (**85%**) | 13% / 10% |
-| builder | Markas 10 | 3,7 | 13 j 44 m + 1 j 15 m = 14 j 59 m / 9 j 25 m (**159%**) | 7 j 9 m + 1 j 14 m = 8 j 23 m / 11 j 19 m (**74%**) | 13% / 10% |
-| gatherer | Markas 5 | 0,1 | 1 j 15 m + 7 m = 1 j 22 m / 12 m (**682%**) | 35 m + 4 m = 39 m / 8 m (**466%**) | 55% / 52% |
-| gatherer | Markas 7 | 0,3 | 5 j 11 m + 23 m = 5 j 34 m / 45 m (**742%**) | 1 j 59 m + 18 m = 2 j 17 m / 41 m (**333%**) | 49% / 43% |
-| gatherer | Markas 9 | 1,2 | 8 j 40 m + 1 j 23 m = 10 j 4 m / 3 j 0 m (**335%**) | 4 j 30 m + 1 j 21 m = 5 j 51 m / 3 j 32 m (**166%**) | 45% / 37% |
-| gatherer | Markas 10 | 2,5 | 14 j 2 m + 2 j 55 m = 16 j 57 m / 6 j 24 m (**265%**) | 7 j 26 m + 2 j 56 m = 10 j 22 m / 7 j 48 m (**133%**) | 45% / 37% |
-| raider | Markas 5 | 0,2 | 1 j 15 m + 17 m = 1 j 32 m / 30 m (**304%**) | 1 j 5 m + 11 m = 1 j 16 m / 21 m (**358%**) | 55% / 52% |
-| raider | Markas 7 | 0,6 | 5 j 11 m + 45 m = 5 j 56 m / 1 j 28 m (**403%**) | 3 j 29 m + 36 m = 4 j 5 m / 1 j 19 m (**309%**) | 49% / 43% |
-| raider | Markas 9 | 1,9 | 8 j 33 m + 2 j 18 m = 10 j 51 m / 4 j 57 m (**220%**) | 8 j 22 m + 2 j 12 m = 10 j 35 m / 5 j 41 m (**186%**) | 45% / 37% |
-| raider | Markas 10 | 3,7 | 13 j 55 m + 4 j 19 m = 18 j 14 m / 9 j 25 m (**194%**) | 11 j 19 m + 4 j 17 m = 15 j 36 m / 11 j 19 m (**138%**) | 45% / 37% |
+| builder | Markas 5 | 0,2 | 1 j 15 m + 4 m = 1 j 19 m / 30 m (**263%**) | 50 m + 4 m = 53 m / 21 m (**253%**) | 14% / 17% |
+| builder | Markas 7 | 0,6 | 5 j 8 m + 12 m = 5 j 20 m / 1 j 28 m (**362%**) | 2 j 12 m + 11 m = 2 j 23 m / 1 j 19 m (**181%**) | 13% / 13% |
+| builder | Markas 9 | 1,9 | 8 j 23 m + 39 m = 9 j 2 m / 4 j 57 m (**183%**) | 4 j 27 m + 38 m = 5 j 6 m / 5 j 41 m (**90%**) | 13% / 10% |
+| builder | Markas 10 | 3,7 | 13 j 44 m + 1 j 15 m = 14 j 59 m / 9 j 25 m (**159%**) | 7 j 24 m + 1 j 14 m = 8 j 38 m / 11 j 19 m (**76%**) | 13% / 10% |
+| gatherer | Markas 5 | 0,1 | 1 j 15 m + 7 m = 1 j 22 m / 12 m (**682%**) | 50 m + 4 m = 54 m / 8 m (**644%**) | 55% / 52% |
+| gatherer | Markas 7 | 0,3 | 5 j 11 m + 23 m = 5 j 34 m / 45 m (**742%**) | 2 j 14 m + 18 m = 2 j 32 m / 41 m (**369%**) | 49% / 43% |
+| gatherer | Markas 9 | 1,2 | 8 j 40 m + 1 j 23 m = 10 j 4 m / 3 j 0 m (**335%**) | 4 j 45 m + 1 j 21 m = 6 j 6 m / 3 j 32 m (**173%**) | 45% / 37% |
+| gatherer | Markas 10 | 2,5 | 14 j 2 m + 2 j 55 m = 16 j 57 m / 6 j 24 m (**265%**) | 7 j 41 m + 2 j 56 m = 10 j 37 m / 7 j 48 m (**136%**) | 45% / 37% |
+| raider | Markas 5 | 0,2 | 1 j 15 m + 17 m = 1 j 32 m / 30 m (**304%**) | 1 j 20 m + 11 m = 1 j 31 m / 21 m (**429%**) | 55% / 52% |
+| raider | Markas 7 | 0,6 | 5 j 11 m + 45 m = 5 j 56 m / 1 j 28 m (**403%**) | 3 j 44 m + 36 m = 4 j 20 m / 1 j 19 m (**328%**) | 49% / 43% |
+| raider | Markas 9 | 1,9 | 8 j 33 m + 2 j 18 m = 10 j 51 m / 4 j 57 m (**220%**) | 8 j 37 m + 2 j 12 m = 10 j 50 m / 5 j 41 m (**190%**) | 45% / 37% |
+| raider | Markas 10 | 3,7 | 13 j 55 m + 4 j 19 m = 18 j 14 m / 9 j 25 m (**194%**) | 11 j 34 m + 4 j 17 m = 15 j 51 m / 11 j 19 m (**140%**) | 45% / 37% |
 
 Melewatkan satu misi terkecil tiap hari: sampai Markas 10 sisi bangun gatherer 265%, raider 194% (tonggak tetap sama, jadi hampir tidak berubah).
 
@@ -123,18 +148,18 @@ Tonggak 20/40/60/80/100: 1× speed_any_15m · 1× speed_build_1h · 1× speed_tr
 
 | Profil | Sampai | Hari game | Bangun: sekali + harian / anggaran kumulatif | Latih + rawat: sekali + harian / anggaran kumulatif | Harian ÷ anggaran harian (bangun / latih+rawat) |
 | --- | --- | --- | --- | --- | --- |
-| builder | Markas 5 | 0,2 | 2 j 30 m + 14 m = 2 j 44 m / 30 m (**544%**) | 1 j 10 m + 13 m = 1 j 22 m / 21 m (**390%**) | 46% / 61% |
-| builder | Markas 7 | 0,6 | 10 j 16 m + 40 m = 10 j 56 m / 1 j 28 m (**743%**) | 3 j 54 m + 38 m = 4 j 32 m / 1 j 19 m (**344%**) | 45% / 44% |
-| builder | Markas 9 | 1,9 | 16 j 45 m + 2 j 12 m = 18 j 57 m / 4 j 57 m (**383%**) | 8 j 25 m + 2 j 11 m = 10 j 35 m / 5 j 41 m (**186%**) | 44% / 35% |
-| builder | Markas 10 | 3,7 | 27 j 29 m + 4 j 11 m = 31 j 39 m / 9 j 25 m (**336%**) | 14 j 18 m + 4 j 10 m = 18 j 28 m / 11 j 19 m (**163%**) | 44% / 35% |
-| gatherer | Markas 5 | 0,1 | 2 j 30 m + 19 m = 2 j 49 m / 12 m (**1.409%**) | 1 j 10 m + 12 m = 1 j 22 m / 8 m (**975%**) | 154% / 148% |
-| gatherer | Markas 7 | 0,3 | 10 j 22 m + 1 j 4 m = 11 j 26 m / 45 m (**1.527%**) | 3 j 58 m + 52 m = 4 j 50 m / 41 m (**702%**) | 139% / 119% |
-| gatherer | Markas 9 | 1,2 | 17 j 21 m + 3 j 59 m = 21 j 20 m / 3 j 0 m (**710%**) | 8 j 59 m + 3 j 46 m = 12 j 46 m / 3 j 32 m (**362%**) | 129% / 103% |
-| gatherer | Markas 10 | 2,5 | 28 j 4 m + 8 j 22 m = 36 j 26 m / 6 j 24 m (**569%**) | 14 j 53 m + 8 j 9 m = 23 j 2 m / 7 j 48 m (**295%**) | 129% / 103% |
-| raider | Markas 5 | 0,2 | 2 j 30 m + 47 m = 3 j 17 m / 30 m (**653%**) | 2 j 10 m + 31 m = 2 j 41 m / 21 m (**761%**) | 154% / 148% |
-| raider | Markas 7 | 0,6 | 10 j 22 m + 2 j 8 m = 12 j 29 m / 1 j 28 m (**848%**) | 6 j 58 m + 1 j 40 m = 8 j 39 m / 1 j 19 m (**655%**) | 139% / 119% |
-| raider | Markas 9 | 1,9 | 17 j 6 m + 6 j 36 m = 23 j 42 m / 4 j 57 m (**479%**) | 16 j 44 m + 6 j 9 m = 22 j 53 m / 5 j 41 m (**402%**) | 129% / 103% |
-| raider | Markas 10 | 3,7 | 27 j 49 m + 12 j 23 m = 40 j 12 m / 9 j 25 m (**427%**) | 22 j 38 m + 11 j 56 m = 34 j 33 m / 11 j 19 m (**305%**) | 129% / 103% |
+| builder | Markas 5 | 0,2 | 2 j 30 m + 14 m = 2 j 44 m / 30 m (**544%**) | 1 j 40 m + 13 m = 1 j 52 m / 21 m (**532%**) | 46% / 61% |
+| builder | Markas 7 | 0,6 | 10 j 16 m + 40 m = 10 j 56 m / 1 j 28 m (**743%**) | 4 j 24 m + 38 m = 5 j 2 m / 1 j 19 m (**382%**) | 45% / 44% |
+| builder | Markas 9 | 1,9 | 16 j 45 m + 2 j 12 m = 18 j 57 m / 4 j 57 m (**383%**) | 8 j 55 m + 2 j 11 m = 11 j 5 m / 5 j 41 m (**195%**) | 44% / 35% |
+| builder | Markas 10 | 3,7 | 27 j 29 m + 4 j 11 m = 31 j 39 m / 9 j 25 m (**336%**) | 14 j 48 m + 4 j 10 m = 18 j 58 m / 11 j 19 m (**168%**) | 44% / 35% |
+| gatherer | Markas 5 | 0,1 | 2 j 30 m + 19 m = 2 j 49 m / 12 m (**1.409%**) | 1 j 40 m + 12 m = 1 j 52 m / 8 m (**1.332%**) | 154% / 148% |
+| gatherer | Markas 7 | 0,3 | 10 j 22 m + 1 j 4 m = 11 j 26 m / 45 m (**1.527%**) | 4 j 28 m + 52 m = 5 j 20 m / 41 m (**774%**) | 139% / 119% |
+| gatherer | Markas 9 | 1,2 | 17 j 21 m + 3 j 59 m = 21 j 20 m / 3 j 0 m (**710%**) | 9 j 29 m + 3 j 46 m = 13 j 16 m / 3 j 32 m (**376%**) | 129% / 103% |
+| gatherer | Markas 10 | 2,5 | 28 j 4 m + 8 j 22 m = 36 j 26 m / 6 j 24 m (**569%**) | 15 j 23 m + 8 j 9 m = 23 j 32 m / 7 j 48 m (**302%**) | 129% / 103% |
+| raider | Markas 5 | 0,2 | 2 j 30 m + 47 m = 3 j 17 m / 30 m (**653%**) | 2 j 40 m + 31 m = 3 j 11 m / 21 m (**903%**) | 154% / 148% |
+| raider | Markas 7 | 0,6 | 10 j 22 m + 2 j 8 m = 12 j 29 m / 1 j 28 m (**848%**) | 7 j 28 m + 1 j 40 m = 9 j 9 m / 1 j 19 m (**693%**) | 139% / 119% |
+| raider | Markas 9 | 1,9 | 17 j 6 m + 6 j 36 m = 23 j 42 m / 4 j 57 m (**479%**) | 17 j 14 m + 6 j 9 m = 23 j 23 m / 5 j 41 m (**411%**) | 129% / 103% |
+| raider | Markas 10 | 3,7 | 27 j 49 m + 12 j 23 m = 40 j 12 m / 9 j 25 m (**427%**) | 23 j 8 m + 11 j 56 m = 35 j 3 m / 11 j 19 m (**310%**) | 129% / 103% |
 
 Melewatkan satu misi terkecil tiap hari: sampai Markas 10 sisi bangun gatherer 569%, raider 427% (tonggak tetap sama, jadi hampir tidak berubah).
 
@@ -169,9 +194,19 @@ Pengikut quest mengikuti kartu saran (pelacak menyorot quest yang dimajukan kart
 | Kasus | Pengikut saran Markas 6 / 8 / 10 | Pengikut quest | Selisih (+ = lebih lambat) |
 | --- | --- | --- | --- |
 | kota saja | 7 j 55 m / 23 j 53 m / 88 j 39 m | 7 j 59 m / 24 j 22 m / 88 j 59 m | +0,7% / +2,0% / +0,4% |
-| kota saja + Penyintas | 7 j 42 m / 22 j 44 m / 77 j 23 m | 7 j 43 m / 22 j 48 m / 76 j 43 m | +0,2% / +0,3% / −0,9% |
+| kota saja + Penyintas | 7 j 42 m / 22 j 44 m / 77 j 23 m | 7 j 49 m / 24 j 6 m / 78 j 49 m | +1,6% / +6,1% / +1,9% |
 | kota + kumpul | 4 j 0 m / 14 j 19 m / 60 j 27 m | 4 j 1 m / 14 j 21 m / 60 j 28 m | +0,6% / +0,2% / +0,0% |
-| kota + kumpul + Penyintas | 4 j 13 m / 14 j 28 m / 59 j 33 m | 4 j 13 m / 14 j 25 m / 59 j 30 m | +0,2% / −0,3% / −0,1% |
+| kota + kumpul + Penyintas | 4 j 13 m / 14 j 28 m / 59 j 33 m | 4 j 16 m / 15 j 4 m / 59 j 29 m | +1,4% / +4,2% / −0,1% |
+
+### v1.1.1: Rumah Sakit dan batas 2%
+
+Sampai v1.1.0 simulasi ini tidak bisa membangun Rumah Sakit, jadi biaya misi "Rumah Sakit lv6" (Bab 4) tidak pernah terlihat. Sekarang terlihat: misi itu melewati batas 2% di Markas 8. Misi baru "Bangun Rumah Sakit" (Bab 2) sendiri tetap di bawah batas. Dua usulan di bawah **belum diterapkan**. Kasus tanpa Penyintas berhenti di Bab 1 (misi "Penyintas bekerja"), jadi tidak ikut mengukur ini.
+
+| Daftar misi | kota saja + Penyintas: Markas 6 / 8 / 10 | kota + kumpul + Penyintas: Markas 6 / 8 / 10 |
+| --- | --- | --- |
+| Config sekarang (Rumah Sakit lv6 wajib di Bab 4) | +1,6% / +6,1% / +1,9% | +1,4% / +4,2% / −0,1% |
+| Usulan 1: Rumah Sakit lv3 wajib | +1,6% / +1,9% / −1,5% | +1,4% / +0,6% / −0,6% |
+| Usulan 2: Rumah Sakit lv6 menjadi opsional | +1,6% / +0,8% / −1,3% | +1,4% / +0,1% / −0,6% |
 
 Temuan saat menyusun Bab: (1) kalau pengikut mendahulukan kartu quest di atas kartu saran yang skornya lebih tinggi (mis. Markas sebelum plot baru atau Pondok), Markas 6 sampai 24% lebih lambat; karena itu pelacak menyorot quest kartu teratas dulu, lalu quest aktivitas, baru quest bangunan lain. (2) "Gudang lv4" di Bab 2 menarik Gudang mendahului Markas (Markas 6 +5–6%); diganti "Gudang lv3".
 

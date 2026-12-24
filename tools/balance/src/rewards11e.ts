@@ -107,8 +107,9 @@ export function chapterHq(chapterId: string): number {
 }
 
 /** Quest (required + the profile's optional ones) and chapter rewards granted at each HQ level. */
-export function chapterGrants(profile: Profile): { hq: number; items: ItemStack[]; survivors: number }[] {
+export function chapterGrants(profile: Profile | 'mixed'): { hq: number; items: ItemStack[]; survivors: number }[] {
   const optionalFor = (kind: string) =>
+    profile === 'mixed' ||
     (profile === 'raider' && ['camps_defeated', 'units_healed', 'survivors_gained'].includes(kind)) ||
     (profile === 'gatherer' && ['gathered', 'market_trades', 'material_gathered', 'survivors_gained'].includes(kind)) ||
     kind === 'market_trades';
