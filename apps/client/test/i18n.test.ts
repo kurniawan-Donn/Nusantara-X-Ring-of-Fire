@@ -37,6 +37,7 @@ import {
   UPGRADE_BLOCK_REASONS,
   ZONE_KEYS,
 } from '@nusantarax/shared';
+import { BED_WARNINGS, WIN_SENTENCES } from '../src/world/attackAdvice';
 import en from '../src/i18n/locales/en.json';
 import id from '../src/i18n/locales/id.json';
 
@@ -104,6 +105,8 @@ const FAMILIES: [string, readonly string[], string?][] = [
   ['quests.chapter.', CHAPTER_IDS, '.lore'],
   ['recommend.reason.', RECOMMEND_REASONS],
   ['battlePreview.label.', BATTLE_PREVIEW_LABELS],
+  ['battlePreview.sentence.', WIN_SENTENCES],
+  ['battlePreview.beds.', BED_WARNINGS],
   ['survivors.priority.', AUTO_ASSIGN_PRIORITIES],
   ['survivors.priorityHelp.', AUTO_ASSIGN_PRIORITIES],
   ['dev.survivors.source.', SURVIVOR_LEDGER_SOURCES],

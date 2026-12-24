@@ -1447,7 +1447,20 @@
       "medium": "Sedang",
       "easy": "Mudah"
     },
-    "winShare": "(menang di {{share}} skenario)",
+    "sentence": {
+      "lose": "pasti kalah dengan pasukan ini.",
+      "maybe": "belum tentu menang (menang di {{share}} perkiraan), dan sampai {{loss}} pasukan menjadi korban.",
+      "win": "pasti menang, tetapi sekitar {{loss}} pasukan menjadi korban.",
+      "winNoLoss": "pasti menang tanpa korban.",
+      "winScouted": "menang menurut data intai, tetapi sampai {{loss}} pasukan menjadi korban.",
+      "winScoutedNoLoss": "menang tanpa korban menurut data intai."
+    },
+    "beds": {
+      "none": "Belum ada Rumah Sakit: pasukan terluka akan mati.",
+      "building": "Rumah Sakit belum selesai dibangun: pasukan terluka yang pulang sebelum itu akan mati.",
+      "short": "Tempat tidur kurang: {{free}} kosong untuk sampai {{wounded}} pasukan terluka. Sisanya akan mati."
+    },
+    "openHospital": "Buka Rumah Sakit",
     "losses": "Perkiraan korban: {{dead}} gugur, {{wounded}} terluka",
     "range": "{{min}}–{{max}}",
     "basisCamp": "Berdasarkan garnisun kamp (data publik, kamp dianggap utuh).",

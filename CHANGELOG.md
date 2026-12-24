@@ -8,6 +8,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ### Ditambahkan
 - Misi wajib "Bangun Rumah Sakit Lapangan" di Bab 2, tampil sebelum misi kamp. Kalau Bab 2-mu sedang terbuka dan Rumah Sakit sudah ada, misinya langsung selesai dan hadiahnya bisa diklaim. Bab yang sudah selesai tidak berubah.
+- Panel serang memberi peringatan merah kalau pasukan terluka tidak akan mendapat tempat tidur, dengan tombol "Buka Rumah Sakit".
+
+### Diubah
+- Peluang menang dijelaskan dengan kalimat, misalnya "Sulit: pasti menang, tetapi sekitar 60% pasukan menjadi korban".
 
 ### Balancing
 - Misi Bab 2 "Latih 100 pasukan" menjadi 50, dan misi Bab 3 "4 Penyintas bekerja" menjadi 3. Kalau kemajuanmu sudah melewati target baru, misinya langsung selesai.

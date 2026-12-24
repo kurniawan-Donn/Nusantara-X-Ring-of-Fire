@@ -128,6 +128,8 @@ export const battlePreviewResponseSchema = z.object({
   stale: z.boolean().optional(),
   label: z.enum(BATTLE_PREVIEW_LABELS).optional(),
   winShare: z.number().optional(),
+  /** Attacker dead + wounded ÷ units sent (0–1): [smallest, largest] over the scenarios (v1.1.1). */
+  lossShare: z.tuple([z.number(), z.number()]).optional(),
   dead: z.tuple([z.number(), z.number()]).optional(),
   wounded: z.tuple([z.number(), z.number()]).optional(),
 });

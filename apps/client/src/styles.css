@@ -2260,6 +2260,20 @@ body {
   border-left-color: var(--error);
 }
 
+.bed-warning {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--error);
+  border-radius: 4px;
+  background: rgba(200, 40, 30, 0.22);
+  color: #ffd9d3;
+  font-weight: 600;
+}
+
+.bed-warning p {
+  margin: 0 0 6px;
+}
+
 .battle-preview-unknown {
   color: var(--muted);
   border-left-style: dashed;

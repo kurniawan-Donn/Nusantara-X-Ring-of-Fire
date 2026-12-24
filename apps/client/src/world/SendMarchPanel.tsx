@@ -40,6 +40,7 @@ interface Props {
   data: WorldResponse;
   onClose: () => void;
   onSent: () => void;
+  onOpenHospital: () => void;
 }
 
 const key = (s: { unitType: string; tier: number }) => `${s.unitType}:${s.tier}`;
@@ -48,7 +49,7 @@ const key = (s: { unitType: string; tier: number }) => `${s.unitType}:${s.tier}`
  * Choose troops for a gather/scout march. Estimates (path, travel time, cargo, gathering time) use
  * the same shared functions as the server; the server still decides.
  */
-export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent }: Props) {
+export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent, onOpenHospital }: Props) {
   const { t, i18n } = useTranslation();
   const { city, sendMarch, clockOffsetMs } = useCity();
   const serverNow = useServerNow(clockOffsetMs, 1000);
@@ -206,8 +207,8 @@ export function SendMarchPanel({ kind, target, world, fog, data, onClose, onSent
 
       {kind === 'attack' && <p className="hud-muted small">{t('march.send.attackNote')}</p>}
       {/* Phase 11C-UI: win chance for camps, cities (not my own) and fortresses. */}
-      {kind === 'attack' && attackTarget && (attackTarget.kind === 'camp' || attackTarget.kind === 'fortress' || (attackTarget.kind === 'city' && !attackTarget.mine)) && (
-        <BattlePreview target={target} troops={troops} serverNow={serverNow} />
+      {kind === 'attack' && city && attackTarget && (attackTarget.kind === 'camp' || attackTarget.kind === 'fortress' || (attackTarget.kind === 'city' && !attackTarget.mine)) && (
+        <BattlePreview target={target} troops={troops} serverNow={serverNow} city={city} onOpenHospital={onOpenHospital} />
       )}
       {eruptionRisk && <p className="march-warning" role="alert">{t(`eruption.sendWarning.${eruptionRisk}`)}</p>}
       {!check.ok && !(check.reason === 'no_troops' && troops.length === 0) && (

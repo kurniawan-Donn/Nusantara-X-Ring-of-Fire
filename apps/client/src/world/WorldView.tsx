@@ -273,6 +273,7 @@ export function WorldView({ onOpenInCity }: { onOpenInCity: (target: PanelTarget
               world={world}
               fog={fog}
               data={data}
+              onOpenHospital={() => onOpenInCity({ plotId: 'field_hospital', tab: 'building' })}
               onClose={() => setSending(null)}
               onSent={() => {
                 setSending(null);

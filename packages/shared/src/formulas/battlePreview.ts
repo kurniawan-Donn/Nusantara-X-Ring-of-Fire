@@ -32,6 +32,8 @@ export function previewScenarios(stacks: readonly UnitStack[], exact: boolean): 
 export interface BattlePreviewOutcome {
   /** Share of scenarios won (0–1). */
   winShare: number;
+  /** Dead + wounded ÷ units sent over the scenarios: [smallest, largest]. */
+  lossShare: [number, number];
   /** Attacker dead and wounded over the scenarios: [smallest, largest]. */
   dead: [number, number];
   wounded: [number, number];
@@ -61,7 +63,7 @@ export function previewBattle(
 ): BattlePreviewOutcome {
   const sent = count(combatStacks(troops));
   let wins = 0;
-  let worstLoss = 0;
+  const loss: [number, number] = [Infinity, 0];
   const dead: [number, number] = [Infinity, 0];
   const wounded: [number, number] = [Infinity, 0];
   for (const enemy of scenarios) {
@@ -74,13 +76,16 @@ export function previewBattle(
     dead[1] = Math.max(dead[1], d);
     wounded[0] = Math.min(wounded[0], w);
     wounded[1] = Math.max(wounded[1], w);
-    worstLoss = Math.max(worstLoss, sent > 0 ? (d + w) / sent : 1);
+    const share = sent > 0 ? (d + w) / sent : 1;
+    loss[0] = Math.min(loss[0], share);
+    loss[1] = Math.max(loss[1], share);
   }
   const n = Math.max(1, scenarios.length);
   if (scenarios.length === 0) {
     dead[0] = 0;
     wounded[0] = 0;
+    loss[0] = 0;
   }
   const winShare = wins / n;
-  return { winShare, dead, wounded, label: previewLabel(winShare, worstLoss) };
+  return { winShare, lossShare: loss, dead, wounded, label: previewLabel(winShare, loss[1]) };
 }

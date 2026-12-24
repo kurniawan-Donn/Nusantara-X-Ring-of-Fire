@@ -41,6 +41,9 @@ describe('battle preview (11C-UI)', () => {
     // Losses split into dead and wounded with the given wounded share.
     expect(hopeless.wounded[1]).toBe(4);
     expect(hopeless.dead[1]).toBe(6);
+    expect(hopeless.lossShare).toEqual([1, 1]);
+    expect(big.lossShare[0]).toBeLessThanOrEqual(big.lossShare[1]);
+    expect(big.lossShare[1]).toBeLessThan(0.2);
   });
 
   it('a close fight wins some scenarios only: hard', () => {

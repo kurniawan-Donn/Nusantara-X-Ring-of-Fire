@@ -1447,7 +1447,20 @@
       "medium": "Medium",
       "easy": "Easy"
     },
-    "winShare": "(won in {{share}} of the scenarios)",
+    "sentence": {
+      "lose": "certain to lose with these troops.",
+      "maybe": "you may lose (you win in {{share}} of the estimates), and up to {{loss}} of your troops become casualties.",
+      "win": "certain to win, but about {{loss}} of your troops become casualties.",
+      "winNoLoss": "certain to win without casualties.",
+      "winScouted": "you win according to the scout data, but up to {{loss}} of your troops become casualties.",
+      "winScoutedNoLoss": "you win without casualties according to the scout data."
+    },
+    "beds": {
+      "none": "No Hospital yet: wounded troops will die.",
+      "building": "The Hospital is not finished: wounded troops that come home before that will die.",
+      "short": "Not enough beds: {{free}} free for up to {{wounded}} wounded troops. The rest will die."
+    },
+    "openHospital": "Open the Hospital",
     "losses": "Expected losses: {{dead}} dead, {{wounded}} wounded",
     "range": "{{min}}–{{max}}",
     "basisCamp": "Based on the camp garrison (public data, camp assumed intact).",
