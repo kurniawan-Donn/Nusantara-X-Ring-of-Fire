@@ -144,12 +144,14 @@ Tidak dikerjakan di tahap ini: pasukan (v1.3) dan peta dunia (v1.2). **11F, term
 
 Rincian dan gambar ada di `docs/LAPORAN_BERMAIN_11F.md`. Usulan 1–20 sudah dikerjakan (nomor 19 hanya berupa penjelasan di panel Misi).
 
-- [ ] **Keputusan: misi wajib "Rumah Sakit lv6" (Bab 4).** Pengikut quest lebih lambat dari pengikut saran di Markas 8: +6,1% (kota saja) dan +4,4% (kota + kumpul), melewati batas 2%. Penyebab utamanya misi lama ini, yang dulu tidak terlihat karena simulasi tidak bisa membangun Rumah Sakit.
-  - Usulan 1: turunkan ke lv3 (Markas 6/8/10: +1,6/+1,9/−1,5% kota saja; +1,4/+0,8/−0,5% kota + kumpul).
-  - Usulan 2: jadikan lv6 opsional (±+1,6/+0,8/−1,3%; ±+1,4/+0,1/−0,6%).
-  - Setelah diputuskan, hapus pengecualian sementara `KNOWN_HQ8` di `quests11e.test.ts` dan batas +1,5% pengikut quest di `final11f.test.ts`.
-- [ ] **Keputusan: tempo ke Markas 6.** Profil "campuran" mencapai Markas 6 dalam 2 j 20 m (1 j 40 m kalau stamina awal dihabiskan), di bawah batas 3 j 30 m. Pilihan (laporan balancing, bagian profil campuran): biaya Markas lv5 dan lv6 ×1,5 → 3 j 19 m, atau ×1,75 → 3 j 36 m, tetapi builder murni melambat dari 7 j 49 m ke 10 j 3 m / 10 j 38 m. T7 (paket awal di Markas 6) dan durasi ×2 hampir tidak berpengaruh.
-- [ ] **Penyintas ketiga menahan Bab 3:** di main ulang v1.1.1, "3 Penyintas bekerja" adalah misi wajib terakhir. Penyintas ketiga baru datang setelah 3 jam waktu game, dan 5 kemenangan kamp tidak memberi satu pun.
+- [x] **Misi wajib Rumah Sakit di Bab 4:** diturunkan dari lv6 ke lv3 (2026-12-25; ID `c4_hospital_6` tetap). Pengikut quest kembali di bawah batas 2% di Markas 6/8/10, dan kedua pengecualian test dihapus.
+- [x] **Tempo ke Markas 6: tidak diubah** (2026-12-25). Campuran 2 j 20 m, di bawah batas 3 j 30 m. Semua tuas yang cukup kuat memperlambat builder murni dari 7 j 49 m ke 10 j atau lebih.
+- [ ] **Penyintas ketiga menahan Bab 3** (ditunda 2026-12-25): "3 Penyintas bekerja" adalah misi wajib terakhir, karena Penyintas ketiga baru datang setelah 3 jam waktu game dan 5 kemenangan kamp tidak memberi satu pun. Ide: 1 Penyintas sebagai hadiah penutup Bab 2 (periksa `lodge_full`: hadiah ditolak utuh kalau Pondok penuh).
+- [ ] **Studi sebelum angka v1.2 dikunci: Markas 10 terlalu cepat.** Profil campuran mencapai Markas 10 dalam 38 j 25 m (39 j 2 m setelah Rumah Sakit lv3), padahal sasaran lama 2,5–4 hari. Builder murni 77 j 41 m (3,2 hari), sudah di dalam sasaran. Tabel lengkap ada di `docs/BALANCING_REPORT.md`, bagian "Studi sebelum angka v1.2 dikunci" (`tools/balance/src/mixed111.ts`).
+  - Uraian awal, tambahan waktu ke Markas 10 kalau satu sumber dimatikan: hadiah misi +20%, pengumpulan +20%, kamp +16%, item percepatan +6%, Pasar +0,4%, bonus Penyintas ±0%. Tanpa keenamnya 98 jam. Angkanya tidak boleh dijumlahkan.
+  - Penyebab: sejak Markas 8 campuran menunggu antrean 90–100% waktunya, jadi sumber dayanya berlebih. Memotong kamp dan kumpul ×0,5 sejak Markas 8 hanya menambah 3,5 jam.
+  - Usulan yang tidak memperlambat builder: durasi Markas lv9–10 lebih lama dengan biaya lebih murah. Durasi ×2 dan biaya ×0,3 → campuran 58 j (2,4 hari), builder +1,1%. Durasi ×1,5 dan biaya ×0,6 → campuran 49 j, builder −2,5%. Durasi ×2 saja memperlambat builder 24%.
+  - Yang masih harus dikerjakan: uji dengan kartu saran dan syarat Gudang memakai biaya baru, tuas pada hadiah misi, dan keputusan apakah sasaran 2,5–4 hari masih berlaku.
 - [ ] **Belum teruji di sesi bermain:** march garnisun, Material Letusan, bergabung ke aliansi lain, Ramuan Stamina, Bab 4–6, diserang pemain lain.
 
 ## v1.2 — Peta dunia
