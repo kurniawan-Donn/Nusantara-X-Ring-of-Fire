@@ -56,12 +56,13 @@ Tanda **[usulan]** = belum diputuskan, boleh diusulkan ulang di fase yang disebu
 | 7 | tidak ada |
 
 - Gerbang tidak berjadwal di v1.2. Pembukaan bertahap baru ada bersama musim (v1.5).
-- Tingkat 2–3 harus selalu sanggup menampung seluruh kota tingkat 4–6, karena reset musim v1.5 akan memindahkannya. Dihitung dan diuji di 12B.
+- Reset musim v1.5 memindahkan kota tingkat 4–6 ke tingkat 2–3, dan ke tingkat 1 jika penuh. Tingkat 1–3 harus selalu sanggup menampungnya. Dihitung dan diuji di 12B.
 
 ## 5. Penempatan pemain baru
 
 - Peta dibagi 8 sektor berbentuk irisan dari pusat.
-- Pemain baru dan bot mengisi satu sektor dulu, di tingkat 1–2, sampai kepadatan sekitar 40%, lalu pindah ke sektor berikutnya. Tujuannya peta tidak terasa kosong saat pemain masih sedikit.
+- Pemain baru dan bot mengisi satu sektor dulu, di tingkat 1–2, sampai kepadatan 40%, lalu pindah ke sektor berikutnya. Tujuannya peta tidak terasa kosong saat pemain masih sedikit.
+- Setelah semua sektor mencapai 40%: putaran kedua di tingkat 1–2 sampai 60%, lalu tingkat 3 sampai 60%. Kalau semua penuh, pendaftaran ditolak dengan pesan yang jelas.
 - Kota ditempatkan dekat kota aktif lain dengan jarak minimum.
 - Perkiraan kebutuhan: satu kota sekitar 25 petak (5×5), sekitar 55% luas peta bisa ditempati kota. Dicek di 12B.
 
@@ -84,7 +85,7 @@ Tanda **[usulan]** = belum diputuskan, boleh diusulkan ulang di fase yang disebu
 
 | Aturan | Isi |
 |---|---|
-| Perisai pemula | 72 jam waktu game sejak kota dibuat, tanpa syarat Markas |
+| Perisai pemula | 72 jam waktu game sejak kota dibuat, tanpa syarat Markas. Kota lama mendapatnya saat dipindah ke peta baru |
 | Perisai harian | 8 jam, gratis sekali per hari game, dinyalakan manual |
 | Item perisai | 8 jam dan 24 jam, langka |
 | Perisai setelah kalah | 8 jam; kalah lagi dalam 24 jam setelah perisai itu habis: 24 jam |
@@ -124,7 +125,7 @@ Ditinjau bersama pasukan khas faksi di v1.3.
 - March dan garnisun dipulangkan dulu. Tidak ada pasukan yang hilang.
 - Benteng lama dihapus, semua benteng baru mulai netral.
 - Kabut di-reset karena geografinya baru. Benteng wilayah selalu terlihat sebagai landmark.
-- Setiap pemain lama mendapat satu relokasi pemula gratis.
+- Setiap pemain lama mendapat satu relokasi pemula gratis dan perisai pemula 72 jam.
 - Misi Bab 4 tentang zona perang menjadi "tempati wilayah tingkat 3 atau lebih tinggi" (tetap opsional). Yang sudah menyelesaikannya tidak terdampak.
 
 ## 12. Disiapkan untuk versi berikutnya (JANGAN dikerjakan di v1.2)
@@ -143,5 +144,5 @@ Ditinjau bersama pasukan khas faksi di v1.3.
 | 14 | penobatan, hadiah, lalu semua wilayah di-reset |
 
 - Pemenang: Datu Kaldera, dibantu Patih, Tumenggung, Syahbandar, dan Bendahara. Gelar dan buff bertahan sampai ibu kota berikutnya ditetapkan.
-- Saat reset, kota di tingkat 4–6 dipindah ke tingkat 2–3 dan pemiliknya mendapat satu relokasi terarah gratis.
+- Saat reset, kota di tingkat 4–6 dipindah ke tingkat 2–3 (jika penuh, ke tingkat 1) dan pemiliknya mendapat satu relokasi terarah gratis.
 - Kota, pasukan, item, dan Penyintas tidak di-reset.
