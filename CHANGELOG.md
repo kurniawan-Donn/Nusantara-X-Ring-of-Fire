@@ -6,6 +6,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-25
+
 ### Ditambahkan
 - Misi wajib "Bangun Rumah Sakit Lapangan" di Bab 2, tampil sebelum misi kamp. Kalau Bab 2-mu sedang terbuka dan Rumah Sakit sudah ada, misinya langsung selesai dan hadiahnya bisa diklaim. Bab yang sudah selesai tidak berubah.
 - Panel serang memberi peringatan merah kalau pasukan terluka tidak akan mendapat tempat tidur, dengan tombol "Buka Rumah Sakit".

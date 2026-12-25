@@ -1,6 +1,6 @@
 {
   "name": "@nusantarax/render",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "City art pipeline (Phase 11A-3): Blender render scripts, PNG normalizing, sprite metadata and checks.",
