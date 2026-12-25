@@ -1497,7 +1497,7 @@
       "no_market": "Bangun Pasar Bara dulu.",
       "affordable": "Belum perlu menukar: sumber dayamu cukup untuk upgrade berikutnya.",
       "no_goal": "Tidak ada upgrade yang menunggu sumber daya.",
-      "no_surplus": "{{resource}} masih kurang, dan sumber daya lain disisihkan untuk upgrade ini dan sesudahnya. Kamu tetap bisa menukar sendiri di bawah.",
+      "no_surplus": "{{resource}} masih kurang, dan sumber daya lain disisihkan untuk upgrade ini dan sesudahnya. Kamu tetap bisa menukar sendiri di atas.",
       "quota": "{{resource}} masih kurang, tetapi sisa kuota hari ini tidak cukup untuk menutupnya.",
       "warehouse": "{{resource}} masih kurang, tetapi hasilnya tidak muat di Gudang."
     },
