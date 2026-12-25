@@ -68,21 +68,35 @@ export async function buildNotices(
   }
   // Shared fog: tiles one member revealed open up for every member of the alliance too.
   const byId = new Map(notices.map((n) => [n.playerId, n]));
-  for (const notice of [...notices]) {
-    if (notice.revealed.length === 0) continue;
-    for (const allyId of await alliedPlayerIds(db, notice.playerId)) {
-      if (allyId === notice.playerId) continue;
+  // Only what each member opened themself is passed on, never tiles that were passed on to them.
+  const opened = notices.filter((n) => n.revealed.length > 0).map((n) => ({ playerId: n.playerId, tiles: n.revealed }));
+  const known = new Map<PlayerNotice, Set<number>>();
+  for (const { playerId, tiles } of opened) {
+    for (const allyId of await alliedPlayerIds(db, playerId)) {
+      if (allyId === playerId) continue;
       let target = byId.get(allyId);
       if (!target) {
         target = { playerId: allyId, city: null, completed: [], revealed: [], incoming: null, refresh: false, inventory: [] };
         byId.set(allyId, target);
         notices.push(target);
       }
-      target.revealed.push(...notice.revealed);
+      let seen = known.get(target);
+      if (!seen) {
+        seen = new Set(target.revealed.map(tileKey));
+        known.set(target, seen);
+        target.revealed = [...target.revealed];
+      }
+      for (const tile of tiles) {
+        if (seen.has(tileKey(tile))) continue;
+        seen.add(tileKey(tile));
+        target.revealed.push(tile);
+      }
     }
   }
   return Object.assign(notices, { eruption: out.eruption });
 }
+
+const tileKey = (t: { x: number; y: number }) => t.y * 65_536 + t.x;
 
 /** Pushes notices over Socket.IO (after commit). */
 export function sendNotices(notifier: Notifier, notices: NoticeBatch): void {

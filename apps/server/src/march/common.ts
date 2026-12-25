@@ -68,7 +68,9 @@ export class MarchOutbox {
   }
 
   reveal(playerId: string, tiles: readonly TilePoint[]): void {
-    if (tiles.length > 0) this.entry(playerId).revealed.push(...tiles);
+    if (tiles.length === 0) return;
+    const { revealed } = this.entry(playerId);
+    for (const tile of tiles) revealed.push(tile);
   }
 
   /** Events of one player (empty when nothing happened to them). */
