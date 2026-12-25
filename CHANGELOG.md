@@ -6,6 +6,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-25
+
 ### Diperbaiki
 - Server bisa berhenti memproses march kalau banyak anggota satu aliansi membuka kabut pada saat yang sama. Petak yang baru terbuka sekarang dikirim sekali ke setiap anggota.
 
