@@ -78,7 +78,7 @@ describe('chapter quests (11E-1)', () => {
     expect(chapter(q, 'c2')).toBe('open');
     // Chapter 4: war zone, camp lv5 and gathering are optional.
     expect((await post('/api/dev/quests/open-chapter', { chapterId: 'c4' })).statusCode).toBe(200);
-    await setBuilding(ctx.prisma, cityId, 'field_hospital', 6);
+    await setBuilding(ctx.prisma, cityId, 'field_hospital', 3);
     await setBuilding(ctx.prisma, cityId, 'hq', 7);
     q = await quests();
     expect(chapter(q, 'c4')).toBe('complete');
@@ -136,9 +136,9 @@ describe('chapter quests (11E-1)', () => {
         await setBuilding(ctx.prisma, cityId, 'hq', 6);
       });
       expect(chapter(q, 'c3')).toBe('complete');
-      // Chapter 4: Hospital 6, HQ 7 (city stays in the safe zone).
+      // Chapter 4: Hospital 3, HQ 7 (city stays in the safe zone).
       q = await step(async () => {
-        await setBuilding(ctx.prisma, cityId, 'field_hospital', 6);
+        await setBuilding(ctx.prisma, cityId, 'field_hospital', 3);
         await setBuilding(ctx.prisma, cityId, 'hq', 7);
       });
       expect(chapter(q, 'c4')).toBe('complete');

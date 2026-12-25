@@ -28,7 +28,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Penjelasan Power tidak lagi berupa rumus.
 
 ### Balancing
-- Misi Bab 2 "Latih 100 pasukan" menjadi 50, dan misi Bab 3 "4 Penyintas bekerja" menjadi 3. Kalau kemajuanmu sudah melewati target baru, misinya langsung selesai.
+- Misi Bab 2 "Latih 100 pasukan" menjadi 50, misi Bab 3 "4 Penyintas bekerja" menjadi 3, dan misi Bab 4 "Rumah Sakit lv 6" menjadi lv 3. Kalau kemajuanmu sudah melewati target baru, misinya langsung selesai.
 
 ## [1.1.0] - 2026-12-23
 

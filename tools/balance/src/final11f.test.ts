@@ -3,13 +3,12 @@ import { campReward, RESOURCE_KEYS } from '@nusantarax/shared';
 import { ACTIVITIES, FINAL_HQS, finalRun, ratioRows, reachedAt, REWARD_CANDIDATES, rewardOfCandidate, VALUE_RATIO_TARGET } from './final11f';
 
 describe('Phase 11F: every v1.1 system together', () => {
-  // v1.1.1: a quest follower builder is +1.2% while the Chapter 4 Hospital decision is open (quests11e.test.ts).
-  it.each(ACTIVITIES)('%s: followers reach Markas 10 no later than the diligent player (+1%, builder on quests +1.5%)', (activity) => {
+  it.each(ACTIVITIES)('%s: followers reach Markas 10 no later than the diligent player (+1%)', (activity) => {
     const diligent = finalRun(activity, 'diligent');
     for (const picker of ['suggestions', 'quests'] as const) {
       const run = finalRun(activity, picker);
       for (const hq of FINAL_HQS) expect(reachedAt(run, hq), `${picker} HQ ${hq}`).toBeGreaterThan(0);
-      expect(reachedAt(run, 10) / reachedAt(diligent, 10)).toBeLessThanOrEqual(activity === 'builder' && picker === 'quests' ? 1.015 : 1.01);
+      expect(reachedAt(run, 10) / reachedAt(diligent, 10)).toBeLessThanOrEqual(1.01);
     }
   });
 

@@ -1,7 +1,7 @@
-import { maxMarches, RESOURCE_KEYS, STAMINA, SURVIVORS, UNITS, upgradeCost, upgradeDurationMs, type ResourceAmounts } from '@nusantarax/shared';
+import { MARKET_PARAMS, maxMarches, RESOURCE_KEYS, STAMINA, SURVIVORS, UNITS, upgradeCost, upgradeDurationMs, type ResourceAmounts } from '@nusantarax/shared';
 import { FINAL_HQS, finalOptions, finalRun, raidPerHour, raidStageOf, reachedAt } from './final11f';
 import { hm, n2, table } from './format';
-import { chapterGrants } from './rewards11e';
+import { chapterGrants, items11b } from './rewards11e';
 import { COMPOSITIONS } from './sim/battle';
 import { gatherCycle, stageForHq, travelMs } from './sim/gather';
 import { CAMP_DISTANCE_TILES, raidOption } from './sim/profiles';
@@ -95,6 +95,97 @@ export const PACE_LEVERS: readonly { key: string; label: string; change: Change 
 ];
 export const leverRun = (key: string, style: MixedStyle) => run(style, PACE_LEVERS.find((l) => l.key === key)!.change);
 
+const HQ10_TARGET_MS = [2.5 * 24 * HOUR, 4 * 24 * HOUR] as const;
+/** What the run looks like without one source of progress ("leave one out"). */
+export const SPEED_SOURCES: readonly { key: string; label: string; without: Change }[] = [
+  { key: 'camps', label: 'Kamp (sumber daya)', without: (o) => ({ ...o, extraIncome: undefined }) },
+  { key: 'gather', label: 'Pengumpulan (sumber daya)', without: (o) => ({ ...o, withGather: false }) },
+  { key: 'items', label: 'Item percepatan (paket awal, kamp, Material)', without: (o) => ({ ...o, items: { ...o.items!, start: [], perDay: minusItems(o.items!.perDay, items11b().perDay) } }) },
+  { key: 'quests', label: 'Hadiah misi (Bab dan harian)', without: (o) => ({ ...o, items: { ...o.items!, grantsAtHq: [], perDay: items11b().perDay } }) },
+  { key: 'survivors', label: 'Penyintas (bonus produksi dan bangun)', without: (o) => ({ ...o, survivors: { ...o.survivors!, params: { ...CONFIG_SURVIVORS, productionBonusPerWorker: 0, idleBuildSpeedPerSurvivor: 0 } } }) },
+  { key: 'market', label: 'Pasar Bara (tanpa tukar)', without: (o) => ({ ...o, market: { ...o.market!, params: { ...MARKET_PARAMS, dailyQuotaByLevel: MARKET_PARAMS.dailyQuotaByLevel.map(() => 0) } } }) },
+];
+type PerDay = NonNullable<QueueSimOptions['items']>['perDay'];
+const minusItems = (a: PerDay, b: PerDay): PerDay => Object.fromEntries(Object.entries(a).map(([id, n]) => [id, Math.max(0, (n ?? 0) - (b[id as keyof PerDay] ?? 0))]));
+
+const outside =
+  (camp: (hq: number) => number, gather: (hq: number) => number): Change =>
+  (o) => ({
+    ...o,
+    ...(o.extraIncome ? { extraIncome: (hq: number) => times(o.extraIncome!(hq), camp(hq)) } : {}),
+    ...(o.withGather ? { gatherMarches: (hq: number) => o.gatherMarches!(hq) * gather(hq) } : {}),
+  });
+const from = (hq: number, factor: number) => (level: number) => (level >= hq ? factor : 1);
+/** HQ lv9 and lv10: longer builds paid for by a lower cost. */
+const lateHq =
+  (duration: number, cost: number): Change =>
+  (o) => ({
+    ...o,
+    durationMs: (k, l) => upgradeDurationMs(k, l, null, 1) * (k === 'hq' && l >= 9 ? duration : 1),
+    cost: (k, l) => {
+      const c = upgradeCost(k, l);
+      return k === 'hq' && l >= 9 ? (Object.fromEntries(RESOURCE_KEYS.map((r) => [r, Math.round(c[r] * cost)])) as ResourceAmounts) : c;
+    },
+  });
+/** What-if levers for the pace to Markas 10. Proposals only: none of them is in the config. */
+export const HQ10_LEVERS: readonly { key: string; label: string; change: Change }[] = [
+  { key: 'now', label: 'Config sekarang', change: (o) => o },
+  { key: 'outside50', label: 'Sumber daya kamp dan kumpul ×0,5 sejak Markas 8', change: outside(from(8, 0.5), from(8, 0.5)) },
+  { key: 'outside10', label: 'Sumber daya kamp dan kumpul ×0,1 sejak Markas 8', change: outside(from(8, 0.1), from(8, 0.1)) },
+  { key: 'time2', label: 'Durasi Markas lv9 dan lv10 ×2', change: lateHq(2, 1) },
+  { key: 'time15cost06', label: 'Durasi Markas lv9 dan lv10 ×1,5, biayanya ×0,6', change: lateHq(1.5, 0.6) },
+  { key: 'time2cost03', label: 'Durasi Markas lv9 dan lv10 ×2, biayanya ×0,3', change: lateHq(2, 0.3) },
+];
+
+const signedPct = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v * 100).toFixed(1).replace('.', ',')}%`;
+
+export function hq10Section(): string {
+  const mixed = mixedRun('regen');
+  const at = (r: QueueSimResult, hq: number) => hm(reachedAt(r, hq));
+  const base = reachedAt(mixed, 10);
+  const builder = finalRun('builder', 'quests');
+  const days = (ms: number) => `${(ms / (24 * HOUR)).toFixed(2).replace('.', ',')} hari`;
+  const none = simulateQueues(SPEED_SOURCES.reduce((o, s) => s.without(o), options(Infinity)));
+  const reach = (o: QueueSimOptions) => reachedAt(simulateQueues(o), 10);
+  const diligent = (o: QueueSimOptions): QueueSimOptions => ({ ...o, picker: 'diligent' });
+  const builderNow = reach(finalOptions('builder', 'diligent'));
+  const queueShare = (r: QueueSimResult, hq: number) => `${Math.round((r.milestones.find((m) => m.hq === hq)?.queueShare ?? 0) * 100)}%`;
+  return [
+    '### Studi sebelum angka v1.2 dikunci: Markas 10 terlalu cepat',
+    '',
+    `Campuran mencapai Markas 10 dalam ${hm(base)} (${days(base)}). Sasaran lama ${days(HQ10_TARGET_MS[0])}–${days(HQ10_TARGET_MS[1])}. Builder: ${hm(reachedAt(builder, 10))} (${days(reachedAt(builder, 10))}).`,
+    '',
+    `Setiap baris mematikan satu sumber dan membiarkan sisanya. Tambahan waktunya tidak boleh dijumlahkan, karena sumber saling menggantikan. Tanpa keenamnya: ${hm(reachedAt(none, 10))} (${days(reachedAt(none, 10))}); antrean kedua dan selesai gratis tetap menyala.`,
+    '',
+    table(
+      ['Tanpa sumber ini', 'Markas 6', 'Markas 8', 'Markas 10', 'Tambahan waktu ke Markas 10'],
+      SPEED_SOURCES.map((s) => {
+        const r = simulateQueues(s.without(options(Infinity)));
+        return [s.label, at(r, 6), at(r, 8), at(r, 10), signedPct(reachedAt(r, 10) / base - 1)];
+      }),
+    ),
+    '',
+    'Penyintas dan Pasar tetap dibangun di barisnya (misi membutuhkannya), hanya manfaatnya yang dimatikan. Baris kamp dan kumpul hanya mematikan sumber dayanya; item dan Penyintas dari keduanya tetap dihitung.',
+    '',
+    `Penghambatnya berubah di tengah jalan. Campuran menunggu antrean (bukan sumber daya) ${queueShare(mixed, 8)} dari waktu Markas 7→8, ${queueShare(mixed, 9)} dari 8→9, dan ${queueShare(mixed, 10)} dari 9→10; builder ${queueShare(builder, 8)}, ${queueShare(builder, 9)}, dan ${queueShare(builder, 10)}. Jadi sejak Markas 8 sumber daya campuran berlebih, dan memotong hadiah kamp atau laju kumpul hanya sedikit memperlambatnya.`,
+    '',
+    '#### Tuas untuk Markas 10 (usulan, belum diterapkan)',
+    '',
+    'Semua baris memakai pemain rajin, karena kartu saran selalu membaca biaya dari config. Angka "Config sekarang" karena itu sedikit berbeda dari tabel di atas.',
+    '',
+    table(
+      ['Tuas', 'Campuran Markas 10', 'Dalam hari', 'Gatherer', 'Raider', 'Builder', 'Builder vs sekarang'],
+      HQ10_LEVERS.map((l) => {
+        const mixedMs = reachedAt(run('regen', (o) => diligent(l.change(o))), 10);
+        const builderMs = reach(l.change(finalOptions('builder', 'diligent')));
+        return [l.label, hm(mixedMs), days(mixedMs), hm(reach(l.change(finalOptions('gatherer', 'diligent')))), hm(reach(l.change(finalOptions('raider', 'diligent')))), hm(builderMs), signedPct(builderMs / builderNow - 1)];
+      }),
+    ),
+    '',
+    'Durasi lebih lama menahan pemain yang kaya sumber daya, dan biaya lebih murah mengembalikan waktu builder yang menabung. Yang belum diuji: `checkUpgrade`, kartu saran, dan syarat Gudang dengan biaya baru, serta rasanya antrean Markas yang sangat panjang.',
+  ].join('\n');
+}
+
 export function mixedSection(): string {
   const row = (label: string, r: QueueSimResult) => [label, ...FINAL_HQS.map((h) => hm(reachedAt(r, h)))];
   const regen = mixedRun('regen');
@@ -127,5 +218,7 @@ export function mixedSection(): string {
     ),
     '',
     `Builder sekarang mencapai Markas 6 dalam ${hm(reachedAt(finalRun('builder', 'quests'), 6))}.`,
+    '',
+    hq10Section(),
   ].join('\n');
 }

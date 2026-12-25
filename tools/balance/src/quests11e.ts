@@ -35,16 +35,17 @@ function options(c: (typeof QUEST_CASES)[number]): QueueSimOptions {
 const reachedAt = (r: QueueSimResult, hq: number) => r.milestones.find((m) => m.hq === hq)?.reachedAtMs ?? NaN;
 
 /**
- * Quest lists compared since v1.1.1. Until v1.1.0 this simulation could not build the Hospital, so
- * it never saw what "Rumah Sakit lv6" (Chapter 4) costs: that quest, not the new "build the
- * Hospital" of Chapter 2, breaks the 2% limit at HQ 8. PROPOSALS only: the config is `now`.
+ * Quest lists compared in v1.1.1. Until v1.1.0 this simulation could not build the Hospital, so it
+ * never saw what "Rumah Sakit lv6" (Chapter 4) cost: that quest broke the 2% limit at HQ 8. Lowered
+ * to lv3 on 2026-12-25 (`now` = the config); the other two stay as the record of that decision.
  */
 const withHospital4 = (change: (quest: ChapterDef['quests'][number]) => ChapterDef['quests'][number]): readonly ChapterDef[] =>
   CHAPTERS.map((c) => ({ ...c, quests: c.quests.map((x) => (x.id === 'c4_hospital_6' ? change(x) : x)) }));
+const HOSPITAL_6 = { kind: 'building', key: 'field_hospital', level: 6 } as const;
 export const QUEST_LISTS = {
-  now: { label: 'Config sekarang (Rumah Sakit lv6 wajib di Bab 4)', chapters: CHAPTERS },
-  level3: { label: 'Usulan 1: Rumah Sakit lv3 wajib', chapters: withHospital4((x) => ({ ...x, goal: { kind: 'building', key: 'field_hospital', level: 3 } })) },
-  optional: { label: 'Usulan 2: Rumah Sakit lv6 menjadi opsional', chapters: withHospital4((x) => ({ ...x, required: false })) },
+  now: { label: '**Dipilih (config sekarang):** Rumah Sakit lv3 wajib di Bab 4', chapters: CHAPTERS },
+  lv6: { label: 'Sebelumnya: Rumah Sakit lv6 wajib', chapters: withHospital4((x) => ({ ...x, goal: HOSPITAL_6 })) },
+  optional: { label: 'Tidak dipilih: Rumah Sakit lv6 menjadi opsional', chapters: withHospital4((x) => ({ ...x, goal: HOSPITAL_6, required: false })) },
 } as const;
 export type QuestList = keyof typeof QUEST_LISTS;
 
@@ -89,7 +90,7 @@ export function questSection11e(): string {
     '',
     '### v1.1.1: Rumah Sakit dan batas 2%',
     '',
-    'Sampai v1.1.0 simulasi ini tidak bisa membangun Rumah Sakit, jadi biaya misi "Rumah Sakit lv6" (Bab 4) tidak pernah terlihat. Sekarang terlihat: misi itu melewati batas 2% di Markas 8. Misi baru "Bangun Rumah Sakit" (Bab 2) sendiri tetap di bawah batas. Dua usulan di bawah **belum diterapkan**. Kasus tanpa Penyintas berhenti di Bab 1 (misi "Penyintas bekerja"), jadi tidak ikut mengukur ini.',
+    'Sampai v1.1.0 simulasi ini tidak bisa membangun Rumah Sakit, jadi biaya misi "Rumah Sakit lv6" (Bab 4) tidak pernah terlihat. Setelah terlihat, misi itu melewati batas 2% di Markas 8, jadi diturunkan ke lv3 (keputusan 2026-12-25). Kasus tanpa Penyintas berhenti di Bab 1 (misi "Penyintas bekerja"), jadi tidak ikut mengukur ini.',
     '',
     table(
       ['Daftar misi', ...QUEST_CASES.filter((c) => c.survivors).map((c) => `${c.label}: Markas 6 / 8 / 10`)],

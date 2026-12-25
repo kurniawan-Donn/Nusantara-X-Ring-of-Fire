@@ -1,6 +1,6 @@
 # Laporan balancing — Nusantara X: Ring of Fire
 
-Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-24 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
+Dibuat oleh `npm run balance` (`tools/balance`) pada 2026-12-25 dari rumus dan config `@nusantarax/shared`, tanpa server. Jangan diedit manual: jalankan ulang perintahnya. **Semua waktu adalah waktu game pada TIME_SCALE=1 (kecepatan rilis)**, ditulis dalam jam dan menit.
 
 ## v1.1.1: pemain campuran
 
@@ -8,10 +8,10 @@ Mengumpulkan, berburu kamp, memakai percepatan, dan mengikuti misi sekaligus. Ma
 
 | Pemain | Markas 5 | Markas 6 | Markas 8 | Markas 10 |
 | --- | --- | --- | --- | --- |
-| Campuran (stamina isi ulang saja) | 1 j 14 m | 2 j 20 m | 4 j 43 m | 38 j 25 m |
-| Campuran + bilah stamina awal habis sebelum Markas 6 | 30 m | 1 j 40 m | 4 j 1 m | 37 j 48 m |
-| Gatherer, pengikut misi | 1 j 39 m | 3 j 39 m | 8 j 13 m | 43 j 31 m |
-| Raider, pengikut misi | 2 j 1 m | 3 j 7 m | 7 j 0 m | 46 j 33 m |
+| Campuran (stamina isi ulang saja) | 1 j 14 m | 2 j 20 m | 4 j 42 m | 39 j 2 m |
+| Campuran + bilah stamina awal habis sebelum Markas 6 | 30 m | 1 j 40 m | 3 j 52 m | 37 j 57 m |
+| Gatherer, pengikut misi | 1 j 39 m | 3 j 39 m | 7 j 57 m | 44 j 58 m |
+| Raider, pengikut misi | 2 j 1 m | 3 j 7 m | 6 j 42 m | 46 j 50 m |
 | Sesi bermain 11F | 1 j 44 m | 2 j 48 m | – | – |
 
 Batas bawah Markas 6 adalah 3 j 30 m (rencana 11E). Campuran 1 j 10 m di bawah batas; dengan bilah stamina awal 1 j 50 m di bawah batas. Angka ini adalah batas tercepat: simulasi tidak pernah menganggur, dan sejak awal sudah menyerang kamp lv3 dengan pasukan yang cukup. Pemain sungguhan lebih lambat, seperti terlihat di sesi 11F.
@@ -20,12 +20,46 @@ Batas bawah Markas 6 adalah 3 j 30 m (rencana 11E). Campuran 1 j 10 m di bawah b
 
 | Usulan | Markas 5 | Markas 6 | Markas 8 | Markas 10 | Markas 6 dengan bilah stamina awal | Markas 6 builder (pengikut misi) |
 | --- | --- | --- | --- | --- | --- | --- |
-| T7: paket awal baru diberikan di Markas 6 | 1 j 14 m | 2 j 20 m | 4 j 43 m | 38 j 51 m | 1 j 40 m | 7 j 49 m |
-| Biaya Markas lv5 dan lv6 ×1,5 | 1 j 29 m | 3 j 19 m | 5 j 41 m | 39 j 15 m | 1 j 58 m | 10 j 3 m |
-| Biaya Markas lv5 dan lv6 ×1,75 | 1 j 29 m | 3 j 36 m | 5 j 36 m | 39 j 44 m | 2 j 16 m | 10 j 38 m |
-| Durasi Markas lv5 dan lv6 ×2 | 1 j 17 m | 2 j 21 m | 4 j 45 m | 39 j 37 m | 1 j 40 m | 7 j 49 m |
+| T7: paket awal baru diberikan di Markas 6 | 1 j 14 m | 2 j 20 m | 4 j 42 m | 38 j 23 m | 1 j 40 m | 7 j 49 m |
+| Biaya Markas lv5 dan lv6 ×1,5 | 1 j 29 m | 3 j 19 m | 5 j 16 m | 38 j 54 m | 1 j 58 m | 10 j 3 m |
+| Biaya Markas lv5 dan lv6 ×1,75 | 1 j 29 m | 3 j 36 m | 5 j 27 m | 39 j 25 m | 2 j 16 m | 10 j 38 m |
+| Durasi Markas lv5 dan lv6 ×2 | 1 j 17 m | 2 j 21 m | 4 j 43 m | 39 j 13 m | 1 j 40 m | 7 j 49 m |
 
 Builder sekarang mencapai Markas 6 dalam 7 j 49 m.
+
+### Studi sebelum angka v1.2 dikunci: Markas 10 terlalu cepat
+
+Campuran mencapai Markas 10 dalam 39 j 2 m (1,63 hari). Sasaran lama 2,50 hari–4,00 hari. Builder: 77 j 41 m (3,24 hari).
+
+Setiap baris mematikan satu sumber dan membiarkan sisanya. Tambahan waktunya tidak boleh dijumlahkan, karena sumber saling menggantikan. Tanpa keenamnya: 98 j 6 m (4,09 hari); antrean kedua dan selesai gratis tetap menyala.
+
+| Tanpa sumber ini | Markas 6 | Markas 8 | Markas 10 | Tambahan waktu ke Markas 10 |
+| --- | --- | --- | --- | --- |
+| Kamp (sumber daya) | 3 j 48 m | 8 j 15 m | 45 j 25 m | +16,4% |
+| Pengumpulan (sumber daya) | 3 j 7 m | 6 j 42 m | 46 j 43 m | +19,7% |
+| Item percepatan (paket awal, kamp, Material) | 2 j 20 m | 5 j 49 m | 41 j 14 m | +5,6% |
+| Hadiah misi (Bab dan harian) | 2 j 20 m | 7 j 15 m | 46 j 46 m | +19,8% |
+| Penyintas (bonus produksi dan bangun) | 2 j 20 m | 4 j 44 m | 39 j 3 m | +0,0% |
+| Pasar Bara (tanpa tukar) | 2 j 22 m | 5 j 9 m | 39 j 12 m | +0,4% |
+
+Penyintas dan Pasar tetap dibangun di barisnya (misi membutuhkannya), hanya manfaatnya yang dimatikan. Baris kamp dan kumpul hanya mematikan sumber dayanya; item dan Penyintas dari keduanya tetap dihitung.
+
+Penghambatnya berubah di tengah jalan. Campuran menunggu antrean (bukan sumber daya) 20% dari waktu Markas 7→8, 90% dari 8→9, dan 100% dari 9→10; builder 1%, 46%, dan 68%. Jadi sejak Markas 8 sumber daya campuran berlebih, dan memotong hadiah kamp atau laju kumpul hanya sedikit memperlambatnya.
+
+#### Tuas untuk Markas 10 (usulan, belum diterapkan)
+
+Semua baris memakai pemain rajin, karena kartu saran selalu membaca biaya dari config. Angka "Config sekarang" karena itu sedikit berbeda dari tabel di atas.
+
+| Tuas | Campuran Markas 10 | Dalam hari | Gatherer | Raider | Builder | Builder vs sekarang |
+| --- | --- | --- | --- | --- | --- | --- |
+| Config sekarang | 41 j 31 m | 1,73 hari | 46 j 57 m | 48 j 26 m | 78 j 59 m | +0,0% |
+| Sumber daya kamp dan kumpul ×0,5 sejak Markas 8 | 45 j 1 m | 1,88 hari | 51 j 7 m | 51 j 5 m | 78 j 59 m | +0,0% |
+| Sumber daya kamp dan kumpul ×0,1 sejak Markas 8 | 53 j 45 m | 2,24 hari | 60 j 3 m | 59 j 35 m | 78 j 59 m | +0,0% |
+| Durasi Markas lv9 dan lv10 ×2 | 60 j 5 m | 2,50 hari | 64 j 56 m | 67 j 48 m | 97 j 44 m | +23,7% |
+| Durasi Markas lv9 dan lv10 ×1,5, biayanya ×0,6 | 49 j 5 m | 2,05 hari | 52 j 41 m | 53 j 2 m | 77 j 0 m | −2,5% |
+| Durasi Markas lv9 dan lv10 ×2, biayanya ×0,3 | 58 j 0 m | 2,42 hari | 62 j 29 m | 60 j 13 m | 79 j 50 m | +1,1% |
+
+Durasi lebih lama menahan pemain yang kaya sumber daya, dan biaya lebih murah mengembalikan waktu builder yang menabung. Yang belum diuji: `checkUpgrade`, kartu saran, dan syarat Gudang dengan biaya baru, serta rasanya antrean Markas yang sangat panjang.
 
 ## Fase 11F: semua sistem v1.1 bersama
 
@@ -35,9 +69,9 @@ Dua antrean, item percepatan, selesai gratis, stamina, Penyintas (Atur otomatis 
 
 | Aktivitas | pemain rajin | pengikut saran | pengikut quest | Saran vs rajin | Quest vs saran |
 | --- | --- | --- | --- | --- | --- |
-| builder | 4 j 26 m / 7 j 35 m / 22 j 19 m / 78 j 59 m | 4 j 26 m / 7 j 42 m / 21 j 42 m / 77 j 44 m | 5 j 0 m / 7 j 49 m / 23 j 9 m / 79 j 55 m | +0,0% / +1,4% / −2,8% / −1,6% | +12,7% / +1,6% / +6,7% / +2,8% |
-| gatherer | 1 j 37 m / 3 j 37 m / 7 j 53 m / 46 j 57 m | 1 j 37 m / 3 j 37 m / 7 j 51 m / 45 j 43 m | 1 j 39 m / 3 j 39 m / 8 j 13 m / 43 j 31 m | +0,0% / +0,2% / −0,6% / −2,6% | +2,0% / +0,9% / +4,7% / −4,8% |
-| raider | 2 j 0 m / 3 j 6 m / 6 j 37 m / 48 j 26 m | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m | 2 j 1 m / 3 j 7 m / 7 j 0 m / 46 j 33 m | +0,0% / +0,0% / −0,1% / −5,4% | +0,5% / +0,3% / +5,9% / +1,7% |
+| builder | 4 j 26 m / 7 j 35 m / 22 j 19 m / 78 j 59 m | 4 j 26 m / 7 j 42 m / 21 j 42 m / 77 j 44 m | 5 j 0 m / 7 j 49 m / 22 j 5 m / 77 j 41 m | +0,0% / +1,4% / −2,8% / −1,6% | +12,7% / +1,6% / +1,7% / −0,1% |
+| gatherer | 1 j 37 m / 3 j 37 m / 7 j 53 m / 46 j 57 m | 1 j 37 m / 3 j 37 m / 7 j 51 m / 45 j 43 m | 1 j 39 m / 3 j 39 m / 7 j 57 m / 44 j 58 m | +0,0% / +0,2% / −0,6% / −2,6% | +2,0% / +0,9% / +1,3% / −1,6% |
+| raider | 2 j 0 m / 3 j 6 m / 6 j 37 m / 48 j 26 m | 2 j 0 m / 3 j 6 m / 6 j 36 m / 45 j 47 m | 2 j 1 m / 3 j 7 m / 6 j 42 m / 46 j 50 m | +0,0% / +0,0% / −0,1% / −5,4% | +0,5% / +0,3% / +1,5% / +2,3% |
 
 Selisih positif = lebih lambat.
 
@@ -47,13 +81,13 @@ Selisih positif = lebih lambat.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | builder | pemain rajin | 63% | 28% | 9% | 0% | 54% | 89 |
 | builder | pengikut saran | 74% | 25% | 1% | 0% | 55% | 59 |
-| builder | pengikut quest | 74% | 26% | 0% | 0% | 55% | 61 |
+| builder | pengikut quest | 77% | 22% | 1% | 0% | 56% | 81 |
 | gatherer | pemain rajin | 35% | 34% | 0% | 30% | 22% | 63 |
 | gatherer | pengikut saran | 23% | 46% | 0% | 31% | 21% | 35 |
-| gatherer | pengikut quest | 31% | 37% | 0% | 32% | 20% | 25 |
+| gatherer | pengikut quest | 20% | 47% | 0% | 33% | 19% | 29 |
 | raider | pemain rajin | 61% | 39% | 0% | 0% | 27% | 56 |
 | raider | pengikut saran | 56% | 44% | 0% | 0% | 25% | 32 |
-| raider | pengikut quest | 47% | 53% | 0% | 0% | 26% | 35 |
+| raider | pengikut quest | 48% | 52% | 0% | 0% | 25% | 43 |
 
 ### Raider : gatherer
 
@@ -194,19 +228,19 @@ Pengikut quest mengikuti kartu saran (pelacak menyorot quest yang dimajukan kart
 | Kasus | Pengikut saran Markas 6 / 8 / 10 | Pengikut quest | Selisih (+ = lebih lambat) |
 | --- | --- | --- | --- |
 | kota saja | 7 j 55 m / 23 j 53 m / 88 j 39 m | 7 j 59 m / 24 j 22 m / 88 j 59 m | +0,7% / +2,0% / +0,4% |
-| kota saja + Penyintas | 7 j 42 m / 22 j 44 m / 77 j 23 m | 7 j 49 m / 24 j 6 m / 78 j 49 m | +1,6% / +6,1% / +1,9% |
+| kota saja + Penyintas | 7 j 42 m / 22 j 44 m / 77 j 23 m | 7 j 49 m / 23 j 10 m / 76 j 12 m | +1,6% / +1,9% / −1,5% |
 | kota + kumpul | 4 j 0 m / 14 j 19 m / 60 j 27 m | 4 j 1 m / 14 j 21 m / 60 j 28 m | +0,6% / +0,2% / +0,0% |
-| kota + kumpul + Penyintas | 4 j 13 m / 14 j 28 m / 59 j 33 m | 4 j 16 m / 15 j 4 m / 59 j 29 m | +1,4% / +4,2% / −0,1% |
+| kota + kumpul + Penyintas | 4 j 13 m / 14 j 28 m / 59 j 33 m | 4 j 16 m / 14 j 32 m / 59 j 13 m | +1,4% / +0,6% / −0,6% |
 
 ### v1.1.1: Rumah Sakit dan batas 2%
 
-Sampai v1.1.0 simulasi ini tidak bisa membangun Rumah Sakit, jadi biaya misi "Rumah Sakit lv6" (Bab 4) tidak pernah terlihat. Sekarang terlihat: misi itu melewati batas 2% di Markas 8. Misi baru "Bangun Rumah Sakit" (Bab 2) sendiri tetap di bawah batas. Dua usulan di bawah **belum diterapkan**. Kasus tanpa Penyintas berhenti di Bab 1 (misi "Penyintas bekerja"), jadi tidak ikut mengukur ini.
+Sampai v1.1.0 simulasi ini tidak bisa membangun Rumah Sakit, jadi biaya misi "Rumah Sakit lv6" (Bab 4) tidak pernah terlihat. Setelah terlihat, misi itu melewati batas 2% di Markas 8, jadi diturunkan ke lv3 (keputusan 2026-12-25). Kasus tanpa Penyintas berhenti di Bab 1 (misi "Penyintas bekerja"), jadi tidak ikut mengukur ini.
 
 | Daftar misi | kota saja + Penyintas: Markas 6 / 8 / 10 | kota + kumpul + Penyintas: Markas 6 / 8 / 10 |
 | --- | --- | --- |
-| Config sekarang (Rumah Sakit lv6 wajib di Bab 4) | +1,6% / +6,1% / +1,9% | +1,4% / +4,2% / −0,1% |
-| Usulan 1: Rumah Sakit lv3 wajib | +1,6% / +1,9% / −1,5% | +1,4% / +0,6% / −0,6% |
-| Usulan 2: Rumah Sakit lv6 menjadi opsional | +1,6% / +0,8% / −1,3% | +1,4% / +0,1% / −0,6% |
+| **Dipilih (config sekarang):** Rumah Sakit lv3 wajib di Bab 4 | +1,6% / +1,9% / −1,5% | +1,4% / +0,6% / −0,6% |
+| Sebelumnya: Rumah Sakit lv6 wajib | +1,6% / +6,1% / +1,9% | +1,4% / +4,2% / −0,1% |
+| Tidak dipilih: Rumah Sakit lv6 menjadi opsional | +1,6% / +0,8% / −1,3% | +1,4% / +0,1% / −0,6% |
 
 Temuan saat menyusun Bab: (1) kalau pengikut mendahulukan kartu quest di atas kartu saran yang skornya lebih tinggi (mis. Markas sebelum plot baru atau Pondok), Markas 6 sampai 24% lebih lambat; karena itu pelacak menyorot quest kartu teratas dulu, lalu quest aktivitas, baru quest bangunan lain. (2) "Gudang lv4" di Bab 2 menarik Gudang mendahului Markas (Markas 6 +5–6%); diganti "Gudang lv3".
 

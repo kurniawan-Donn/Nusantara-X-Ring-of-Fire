@@ -162,7 +162,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
       q('c4_war_zone', false, { kind: 'zone_tier', tier: 'war' }, { items: items(['speed_any_15m', 2]) }),
       q('c4_camp_lv5', false, { kind: 'camps_defeated', count: 1, minLevel: 5 }, { items: items(['speed_heal_15m', 2]) }),
       q('c4_gather_30k', false, { kind: 'gathered', amount: 30_000 }, { items: items(['res_food_s', 2]) }),
-      q('c4_hospital_6', true, { kind: 'building', key: 'field_hospital', level: 6 }, { items: items(['speed_build_15m', 2]) }),
+      // v1.1.1: lv6 → lv3 (lv6 made quest followers 4–6% slower to HQ 8). The id stays: it is stored per player.
+      q('c4_hospital_6', true, { kind: 'building', key: 'field_hospital', level: 3 }, { items: items(['speed_build_15m', 2]) }),
       q('c4_hq_7', true, { kind: 'building', key: 'hq', level: 7 }, { items: items(['speed_build_15m', 2]) }),
     ],
     reward: { items: items(['speed_any_1h', 1], ['speed_any_15m', 2], ['stamina_s', 1]) },
